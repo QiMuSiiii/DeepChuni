@@ -211,27 +211,57 @@
     padding: 0;
   }
 
-  /* Leaderboard row sizing: crisp legibility for Prism & Xmas Canvas trophies without crowding or clipping */
+  /* Leaderboard row sizing: match official .lb-trophy-tag107 height (desktop ~19px, mobile <=760px ~16.5px)
+     while preserving exact Canvas aspect ratio (Prism 608/72, Xmas 600/88) without distortion or row inflation */
+  .lb-row107 {
+    --lb-st-h: 20px;
+  }
+
   .lb-row107 .lb-player-sub-row107:has(.dc-site-trophy) {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 4px 8px;
+    gap: 3px 6px;
   }
 
   .lb-row107 .dc-site-trophy.is-code.is-compact,
   .lb-row107 .dc-site-trophy.is-code.is-prism.is-compact {
-    width: min(268px, 100%);
+    width: min(calc(var(--lb-st-h, 20px) * 608 / 72), 100%);
     min-width: 0;
     max-width: 100%;
+    height: auto;
     flex: 0 1 auto;
   }
 
   .lb-row107 .dc-site-trophy.is-code.is-xmas.is-compact {
-    width: min(244px, 100%);
+    width: min(calc(var(--lb-st-h, 20px) * 600 / 88), 100%);
     min-width: 0;
     max-width: 100%;
+    height: auto;
     flex: 0 1 auto;
+  }
+
+  .lb-row107 .dc-site-trophy.is-image.is-compact img {
+    height: var(--lb-st-h, 20px);
+    max-height: var(--lb-st-h, 20px);
+    width: auto;
+    max-width: 100%;
+  }
+
+  .lb-row107 .dc-site-trophy.is-plate.is-compact:not(.is-code) {
+    min-width: 0;
+    min-height: var(--lb-st-h, 20px);
+    height: var(--lb-st-h, 20px);
+    padding: 1px 9px;
+    font-size: 10.5px;
+    line-height: 1.25;
+  }
+
+  .lb-row107 .dc-profile-badge {
+    min-height: 18px;
+    padding: 1px 6px;
+    font-size: 10px;
+    line-height: 1.2;
   }
 
   .lb-row107 .dc-avatar-frame-wrap.is-sm,
@@ -249,17 +279,33 @@
     border-radius: inherit;
   }
 
-  @media (max-width: 720px) {
+  @media (max-width: 760px) {
+    .lb-row107 {
+      --lb-st-h: 17px;
+    }
+
+    .lb-row107 .dc-site-trophy.is-plate.is-compact:not(.is-code) {
+      padding: 1px 7px;
+      font-size: 9.5px;
+    }
+
     .lb-row107 .dc-profile-badge {
-      min-height: 18px;
-      padding: 1px 6px;
-      font-size: 10px;
+      min-height: 16px;
+      padding: 0.5px 5px;
+      font-size: 9.5px;
     }
 
     .lb-row107 .dc-avatar-frame-wrap.is-sm {
       width: 34px;
       height: 34px;
       border-radius: 8px;
+    }
+  }
+
+  @media (max-width: 430px) {
+    .lb-row107 .dc-avatar-frame-wrap.is-sm {
+      width: 32px;
+      height: 32px;
     }
   }
 

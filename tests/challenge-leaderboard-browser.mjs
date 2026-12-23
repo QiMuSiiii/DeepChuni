@@ -71,6 +71,33 @@ async function verifyCanvasPainted(page, selector) {
   }, selector);
 }
 
+async function measureTrophyGeometry(page) {
+  return page.evaluate(() => {
+    const rows = [...document.querySelectorAll('#leaderboardPage .lb-row107')];
+    return rows.map(row => {
+      const rr = row.getBoundingClientRect();
+      const official = row.querySelector('.lb-trophy-tag107');
+      const xmas = row.querySelector('canvas.dc-st-xmas-canvas');
+      const prism = row.querySelector('canvas.dc-st-prism-canvas');
+      const subRow = row.querySelector('.lb-player-sub-row107');
+      const box = el => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { w: r.width, h: r.height };
+      };
+      return {
+        name: row.querySelector('.lb-player-name-row107 b')?.textContent?.trim() || '',
+        hasBadge: Boolean(row.querySelector('.dc-profile-badge')),
+        rowH: rr.height,
+        subRow: box(subRow),
+        official: box(official),
+        xmas: box(xmas),
+        prism: box(prism)
+      };
+    });
+  });
+}
+
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
   .catch(() => chromium.launch({ channel: 'msedge', headless: true }))
   .catch(() => chromium.launch({ headless: true }));
@@ -264,15 +291,40 @@ const errors = [];
     await settle(page);
     const opXmas = await verifyCanvasPainted(page, '#leaderboardPage canvas.dc-st-xmas-canvas');
     const opPrism = await verifyCanvasPainted(page, '#leaderboardPage canvas.dc-st-prism-canvas');
-    assert.ok(opXmas.length >= 1 && opXmas[0].nonTransparent > 10 && opXmas[0].cssW >= 140 && opXmas[0].cssH >= 20, 'OP board Xmas canvas painted: ' + JSON.stringify(opXmas));
-    assert.ok(opPrism.length >= 1 && opPrism[0].nonTransparent > 10 && opPrism[0].cssW >= 140 && opPrism[0].cssH >= 18, 'OP board Prism canvas painted: ' + JSON.stringify(opPrism));
+    assert.ok(opXmas.length >= 1 && opXmas[0].nonTransparent > 10 && opXmas[0].cssW >= 120 && opXmas[0].cssH >= 16, 'OP board Xmas canvas painted: ' + JSON.stringify(opXmas));
+    assert.ok(opPrism.length >= 1 && opPrism[0].nonTransparent > 10 && opPrism[0].cssW >= 140 && opPrism[0].cssH >= 16, 'OP board Prism canvas painted: ' + JSON.stringify(opPrism));
     assert.ok(await page.locator('#leaderboardPage .lb-trophy-tag107', { hasText: '官方称号' }).count() >= 1, 'Official trophy preserved for player without site trophy');
 
-    // Verify character leaderboard also shows equipped site trophies
+    // Desktop (1440px) regular OP board: site trophies match official trophy height (<=2px) and do not inflate row height
+    const desktopOpGeo = await measureTrophyGeometry(page);
+    const desktopOffRow = desktopOpGeo.find(r => r.official);
+    const desktopXmasRow = desktopOpGeo.find(r => r.xmas);
+    const desktopPrismRow = desktopOpGeo.find(r => r.prism);
+    assert.ok(desktopOffRow && desktopXmasRow && desktopPrismRow, 'Desktop OP geometry missing rows: ' + JSON.stringify(desktopOpGeo));
+    const desktopOffH = desktopOffRow.official.h;
+    const desktopOffRowH = desktopOffRow.rowH;
+    assert.ok(Math.abs(desktopXmasRow.xmas.h - desktopOffH) <= 2, `Desktop OP Xmas height ${desktopXmasRow.xmas.h} vs official ${desktopOffH}`);
+    assert.ok(Math.abs(desktopPrismRow.prism.h - desktopOffH) <= 2, `Desktop OP Prism height ${desktopPrismRow.prism.h} vs official ${desktopOffH}`);
+    assert.ok(Math.abs(desktopXmasRow.xmas.w / desktopXmasRow.xmas.h - 600 / 88) <= 0.15, 'Desktop OP Xmas preserves 600:88 aspect ratio');
+    assert.ok(Math.abs(desktopPrismRow.prism.w / desktopPrismRow.prism.h - 608 / 72) <= 0.15, 'Desktop OP Prism preserves 608:72 aspect ratio');
+    assert.ok(desktopXmasRow.rowH <= desktopOffRowH + 2, `Desktop OP Xmas rowH ${desktopXmasRow.rowH} vs official rowH ${desktopOffRowH}`);
+    assert.ok(desktopPrismRow.rowH <= desktopOffRowH + 2, `Desktop OP Prism rowH ${desktopPrismRow.rowH} vs official rowH ${desktopOffRowH}`);
+
+    // Verify character leaderboard also shows equipped site trophies at matching height
     await page.locator('#leaderboardPage [data-lb-type="character"]').click();
     await page.waitForFunction(() =>
       document.querySelectorAll('#leaderboardPage .lb-character-row130 canvas.dc-st-xmas-canvas[data-xmas-painted="1"]').length >= 1
     );
+    await settle(page);
+    const desktopCharGeo = await measureTrophyGeometry(page);
+    const desktopCharNormal = desktopCharGeo.find(r => !r.xmas && !r.prism);
+    const desktopCharXmas = desktopCharGeo.find(r => r.xmas);
+    const desktopCharPrism = desktopCharGeo.find(r => r.prism);
+    assert.ok(desktopCharNormal && desktopCharXmas && desktopCharPrism, 'Desktop Character geometry missing rows');
+    assert.ok(Math.abs(desktopCharXmas.xmas.h - desktopOffH) <= 2, `Desktop Character Xmas height ${desktopCharXmas.xmas.h} vs official ${desktopOffH}`);
+    assert.ok(Math.abs(desktopCharPrism.prism.h - desktopOffH) <= 2, `Desktop Character Prism height ${desktopCharPrism.prism.h} vs official ${desktopOffH}`);
+    assert.ok(desktopCharXmas.rowH <= desktopCharNormal.rowH + 2, `Desktop Character Xmas rowH ${desktopCharXmas.rowH} vs normal ${desktopCharNormal.rowH}`);
+    assert.ok(desktopCharPrism.rowH <= desktopCharNormal.rowH + 2, `Desktop Character Prism rowH ${desktopCharPrism.rowH} vs normal ${desktopCharNormal.rowH}`);
 
     // Click 【当期课题】 tab
     await page.locator('#leaderboardPage [data-lb-type="challenge"]').click();
@@ -323,6 +375,16 @@ const errors = [];
     const chPrism = await verifyCanvasPainted(page, '#leaderboardPage .lb-challenge-row canvas.dc-st-prism-canvas');
     assert.ok(chXmas[0].nonTransparent > 10 && chPrism[0].nonTransparent > 10, 'Challenge board canvases must have drawn pixels');
 
+    // Desktop (1440px) Challenge board: site trophy heights match official height and row height stays compact
+    const desktopChGeo = await measureTrophyGeometry(page);
+    const desktopChXmas = desktopChGeo.find(r => r.xmas);
+    const desktopChPrism = desktopChGeo.find(r => r.prism);
+    assert.ok(desktopChXmas && desktopChPrism, 'Desktop Challenge geometry missing site trophy rows');
+    assert.ok(Math.abs(desktopChXmas.xmas.h - desktopOffH) <= 2, `Desktop Challenge Xmas height ${desktopChXmas.xmas.h} vs official ${desktopOffH}`);
+    assert.ok(Math.abs(desktopChPrism.prism.h - desktopOffH) <= 2, `Desktop Challenge Prism height ${desktopChPrism.prism.h} vs official ${desktopOffH}`);
+    assert.ok(desktopChXmas.rowH <= desktopOffRowH + 2, `Desktop Challenge Xmas rowH ${desktopChXmas.rowH} vs official rowH ${desktopOffRowH}`);
+    assert.ok(desktopChPrism.rowH <= desktopOffRowH + 2, `Desktop Challenge Prism rowH ${desktopChPrism.rowH} vs official rowH ${desktopOffRowH}`);
+
     // Switch to ch-open-2
     await page.locator('#leaderboardPage [data-lb-challenge-id="ch-open-2"]').click();
     await page.waitForFunction(() => document.querySelectorAll('#leaderboardPage .lb-challenge-row').length === 1);
@@ -355,6 +417,61 @@ const errors = [];
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(overflow <= 1, `${mode.name} horizontal overflow: ${overflow}`);
     }
+
+    // Mobile (390px) height & row-height parity across Regular Rating, Character, and Challenge boards
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#leaderboardPage [data-lb-type="rating"]').click();
+    await page.waitForFunction(() =>
+      document.querySelectorAll('#leaderboardPage canvas.dc-st-xmas-canvas[data-xmas-painted="1"]').length >= 1 &&
+      document.querySelectorAll('#leaderboardPage canvas.dc-st-prism-canvas[data-prism-painted="1"]').length >= 1 &&
+      document.querySelectorAll('#leaderboardPage .lb-trophy-tag107').length >= 1
+    );
+    await settle(page);
+    const mobileRatingGeo = await measureTrophyGeometry(page);
+    const mobileOffRow = mobileRatingGeo.find(r => r.official);
+    const mobileXmasRow = mobileRatingGeo.find(r => r.xmas);
+    const mobilePrismRow = mobileRatingGeo.find(r => r.prism);
+    assert.ok(mobileOffRow && mobileXmasRow && mobilePrismRow, 'Mobile Rating geometry missing rows: ' + JSON.stringify(mobileRatingGeo));
+    const mobileOffH = mobileOffRow.official.h;
+    const mobileOffRowH = mobileOffRow.rowH;
+    assert.ok(Math.abs(mobileXmasRow.xmas.h - mobileOffH) <= 2, `Mobile Rating Xmas height ${mobileXmasRow.xmas.h} vs official ${mobileOffH}`);
+    assert.ok(Math.abs(mobilePrismRow.prism.h - mobileOffH) <= 2, `Mobile Rating Prism height ${mobilePrismRow.prism.h} vs official ${mobileOffH}`);
+    assert.ok(Math.abs(mobileXmasRow.xmas.w / mobileXmasRow.xmas.h - 600 / 88) <= 0.15, 'Mobile Rating Xmas preserves 600:88 aspect ratio');
+    assert.ok(Math.abs(mobilePrismRow.prism.w / mobilePrismRow.prism.h - 608 / 72) <= 0.15, 'Mobile Rating Prism preserves 608:72 aspect ratio');
+    assert.ok(mobileXmasRow.rowH <= mobileOffRowH + 2, `Mobile Rating Xmas rowH ${mobileXmasRow.rowH} vs official rowH ${mobileOffRowH}`);
+    assert.ok(mobilePrismRow.rowH <= mobileOffRowH + 2, `Mobile Rating Prism rowH ${mobilePrismRow.rowH} vs official rowH ${mobileOffRowH}`);
+
+    await page.locator('#leaderboardPage [data-lb-type="character"]').click();
+    await page.waitForFunction(() =>
+      document.querySelectorAll('#leaderboardPage .lb-character-row130 canvas.dc-st-xmas-canvas[data-xmas-painted="1"]').length >= 1
+    );
+    await settle(page);
+    const mobileCharGeo = await measureTrophyGeometry(page);
+    const mobileCharNormal = mobileCharGeo.find(r => !r.xmas && !r.prism);
+    const mobileCharXmas = mobileCharGeo.find(r => r.xmas);
+    const mobileCharPrism = mobileCharGeo.find(r => r.prism);
+    assert.ok(mobileCharNormal && mobileCharXmas && mobileCharPrism, 'Mobile Character geometry missing rows');
+    assert.ok(Math.abs(mobileCharXmas.xmas.h - mobileOffH) <= 2, `Mobile Character Xmas height ${mobileCharXmas.xmas.h} vs official ${mobileOffH}`);
+    assert.ok(Math.abs(mobileCharPrism.prism.h - mobileOffH) <= 2, `Mobile Character Prism height ${mobileCharPrism.prism.h} vs official ${mobileOffH}`);
+    assert.ok(mobileCharXmas.rowH <= mobileCharNormal.rowH + 2, `Mobile Character Xmas rowH ${mobileCharXmas.rowH} vs normal ${mobileCharNormal.rowH}`);
+    assert.ok(mobileCharPrism.rowH <= mobileCharNormal.rowH + 2, `Mobile Character Prism rowH ${mobileCharPrism.rowH} vs normal ${mobileCharNormal.rowH}`);
+
+    await page.locator('#leaderboardPage [data-lb-type="challenge"]').click();
+    await page.waitForFunction(() =>
+      document.querySelectorAll('#leaderboardPage .lb-challenge-row canvas.dc-st-xmas-canvas[data-xmas-painted="1"]').length === 1 &&
+      document.querySelectorAll('#leaderboardPage .lb-challenge-row canvas.dc-st-prism-canvas[data-prism-painted="1"]').length === 1
+    );
+    await settle(page);
+    const mobileChGeo = await measureTrophyGeometry(page);
+    const mobileChXmas = mobileChGeo.find(r => r.xmas);
+    const mobileChPrism = mobileChGeo.find(r => r.prism);
+    assert.ok(mobileChXmas && mobileChPrism, 'Mobile Challenge geometry missing site trophy rows');
+    assert.ok(Math.abs(mobileChXmas.xmas.h - mobileOffH) <= 2, `Mobile Challenge Xmas height ${mobileChXmas.xmas.h} vs official ${mobileOffH}`);
+    assert.ok(Math.abs(mobileChPrism.prism.h - mobileOffH) <= 2, `Mobile Challenge Prism height ${mobileChPrism.prism.h} vs official ${mobileOffH}`);
+    assert.ok(Math.abs(mobileChXmas.xmas.w / mobileChXmas.xmas.h - 600 / 88) <= 0.15, 'Mobile Challenge Xmas preserves 600:88 aspect ratio');
+    assert.ok(Math.abs(mobileChPrism.prism.w / mobileChPrism.prism.h - 608 / 72) <= 0.15, 'Mobile Challenge Prism preserves 608:72 aspect ratio');
+    assert.ok(mobileChPrism.rowH <= mobileOffRowH + 2, `Mobile Challenge Prism rowH ${mobileChPrism.rowH} vs official rowH ${mobileOffRowH}`);
+    assert.ok(mobileChXmas.subRow.h <= mobileOffH + 2, `Mobile Challenge Xmas subRow height ${mobileChXmas.subRow.h} vs official ${mobileOffH}`);
 
     // Low-motion stops Xmas FX overlays while keeping Canvas visible & painted
     await page.setViewportSize({ width: 1440, height: 900 });
