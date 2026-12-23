@@ -34,15 +34,15 @@ Usage:
       or run a read-only SQL query (PRAGMA query_only=ON).`);
 }
 
-async function loadDomainVm() {
-  const appSrc = await fs.readFile(path.join(REPO_ROOT, 'src/app.js'), 'utf8');
+export async function loadDomainVm(root = REPO_ROOT) {
+  const appSrc = await fs.readFile(path.join(root, 'src/app.js'), 'utf8');
   const mathSlice = appSrc.slice(appSrc.indexOf('function opFixed('), appSrc.indexOf('const CLASS_EMBLEM_NAMES120='));
-  const releasesJson = JSON.stringify(JSON.parse(await fs.readFile(path.join(REPO_ROOT, 'src/releases.json'), 'utf8')));
-  const domainSrc = (await fs.readFile(path.join(REPO_ROOT, 'src/domain.js'), 'utf8')).replace('/*@releases.json*/{releases:[]}', releasesJson);
-  const scoreDomainSrc = await fs.readFile(path.join(REPO_ROOT, 'src/score-domain.js'), 'utf8');
-  const insightsDomainSrc = await fs.readFile(path.join(REPO_ROOT, 'src/insights-domain.js'), 'utf8');
-  const tools67Src = await fs.readFile(path.join(REPO_ROOT, 'src/tools67.js'), 'utf8');
-  const creatorSrc = await fs.readFile(path.join(REPO_ROOT, 'src/creator-search103.js'), 'utf8');
+  const releasesJson = JSON.stringify(JSON.parse(await fs.readFile(path.join(root, 'src/releases.json'), 'utf8')));
+  const domainSrc = (await fs.readFile(path.join(root, 'src/domain.js'), 'utf8')).replace('/*@releases.json*/{releases:[]}', releasesJson);
+  const scoreDomainSrc = await fs.readFile(path.join(root, 'src/score-domain.js'), 'utf8');
+  const insightsDomainSrc = await fs.readFile(path.join(root, 'src/insights-domain.js'), 'utf8');
+  const tools67Src = await fs.readFile(path.join(root, 'src/tools67.js'), 'utf8');
+  const creatorSrc = await fs.readFile(path.join(root, 'src/creator-search103.js'), 'utf8');
   const ctx = vm.createContext({
     Math, Number, String, Boolean, Array, Object, Map, Set, WeakMap, RegExp, Intl, JSON, console,
     constantVersion: 24500,
