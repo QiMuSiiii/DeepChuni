@@ -7,6 +7,8 @@
     width: min(860px, calc(100vw - 32px));
     max-width: none;
     max-height: min(90dvh, 860px);
+    /* 顶边固定，切换看法时标签不会随内容高度移位。 */
+    margin-block: 5dvh auto;
     padding: 0;
     border-radius: var(--ds-r-lg);
     overflow: hidden;
@@ -42,13 +44,6 @@
     line-height: 1.5;
   }
 
-  #versionImpactDialog .ccg-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-  }
-
   #versionImpactDialog .ccg-versions {
     display: flex;
     align-items: center;
@@ -73,13 +68,6 @@
     text-overflow: ellipsis;
   }
 
-  #versionImpactDialog .ccg-status {
-    margin-left: auto;
-    font-size: 12px;
-    color: var(--ds-ink-2);
-    font-variant-numeric: tabular-nums;
-  }
-
   #versionImpactDialog .ccg-result {
     min-height: 220px;
     transition: opacity 120ms ease;
@@ -90,39 +78,54 @@
     pointer-events: none;
   }
 
-  #versionImpactDialog .ccg-summary {
-    margin-top: 12px;
-    padding: 12px 0;
-    border-block: 1px solid var(--ds-border-2);
+  #versionImpactDialog .ccg-views {
+    display: flex;
+    gap: 4px;
+    margin-top: 10px;
+    border-bottom: 1px solid var(--ds-border-2);
   }
 
-  #versionImpactDialog .ccg-stats {
+  #versionImpactDialog .ccg-views button {
+    height: var(--ds-h-md);
+    margin: 0 0 -1px;
+    padding: 0 14px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ds-ink-2);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  #versionImpactDialog .ccg-views button[aria-pressed="true"] {
+    border-bottom-color: var(--ds-accent);
+    color: var(--ds-ink);
+    font-weight: 700;
+  }
+
+  #versionImpactDialog .ccg-summary {
+    margin: 12px 0 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #versionImpactDialog .ccg-headline {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ds-ink);
+  }
+
+  #versionImpactDialog .ccg-mean {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 36px;
-    margin: 0;
-  }
-
-  #versionImpactDialog .ccg-stats dt {
-    font-size: 12px;
-    color: var(--ds-ink-2);
-  }
-
-  #versionImpactDialog .ccg-stats dd {
-    display: flex;
     align-items: baseline;
-    gap: 8px;
-    margin: 0;
-    font-family: var(--number-font);
-    font-size: 18px;
-    font-weight: 700;
-    line-height: 1.4;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  #versionImpactDialog .ccg-stats dd > span + .ccg-delta {
-    font-size: 14px;
+    gap: 0 8px;
+    margin-top: 2px;
+    color: var(--ds-ink);
   }
 
   #versionImpactDialog .ccg-delta {
@@ -140,7 +143,7 @@
   }
 
   #versionImpactDialog .ccg-note {
-    margin: 8px 0 0;
+    margin-top: 2px;
     font-size: 12px;
     color: var(--ds-ink-2);
   }
@@ -236,7 +239,7 @@
   }
 
   @media (hover: hover) {
-    #versionImpactDialog :is(button.ccg-row, .ccg-more, .ccg-scope button:enabled):hover {
+    #versionImpactDialog :is(button.ccg-row, .ccg-more, .ccg-views button, .ccg-scope button:enabled):hover {
       background: var(--ds-accent-soft);
     }
   }
@@ -305,17 +308,17 @@
     white-space: nowrap;
   }
 
-  #versionImpactDialog :is(.ccg-rating, .ccg-op) small {
+  #versionImpactDialog :is(.ccg-rating, .ccg-last) small {
     display: none;
     font-size: 12px;
     color: var(--ds-ink-2);
   }
 
-  #versionImpactDialog .ccg-slot {
+  #versionImpactDialog .ccg-last > b {
     font-size: 12px;
-    font-style: normal;
     font-weight: 700;
     color: color-mix(in srgb, var(--ds-accent-text) 68%, var(--ds-ink));
+    white-space: nowrap;
   }
 
   #versionImpactDialog .ccg-more {
@@ -377,7 +380,6 @@
     }
 
     #versionImpactDialog .ccg-versions {
-      flex: 1 0 100%;
       gap: 6px;
     }
 
@@ -385,21 +387,9 @@
       flex: 1 1 0;
     }
 
-    #versionImpactDialog .ccg-status {
-      margin: 0;
-    }
-
-    #versionImpactDialog .ccg-summary {
-      margin-top: 8px;
-      padding: 10px 0;
-    }
-
-    #versionImpactDialog .ccg-stats {
-      gap: 6px 24px;
-    }
-
-    #versionImpactDialog .ccg-stats dd {
-      font-size: 16px;
+    #versionImpactDialog .ccg-views button {
+      flex: 1 1 0;
+      padding: 0 4px;
     }
 
     #versionImpactDialog .ccg-scope {
@@ -436,16 +426,16 @@
       gap: 0;
     }
 
-    #versionImpactDialog :is(.ccg-rating, .ccg-op) {
+    #versionImpactDialog :is(.ccg-rating, .ccg-last) {
       font-size: 12px;
     }
 
-    #versionImpactDialog :is(.ccg-rating, .ccg-op) small {
+    #versionImpactDialog :is(.ccg-rating, .ccg-last) small {
       display: inline;
     }
 
-    /* Rating 在左、OP 在右，共用整行，不受上一行「定数」列宽影响。 */
-    #versionImpactDialog :is(.ccg-rating, .ccg-op) {
+    /* Rating 在左、OP 或进出 B30 在右，共用整行，不受上一行「定数」列宽影响。 */
+    #versionImpactDialog :is(.ccg-rating, .ccg-last) {
       display: flex;
       grid-area: 2 / 1 / auto / -1;
       align-items: baseline;
@@ -458,11 +448,11 @@
       padding-left: 50px;
     }
 
-    #versionImpactDialog .ccg-op {
+    #versionImpactDialog .ccg-last {
       justify-self: end;
     }
 
-    #versionImpactDialog :is(.ccg-rating, .ccg-op):empty {
+    #versionImpactDialog :is(.ccg-rating, .ccg-last):empty {
       display: none;
     }
   }
@@ -481,28 +471,11 @@
     }
   }
 
-  @media (max-width: 360px), (max-height: 500px) {
-    #versionImpactDialog .ccg-summary {
-      margin-top: 8px;
-      padding: 6px 0;
-    }
-
-    #versionImpactDialog .ccg-stats {
-      gap: 0 20px;
-    }
-
-    #versionImpactDialog .ccg-stats > div {
-      display: flex;
-      align-items: baseline;
-      gap: 6px;
-    }
-
-    #versionImpactDialog .ccg-note {
-      margin-top: 2px;
-    }
-
+  @media (max-height: 500px) {
+    #versionImpactDialog .ccg-views,
+    #versionImpactDialog .ccg-summary,
     #versionImpactDialog .ccg-filters {
-      margin-top: 8px;
+      margin-top: 6px;
     }
   }
 

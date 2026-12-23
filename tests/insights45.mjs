@@ -125,27 +125,38 @@ ctx.beforeCatalog.songs[0].difficulties.push({difficulty:3,version:23000,level:'
 ctx.afterCatalog=catalog(25000,[song(1,13,2),song(2,null),song(4,14,3,25000)]);
 ctx.afterCatalog.songs[0].difficulties.push({difficulty:3,version:23000,level:'15',level_value:15});
 ctx.comparisonScores=[{id:1,level_index:2,score:1010000,full_combo:'alljusticecritical'},{id:1,level_index:3,score:1000000,full_combo:'alljustice'}];
-const comparison=run('compareVersionImpact(beforeCatalog,afterCatalog,comparisonScores,{}, {before:ratingScope("cn",24527),after:ratingScope("jp",25000)})');
-const comparisonKeys=list=>[...list].map(c=>c.id+':'+(c.level_index??c.difficulty)).sort();
+const comparison=run('compareVersionImpact(beforeCatalog,afterCatalog,comparisonScores,{},ratingScope("cn",24527))');
+const plain=value=>JSON.parse(JSON.stringify(value));
 assert.deepEqual([...comparison.changes].map(c=>[c.key,c.from,c.to,c.delta]),[['1:3',14,15,1]],'only charts with a constant on both sides are compared');
-assert.equal(comparison.opDelta,1);
-assert.equal(comparison.maxDelta,5);
-assert.equal(comparison.from.counted.get('1').key,'1:2');
-assert.equal(comparison.to.counted.get('1').key,'1:3');
-assert.deepEqual(comparisonKeys(comparison.onlyAfter),['4:3']);
-assert.deepEqual(comparisonKeys(comparison.onlyBefore),['2:3','3:3'],'removed charts and missing constants are listed, not counted as losses');
 assert.equal(comparison.changes[0].opDelta,1,'the song gain is credited to the chart that caused it');
-// Real catalogs: the starting point is the player's own Rating / OP, and the rows add up to the total.
+assert.deepEqual(plain(comparison.onlyAfter),[{title:'Song 4',diffs:[3],partial:false}]);
+assert.deepEqual(plain(comparison.onlyBefore),[2,3].map(id=>({title:'Song '+id,diffs:[3],partial:false})),'removed charts and missing constants are listed, not counted as losses');
+// Two B30 scopes: every song, or only songs outside the NEW 20 versions. A chart can move in or out because another one changed.
+{
+ ctx.b30Before=catalog(24500,Array.from({length:32},(_,i)=>song(100+i,14-i/10,3,i===0?24500:23000)));
+ ctx.b30After=catalog(25500,Array.from({length:32},(_,i)=>song(100+i,i===31?13.5:14-i/10,3,i===0?24500:23000)));
+ ctx.b30Scores=Array.from({length:32},(_,i)=>({id:100+i,level_index:3,score:1000000,full_combo:''}));
+ const r=run('compareVersionImpact(b30Before,b30After,b30Scores,{},ratingScope("cn",24527))');
+ const moves=b=>[...b.rows].map(x=>[x.id,x.delta,x.entered,x.left]);
+ assert.deepEqual(moves(r.allB30),[[131,2.6,true,false],[129,0,false,true]]);
+ assert.deepEqual(moves(r.versionB30),[[131,2.6,true,false],[130,0,false,true]],'the new song leaves room for one more old song');
+ assert.equal(run('compareVersionImpact(b30Before,b30After,b30Scores,{},ratingScope("jp",22000))').versionB30,null,'versions before VERSE have no NEW 20');
+ const none=run('compareVersionImpact(b30Before,b30After,[],{},ratingScope("cn",24527))');
+ assert.equal(none.allB30.from,null);
+ assert.equal(none.allB30.rows.length,0);
+}
+// Real catalogs: both averages start from the lists on the records page, and the rows add up to the player OP change.
 for(const id of ['perfect','high','beginner']){
- const real=run(`(()=>{const scores=buildDemo(DEMO_PRESETS.find(p=>p.id==="${id}"),cnCharts45,24000).scores,before=ratingScope("cn",24527),after=ratingScope("jp",25000);
-  const r=compareVersionImpact(cn,jp,scores,{},{before,after}),rows=rowsForCharts(cnCharts45,scores,{},24527);
-  return {r,rating:profileRating(rows,before.version,before.newVersions).value,op:calculateOP(rows,true).op,unplayed:r.changes.filter(c=>c.opDelta!==null&&!c.played).length};})()`);
- assert.equal(real.r.from.rating.value,real.rating,id);
- assert.equal(real.r.from.op,real.op,id);
+ const real=run(`(()=>{const scores=buildDemo(DEMO_PRESETS.find(p=>p.id==="${id}"),cnCharts45,24000).scores,scope=ratingScope("cn",24527);
+  const known=c=>Number.isFinite(c.constant),target=new Map(chartsForCatalog(jp).filter(known).map(c=>[chartKey(c),c]));
+  const moved=cnCharts45.map(c=>{const t=target.get(chartKey(c));return known(c)&&t?{...c,constant:t.constant,level:t.level,maxOp:t.maxOp}:c;});
+  const [from,to]=[cnCharts45,moved].map(charts=>rowsForCharts(charts,scores,{},24527)),mean=l=>l.reduce((n,r)=>n+ratingUnits(r.rating),0)/(l.length*100);
+  return {r:compareVersionImpact(cn,jp,scores,{},scope),all:[from,to].map(l=>mean(customBest(l,30,scope.version))),version:[from,to].map(l=>mean(bestSelection(l,null,scope.version,scope.newVersions).bests)),op:calculateOP(to,true).op-calculateOP(from,true).op};})()`);
+ assert.deepEqual([real.r.allB30.from,real.r.allB30.to],[...real.all],id);
+ assert.deepEqual([real.r.versionB30.from,real.r.versionB30.to],[...real.version],id);
  assert.ok(real.r.changes.length>0);
- assert.ok(Math.abs([...real.r.changes].reduce((n,c)=>n+(c.opDelta??0),0)-real.r.opDelta)<1e-6,id+': rows add up to the OP change');
- assert.equal(real.unplayed,0,'an unplayed chart cannot change player OP');
- assert.equal(real.r.to.rating.newCount,real.r.from.rating.newCount,'the comparison keeps the B30 / N20 split');
+ assert.ok(Math.abs([...real.r.changes].reduce((n,c)=>n+(c.opDelta??0),0)-real.op)<1e-6,id+': rows add up to the OP change');
+ assert.equal([...real.r.changes].filter(c=>c.opDelta!==null&&!c.played).length,0,'an unplayed chart cannot change player OP');
 }
 console.log('Passed: all eight deterministic/legal CN and JP demos; actual same-song OP gains; exact B30/N20 gains; note tolerance integer boundaries; safe chunirec mapping; constant-only version comparison.');
 
