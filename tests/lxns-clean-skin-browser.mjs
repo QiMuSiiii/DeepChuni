@@ -45,6 +45,8 @@ try{
    mascotHidden:mascot?getComputedStyle(mascot).display==='none':true,
    oldPassportHidden:oldPassport?getComputedStyle(oldPassport).display==='none':true,
    tabCount:tabs.length,
+   tabIds:tabs.map(t=>t.dataset.tab),
+   tabsInBounds:tabs.every(t=>{const r=t.getBoundingClientRect();return r.left>=sbr.left-1&&r.right<=sbr.right+1;}),
    toolCount:toolLinks.length,
    tabsVertical:tabs.length>=2&&tabs[1].getBoundingClientRect().top>tabs[0].getBoundingClientRect().top+20,
    headingText:h1?.textContent?.trim()||'',
@@ -57,7 +59,9 @@ try{
  assert.equal(report.desktop.light.oldPassportHidden,true,'Desktop Clean Skin must hide old sidebar passport');
  assert.equal(report.desktop.light.sidebarLeft,0,'Desktop left sidebar must sit flush left');
  assert.equal(report.desktop.light.sidebarWidth,256,'Desktop left sidebar width must be 256px');
- assert.equal(report.desktop.light.tabCount,8,'All 8 primary tabs must live in left sidebar');
+ assert.equal(report.desktop.light.tabCount,9,'All 9 primary tabs must live in left sidebar');
+ assert.deepEqual(report.desktop.light.tabIds,['profile','records','op','versions','community','calculator','leaderboard','games','activity'],'Sidebar must include the Activity & Shop tab');
+ assert.equal(report.desktop.light.tabsInBounds,true,'Left sidebar tabs must fit within the sidebar width');
  assert.equal(report.desktop.light.tabsVertical,true,'Left sidebar tabs must stack vertically');
  assert.equal(report.desktop.light.headingText,'个人主页','Heading must reflect active page');
  assert.equal(report.desktop.light.themeBtnVisible,true,'LXNS top-right theme toggle icon must be visible');

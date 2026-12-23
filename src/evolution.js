@@ -159,12 +159,11 @@ function openToolboxDialog(editShortcuts=false){
 }
 globalThis.__updateHomeChallengeBadge=s=>{const el=$('#homeChallengeBadge');if(!el||!s)return;const a=+s.activeCount||0,d=+s.clearedByMe||0,p=+s.pendingByMe||0;el.textContent=p?`${a} 期 · ${p} 待审`:d?`已达成 ${d}/${Math.max(d,a)}`:a?`${a} 期进行中`:'活动';el.dataset.state=p?'pending':d?'done':a?'active':'idle';};
 globalThis.DeepChuniRefreshEquipped=eq=>{if(eq&&session79)session79.devEconomy={...(session79.devEconomy||{}),equipped:eq};if(activityEconomyOn()&&session79?.devEconomy?.equipped&&Object.values(session79.devEconomy.equipped).some(Boolean)){globalThis.ensureCollectiblesFxCss198?.();if(!globalThis.renderSiteTrophyHtml)globalThis.ensureActivityHubChunk198?.().then(()=>tab==='profile'&&renderHome?.());}if(tab==='profile')renderHome?.();};
-function renderHomeChallengeEntry(f){if(!activityEconomyOn()){$('#homeChallengeEntry')?.remove();return;}if(window.DeepChuniActivityHub?.renderHomeBar)return window.DeepChuniActivityHub.renderHomeBar(f);const p=$('#profilePage');if(!p)return;let el=$('#homeChallengeEntry');if(!el){el=document.createElement('button');el.type='button';el.id='homeChallengeEntry';el.className='home-challenge-entry';el.innerHTML='<span class="hce-left"><strong class="hce-title">活动与商店</strong><span class="hce-badge" id="homeChallengeBadge">活动</span><span class="hce-sub">挑战课题 · 企鹅币商店 · 我的站内收藏品 · 每日签到</span></span><span class="hce-cta">进入 →</span>';el.onclick=()=>{goto?.('activity');window.openActivityHub?.('challenges');};}const b=$('#homeQuickBar'),g=$('#homeNextGoals');if(b?.parentNode===p){if(b.nextElementSibling!==el)b.after(el);}else if(g?.parentNode===p){if(el.nextElementSibling!==g)p.insertBefore(el,g);}else if(el.parentNode!==p)p.append(el);}
+function renderHomeChallengeEntry(f){if(!activityEconomyOn()){$('#homeChallengeEntry')?.remove();return;}if(window.DeepChuniActivityHub?.renderHomeBar)return window.DeepChuniActivityHub.renderHomeBar(f);const p=$('#profilePage');if(!p)return;let el=$('#homeChallengeEntry');if(!el){el=document.createElement('button');el.type='button';el.id='homeChallengeEntry';el.className='home-challenge-entry';el.innerHTML='<span class="hce-left"><strong class="hce-title">活动与商店</strong><span class="hce-badge" id="homeChallengeBadge">活动</span><span class="hce-sub">挑战课题 · 企鹅币商店 · 我的站内收藏品 · 每日签到</span></span><span class="hce-cta">进入 →</span>';el.onclick=()=>{goto?.('activity');window.openActivityHub?.('challenges');};}const b=$('#homeQuickBar'),g=$('#homeNextGoals');if(g?.parentNode===p){if(el.previousElementSibling!==g)p.insertBefore(el,g.nextSibling);}else if(b?.parentNode===p){if(b.nextElementSibling!==el)b.after(el);}else if(el.parentNode!==p)p.append(el);}
 function renderHomeNextGoals(){
  if(tab==='profile')renderHomeChallengeEntry();
  if(tab!=='profile'||!current||current.empty)return;
  renderHomeQuickBar();
- renderHomeChallengeEntry();
  const all=analysisRows(),stamp=analysisContextKey()+'|'+!!insightStatsIndex;
  if(evolutionHomeStamp!==stamp){
   evolutionHomeStamp=stamp;
@@ -184,6 +183,7 @@ function renderHomeNextGoals(){
  }
  let root=$('#homeNextGoals');if(!root){root=document.createElement('section');root.id='homeNextGoals';root.className='insight-home';$('#profilePage').append(root);}
  renderHomeQuickBar();
+ renderHomeChallengeEntry();
  root.classList.add('home-goals');
  root.innerHTML=`<div class="insight-heading"><h3>下一步目标</h3><button class="btn small" id="homeRerollAdvice" type="button">换一批</button></div>
  <div class="home-goals-body${homeTitleGoalId()==null?' no-title-goal':''}"><div class="home-goal-list">${evolutionHomeAdvice.length?evolutionHomeAdvice.map(homeGoalRowHtml).join(''):'<p class="home-goal-empty">暂时没有可提升的目标，试试切换定数版本。</p>'}</div>${homeTitleGoalHtml(all)}</div>`;
