@@ -1959,11 +1959,15 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    const cnRating=pickMetric(meta?.cnRating,meta?.player?.rating,s.payload_cn_rating);
    const display=leaderboardDisplay267(s.provider,meta,{board:resolveLeaderboardBoard108(meta?.player?.rating_possession,cnOpPct,cnRating,meta?.earnedBoard),cnOp,cnOpPct});
    const board=display.board;
+   // A Direct sync of the 日服 / 国际服 NET is another game region: it stays off the national boards, and its
+   // friend code never claims a CN player's identity.
+   const foreignRegion=s.provider==='direct'&&/^(?:jp|intl)/.test(meta?.jsonCatalog||'')?meta.jsonCatalog:null;
    const item={
     sourceId:s.id,
     userId:s.user_id,
-    identity:leaderboardPlayerIdentity153(s.provider,s.friend_code),
+    identity:foreignRegion?`${foreignRegion}:${s.friend_code}`:leaderboardPlayerIdentity153(s.provider,s.friend_code),
     provider:s.provider,
+    ...(foreignRegion?{foreignRegion}:{}),
     mode:s.mode,
     priority:pref?.quickSyncPriority?1:0,
     syncedAt:Number(s.synced_at)||0,
@@ -2001,7 +2005,7 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
     songCandidatesRaw.push(list);
    }else{
     const isSongExtra=p=>isPrivateCardProvider(p)||isFileImportProvider(p);
-    const main=list.find(x=>!isPrivateCardProvider(x.provider))||list[0];
+    const main=list.find(x=>!isPrivateCardProvider(x.provider)&&!x.foreignRegion)||list[0];
     overallCandidates.push([main]);
     songCandidatesRaw.push(isSongExtra(list[0].provider)?list:list.filter((x,i)=>i===0||isSongExtra(x.provider)));
    }
@@ -2066,9 +2070,10 @@ function publishedLeaderboard(snap,type,user,privacy,equippedMap=null){
  if(user&&modeOf(user.id)==='off')myStatus={status:'opted_out',message:'你已设为不参与本榜排名。'};
  return {rows,myStatus,totalEligible:entries.length};
 }
+function nationalLeaderboardEntry(entry){return LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)&&!entry.foreignRegion;}
 async function characterLeaderboard130(env,period,ctx){
  const roster=await getLeaderboardRoster136(env,period,false,ctx);
- const eligible=roster.activeList.filter(entry=>LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)&&!entry.partial&&entry.characterName&&entry.characterLevel!==null);
+ const eligible=roster.activeList.filter(entry=>nationalLeaderboardEntry(entry)&&!entry.partial&&entry.characterName&&entry.characterLevel!==null);
  const entries=bestLeaderboardEntries(eligible,'characterLevel')
   .sort((a,b)=>b.characterLevel-a.characterLevel||a.syncedAt-b.syncedAt||String(a.userId).localeCompare(String(b.userId)))
   .map(({userId,board,provider,name,characterName,characterLevel,characterAvatar})=>({userId,board,sourceOrigin:provider,name,characterName,characterLevel,characterAvatar,rankKey:characterLevel}));
@@ -2081,7 +2086,7 @@ function getPlayerLeaderboardSnapshot281(env,period,type,sort,ctx=null){
   for(const uid of roster.unboundUserIds||[])statusByUserId[uid]={status:'unbound'};
   for(const uid of roster.duplicateUserIds||[])statusByUserId[uid]={status:'duplicate_source'};
   for(const entry of roster.activeList||[]){
-   if(!LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)){
+   if(!nationalLeaderboardEntry(entry)){
     statusByUserId[entry.userId]??={status:'ineligible_provider'};
     continue;
    }
@@ -2272,7 +2277,7 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
    }else if(st?.status==='duplicate_source'){
     myStatus={status:'duplicate_source',message:LB_DUPLICATE_MESSAGE153};
    }else if(st?.status==='ineligible_provider'){
-    myStatus={status:'ineligible_provider',message:`当前成绩未达到 ${type==='op'?'OP':'Rating'} 榜的上榜条件，可查看单曲榜。`};
+    myStatus={status:'ineligible_provider',message:`${type==='op'?'OP':'Rating'} 榜只收录国服的落雪、水鱼与直连成绩，可查看单曲榜。`};
    }else if(st?.status==='ineligible_partial'){
     myStatus={status:'ineligible_partial',message:`当前成绩尚未同步完整，暂未计入 ${type==='op'?'OP':'Rating'} 榜。`};
    }else if(st?.status==='unranked'){
@@ -3108,6 +3113,8 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  if(path==='/sw.js'&&['GET','HEAD'].includes(method)){
   const swRev=typeof BUILD_INFO!=='undefined'?(BUILD_INFO.version+'-'+(BUILD_INFO.appRevision||'0')):'v197';
   // Requests with If-None-Match pass through: that page keeps its own copy and wants the server's answer.
+  // The worker's cache lives until the next release, so `keep` only takes what browsers may keep for a week or longer.
+  // Placeholders (no-store) and data that R2 can change at any time (minutes) stay with the HTTP cache.
   const swSource=`const CACHE='dc-static-${swRev}';
 self.addEventListener('install',e=>{self.skipWaiting();});
 self.addEventListener('activate',e=>{
@@ -3122,10 +3129,11 @@ self.addEventListener('fetch',e=>{
  if(p.startsWith('/api/')||p.startsWith('/admin')||p.startsWith('/qq-bot')||p.startsWith('/auth/'))return;
  const isStatic=p.startsWith('/_jackets/')||p.startsWith('/theme/')||p.startsWith('/penguin-asset/')||p.startsWith('/asset/')||p==='/favicon-192.png'||p==='/favicon-512.png'||((p==='/app.js'||p==='/app.css'||p==='/theme-boot.js'||p.startsWith('/theme-css/')||p.startsWith('/chunks/'))&&url.searchParams.has('v'));
  if(!isStatic)return;
- e.respondWith(caches.open(CACHE).then(cache=>cache.match(req).then(hit=>{
+ const keep=res=>{const cc=res.headers.get('Cache-Control')||'';return res.ok&&res.type==='basic'&&!/no-store|no-cache/.test(cc)&&Number((cc.match(/max-age=(\\d+)/)||[])[1]||0)>=604800;};
+ e.respondWith(caches.open(CACHE).then(cache=>(req.cache==='reload'||req.cache==='no-store'?Promise.resolve():cache.match(req)).then(hit=>{
   if(hit)return hit;
   return fetch(req).then(res=>{
-   if(res&&res.ok&&res.type==='basic')cache.put(req,res.clone()).catch(()=>{});
+   if(res&&keep(res))cache.put(req,res.clone()).catch(()=>{});
    return res;
   });
  })));
@@ -3260,7 +3268,7 @@ self.addEventListener('fetch',e=>{
   const reg=incDel&&!rawReg.endsWith('_all')&&typeof composeLibraryRegion164==='function'?composeLibraryRegion164(rawReg,true):rawReg;
   const cv=Number(u.searchParams.get('constantVersion')||24527);
   const schedEpoch=releaseEpoch(reg,cnNow182);
-  const r2Rev223=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
+  const r2Rev223=r2CatalogCacheRev223();
   const buildRev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166';
   const regionRev=typeof BUILD_INFO!=='undefined'&&reg.startsWith('intl')?BUILD_INFO.catalogDataHashes?.['region-availability164']:'';
   const rev=[buildRev,regionRev,r2Rev223].filter(Boolean).join('-');
@@ -3636,7 +3644,8 @@ self.addEventListener('fetch',e=>{
   if(action==='trophies'&&(method==='GET'||method==='PUT'))return sourceTrophyInventory109(request,source,env);
   if(action==='characters'&&(method==='GET'||method==='POST'))return handleSourceCharacters137(request,source,user,env);
   if(method==='DELETE'&&!action){if(typeof archiveSourceSnapshots238==='function')await archiveSourceSnapshots238(user.id,source.id,source.provider,env);await env.DB.batch([annualForgetSource(env,source.id),env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=?').bind(source.id,user.id)]);const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return json({ok:true});}
-  if(method==='GET'&&!action){const pSig=prefSig108(source.preferences),scoreRev=(()=>{try{return Number(JSON.parse(source.preferences||'{}')._scoreRevision)||0;}catch{return 0;}})(),etag=`"src-${source.id}-${source.synced_at}-${scoreRev}-${source.source_tag||'cn_arcade'}-${Number(source.sample_opted_out||0)}-${pSig}-t300"`;if((request.headers.get('If-None-Match')||'').includes(etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'}});const rawPay=JSON.parse(source.payload),sv=sourceScoreView(source,rawPay?.scores);if(rawPay?.player&&typeof reconcileTrophyWithCatalog299==='function'){if(rawPay.player.trophy)rawPay.player.trophy=reconcileTrophyWithCatalog299(rawPay.player.trophy,rawPay.scores);if(rawPay.player.trophySub1)rawPay.player.trophySub1=reconcileTrophyWithCatalog299(rawPay.player.trophySub1,rawPay.scores);if(rawPay.player.trophySub2)rawPay.player.trophySub2=reconcileTrophyWithCatalog299(rawPay.player.trophySub2,rawPay.scores);}return json({...rawPay,sourceId:source.id,sourceTag:source.source_tag||'cn_arcade',sampleEligible:Boolean(sourceSampleEligible(source.provider,source.mode,null,source.source_tag||'cn_arcade')),sampleOptedOut:Boolean(source.sample_opted_out),prefSig:pSig,...sv},200,{'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'});}
+  // A character sync rewrites the payload without a new synced_at, so its own time is part of the tag.
+  if(method==='GET'&&!action){const pSig=prefSig108(source.preferences),scoreRev=(()=>{try{return Number(JSON.parse(source.preferences||'{}')._scoreRevision)||0;}catch{return 0;}})(),charsAt=(/"charactersReadAt":"([^"]*)"/.exec(source.payload||'')?.[1]||'').replace(/\D/g,''),etag=`"src-${source.id}-${source.synced_at}-${charsAt}-${scoreRev}-${source.source_tag||'cn_arcade'}-${Number(source.sample_opted_out||0)}-${pSig}-t300"`;if((request.headers.get('If-None-Match')||'').includes(etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'}});const rawPay=JSON.parse(source.payload),sv=sourceScoreView(source,rawPay?.scores);if(rawPay?.player&&typeof reconcileTrophyWithCatalog299==='function'){if(rawPay.player.trophy)rawPay.player.trophy=reconcileTrophyWithCatalog299(rawPay.player.trophy,rawPay.scores);if(rawPay.player.trophySub1)rawPay.player.trophySub1=reconcileTrophyWithCatalog299(rawPay.player.trophySub1,rawPay.scores);if(rawPay.player.trophySub2)rawPay.player.trophySub2=reconcileTrophyWithCatalog299(rawPay.player.trophySub2,rawPay.scores);}return json({...rawPay,sourceId:source.id,sourceTag:source.source_tag||'cn_arcade',sampleEligible:Boolean(sourceSampleEligible(source.provider,source.mode,null,source.source_tag||'cn_arcade')),sampleOptedOut:Boolean(source.sample_opted_out),prefSig:pSig,...sv},200,{'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'});}
   if(action==='tag'&&method==='PATCH'){
    if(!FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('同步档案固定使用国服归属');
    const b=await body(request,1024),tag=String(b.sourceTag||'');if(!['cn_arcade','hand','other'].includes(tag))throw new AppError('数据源归属标签无效');
@@ -4007,7 +4016,8 @@ self.addEventListener('fetch',e=>{
    if(r2Img&&r2Img.ok)return avatarDownloadResponse(r2Img,id,download);
   }
   if(a){
-   const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166',etag=`"th-${rev}-${id}"`;
+   // Tagged by content: a release that leaves the picture as it was answers 304.
+   const etag=a.etag||=`"th-${(await hash(a.b64)).slice(0,16)}"`;
    if(!download&&(request.headers.get('If-None-Match')||'').includes(etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':'public,max-age=604800'}});
    return avatarDownloadResponse(new Response(Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)),{headers:{...security,'ETag':etag,'Content-Type':a.type,'Cache-Control':'public,max-age=604800'}}),id,download);
   }

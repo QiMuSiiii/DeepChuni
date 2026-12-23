@@ -2405,3 +2405,17 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) #communityPage .sample-song :is(b, button, span) {
   color: var(--cu-ink) !important;
 }
+
+/* Dark: the arcade PARADISE LOST theme supplies the base, so panels, tables and fields take this style's own greys. */
+html[data-ui-style="clean"][data-clean-scheme="dark"] body:not(#_):not(#__):not(#___):not(#____):not(#_____) :is(
+  #filterPanel .filterheading, #siteAccountBody .account-quick-sync95, #siteAccountBody .account-pref-del313, #siteAccountBody .account-openapi-card228,
+  #siteAccountBody .account-password-card, #siteAccountBody .source79-card, #calculatorPage .calcpanel, #versionPage :is(.selected-title, .trophy-card),
+  #categoryExplorer .composite-folder, #achievementConsole :is(.op-next-goal, .op-scope-comparison), #recordsTools .record-segments, .community-tabs,
+  .games-mode-switch189, .daily197-strip, .lb-refresh-tag108, .empty, .insight-dialog :is(.advice-topbar93, .advice-toolbar),
+  #communityPage :is(.table-scroll, .record-table, .record-table :is(th, td)), #selectedFilters > span) {
+  background: var(--cu-surface) !important;
+  border-color: var(--cu-border) !important;
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body:not(#_):not(#__):not(#___):not(#____):not(#_____) #communityPage .record-table tbody tr:hover td {
+  background: var(--cu-raised) !important;
+}

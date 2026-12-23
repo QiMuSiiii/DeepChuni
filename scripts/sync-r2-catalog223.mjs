@@ -81,22 +81,7 @@ for (const ds of DATASETS) {
   }
 }
 
-const revision = crypto.createHash('sha256')
-  .update(Object.entries(manifestFiles).map(([k, v]) => `${k}:${v.sha256}`).join('|'))
-  .digest('hex')
-  .slice(0, 16);
-
-const manifest = {
-  schema: 1,
-  revision,
-  updatedAt: new Date().toISOString(),
-  note: 'DeepChuni R2-first music catalog bundle. Update any .json.gz + manifest.json to hot-reload live site & QQ bot without D1 edits.',
-  files: manifestFiles
-};
-const manifestBuf = Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8');
-await fsp.writeFile(path.join(STAGE_DIR, 'manifest.json'), manifestBuf);
-
-console.log(`Prepared ${DATASETS.length} datasets -> revision=${revision}, raw=${(totalRaw / 1048576).toFixed(2)} MB, gzip=${(totalGz / 1048576).toFixed(2)} MB`);
+console.log(`Prepared ${DATASETS.length} datasets, raw=${(totalRaw / 1048576).toFixed(2)} MB, gzip=${(totalGz / 1048576).toFixed(2)} MB`);
 
 if (dryRun) {
   console.log('[DRY RUN] Would upload', toUpload.length + 1, 'objects to R2 bucket', bucket);
@@ -114,28 +99,53 @@ if (!accountId || !bucket || !accessKey || !secretKey) {
 const host = `${accountId}.r2.cloudflarestorage.com`;
 const hmac = (keyBytes, text) => crypto.createHmac('sha256', keyBytes).update(text).digest();
 
-async function putR2(key, payload, contentType) {
+async function requestR2(method, key, payload = '', contentType = '') {
   const now = new Date();
   const amzDate = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
   const dateStamp = amzDate.slice(0, 8);
   const payloadHash = crypto.createHash('sha256').update(payload).digest('hex');
   const canonicalUri = '/' + [bucket, ...key.split('/')].map(p => encodeURIComponent(p).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())).join('/');
-  const headers = { host, 'content-type': contentType, 'x-amz-content-sha256': payloadHash, 'x-amz-date': amzDate };
+  const headers = { host, ...(contentType ? { 'content-type': contentType } : {}), 'x-amz-content-sha256': payloadHash, 'x-amz-date': amzDate };
   const sorted = Object.keys(headers).sort();
   const canonicalHeaders = sorted.map(n => `${n}:${headers[n]}\n`).join('');
   const signedHeaders = sorted.join(';');
-  const canonicalRequest = ['PUT', canonicalUri, '', canonicalHeaders, signedHeaders, payloadHash].join('\n');
+  const canonicalRequest = [method, canonicalUri, '', canonicalHeaders, signedHeaders, payloadHash].join('\n');
   const scope = `${dateStamp}/auto/s3/aws4_request`;
   const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, crypto.createHash('sha256').update(canonicalRequest).digest('hex')].join('\n');
   const signingKey = hmac(hmac(hmac(hmac(Buffer.from('AWS4' + secretKey), dateStamp), 'auto'), 's3'), 'aws4_request');
   const signature = crypto.createHmac('sha256', signingKey).update(stringToSign).digest('hex');
   const res = await fetch(`https://${host}${canonicalUri}`, {
-    method: 'PUT',
-    headers: { 'content-type': contentType, 'x-amz-content-sha256': payloadHash, 'x-amz-date': amzDate, Authorization: `AWS4-HMAC-SHA256 Credential=${accessKey}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}` },
-    body: payload
+    method,
+    headers: { ...(contentType ? { 'content-type': contentType } : {}), 'x-amz-content-sha256': payloadHash, 'x-amz-date': amzDate, Authorization: `AWS4-HMAC-SHA256 Credential=${accessKey}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}` },
+    ...(method === 'PUT' ? { body: payload } : {})
   });
-  if (!res.ok) throw new Error(`R2 PUT ${key} failed: HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
+  if (!res.ok) throw new Error(`R2 ${method} ${key} failed: HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
+  return res;
 }
+const putR2 = (key, payload, contentType) => requestR2('PUT', key, payload, contentType);
+
+// --only leaves the other objects as they are, so the manifest must keep describing what is live, not the local files.
+if (onlySet) {
+  const live = await (await requestR2('GET', 'catalog-data/manifest.json')).json();
+  if (!live?.files) throw new Error('The live manifest has no file list; run a full sync instead of --only');
+  for (const { id } of DATASETS) {
+    if (onlySet.has(id)) continue;
+    if (live.files[id]) manifestFiles[id] = live.files[id];
+    else delete manifestFiles[id];
+  }
+}
+const revision = crypto.createHash('sha256')
+  .update(Object.entries(manifestFiles).map(([k, v]) => `${k}:${v.sha256}`).join('|'))
+  .digest('hex')
+  .slice(0, 16);
+const manifestBuf = Buffer.from(JSON.stringify({
+  schema: 1,
+  revision,
+  updatedAt: new Date().toISOString(),
+  note: 'DeepChuni R2-first music catalog bundle. Update any .json.gz + manifest.json to hot-reload live site & QQ bot without D1 edits.',
+  files: manifestFiles
+}, null, 2) + '\n', 'utf8');
+await fsp.writeFile(path.join(STAGE_DIR, 'manifest.json'), manifestBuf);
 
 // Upload datasets concurrently in batches of 4, then manifest.json last (atomic publish!)
 for (let i = 0; i < toUpload.length; i += 4) {

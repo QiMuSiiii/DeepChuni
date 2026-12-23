@@ -150,13 +150,17 @@ export async function handleDevMirror(request,env,ctx,url,workerFetch) {
       route=path; tag='fitted'; ttl=1800; valid=d=>d?.m && typeof d.m==='object';
     } else if (path==='/api/catalog/query' && /^(cn|intl|jp)(_all)?$/.test(q.get('region')||'cn') && /^\d{5}$/.test(q.get('constantVersion')||'24527')) {
       const query=new URLSearchParams({region:q.get('region')||'cn',constantVersion:q.get('constantVersion')||'24527'});
-      for (const k of ['withWe','includeDeleted']) if (['1','true'].includes(q.get(k))) query.set(k,'1');
-      route=path+'?'+query; tag='catalog'; ttl=300; valid=d=>Array.isArray(d?.songs) && d.songs.length;
+      // The page asks for the packed form (`cols=1`): pass it on, so this site reads the same answer as the live one.
+      for (const k of ['withWe','includeDeleted','cols']) if (['1','true'].includes(q.get(k))) query.set(k,'1');
+      route=path+'?'+query; tag='catalog'; ttl=300; valid=d=>(d?.songs?.list?d.songs.list.n:d?.songs?.length)>0;
     }
     if (route) {
       const result=await read(route,ttl);
       if (!result || !valid(result.data)) return null;
-      return Response.json(result.data,{headers:{'Cache-Control':'public, max-age=120','X-DeepChuni-Mirror':'prod-'+tag,
+      const body=JSON.stringify(result.data),digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body));
+      const etag='"m-'+[...new Uint8Array(digest,0,12)].map(b=>b.toString(16).padStart(2,'0')).join('')+'"';
+      const same=(request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim().replace(/^W\//,'')===etag);
+      return new Response(same?null:body,{status:same?304:200,headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=120','ETag':etag,'X-DeepChuni-Mirror':'prod-'+tag,
         ...(tag==='community'?{'X-Community-Source':result.hit?'dev-mirror-edge':'dev-mirror-prod'}:{}),
         ...(tag==='fitted'?{'X-Fitted-Version':String(result.data.v||'v221')}:{})}});
     }
