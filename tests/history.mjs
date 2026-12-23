@@ -86,5 +86,19 @@ const chartKeys=c=>c.songs.flatMap(s=>s.difficulties.map(d=>s.id+':'+d.difficult
  const cnConstants=new Map(cn.songs.flatMap(s=>s.difficulties.map(d=>[s.id+':'+d.difficulty,d.level_value])));assert(cnMate.songs.some(s=>s.difficulties.some(d=>Number.isFinite(d.level_value)&&Number.isFinite(cnConstants.get(s.id+':'+d.difficulty))&&d.level_value!==cnConstants.get(s.id+':'+d.difficulty))),'CN MATE must actually use different constants');
  assert.equal((await worker.fetch(new Request('https://test.local/api/catalog/query?region=bad'),{LXNS_CATALOG_VERSION:'24000'})).status,400);
 }
+// The Japanese list holds current songs, later ones too. Up to its version, and with `removedSongs`, it is the snapshot.
+{
+ const archives=JSON.parse(fs.readFileSync('src/history-snapshots.json','utf8'));
+ for(const version of [22000,23000,24500,25000,25500]){
+  const catalog=await query('jp',version),known=songs=>songs.flatMap(s=>s.difficulties.filter(d=>d.difficulty<5&&Number.isFinite(d.level_value)&&(d.version??s.version)<=version).map(d=>[s.id,d.difficulty,d.level_value].join(':')));
+  const snapshot=JSON.parse(zlib.gunzipSync(Buffer.from(archives[version].gzip,'base64')))
+   // HECATONCHEIR opened on the first day of LUMINOUS PLUS; the 22000 snapshot has it too early.
+   .songs.filter(s=>s.id<8000&&!(version===22000&&s.id===2598));
+  assert.deepEqual([...known(catalog.songs),...known(catalog.removedSongs)].sort(),known(snapshot).sort(),'JP '+version);
+  const missing=catalog.songs.flatMap(s=>s.difficulties.filter(d=>d.constantEvidenceType==='missing').map(d=>s.id+':'+d.difficulty));
+  assert.deepEqual(missing,version===25000?['3078:0','3078:1','3078:2']:[],'a chart without a constant differs from a chart the version did not have');
+ }
+ assert.equal('removedSongs' in await query('cn',25000),false);
+}
 globalThis.fetch=original;
 console.log('Passed: six independent LUMINOUS–MATE archives, real constant revisions, visible reference provenance, offline loading and explicit unknown constants.');

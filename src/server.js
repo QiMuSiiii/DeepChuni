@@ -588,8 +588,12 @@ function catalogWithConstants(availability,constants,region,version,introductory
    // Only absent new charts may use XVX; unknown historical values stay unknown.
    if(!value&&(d.version||song.version)>=24000&&introductory){value=introById.get(String(song.id))?.difficulties.find(x=>x.difficulty===d.difficulty);if(Number.isFinite(value?.level_value)){sourceVersion=Number(introductory.meta?.version||24500);introductoryConstants++;}}
    if(!value&&parsedReg.base==='intl'&&version>=24500&&Number.isFinite(d.level_value)){value=d;}
-   if(!Number.isFinite(value?.level_value))unknownConstants++;if(value?.constantEvidenceType==='historical-op-crosscheck')historicalReferenceConstants++;return {...d,level:value?.level||d.level,level_value:Number.isFinite(value?.level_value)?value.level_value:null,constantSourceVersion:sourceVersion,constantEvidenceType:value?.constantEvidenceType||null};})};
+   if(!Number.isFinite(value?.level_value))unknownConstants++;if(value?.constantEvidenceType==='historical-op-crosscheck')historicalReferenceConstants++;return {...d,level:value?.level||d.level,level_value:Number.isFinite(value?.level_value)?value.level_value:null,constantSourceVersion:sourceVersion,constantEvidenceType:value?.constantEvidenceType||(value&&!Number.isFinite(value.level_value)?'missing':null)};})};
  }).filter(s=>s.difficulties.length);
+ // Songs this version had that the current Japanese list no longer has, with the constants of that version.
+ const listed=new Set(songs.map(s=>Number(s.id)));
+ const removedSongs=parsedReg.base!=='jp'?null:constants.songs.filter(s=>Number(s.id)<8000&&!listed.has(Number(s.id))).map(({id,title,artist,genre,version:songVersion,release_date,difficulties})=>({id,title,artist,genre,version:songVersion,release_date,
+  difficulties:difficulties.filter(d=>d.difficulty<5).map(d=>({difficulty:d.difficulty,level:d.level,level_value:d.level_value,version:d.version}))}));
  const delSongs=Array.isArray(regionDelSongs)?regionDelSongs:((typeof DELETED_SONGS_JP!=='undefined'&&Array.isArray(DELETED_SONGS_JP.songs))?DELETED_SONGS_JP.songs:[]);
  if(parsedReg.includeDeleted&&delSongs.length){
   const existingIds=new Set(songs.map(s=>Number(s.id)));
@@ -616,7 +620,7 @@ function catalogWithConstants(availability,constants,region,version,introductory
   ?[...availability.versions,...RESERVED_GAME_VERSIONS.filter(entry=>!availability.versions.some(v=>v.version===entry.version))]
   :availability.versions;
  const intlVerifiedAt=availability.meta?.intlAvailabilityVerifiedAt;
- return {songs, ...(delSongs.length?{deletedSongs:delSongs}:{deletedSongs:[]}), ...cnWorldsEnd, ...jpWorldsEnd, genres:availability.genres,versions,meta:{...constants.meta,version,libraryRegion:region,baseRegion:parsedReg.base,includeDeleted:parsedReg.includeDeleted,region:regionLabel,availabilityVersion:availability.meta?.version,...(intlVerifiedAt?{intlAvailabilityVerifiedAt:intlVerifiedAt}:{}),unavailableCharts:availability.meta?.unavailableCharts||[],...(availability.meta?.cnScheduleEpoch?{cnScheduleEpoch:availability.meta.cnScheduleEpoch,scheduledReleases:availability.meta.scheduledReleases||[]}:{}),unknownConstants,constantVersion:version,introductoryConstants,historicalReferenceConstants}};
+ return {songs, ...(removedSongs?{removedSongs}:{}), ...(delSongs.length?{deletedSongs:delSongs}:{deletedSongs:[]}), ...cnWorldsEnd, ...jpWorldsEnd, genres:availability.genres,versions,meta:{...constants.meta,version,libraryRegion:region,baseRegion:parsedReg.base,includeDeleted:parsedReg.includeDeleted,region:regionLabel,availabilityVersion:availability.meta?.version,...(intlVerifiedAt?{intlAvailabilityVerifiedAt:intlVerifiedAt}:{}),unavailableCharts:availability.meta?.unavailableCharts||[],...(availability.meta?.cnScheduleEpoch?{cnScheduleEpoch:availability.meta.cnScheduleEpoch,scheduledReleases:availability.meta.scheduledReleases||[]}:{}),unknownConstants,constantVersion:version,introductoryConstants,historicalReferenceConstants}};
 }
 const regionalCatalogs=new Map();
 function earlyHistoricalCatalog(archive,region,national,jpRef=null,now=Date.now()){
