@@ -9,9 +9,9 @@ const pending=[];
 const call=async(path,method='GET',body)=>{
  const r=await worker.fetch(new Request(origin+path,{method,headers:{Origin:origin,'Content-Type':'application/json',Cookie:cookie},...(body?{body:JSON.stringify(body)}:{})}),env,{waitUntil(p){pending.push(p);}});
  cookie=r.headers.get('set-cookie')?.split(';')[0]||cookie;
- const data=await r.json();
+ const text=await r.text(),data=text?JSON.parse(text):null;
  await Promise.allSettled(pending.splice(0));
- assert.ok(r.ok,path+' '+r.status+' '+JSON.stringify(data));
+ assert.ok(r.ok,path+' '+r.status+' '+text);
  return data;
 };
 try{
