@@ -70,19 +70,39 @@
   }
 
   .plate-tier-dot.is-silver {
-    background: linear-gradient(135deg, #d7f2ff, #6ec4f2 55%, #377db2);
+    background: linear-gradient(116deg, #52b2dc 0%, #c8f3ff 48%, #58c0e8 100%);
+    border-color: rgba(58, 153, 201, 0.72);
   }
 
   .plate-tier-dot.is-gold {
-    background: linear-gradient(135deg, #fff59d, #f5b82e 55%, #b5650d);
+    background: linear-gradient(116deg, #d69d00 0%, #fff36b 48%, #dfa800 100%);
+    border-color: rgba(184, 126, 0, 0.72);
   }
 
   .plate-tier-dot.is-platina {
-    background: linear-gradient(135deg, #ffffff, #f8e5a8 55%, #b8944a);
+    background: linear-gradient(116deg, #ecd084 0%, #fffef5 48%, #ecd084 100%);
+    border-color: rgba(200, 166, 86, 0.78);
   }
 
   .plate-tier-dot.is-rainbow {
-    background: linear-gradient(135deg, #ff7eb9, #ffe066 32%, #4ef2b8 64%, #5cc8ff 84%, #b37cff);
+    background: linear-gradient(128deg, #ebb6f8 0%, #f5bfe8 26%, #bce0fc 62%, #8aecce 100%);
+    border-color: rgba(168, 139, 230, 0.76);
+  }
+
+  .plate-tier-card.is-silver {
+    border-top: 3px solid #52b2dc;
+  }
+
+  .plate-tier-card.is-gold {
+    border-top: 3px solid #e6b200;
+  }
+
+  .plate-tier-card.is-platina {
+    border-top: 3px solid #d4b468;
+  }
+
+  .plate-tier-card.is-rainbow {
+    border-top: 3px solid #a88be6;
   }
 
   .plate-tier-state {

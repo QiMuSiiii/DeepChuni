@@ -3,7 +3,7 @@ import {chromium} from 'playwright';
 import {previewServer} from './preview-server.mjs';
 
 const server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),errors=[];
-const expected=[['sample-rainbow','虹底','rainbow'],['sample-platina','白金底','platina'],['sample-gold','金底','gold'],['sample-silver','银底','silver'],['sample-extreme92','无底板虹极','normal'],['sample-entry92','无底板刚上虹玩家','normal'],['sample-15892','15.8玩家','normal'],['theory-versex','全理论值','rainbow']];
+const expected=[['sample-rainbow','虹底','rainbow'],['sample-kiwami','虹极底','kiwami'],['sample-platina','白金底','platina'],['sample-gold','金底','gold'],['sample-silver','银底','silver'],['sample-extreme92','无底板虹极','normal'],['sample-entry92','无底板刚上虹玩家','normal'],['sample-15892','15.8玩家','normal'],['theory-versex','全理论值','rainbow']];
 try{
  const context=await browser.newContext({viewport:{width:390,height:900},isMobile:true,hasTouch:true});
  await context.addInitScript(()=>{if(!localStorage.getItem('seeded')){localStorage.setItem('chuni-active','demo-sample-gold');localStorage.setItem('chuni-profile:cloud-fixture',JSON.stringify({displayName:'Existing fixture profile',board:'gold'}));localStorage.setItem('seeded','1');}});

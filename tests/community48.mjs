@@ -15,13 +15,13 @@ const run=s=>vm.runInContext(s,ctx);
 ctx.native=JSON.parse(await readFile('src/catalog-24000.json','utf8'));
 run('catalog=native;baseCatalog=native;siteUser=null;current=demoAccount();');
 assert.equal(run('current.demoId'),'sample-rainbow');
-assert.equal(run('personalDemoPresets().length'),8);
-const names=['虹光企鹅','白金旅人','黄金巡回','蓝海清单','虹极进阶','初入彩虹','稳步前行','全理论值'];
+assert.equal(run('personalDemoPresets().length'),9);
+const names=['虹光企鹅','虹极星辉','白金旅人','黄金巡回','蓝海清单','虹极进阶','初入彩虹','稳步前行','全理论值'];
 assert.deepEqual(Array.from(run('personalDemoPresets().map(p=>p.name)')),names);
 run('renderDemoControls();accountsList();');
-assert.equal((fields.get('#guestDemoTools').innerHTML.match(/<option/g)||[]).length,8);
-assert.equal((fields.get('#accountList').innerHTML.match(/data-demo-choice=/g)||[]).length,8);
-const labels=['虹底','白金底','金底','银底','无底板虹极','无底板刚上虹玩家','15.8玩家','全理论值'];
+assert.equal((fields.get('#guestDemoTools').innerHTML.match(/<option/g)||[]).length,9);
+assert.equal((fields.get('#accountList').innerHTML.match(/data-demo-choice=/g)||[]).length,9);
+const labels=['虹底','虹极底','白金底','金底','银底','无底板虹极','无底板刚上虹玩家','15.8玩家','全理论值'];
 assert.deepEqual(Array.from(run('personalDemoPresets().map(demoPresetLabel)')),labels);
 for(const label of labels){assert.ok(fields.get('#guestDemoTools').innerHTML.includes(label));assert.ok(fields.get('#accountList').innerHTML.includes(label));}
 for(const id of run('personalDemoPresets().map(p=>p.id)')){ctx.id=id;assert.equal(run('demoAccount(id).demoId'),id);}

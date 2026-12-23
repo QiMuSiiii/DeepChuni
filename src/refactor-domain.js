@@ -25,7 +25,7 @@ function sortTitleEntries(entries,direction='desc',purpleFirst=false){return [..
 
 function unlockedBoard(player,earnedBoard='none'){
  const norm=v=>typeof normalizePossessionBoard108==='function'?normalizePossessionBoard108(v):(BOARD_ORDER.includes(String(v||'').trim().toLowerCase())?String(v).trim().toLowerCase():'none');
- const a=norm(player?.rating_possession),b=norm(earnedBoard);
+ const rawA=norm(player?.rating_possession),a=rawA==='kiwami'?'rainbow':rawA,b=norm(earnedBoard);
  return BOARD_ORDER[Math.max(BOARD_ORDER.indexOf(a),BOARD_ORDER.indexOf(b))]||'none';
 }
 function allowedBoards(unlocked){return BOARD_ORDER.slice(0,Math.max(0,BOARD_ORDER.indexOf(unlocked))+1)}
@@ -33,13 +33,13 @@ function validBoardChoice(choice,unlocked){
  const allowed=allowedBoards(unlocked);
  const norm=v=>typeof normalizePossessionBoard108==='function'?normalizePossessionBoard108(v):(BOARD_ORDER.includes(String(v||'').trim().toLowerCase())?String(v).trim().toLowerCase():'none');
  const c=norm(choice);
- if(allowed.includes(c))return c;
+ if(c==='kiwami'||allowed.includes(c))return c;
  // A previously equipped higher board is clamped to what the scores currently prove.
  return unlocked||'none';
 }
 // Old demo preferences could cache `none` before the scoped scores were ready.
 // Equip the computed board by default, but respect an explicit choice in the editor.
-function demoBoardPreferences(account,p={}){if(!demoIdentity(account))return p;const unlocked=unlockedBoard(account.player);return {...p,board:p.demoBoardManual===true?validBoardChoice(p.board,unlocked):unlocked};}
+function demoBoardPreferences(account,p={}){if(!demoIdentity(account))return p;const unlocked=unlockedBoard(account.player);const defaultBoard=account?.player?.rating_possession==='kiwami'?'kiwami':unlocked;return {...p,board:p.demoBoardManual===true?validBoardChoice(p.board,unlocked):defaultBoard};}
 function customBest(all,count,maxVersion=null){
  const floorU=v=>typeof ratingUnits==='function'?ratingUnits(v):(Number.isFinite(v)?Math.floor(Math.max(0,v)*100+1e-7):0);
  const cutoff=maxVersion!=null&&Number.isFinite(Number(maxVersion))?Number(maxVersion):null;
@@ -56,21 +56,22 @@ const DEMO_SAMPLES=[
  {id:'sample-silver',name:'蓝海清单',style:'silver',board:'silver',level:625,avatar:'mascot-0',description:'全曲 S',class_emblem:{base:4,medal:4},trophy:{id:5005,name:'CHUNITHM NEW ログイン50日達成！',color:'silver'}},
  {id:'sample-gold',name:'黄金巡回',style:'gold',board:'gold',target:.978,level:724,avatar:'character-14420',description:'全曲 S+',class_emblem:{base:5,medal:5},trophy:{id:5006,name:'CHUNITHM NEW ログイン100日達成！',color:'gold'}},
  {id:'sample-platina',name:'白金旅人',style:'platina',board:'platina',target:.992,level:836,avatar:'irodori-sd-08',description:'全曲 SS',class_emblem:{base:6,medal:5},trophy:{id:5007,name:'CHUNITHM NEW ログイン150日達成！',color:'platina'}},
- {id:'sample-rainbow',name:'虹光企鹅',style:'rainbow',board:'rainbow',target:.997,level:1016,avatar:'avatar-blue-whale-reference',description:'全曲 SSS',class_emblem:{base:6,medal:6},trophy:{id:5010,name:'CHUNITHM NEW ログイン300日達成！',color:'rainbow'}}
+ {id:'sample-rainbow',name:'虹光企鹅',style:'rainbow',board:'rainbow',target:.997,level:1016,avatar:'avatar-blue-whale-reference',description:'全曲 SSS',class_emblem:{base:6,medal:6},trophy:{id:5010,name:'CHUNITHM NEW ログイン300日達成！',color:'rainbow'}},
+ {id:'sample-kiwami',name:'虹极星辉',previewLabel:'虹极底',style:'kiwami',board:'kiwami',target:.9978,level:1482,avatar:'uni-character',description:'全曲 SSS · 虹(極)展示',class_emblem:{base:6,medal:6},trophy:{id:5010,name:'CHUNITHM NEW ログイン300日達成！',color:'rainbow'}}
 ];
 const RATING_DEMOS92=[
  {id:'sample-extreme92',name:'虹极进阶',previewLabel:'无底板虹极',style:'rating-profile',targetRating:17.10,board:'none',level:580,avatar:'character-7750',description:'高难度推进',class_emblem:{base:6,medal:6}},
  {id:'sample-entry92',name:'初入彩虹',previewLabel:'无底板刚上虹玩家',style:'rating-profile',targetRating:16.00,board:'none',level:360,avatar:'character-11790',description:'刚到 16.00',class_emblem:{base:5,medal:4}},
  {id:'sample-15892',name:'稳步前行',previewLabel:'15.8玩家',style:'rating-profile',targetRating:15.80,board:'none',level:280,avatar:'character-11460',description:'Rating 15.80',class_emblem:{base:4,medal:4}}
 ];
-const DEMO_PREVIEW_ORDER92=['sample-rainbow','sample-platina','sample-gold','sample-silver','sample-extreme92','sample-entry92','sample-15892','theory-versex'];
+const DEMO_PREVIEW_ORDER92=['sample-rainbow','sample-kiwami','sample-platina','sample-gold','sample-silver','sample-extreme92','sample-entry92','sample-15892','theory-versex'];
 const DEMO_HOME_LABELS={
- 'sample-rainbow':'虹底','sample-platina':'白金底','sample-gold':'金底','sample-silver':'银底',
+ 'sample-rainbow':'虹底','sample-kiwami':'虹极底','sample-platina':'白金底','sample-gold':'金底','sample-silver':'银底',
  'sample-extreme92':'虹极','sample-entry92':'上虹玩家','sample-15892':'新手','theory-versex':'全理论值'
 };
 const DEMO_PRESETS=[...[...DEMO_SAMPLES,...RATING_DEMOS92].map(p=>({...p,sample:true})),{id:'theory-versex',name:'全理论值',theoretical:true,board:'rainbow',score:1010000,lamp:'alljusticecritical',avatar:'avatar-verse-x-god',description:'全谱理论值'},{id:'perfect',name:'全理论值',board:'rainbow',score:1010000,lamp:'alljusticecritical'},{id:'high',name:'高水平虹',board:'rainbow',score:1009800,lamp:'alljustice'},{id:'entry',name:'刚上虹',board:'rainbow',score:1009700,lamp:'alljustice'},{id:'platina',name:'白金',board:'platina',score:1009000,lamp:'alljustice'},{id:'gold',name:'金',board:'gold',score:1006000,lamp:'fullcombo'},{id:'silver',name:'银',board:'silver',score:1001000,lamp:'fullcombo'},{id:'regular',name:'进阶玩家',board:'none',score:990000,lamp:null},{id:'beginner',name:'新手',board:'none',score:965000,lamp:null}];
 function isTheoreticalDemo(a){return demoIdentity(a)&&DEMO_PRESETS.some(p=>p.id===a.demoId&&p.theoretical);}
-function demoPresetLabel(p){return p.previewLabel||(p.theoretical?'全理论值':({silver:'银底',gold:'金底',platina:'白金底',rainbow:'虹底'}[p.board]))||p.name;}
+function demoPresetLabel(p){return p.previewLabel||(p.theoretical?'全理论值':({silver:'银底',gold:'金底',platina:'白金底',rainbow:'虹底',kiwami:'虹极底'}[p.board]))||p.name;}
 function personalDemoPresets(){return DEMO_PREVIEW_ORDER92.map(id=>DEMO_PRESETS.find(p=>p.id===id));}
 function resolvePersonalDemoPreset(id){
  const migrated={perfect:'sample-rainbow',high:'sample-rainbow',entry:'sample-entry92',platina:'sample-platina',gold:'sample-gold',silver:'sample-silver',regular:'sample-15892',beginner:'sample-15892','sample-expert':'sample-15892','sample-master':'sample-entry92','sample-ultima':'sample-extreme92'}[id]||id;
@@ -149,6 +150,13 @@ function demoSampleResult(p,c,calibrated){
   else if(constant<=15.4){if(seed%100<70){if(seed%15===0){score=1010000;lamp='alljusticecritical';}else{score=1008800+(seed%1100);lamp='alljustice';}}else{score=1007800+(seed%1100);lamp='fullcombo';}}
   else{score=1009100+(seed%850);lamp=seed%3===0?'alljustice':'fullcombo';}
  }
+ if(p.style==='kiwami'){
+  if(constant<=14.2){score=1010000;lamp='alljusticecritical';}
+  else if(constant<=14.7){if(seed%100<65){score=1010000;lamp='alljusticecritical';}else{score=1009650+(seed%340);lamp='alljustice';}}
+  else if(constant<=15.0){if(seed%100<42){score=1010000;lamp='alljusticecritical';}else{score=1009450+(seed%520);lamp='alljustice';}}
+  else if(constant<=15.4){if(seed%100<20){score=1010000;lamp='alljusticecritical';}else{score=1009100+(seed%860);lamp='alljustice';}}
+  else{score=1009250+(seed%720);lamp=seed%2===0?'alljustice':'fullcombo';}
+ }
  score=Math.max(600000,Math.min(1010000,Math.round(score)));
  if(score===1010000)lamp='alljusticecritical';
  if(!lamp)lamp=score>=1000000&&seed%9===0?'alljustice':score>=975000&&seed%4===0?'fullcombo':null;
@@ -206,9 +214,9 @@ function buildDemo(preset,all,version,options={}){
  // CN keeps the native XV + XVX new-song pool. A single XVX pool can be empty
  // in the source catalog and wrongly reduce a qualified demo's Rating below 16.
  const demoRating=(jp?profileRating(complete,version).value:options.nationalRating??nationalProfileRating(complete).value)??0;
- const board=demoBoardFor(complete.filter(r=>Number.isFinite(r.constant)),op,demoRating,version),region=jp?'日服':'国服';
+ const computedBoard=demoBoardFor(complete.filter(r=>Number.isFinite(r.constant)),op,demoRating,version),board=preset.board==='kiwami'?'kiwami':computedBoard,region=jp?'日服':'国服';
  const totalLevel=preset.level??(preset.id==='regular'?624:80);
- const demoClassEmblem=preset.class_emblem||(preset.theoretical||board==='rainbow'?{base:6,medal:6}:board==='platina'?{base:6,medal:5}:board==='gold'?{base:5,medal:5}:board==='silver'?{base:4,medal:4}:{base:3,medal:2});
+ const demoClassEmblem=preset.class_emblem||(preset.theoretical||board==='rainbow'||board==='kiwami'?{base:6,medal:6}:board==='platina'?{base:6,medal:5}:board==='gold'?{base:5,medal:5}:board==='silver'?{base:4,medal:4}:{base:3,medal:2});
  // v207: Also generate realistic WORLD'S END play records for demo accounts (zero impact on regular OP / official Rating!)
  const weSource207=options.source||(typeof queryCatalog==='object'?queryCatalog:null)||(typeof baseCatalog==='object'?baseCatalog:null)||(typeof catalog==='object'?catalog:null);
  const isWeSong207=s=>s&&!s.disabled&&(Number(s.id)>=8000||(s.difficulties||[]).some(d=>d.difficulty===5));

@@ -491,13 +491,15 @@ function lampRank108(lamp){return {fullcombo:1,alljustice:2,alljusticecritical:3
 function normalizePossessionBoard108(val){
  const v=String(val||'').trim().toLowerCase();
  if(v==='platinum')return 'platina';
- return ['none','silver','gold','platina','rainbow'].includes(v)?v:'none';
+ return ['none','silver','gold','platina','rainbow','kiwami'].includes(v)?v:'none';
 }
 // Possession board (レーティングポゼッション) thresholds. Every tier needs Rating >= 16.00 and every
 // unlocked MASTER/ULTIMA chart played; OP% is truncated to 0.01 before comparison.
 // pre-mate: gold S+ / platina SS / rainbow SSS. mate (Mate onward): each lowered one rank.
-// Mate PLUS adds 虹(極) above rainbow; its official conditions are unpublished, so it stays reserved.
+// Mate PLUS adds 虹(極) (kiwami) above rainbow; its official conditions are unpublished, so automatic
+// earning stays on the four published tiers while kiwami is available as a manual display board.
 const POSSESSION_BOARD_ORDER127=['none','silver','gold','platina','rainbow'];
+const MANUAL_DISPLAY_BOARDS=['kiwami'];
 const POSSESSION_RULES={
  'pre-mate':{rating:16,silver:975000,gold:[97.5,990000],platina:[99,1000000],rainbow:[99.5,1007500]},
  mate:{rating:16,silver:975000,gold:[97.5,975000],platina:[99,990000],rainbow:[99.5,1000000]}
