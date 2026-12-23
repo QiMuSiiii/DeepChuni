@@ -29,13 +29,12 @@
     --ds-h-lg: 40px;
 
     --ds-on-accent: #ffffff;
-    --ds-accent-text: var(--ds-accent, #0284c7);
+    /* Accent for small text: --ds-accent (fills, borders, progress) is only
+       3:1-4:1 on the pale surfaces, so text takes a deeper step of the same hue.
+       Per-theme values are in @layer themes. */
+    --ds-accent-text: #0369a1;
     --ds-subrail-bg: rgba(15, 23, 42, 0.035);
     --ds-menu-solid-bg: #f8fbff;
-  }
-
-  body {
-    --ds-accent-text: var(--ds-accent, #0284c7);
   }
 }
 
@@ -135,7 +134,7 @@
   body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #annualReportTopBtn {
     --report-top: color-mix(in srgb, var(--ds-accent) 18%, #111827);
     --report-base: color-mix(in srgb, var(--ds-accent) 6%, #111827);
-    color: var(--ds-accent);
+    color: var(--ds-accent-text);
     border-color: color-mix(in srgb, var(--ds-accent) 70%, #111827);
   }
 
@@ -664,7 +663,7 @@
     font-size: 11px;
     font-weight: 700;
     line-height: 1.2;
-    color: var(--fp-accent, var(--ds-accent-text));
+    color: var(--ds-accent-text);
     font-variant-numeric: tabular-nums;
   }
 
@@ -778,7 +777,7 @@
 
   #calculatorPage .calc-preset-chip.is-active {
     background: var(--ds-accent-soft);
-    color: var(--ds-accent);
+    color: var(--ds-accent-text);
   }
 
   #calculatorPage .calcresult {
@@ -3329,7 +3328,7 @@
   #homeNextGoals .diff-3 { --d: #9b50cd; }
   #homeNextGoals .diff-4 { --d: #3a3646; }
   #homeNextGoals .home-goal-tag {
-    color: var(--ds-accent, #0284c7);
+    color: var(--ds-accent-text);
     font-size: 12px;
     font-style: normal;
     font-weight: 600;
@@ -3359,7 +3358,7 @@
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    color: var(--ds-accent, #0284c7);
+    color: var(--ds-accent-text);
     font-family: var(--number-font, inherit);
     font-size: 18px;
     font-weight: 700;
@@ -3409,15 +3408,15 @@
   #homeNextGoals .home-title-count { color: var(--ds-ink-muted, #5b7296); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   #homeNextGoals .home-title-count b { color: var(--ds-ink, #1e293b); font-family: var(--number-font, inherit); font-size: 14px; font-weight: 700; }
   #homeNextGoals .home-title-summary { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; margin: 0; color: var(--ds-ink-2, #334155); font-size: 13px; }
-  #homeNextGoals .home-title-summary b { color: var(--ds-accent, #0284c7); font-family: var(--number-font, inherit); }
-  #homeNextGoals .home-title-more { padding: 0; border: 0; background: none; color: var(--ds-accent, #0284c7); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  #homeNextGoals .home-title-summary b { color: var(--ds-accent-text); font-family: var(--number-font, inherit); }
+  #homeNextGoals .home-title-more { padding: 0; border: 0; background: none; color: var(--ds-accent-text); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
   #homeNextGoals .home-title-more:hover { text-decoration: underline; }
   #homeNextGoals .home-title-todos { display: grid; margin: 0; padding: 0; list-style: none; }
   @media (max-width: 1023px) {
     #homeNextGoals .home-title-todos li:nth-child(n + 4) { display: none; }
   }
   .selected-title-status .title-goal-toggle { align-self: flex-start; margin-top: 4px; }
-  .selected-title-status .title-goal-toggle.is-on { border-color: var(--ds-accent, #0284c7); color: var(--ds-accent, #0284c7); }
+  .selected-title-status .title-goal-toggle.is-on { border-color: var(--ds-accent, #0284c7); color: var(--ds-accent-text); }
   #homeNextGoals .home-title-todos li + li { border-top: 1px solid var(--ds-border-2, rgba(74, 140, 204, 0.22)); }
   #homeNextGoals .home-title-todo {
     display: grid;
@@ -3433,7 +3432,7 @@
     font: inherit;
   }
   #homeNextGoals button.home-title-todo { cursor: pointer; }
-  #homeNextGoals button.home-title-todo:hover .home-title-todo-name { color: var(--ds-accent, #0284c7); }
+  #homeNextGoals button.home-title-todo:hover .home-title-todo-name { color: var(--ds-accent-text); }
   #homeNextGoals .home-title-todo-name { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
   #homeNextGoals .home-title-todo-score { display: inline-flex; gap: 4px; align-items: baseline; color: var(--ds-ink-muted, #5b7296); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   #homeNextGoals .home-title-todo-score b { color: var(--ds-ink, #1e293b); font-weight: 700; }
@@ -4663,7 +4662,7 @@
     border: 0;
     background: none;
     padding: 0 var(--ds-space-1);
-    color: var(--ds-accent);
+    color: var(--ds-accent-text);
     font: inherit;
     font-size: 12.5px;
     font-weight: 750;
@@ -4748,8 +4747,18 @@
 }
 
 @layer themes {
+  body[data-art-theme="mate"] { --ds-accent-text: #006a78; }
+  body[data-art-theme="luminous"] { --ds-accent-text: #b5175a; }
+  body[data-art-theme="sun"] { --ds-accent-text: #035d8e; }
+  body[data-art-theme="new"] { --ds-accent-text: #006a85; }
+  body[data-art-theme="amazon"] { --ds-accent-text: #036b4d; }
+
+  /* The dark themes' accents are already bright enough for small text. */
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) {
+    --ds-accent-text: var(--ds-accent);
+  }
+
   body[data-art-theme="paradiselost"] {
-    --ds-accent-text: #34f5b5;
     --ds-on-accent: #071a16;
     --ds-subrail-bg: rgba(148, 224, 212, 0.055);
     --ds-menu-solid-bg: #121a28;
@@ -4760,7 +4769,6 @@
     --ds-ink-2: #ebd8c2;
     --ds-ink-muted: #c4a892;
     --ds-accent: #fbbf24;
-    --ds-accent-text: #fde047;
     --ds-on-accent: #1c0c04;
     --ds-subrail-bg: rgba(251, 191, 36, 0.055);
     --ds-menu-solid-bg: #1d0a10;
@@ -4826,6 +4834,7 @@
   }
 
   html[data-ui-style="clean"] body[data-ui-style="clean"] {
+    --ds-accent-text: var(--cu-accent-text);
     --ds-on-accent: #ffffff;
     --ds-menu-solid-bg: #ffffff;
   }
@@ -4836,7 +4845,6 @@
   }
 
   html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] {
-    --ds-accent-text: #74c0fc;
     --ds-subrail-bg: rgba(255, 255, 255, 0.045);
     --ds-menu-solid-bg: #25262b;
   }
@@ -4848,12 +4856,6 @@
     --field-placeholder: #909296;
     --field-focus: #74c0fc;
     --field-ring: rgba(116, 192, 252, 0.24);
-  }
-
-  /* Clean Dark: small accent-coloured text used the light-scheme #1971c2 (~3:1
-     on the dark surfaces); small text takes the lifted accent instead. */
-  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] :is(.gms-beta189, .toolbox-pin-badge, .home-penguin-jump-hint297) {
-    color: var(--ds-accent-text);
   }
 }
 

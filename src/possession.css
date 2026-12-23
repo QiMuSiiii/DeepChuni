@@ -129,7 +129,7 @@
   --board-edge: #6eb9dc;
   --board-ink: #10354b;
   --board-muted: #285670;
-  --board-accent: #0284c7;
+  --board-accent: #055280;
   --board-fill: linear-gradient(128deg, #fafdff 0%, #d2effd 28%, #f4fbff 52%, #a2dcf8 80%, #e4f7ff 100%);
   --cut-dark: rgba(56, 165, 214, 0.08);
   --cut-line: rgba(186, 230, 253, 0.88);
@@ -192,7 +192,7 @@
   --board-edge: #cbd5e1;
   --board-ink: #1e293b;
   --board-muted: #52627a;
-  --board-accent: #0284c7;
+  --board-accent: #036193;
   --board-fill:
     linear-gradient(122deg, rgba(255, 255, 255, 0.85) 0% 34%, transparent 34.5% 68%, rgba(148, 163, 184, 0.08) 68.5% 100%),
     linear-gradient(135deg, #ffffff 0%, #f5f8fd 55%, #ebf1fa 100%);

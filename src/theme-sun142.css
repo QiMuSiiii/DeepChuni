@@ -227,7 +227,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .brand > span sm
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) > header #siteFeedbackBtn {
   background: linear-gradient(135deg, #ffffff 0%, #e0f2fe 58%, #fef9c3 100%) !important;
   border: 1px solid rgba(14, 165, 233, 0.44) !important;
-  color: #0369a1 !important;
+  color: var(--ds-accent-text) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 1px 5px rgba(2, 132, 199, 0.16) !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) > header #siteFeedbackBtn:hover:not(:disabled) {
@@ -317,7 +317,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .partne
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .accountlink a,
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .accountlink button,
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .textbtn {
-  color: #0369a1 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .textbtn:hover {
   color: #ea580c !important;
@@ -348,7 +348,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .footer-identity
   color: #4b6e94 !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .footer-identity .footer-qq96 {
-  color: #0284c7 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn) {
   background: transparent;
@@ -357,14 +357,14 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .footer-actions 
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn):hover {
   border-color: transparent;
-  color: #0284c7;
+  color: var(--ds-accent-text);
 }
 
 /* Achievement Console, Category Explorer & Inline OP Target Editor */
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #achievementConsole .op-mode {
   background: rgba(14, 165, 233, 0.12) !important;
   border-color: rgba(14, 165, 233, 0.38) !important;
-  color: #0369a1 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-white {
   background-image: linear-gradient(118deg, #0b2240 0%, #24578a 52%, #071932 100%) !important;
@@ -375,7 +375,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(#achievement
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .op-scope-comparison #useHomeOPScope {
   background: linear-gradient(135deg, #f0f9ff 0%, #fef9c3 100%) !important;
   border-color: rgba(14, 165, 233, 0.44) !important;
-  color: #0369a1 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder::before {
   background: linear-gradient(128deg, rgba(56, 189, 248, 0.14) 0%, rgba(255, 255, 255, 0.18) 54%, rgba(251, 191, 36, 0.16) 100%) !important;
@@ -403,7 +403,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .composite-folde
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #categoryExplorer .folder-head [data-open-group] {
   background: linear-gradient(135deg, #ffffff 0%, #e0f2fe 100%) !important;
   border-color: rgba(14, 165, 233, 0.42) !important;
-  color: #0369a1 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .op-target-inline-editor107 {
   background: rgba(255, 255, 255, 0.97) !important;
@@ -421,7 +421,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.lb-loading1
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-refresh-tag108 {
   background: rgba(14, 165, 233, 0.12) !important;
   border-color: rgba(14, 165, 233, 0.34) !important;
-  color: #0369a1 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-row107.is-me107 {
   border-color: rgba(14, 165, 233, 0.56) !important;
@@ -434,7 +434,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-my-banner107
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.lb-my-rank-pill107, .lb-my-tag107) {
   background: rgba(14, 165, 233, 0.13) !important;
   border-color: rgba(14, 165, 233, 0.36) !important;
-  color: #0369a1 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-avatar107 {
   border-color: rgba(56, 189, 248, 0.48) !important;
@@ -445,7 +445,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-rank-box107:
   color: #24456b !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #calculatorPage :is(.calcresult, #calcSongSelectedInfo) {
-  color: #0369a1 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(#profilePage .insight-home h2, #profilePage .insight-home h3, #calculatorPage h2, #calculatorPage h3, #calculatorPage .fieldtitle) {
   color: #0b2240 !important;
@@ -507,7 +507,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.map-card107
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .course-track-idx107 {
   background: rgba(14, 165, 233, 0.14) !important;
-  color: #0369a1 !important;
+  color: var(--ds-accent-text) !important;
 }
 
 /* ============================================================================
@@ -575,12 +575,12 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-comment-
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-comments-toggle101 > .social-comment-count101 {
   background: rgba(14, 165, 233, 0.14) !important;
-  color: #0369a1 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-comments-toggle101[aria-expanded="true"] {
   background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 100%) !important;
   border-color: rgba(14, 165, 233, 0.48) !important;
-  color: #0369a1 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.social-identity-details100, .wish-avatar-choice96, .social-avatar-grid100 button, .social-empty100) {
   background: rgba(246, 252, 255, 0.94) !important;
@@ -589,7 +589,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.social-iden
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.social-admin100, .social-kind-badge107) {
   background: rgba(14, 165, 233, 0.13) !important;
   border-color: rgba(14, 165, 233, 0.38) !important;
-  color: #0369a1 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-private100 {
   background: rgba(251, 191, 36, 0.22) !important;
@@ -627,7 +627,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #storyArchiveDia
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #storyArchiveDialog139 .story-ep-pill139.is-active {
   background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 100%) !important;
   border-color: rgba(14, 165, 233, 0.56) !important;
-  color: #0369a1 !important;
+  color: var(--ds-accent-text) !important;
 }
 
 /* ============================================================================
@@ -664,7 +664,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___).lowmotion {
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___).lowmotion #motionBtn {
   background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%) !important;
   border-color: rgba(14, 165, 233, 0.48) !important;
-  color: #0369a1 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___).lowmotion .xvx-scene::before,
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___).lowmotion .xvx-scene::after {
