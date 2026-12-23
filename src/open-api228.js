@@ -1045,7 +1045,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
      if(kind==='latest'){
       const hit=allItems[0]||null;
       if(!hit)return openApiJson228({ok:true,sourceId:src?.id||null,snapshot:null,previous:null,changes:[],total:0},200,noStore);
-      const prev=allItems[1]||null;
+      const prev=earlierSnapshot(allItems,0);
       const changes=Array.isArray(hit.changes)?hit.changes:[];
       return openApiJson228({ok:true,sourceId:src?.id||null,snapshot:{id:hit.id,time:hit.time,...hit.summary,provider:hit.provider},previous:prev?prev.summary:null,changes:changes.slice(0,200),total:changes.length},200,noStore);
      }
