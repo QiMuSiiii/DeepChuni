@@ -9,10 +9,11 @@ const browser = await chromium.launch({ channel: process.env.CHROMIUM_CHANNEL ||
 const results = page => page.evaluate(() => list.map(key).join(' '));
 
 async function search(query, delay, during) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.route('**/chunks/pinyin.js*', async route => { await new Promise(r => setTimeout(r, delay)); await route.continue(); });
+  // The pinyin library and the pinyin index of the titles and aliases.
+  for (const files of ['**/chunks/pinyin.js*', '**/api/pinyin*']) await page.route(files, async route => { await new Promise(r => setTimeout(r, delay)); await route.continue(); });
   await page.goto(server.url);
   await page.waitForFunction(() => typeof current !== 'undefined' && current && !document.body.classList.contains('app-loading'));
   await page.evaluate(() => { goto('records'); });
@@ -37,7 +38,7 @@ async function search(query, delay, during) {
 }
 
 try {
-  // Pinyin of an alias, which only the library can answer.
+  // Pinyin and aliases, which the catalog alone cannot answer.
   for (const query of ['luyutiti', 'hanbaowang', '企鹅']) {
     const { shown, final } = await search(query, 250);
     assert.ok(final, query + ' must find charts');
@@ -55,12 +56,13 @@ try {
   assert.ok(partial.shown.length <= 2 && partial.shown.at(-1) === partial.final, JSON.stringify(partial.shown.map(s => s.length)));
 
   // When the files cannot be loaded, typing neither rebuilds the index nor asks again at every key.
-  const page = await browser.newPage();
+  const page = await browser.newPage({ serviceWorkers: 'block' });
   let requests = 0;
   await page.route('**/chunks/*.js*', route => /pinyin|creator-search/.test(route.request().url()) ? (requests++, route.abort()) : route.continue());
   await page.route('**/api/pinyin*', route => route.fulfill({ status: 503, json: { error: 'busy' } }));
   await page.goto(server.url);
-  await page.waitForFunction(() => typeof current !== 'undefined' && current && !document.body.classList.contains('app-loading'));
+  // The aliases that load at start raise the version once by themselves.
+  await page.waitForFunction(() => typeof current !== 'undefined' && current && !document.body.classList.contains('app-loading') && aliasVersion173 > 0);
   await page.evaluate(() => goto('records'));
   await page.locator('#searchInput').focus();
   await page.waitForFunction(() => !searchDataPending198);

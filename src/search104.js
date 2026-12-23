@@ -160,7 +160,7 @@ async function searchReady104(){
  const limit=new Promise(resolve=>setTimeout(resolve,800));
  searchWaiting104++;
  try{
-  if(globalThis.searchDataPending198)await Promise.race([searchDataTask198,limit]);
+  if(globalThis.searchDataPending198)await Promise.race([globalThis.searchDataPending198,limit]);
   await Promise.race([musicWarmed104(),limit]);
  }finally{searchWaiting104--;}
 }
