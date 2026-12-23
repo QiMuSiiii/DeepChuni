@@ -147,7 +147,7 @@ app+='\n'+await readSrc('clean-ui174.js');
 const chunkJsDefs198={
  'annual-report':['annual-report.js'],
  'plate-progress':['plate-progress.js'],
- 'activity-hub':['activity-hub.js'],
+ 'activity-hub':['site-trophy-render.js','activity-hub.js'],
  challenges:['challenges.js'],
  pinyin:['vendor/pinyin-pro-3.27.0.js'],
  'creator-search':['creator-search103.js'],

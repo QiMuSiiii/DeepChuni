@@ -645,7 +645,7 @@ function bindOwnedTrophies(){
    for(const it of (d?.items||[])){
     if(it.type!=='site_trophy'||!it.name)continue;
     if(!choices.has(it.name)){
-     choices.set(it.name,{name:it.name,style:plateStyle(it.plateTone||'rainbow'),art:it.assetUrl||''});
+     choices.set(it.name,{name:it.name,style:plateStyle(it.plateTone||'rainbow'),art:''});
      added=true;
     }
    }
@@ -1403,11 +1403,64 @@ function glass(c,x,y,w,h,t){
  c.fillStyle=gradient(c,x,y,w*.58,h,[light?'#ffffff91':'#ffffff0d','#ffffff00',t.foil+'06','#ffffff00']);c.fillRect(x,y,w,h);
  c.fillStyle=gradient(c,x,y,w,0,[t.accent+'33','#ffffff',t.third+'44','#ffffff']);c.fillRect(x,y+1,w,1);c.restore();
 }
+function drawVinylSitePlate(c,x,y,w,h,label){
+ const ch=Math.min(9,Math.round(h*.22));
+ const oct=(px,py,pw,ph,k)=>{
+  c.beginPath();
+  c.moveTo(px+k,py);c.lineTo(px+pw-k,py);c.lineTo(px+pw,py+k);c.lineTo(px+pw,py+ph-k);
+  c.lineTo(px+pw-k,py+ph);c.lineTo(px+k,py+ph);c.lineTo(px,py+ph-k);c.lineTo(px,py+k);
+  c.closePath();
+ };
+ c.save();
+ c.shadowColor='rgba(16,8,30,0.28)';c.shadowBlur=10;c.shadowOffsetY=2;
+ oct(x,y,w,h,ch);c.fillStyle='#0c0d18';c.fill();
+ c.restore();
+ const b=2,inB=b+2.5;
+ c.save();
+ oct(x+b,y+b,w-b*2,h-b*2,Math.max(3,ch-1.5));
+ c.fillStyle=gradient(c,x,y,0,h,['#fff9cc','#f6cd55','#c68115','#f8d86b','#fff5b5']);c.fill();
+ oct(x+inB,y+inB,w-inB*2,h-inB*2,Math.max(2,ch-3));
+ c.clip();
+ const ix=x+inB,iy=y+inB,iw=w-inB*2,ih=h-inB*2;
+ c.fillStyle=gradient(c,ix,iy,iw,ih*.15,['#f2a2d6','#fad0ea','#fff4cc','#ffeedc','#d2d0ff','#a8dafc']);
+ c.fillRect(ix,iy,iw,ih);
+ const lw=Math.round(ih*2.2),rw=Math.round(ih*2.05);
+ const goldArc=gradient(c,0,iy,0,ih,['#fff4b8','#f2c144','#c98515']);
+ c.fillStyle=gradient(c,ix,iy,lw,ih,['#17071f','#2c103b','#210a2d']);
+ c.beginPath();c.moveTo(ix,iy);c.lineTo(ix+lw*.84,iy);c.quadraticCurveTo(ix+lw*1.04,iy+ih/2,ix+lw*.84,iy+ih);c.lineTo(ix,iy+ih);c.closePath();c.fill();
+ c.strokeStyle='rgba(255,255,255,0.88)';c.lineWidth=3.5;c.beginPath();c.moveTo(ix+lw*.91,iy);c.quadraticCurveTo(ix+lw*1.11,iy+ih/2,ix+lw*.91,iy+ih);c.stroke();
+ c.strokeStyle=goldArc;c.lineWidth=2.6;c.beginPath();c.moveTo(ix+lw*.85,iy);c.quadraticCurveTo(ix+lw*1.05,iy+ih/2,ix+lw*.85,iy+ih);c.stroke();
+ c.fillStyle=gradient(c,ix+iw-rw,iy,rw,ih,['#17071f','#2e113d','#1f0a2b']);
+ c.beginPath();c.moveTo(ix+iw,iy);c.lineTo(ix+iw-rw*.84,iy);c.quadraticCurveTo(ix+iw-rw*1.04,iy+ih/2,ix+iw-rw*.84,iy+ih);c.lineTo(ix+iw,iy+ih);c.closePath();c.fill();
+ c.strokeStyle='rgba(255,255,255,0.88)';c.lineWidth=3.5;c.beginPath();c.moveTo(ix+iw-rw*.91,iy);c.quadraticCurveTo(ix+iw-rw*1.11,iy+ih/2,ix+iw-rw*.91,iy+ih);c.stroke();
+ c.strokeStyle=goldArc;c.lineWidth=2.6;c.beginPath();c.moveTo(ix+iw-rw*.85,iy);c.quadraticCurveTo(ix+iw-rw*1.05,iy+ih/2,ix+iw-rw*.85,iy+ih);c.stroke();
+ c.fillStyle=gradient(c,ix,iy,0,ih*.48,['rgba(255,255,255,0.48)','rgba(255,255,255,0)']);
+ c.fillRect(ix,iy,iw,ih*.48);
+ c.save();
+ c.font=`italic 800 ${Math.round(ih*.66)}px Hind, sans-serif`;c.textAlign='center';c.textBaseline='middle';
+ c.fillStyle='rgba(13,4,20,0.72)';c.fillText('100',ix+lw*.42+1.2,iy+ih*.54+1.2);
+ c.fillStyle=gradient(c,ix,iy+ih*.15,0,ih*.75,['#fffce0','#ffe072','#e59e24','#fff1a6']);
+ c.fillText('100',ix+lw*.42,iy+ih*.54);
+ c.restore();
+ const r=ih*.41,dcx=ix+iw-rw*.42,dcy=iy+ih/2;
+ circle(c,dcx,dcy,r,'#1e0a29',goldArc,2);
+ circle(c,dcx,dcy,r*.58,gradient(c,dcx-r,dcy-r,r*2,r*2,['#ff6b98','#d6245e','#8b103c']),goldArc,1.2);
+ circle(c,dcx,dcy,r*.24,'#1e0a29',goldArc,1.4);
+ circle(c,dcx,dcy,r*.08,'#fff7d6');
+ sparkle(c,dcx-r*.78,dcy-r*.62,Math.max(4,r*.35),'#ffffff');
+ const padL=lw+10,padR=rw+10,fs=Math.round(ih*.54);
+ text(c,label,ix+padL,iy+ih/2+Math.round(fs*.36),Math.max(40,iw-padL-padR),fs,'#190d28',700,13,'center');
+ c.restore();
+}
 function plate(c,s,x,y,w,h,trophyImg){
  if(trophyImg&&trophyImg.naturalWidth&&trophyImg.naturalHeight){
   c.save();c.shadowColor='rgba(20,14,38,0.22)';c.shadowBlur=8;c.shadowOffsetY=2;
   contain(c,trophyImg,x,y,w,h);
   c.restore();
+  return;
+ }
+ if(/黑胶首发/.test(String(s.trophyText||''))){
+  drawVinylSitePlate(c,x,y,w,h,s.trophyText);
   return;
  }
  const style=plateStyle(s.trophyStyle),[,edge,...colors]=PLATES[style];

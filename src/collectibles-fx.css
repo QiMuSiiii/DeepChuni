@@ -1,40 +1,59 @@
-/* DeepChuni Dev-Site · Curated CHUNITHM Cosmetic FX Presets & Shared Equipment Components
-   Layered in @layer components for clean cascade harmony across all 11 official SEGA art themes + Clean Light/Dark. */
+/* DeepChuni Dev-Site · Pure-Code Site Trophies, Curated CHUNITHM Cosmetic FX Presets & Shared Equipment Components
+   Layered in @layer components for clean cascade harmony across all 11 official SEGA art themes + Clean Light/Dark.
+   Clean cascade without priority overrides; GPU-composited animations only (transform & opacity). */
 @layer components {
   @keyframes dcFxSweep {
-    0%, 82% {
+    0%, 78% {
       transform: translate3d(-165%, 0, 0) skewX(-24deg);
       opacity: 0;
     }
-    86% {
-      opacity: 0.86;
+    83% {
+      opacity: 0.88;
     }
-    95% {
-      transform: translate3d(255%, 0, 0) skewX(-24deg);
-      opacity: 0.64;
+    94% {
+      transform: translate3d(260%, 0, 0) skewX(-24deg);
+      opacity: 0.62;
     }
     100% {
-      transform: translate3d(270%, 0, 0) skewX(-24deg);
+      transform: translate3d(275%, 0, 0) skewX(-24deg);
       opacity: 0;
     }
   }
 
-  @keyframes dcFxHoloShift {
+  @keyframes dcFxHoloGlide {
     0% {
-      background-position: 0% 50%;
+      transform: translate3d(-26%, 0, 0);
     }
     50% {
-      background-position: 100% 50%;
+      transform: translate3d(26%, 0, 0);
     }
     100% {
-      background-position: 0% 50%;
+      transform: translate3d(-26%, 0, 0);
+    }
+  }
+
+  @keyframes dcFxGildedGlide {
+    0%, 72% {
+      transform: translate3d(-170%, 0, 0) skewX(-22deg);
+      opacity: 0;
+    }
+    80% {
+      opacity: 0.56;
+    }
+    93% {
+      transform: translate3d(260%, 0, 0) skewX(-22deg);
+      opacity: 0.36;
+    }
+    100% {
+      transform: translate3d(275%, 0, 0) skewX(-22deg);
+      opacity: 0;
     }
   }
 
   @keyframes dcFxStarPulseA {
     0%, 100% {
       transform: scale(0.56) rotate(0deg);
-      opacity: 0.32;
+      opacity: 0.34;
     }
     46% {
       transform: scale(1.06) rotate(18deg);
@@ -49,18 +68,63 @@
     }
     52% {
       transform: scale(0.48) rotate(-10deg);
-      opacity: 0.26;
+      opacity: 0.28;
+    }
+  }
+
+  @keyframes dcVinylSpin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes dcEmblemBreathe {
+    0%, 100% {
+      transform: scale(1);
+      opacity: 0.88;
+    }
+    50% {
+      transform: scale(1.07);
+      opacity: 1;
+    }
+  }
+
+  @keyframes dcVinylPrismSweep {
+    0%, 66% {
+      transform: translate3d(-155%, 0, 0) skewX(-24deg);
+      opacity: 0;
+    }
+    74% {
+      opacity: 0.78;
+    }
+    90% {
+      transform: translate3d(255%, 0, 0) skewX(-24deg);
+      opacity: 0.54;
+    }
+    100% {
+      transform: translate3d(270%, 0, 0) skewX(-24deg);
+      opacity: 0;
     }
   }
 
   /* --------------------------------------------------------------------------
-     1. Shared Site Trophy (.dc-site-trophy)
+     1. Shared Site Trophy (.dc-site-trophy) — Pure-Code Resolution-Independent
      -------------------------------------------------------------------------- */
   .dc-site-trophy {
     --dc-bevel-hi: rgba(255, 255, 255, 0.72);
     --dc-bevel-lo: rgba(15, 23, 42, 0.2);
     --dc-bevel-ring: rgba(148, 163, 184, 0.34);
-    --dc-drop-shadow: 0 2px 4px rgba(15, 23, 42, 0.16);
+    --dc-drop-shadow: 0 2px 5px rgba(15, 23, 42, 0.2);
+    --dc-outer-rim: #182235;
+    --dc-bevel-grad: linear-gradient(180deg, #ffffff 0%, #dbe7f4 48%, #9fb3c9 54%, #eef5fc 100%);
+    --dc-stage-bg: linear-gradient(102deg, #c6f1ff 0%, #dcfce7 24%, #fef2a8 48%, #ffd7e8 72%, #d8e6ff 100%);
+    --dc-ink: #151e32;
+    --dc-plate-emboss: 0 1px 0 rgba(255, 255, 255, 0.72);
+    --dc-chamfer: 7px;
+    --dc-chamfer-inner: 5px;
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -70,13 +134,14 @@
     isolation: isolate;
     vertical-align: middle;
     border-radius: 6px;
+    box-sizing: border-box;
     box-shadow:
       inset 0 1px 0 var(--dc-bevel-hi),
       inset 0 -1px 0 var(--dc-bevel-lo),
       var(--dc-drop-shadow);
   }
 
-  /* Image banner trophies: strict aspect-ratio preservation, zero stretch */
+  /* Legacy raster fallback rules (retained only for backward compatibility) */
   .dc-site-trophy.is-image {
     --dc-bevel-hi: rgba(255, 255, 255, 0.32);
     --dc-bevel-lo: rgba(15, 23, 42, 0.18);
@@ -107,8 +172,8 @@
     border-radius: 4px;
   }
 
-  /* Metallic plate trophies: crisp 1px outer rim + inner specular bevel */
-  .dc-site-trophy.is-plate {
+  /* Legacy flat plate fallback (when rendered without .is-code) */
+  .dc-site-trophy.is-plate:not(.is-code) {
     min-width: 148px;
     max-width: min(340px, 100%);
     min-height: 30px;
@@ -121,77 +186,576 @@
     text-align: center;
     white-space: nowrap;
     border: 1px solid var(--dc-plate-border, #94a3b8);
-    text-shadow: var(--dc-plate-emboss, 0 1px 0 rgba(255, 255, 255, 0.55));
+    background: var(--dc-stage-bg);
+    color: var(--dc-ink);
+    text-shadow: var(--dc-plate-emboss);
   }
 
-  .dc-site-trophy.is-plate > span {
+  .dc-site-trophy.is-plate:not(.is-code) > span {
     position: relative;
     z-index: 2;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .dc-site-trophy.is-plate.is-compact {
+  /* Pure-Code Vector Site Trophy Shell (.dc-site-trophy.is-code) */
+  .dc-site-trophy.is-code {
+    width: min(360px, 100%);
     min-width: 0;
-    max-width: 210px;
-    min-height: 22px;
-    padding: 2px 10px;
-    font-size: 11px;
-    border-radius: 5px;
+    height: 38px;
+    padding: 1.5px;
+    border: 0;
+    border-radius: 0;
+    background: var(--dc-outer-rim);
+    color: var(--dc-ink);
+    box-shadow: none;
+    clip-path: polygon(
+      var(--dc-chamfer) 0,
+      calc(100% - var(--dc-chamfer)) 0,
+      100% var(--dc-chamfer),
+      100% calc(100% - var(--dc-chamfer)),
+      calc(100% - var(--dc-chamfer)) 100%,
+      var(--dc-chamfer) 100%,
+      0 calc(100% - var(--dc-chamfer)),
+      0 var(--dc-chamfer)
+    );
+    font-family: var(--ui-font, sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+    text-align: center;
+    white-space: nowrap;
+    user-select: none;
   }
 
-  /* 7 Official CHUNITHM Plate Tones (normal, bronze/copper, silver, gold, platina, rainbow, staff/ultima) */
+  .dc-site-trophy.is-code > .dc-st-bezel {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    padding: 2px;
+    box-sizing: border-box;
+    background: var(--dc-bevel-grad);
+    clip-path: polygon(
+      calc(var(--dc-chamfer) - 1px) 0,
+      calc(100% - var(--dc-chamfer) + 1px) 0,
+      100% calc(var(--dc-chamfer) - 1px),
+      100% calc(100% - var(--dc-chamfer) + 1px),
+      calc(100% - var(--dc-chamfer) + 1px) 100%,
+      calc(var(--dc-chamfer) - 1px) 100%,
+      0 calc(100% - var(--dc-chamfer) + 1px),
+      0 calc(var(--dc-chamfer) - 1px)
+    );
+  }
+
+  .dc-site-trophy.is-code > .dc-st-bezel > .dc-st-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    padding: 0 12px;
+    box-sizing: border-box;
+    overflow: hidden;
+    background: var(--dc-stage-bg);
+    clip-path: polygon(
+      var(--dc-chamfer-inner) 0,
+      calc(100% - var(--dc-chamfer-inner)) 0,
+      100% var(--dc-chamfer-inner),
+      100% calc(100% - var(--dc-chamfer-inner)),
+      calc(100% - var(--dc-chamfer-inner)) 100%,
+      var(--dc-chamfer-inner) 100%,
+      0 calc(100% - var(--dc-chamfer-inner)),
+      0 var(--dc-chamfer-inner)
+    );
+  }
+
+  /* Upper arcade acrylic glass highlight across every pure-code stage */
+  .dc-site-trophy.is-code > .dc-st-bezel > .dc-st-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 48% 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.56) 0%,
+      rgba(255, 255, 255, 0.16) 76%,
+      rgba(255, 255, 255, 0) 100%
+    );
+  }
+
+  /* Subtle diagonal crystal facet bands inside generic vector plaques */
+  .dc-st-facets {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(116deg, transparent 14%, rgba(255, 255, 255, 0.24) 14% 21%, transparent 21%),
+      linear-gradient(116deg, transparent 74%, rgba(255, 255, 255, 0.18) 74% 79%, transparent 79%);
+  }
+
+  .dc-st-emblem-slot,
+  .dc-st-tail-slot {
+    position: relative;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+
+  .dc-st-emblem {
+    width: 18px;
+    height: 18px;
+    display: block;
+    transform-origin: center;
+  }
+
+  .dc-st-tail {
+    width: 14px;
+    height: 14px;
+    display: block;
+    opacity: 0.42;
+  }
+
+  .dc-st-title {
+    position: relative;
+    z-index: 3;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--dc-ink);
+    text-shadow: var(--dc-plate-emboss);
+  }
+
+  /* GPU-composited sheen ribbon inside pure-code trophies */
+  .dc-st-sheen {
+    position: absolute;
+    inset: -18% 0;
+    width: 44%;
+    z-index: 4;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(-165%, 0, 0) skewX(-24deg);
+  }
+
+  /* Compact sizing for leaderboard, clear wall, lookup, mini-passport */
+  .dc-site-trophy.is-code.is-compact {
+    --dc-chamfer: 5px;
+    --dc-chamfer-inner: 3.5px;
+    width: auto;
+    min-width: 132px;
+    max-width: min(228px, 100%);
+    height: 24px;
+    padding: 1px;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+
+  .dc-site-trophy.is-code.is-compact > .dc-st-bezel {
+    padding: 1.5px;
+  }
+
+  .dc-site-trophy.is-code.is-compact > .dc-st-bezel > .dc-st-stage {
+    padding: 0 7px;
+    gap: 5px;
+  }
+
+  .dc-site-trophy.is-code.is-compact .dc-st-emblem {
+    width: 13px;
+    height: 13px;
+  }
+
+  .dc-site-trophy.is-code.is-compact .dc-st-tail {
+    width: 10px;
+    height: 10px;
+  }
+
+  /* --------------------------------------------------------------------------
+     1B. Bespoke Signature Trophy: 「黑胶首发」 (.dc-site-trophy.theme-vinyl)
+         Crisp chamfered obsidian+gold frame, left metallic "100" plum groove wing,
+         iridescent pastel prism center ribbon, right spinning crimson-gold vinyl disc
+     -------------------------------------------------------------------------- */
+  .dc-site-trophy.is-code.theme-vinyl {
+    --dc-outer-rim: #0c0d18;
+    --dc-bevel-grad: linear-gradient(
+      180deg,
+      #fff9cc 0%,
+      #f6cd55 30%,
+      #c68115 54%,
+      #f8d86b 82%,
+      #fff5b5 100%
+    );
+    --dc-stage-bg: linear-gradient(
+      96deg,
+      #f2a2d6 0%,
+      #fad0ea 18%,
+      #fff4cc 42%,
+      #ffeedc 58%,
+      #d2d0ff 80%,
+      #a8dafc 100%
+    );
+    --dc-ink: #190d28;
+    --dc-plate-emboss: 0 1px 0 rgba(255, 255, 255, 0.78);
+    --dc-chamfer: 8px;
+    --dc-chamfer-inner: 5.5px;
+    letter-spacing: 0.09em;
+  }
+
+  .dc-site-trophy.is-code.theme-vinyl > .dc-st-bezel > .dc-st-stage {
+    padding: 0;
+    gap: 0;
+    justify-content: space-between;
+  }
+
+  .dc-st-vinyl-left,
+  .dc-st-vinyl-right {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .dc-st-vinyl-left {
+    width: 84px;
+    justify-content: flex-start;
+    padding-inline-start: 8px;
+  }
+
+  .dc-st-vinyl-right {
+    width: 80px;
+    justify-content: flex-end;
+    padding-inline-end: 10px;
+  }
+
+  .dc-st-vinyl-wing-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+  }
+
+  .dc-st-vinyl-num-svg {
+    position: relative;
+    z-index: 2;
+    width: 56px;
+    height: 24px;
+    display: block;
+  }
+
+  .dc-st-vinyl-num-svg text {
+    font-family: var(--number-font, var(--ui-font, sans-serif));
+  }
+
+  .dc-site-trophy.theme-vinyl .dc-st-title {
+    padding: 0 4px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+
+  .dc-st-vinyl-disc-slot {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+  }
+
+  .dc-st-vinyl-disc {
+    width: 100%;
+    height: 100%;
+    display: block;
+    transform-origin: center;
+    animation: dcVinylSpin 11s linear infinite;
+  }
+
+  .dc-st-spark {
+    position: absolute;
+    z-index: 3;
+    pointer-events: none;
+    display: block;
+  }
+
+  .dc-st-spark.is-a {
+    top: -1px;
+    left: -2px;
+    width: 11px;
+    height: 11px;
+    animation: dcFxStarPulseA 3.4s ease-in-out infinite;
+  }
+
+  .dc-st-spark.is-b {
+    bottom: 0;
+    right: -1px;
+    width: 8px;
+    height: 8px;
+    animation: dcFxStarPulseB 3.4s ease-in-out infinite;
+  }
+
+  /* Continuous delicate gold groove line tying "100" across to the vinyl record */
+  .dc-st-vinyl-thread {
+    position: absolute;
+    inset: auto 20px 1.5px 20px;
+    height: 1px;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      rgba(252, 224, 118, 0.72) 0%,
+      rgba(245, 198, 72, 0.28) 28%,
+      rgba(255, 245, 196, 0.16) 50%,
+      rgba(245, 198, 72, 0.34) 74%,
+      rgba(252, 224, 118, 0.82) 100%
+    );
+  }
+
+  /* Signature iridescent rainbow sweep across 「黑胶首发」 */
+  .dc-site-trophy.theme-vinyl .dc-st-sheen {
+    width: 46%;
+    background: linear-gradient(
+      112deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(168, 232, 255, 0.24) 22%,
+      rgba(255, 255, 255, 0.82) 48%,
+      rgba(255, 226, 245, 0.56) 62%,
+      rgba(254, 240, 168, 0.28) 78%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    animation: dcVinylPrismSweep 4.8s ease-in-out infinite;
+  }
+
+  /* Compact 「黑胶首发」 proportions (Leaderboard, Clear Wall, Mini-Passport, Lookup) */
+  .dc-site-trophy.is-code.theme-vinyl.is-compact {
+    --dc-chamfer: 5px;
+    --dc-chamfer-inner: 3.5px;
+    min-width: 156px;
+    max-width: min(232px, 100%);
+    height: 24px;
+  }
+
+  .dc-site-trophy.theme-vinyl.is-compact .dc-st-vinyl-left {
+    width: 48px;
+    padding-inline-start: 3px;
+  }
+
+  .dc-site-trophy.theme-vinyl.is-compact .dc-st-vinyl-num-svg {
+    width: 34px;
+    height: 15px;
+  }
+
+  .dc-site-trophy.theme-vinyl.is-compact .dc-st-title {
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+
+  .dc-site-trophy.theme-vinyl.is-compact .dc-st-vinyl-right {
+    width: 44px;
+    padding-inline-end: 4px;
+  }
+
+  .dc-site-trophy.theme-vinyl.is-compact .dc-st-vinyl-disc-slot {
+    width: 18px;
+    height: 18px;
+  }
+
+  .dc-site-trophy.theme-vinyl.is-compact .dc-st-spark.is-a {
+    width: 7px;
+    height: 7px;
+  }
+
+  .dc-site-trophy.theme-vinyl.is-compact .dc-st-spark.is-b {
+    width: 6px;
+    height: 6px;
+  }
+
+  /* Sub-slot proportions in 3-slot profile stack & mobile narrow viewports */
+  .trophy-slot297.is-sub .dc-site-trophy.is-code {
+    width: min(88%, 336px);
+    height: 32px;
+    font-size: 13px;
+  }
+
+  .trophy-slot297.is-sub .dc-site-trophy.theme-vinyl .dc-st-vinyl-left {
+    width: 68px;
+  }
+
+  .trophy-slot297.is-sub .dc-site-trophy.theme-vinyl .dc-st-vinyl-num-svg {
+    width: 48px;
+    height: 20px;
+  }
+
+  .trophy-slot297.is-sub .dc-site-trophy.theme-vinyl .dc-st-title {
+    font-size: 13px;
+  }
+
+  .trophy-slot297.is-sub .dc-site-trophy.theme-vinyl .dc-st-vinyl-right {
+    width: 64px;
+    padding-inline-end: 6px;
+  }
+
+  .trophy-slot297.is-sub .dc-site-trophy.theme-vinyl .dc-st-vinyl-disc-slot {
+    width: 24px;
+    height: 24px;
+  }
+
+  .trophy-slot297.is-sub .dc-site-trophy.is-code .dc-st-emblem {
+    width: 15px;
+    height: 15px;
+  }
+
+  @media (max-width: 760px) {
+    .trophy-stack297 .dc-site-trophy.is-code {
+      width: min(96%, 340px);
+      height: 34px;
+      font-size: 13px;
+    }
+
+    .trophy-stack297 .dc-site-trophy.theme-vinyl .dc-st-vinyl-left {
+      width: 72px;
+    }
+
+    .trophy-stack297 .dc-site-trophy.theme-vinyl .dc-st-vinyl-num-svg {
+      width: 50px;
+      height: 21px;
+    }
+
+    .trophy-stack297 .dc-site-trophy.theme-vinyl .dc-st-title {
+      font-size: 14px;
+    }
+
+    .trophy-stack297 .dc-site-trophy.theme-vinyl .dc-st-vinyl-right {
+      width: 68px;
+    }
+
+    .trophy-stack297 .dc-site-trophy.theme-vinyl .dc-st-vinyl-disc-slot {
+      width: 26px;
+      height: 26px;
+    }
+
+    .trophy-slot297.is-sub .dc-site-trophy.is-code {
+      width: min(92%, 312px);
+      height: 30px;
+      font-size: 12px;
+    }
+
+    .trophy-slot297.is-sub .dc-site-trophy.theme-vinyl .dc-st-vinyl-left {
+      width: 62px;
+    }
+
+    .trophy-slot297.is-sub .dc-site-trophy.theme-vinyl .dc-st-vinyl-num-svg {
+      width: 44px;
+      height: 18px;
+    }
+
+    .trophy-slot297.is-sub .dc-site-trophy.theme-vinyl .dc-st-title {
+      font-size: 12.5px;
+    }
+
+    .trophy-slot297.is-sub .dc-site-trophy.theme-vinyl .dc-st-vinyl-right {
+      width: 58px;
+    }
+
+    .trophy-slot297.is-sub .dc-site-trophy.theme-vinyl .dc-st-vinyl-disc-slot {
+      width: 22px;
+      height: 22px;
+    }
+  }
+
+  @media (max-width: 370px) {
+    .trophy-stack297 .dc-site-trophy.is-code {
+      width: 98%;
+      height: 32px;
+    }
+
+    .trophy-stack297 .dc-site-trophy.theme-vinyl .dc-st-vinyl-left {
+      width: 64px;
+    }
+
+    .trophy-stack297 .dc-site-trophy.theme-vinyl .dc-st-vinyl-right {
+      width: 60px;
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     1C. Official CHUNITHM Plate Tones (normal, copper, silver, gold, platina, rainbow, staff, ultima)
+     -------------------------------------------------------------------------- */
   .dc-site-trophy.tone-normal {
     --dc-plate-border: #8fa3b8;
+    --dc-outer-rim: #3b4c63;
+    --dc-bevel-grad: linear-gradient(180deg, #ffffff 0%, #dbe4ef 48%, #9fb0c4 54%, #eef3f8 100%);
+    --dc-stage-bg: linear-gradient(180deg, #ffffff 0%, #eef3f8 48%, #dce5f0 52%, #cfdbe8 100%);
+    --dc-ink: #162235;
     --dc-bevel-hi: rgba(255, 255, 255, 0.92);
     --dc-bevel-lo: rgba(100, 116, 139, 0.32);
-    --dc-plate-emboss: 0 1px 0 rgba(255, 255, 255, 0.75);
-    background: linear-gradient(180deg, #ffffff 0%, #eef3f8 48%, #dce5f0 52%, #cfdbe8 100%);
-    color: #162235;
+    --dc-plate-emboss: 0 1px 0 rgba(255, 255, 255, 0.78);
   }
 
   .dc-site-trophy:is(.tone-bronze, .tone-copper) {
     --dc-plate-border: #8d4c23;
+    --dc-outer-rim: #431d07;
+    --dc-bevel-grad: linear-gradient(180deg, #ffebd9 0%, #e59c68 44%, #9c4d1f 56%, #f0b78a 100%);
+    --dc-stage-bg: linear-gradient(180deg, #fbe5d4 0%, #e1a374 47%, #c77e4b 53%, #aa6030 100%);
+    --dc-ink: #261004;
     --dc-bevel-hi: rgba(255, 241, 228, 0.86);
     --dc-bevel-lo: rgba(92, 40, 10, 0.45);
-    --dc-plate-emboss: 0 1px 0 rgba(255, 232, 212, 0.5);
-    background: linear-gradient(180deg, #fbe5d4 0%, #e1a374 47%, #c77e4b 53%, #aa6030 100%);
-    color: #261004;
+    --dc-plate-emboss: 0 1px 0 rgba(255, 232, 212, 0.52);
   }
 
   .dc-site-trophy.tone-silver {
     --dc-plate-border: #6d8cab;
+    --dc-outer-rim: #233c59;
+    --dc-bevel-grad: linear-gradient(180deg, #ffffff 0%, #cbe2f7 44%, #6f94b8 56%, #e7f3ff 100%);
+    --dc-stage-bg: linear-gradient(180deg, #f9fcff 0%, #d8e7f5 47%, #bfd1e4 53%, #a2b8cf 100%);
+    --dc-ink: #102136;
     --dc-bevel-hi: rgba(255, 255, 255, 0.94);
     --dc-bevel-lo: rgba(71, 98, 128, 0.38);
-    --dc-plate-emboss: 0 1px 0 rgba(255, 255, 255, 0.72);
-    background: linear-gradient(180deg, #f9fcff 0%, #d8e7f5 47%, #bfd1e4 53%, #a2b8cf 100%);
-    color: #102136;
+    --dc-plate-emboss: 0 1px 0 rgba(255, 255, 255, 0.76);
   }
 
   .dc-site-trophy.tone-gold {
     --dc-plate-border: #a36a06;
+    --dc-outer-rim: #3b2302;
+    --dc-bevel-grad: linear-gradient(180deg, #fffbe0 0%, #f8d458 42%, #b57308 56%, #fce382 100%);
+    --dc-stage-bg: linear-gradient(180deg, #fffbe2 0%, #f9df74 47%, #e6b222 53%, #c98b0e 100%);
+    --dc-ink: #2b1900;
     --dc-bevel-hi: rgba(255, 253, 235, 0.94);
     --dc-bevel-lo: rgba(138, 80, 0, 0.46);
-    --dc-plate-emboss: 0 1px 0 rgba(255, 249, 204, 0.65);
-    background: linear-gradient(180deg, #fffbe2 0%, #f9df74 47%, #e6b222 53%, #c98b0e 100%);
-    color: #2b1900;
+    --dc-plate-emboss: 0 1px 0 rgba(255, 249, 204, 0.68);
   }
 
-  .dc-site-trophy.tone-platina {
+  .dc-site-trophy.tone-platina:not(.theme-vinyl) {
     --dc-plate-border: #a38f47;
+    --dc-outer-rim: #3c3214;
+    --dc-bevel-grad: linear-gradient(180deg, #ffffff 0%, #f7ecc2 44%, #b89f4e 56%, #fcf6dc 100%);
+    --dc-stage-bg: linear-gradient(180deg, #ffffff 0%, #faf3d2 47%, #e6d79c 53%, #d2c07a 100%);
+    --dc-ink: #281f05;
     --dc-bevel-hi: rgba(255, 255, 255, 0.96);
     --dc-bevel-lo: rgba(133, 113, 42, 0.38);
-    --dc-plate-emboss: 0 1px 0 rgba(255, 255, 245, 0.78);
-    background: linear-gradient(180deg, #ffffff 0%, #faf3d2 47%, #e6d79c 53%, #d2c07a 100%);
-    color: #281f05;
+    --dc-plate-emboss: 0 1px 0 rgba(255, 255, 245, 0.82);
   }
 
-  .dc-site-trophy.tone-rainbow {
+  .dc-site-trophy.tone-rainbow:not(.theme-vinyl) {
     --dc-plate-border: #78add4;
-    --dc-bevel-hi: rgba(255, 255, 255, 0.94);
-    --dc-bevel-lo: rgba(56, 98, 138, 0.32);
-    --dc-plate-emboss: 0 1px 0 rgba(255, 255, 255, 0.75);
-    background: linear-gradient(
+    --dc-outer-rim: #23204a;
+    --dc-bevel-grad: linear-gradient(100deg, #bae6fd 0%, #fef08a 30%, #fbcfe8 62%, #c7d2fe 84%, #a7f3d0 100%);
+    --dc-stage-bg: linear-gradient(
       102deg,
       #c6f1ff 0%,
       #dcfce7 22%,
@@ -200,25 +764,37 @@
       #d8e6ff 87%,
       #c2f5ea 100%
     );
-    color: #151e32;
+    --dc-ink: #151e32;
+    --dc-bevel-hi: rgba(255, 255, 255, 0.94);
+    --dc-bevel-lo: rgba(56, 98, 138, 0.32);
+    --dc-plate-emboss: 0 1px 0 rgba(255, 255, 255, 0.78);
   }
 
   .dc-site-trophy.tone-staff {
     --dc-plate-border: #cfa041;
+    --dc-outer-rim: #080d18;
+    --dc-bevel-grad: linear-gradient(180deg, #fef3c7 0%, #d9a441 48%, #85580f 56%, #f5d078 100%);
+    --dc-stage-bg: linear-gradient(180deg, #223049 0%, #121c2e 49%, #0b1322 53%, #17243b 100%);
+    --dc-ink: #fef3c7;
     --dc-bevel-hi: rgba(254, 243, 199, 0.48);
     --dc-bevel-lo: rgba(2, 6, 23, 0.72);
     --dc-plate-emboss: 0 1px 2px rgba(2, 6, 23, 0.85);
-    background: linear-gradient(180deg, #223049 0%, #121c2e 49%, #0b1322 53%, #17243b 100%);
-    color: #fef3c7;
   }
 
   .dc-site-trophy.tone-ultima {
     --dc-plate-border: #cc3355;
+    --dc-outer-rim: #0c0610;
+    --dc-bevel-grad: linear-gradient(110deg, #fda4af 0%, #e11d48 38%, #6b0f26 56%, #fb7185 100%);
+    --dc-stage-bg: linear-gradient(180deg, #2b1823 0%, #150d17 49%, #0e0810 53%, #2a101b 100%);
+    --dc-ink: #fef3c7;
     --dc-bevel-hi: rgba(255, 209, 219, 0.4);
     --dc-bevel-lo: rgba(8, 4, 12, 0.78);
     --dc-plate-emboss: 0 1px 2px rgba(8, 4, 12, 0.88);
-    background: linear-gradient(180deg, #2b1823 0%, #150d17 49%, #0e0810 53%, #2a101b 100%);
-    color: #fef3c7;
+  }
+
+  /* Subtle emblem pulse on animated pure-code plaques */
+  .dc-site-trophy.is-code:is(.dc-fx-foil-sweep, .dc-fx-gilded-bevel, .dc-fx-holo-prism, .dc-fx-star-glint, .dc-fx-course-crest) .dc-st-emblem {
+    animation: dcEmblemBreathe 3.8s ease-in-out infinite;
   }
 
   /* --------------------------------------------------------------------------
@@ -331,10 +907,10 @@
   }
 
   /* --------------------------------------------------------------------------
-     4. Six Curated CHUNITHM Cabinet FX Presets (Zero Outer Glow Spill)
+     4. Six Curated CHUNITHM Cabinet FX Presets (100% GPU-Composited, Zero Spill)
      -------------------------------------------------------------------------- */
   /* 4.1 Direct Original Artwork (preserves plate metallic bevel, zero animated layer) */
-  .dc-fx-none {
+  .dc-fx-none:not(.is-code) {
     box-shadow:
       inset 0 1px 0 var(--dc-bevel-hi, rgba(255, 255, 255, 0.45)),
       inset 0 -1px 0 var(--dc-bevel-lo, rgba(15, 23, 42, 0.16)),
@@ -342,7 +918,7 @@
   }
 
   /* 4.2 Platinum Foil Sweep (crisp dual-band specular pass every 4.6s) */
-  .dc-fx-foil-sweep {
+  .dc-fx-foil-sweep:not(.is-code) {
     box-shadow:
       inset 0 1px 0 var(--dc-bevel-hi, rgba(255, 255, 255, 0.78)),
       inset 0 -1px 0 var(--dc-bevel-lo, rgba(15, 23, 42, 0.2)),
@@ -354,12 +930,12 @@
     position: absolute;
     inset: -14% 0;
     width: 44%;
-    z-index: 3;
+    z-index: 5;
     pointer-events: none;
     background: linear-gradient(
       112deg,
       rgba(255, 255, 255, 0) 0%,
-      rgba(255, 255, 255, 0.12) 28%,
+      rgba(255, 255, 255, 0.14) 28%,
       rgba(255, 255, 255, 0.84) 48%,
       rgba(255, 252, 235, 0.92) 51%,
       rgba(255, 255, 255, 0.16) 70%,
@@ -368,8 +944,8 @@
     animation: dcFxSweep 4.6s ease-in-out infinite;
   }
 
-  /* 4.3 Gilded Bevel (authentic dual-layer SEGA class-emblem metallic relief) */
-  .dc-fx-gilded-bevel {
+  /* 4.3 Gilded Bevel (authentic dual-layer SEGA metallic relief + restrained golden glide) */
+  .dc-fx-gilded-bevel:not(.is-code) {
     box-shadow:
       inset 0 1px 0 rgba(255, 252, 232, 0.92),
       inset 0 -1px 0 rgba(133, 77, 14, 0.62),
@@ -380,19 +956,23 @@
   .dc-fx-gilded-bevel::after {
     content: "";
     position: absolute;
-    inset: 0;
-    z-index: 3;
+    inset: -14% 0;
+    width: 40%;
+    z-index: 5;
     pointer-events: none;
     background: linear-gradient(
-      162deg,
-      rgba(255, 250, 220, 0.34) 0%,
-      rgba(255, 248, 214, 0.04) 45%,
-      rgba(180, 114, 18, 0.14) 100%
+      114deg,
+      rgba(255, 249, 204, 0) 0%,
+      rgba(255, 244, 178, 0.18) 32%,
+      rgba(255, 251, 224, 0.72) 50%,
+      rgba(245, 198, 72, 0.22) 68%,
+      rgba(255, 249, 204, 0) 100%
     );
+    animation: dcFxGildedGlide 5.6s ease-in-out infinite;
   }
 
-  /* 4.4 Holo Prism (authentic SEGA pastel-iridescent foil sheen, zero muddy neon) */
-  .dc-fx-holo-prism {
+  /* 4.4 Holo Prism (GPU-composited pastel-iridescent foil sheen via translate3d) */
+  .dc-fx-holo-prism:not(.is-code) {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.82),
       inset 0 -1px 0 rgba(56, 116, 158, 0.32),
@@ -400,27 +980,27 @@
       0 2px 4px rgba(15, 23, 42, 0.16);
   }
 
-  .dc-fx-holo-prism::after {
+  .dc-fx-holo-prism:not(.theme-vinyl)::after {
     content: "";
     position: absolute;
-    inset: 0;
-    z-index: 3;
+    inset: -10% -50%;
+    z-index: 5;
     pointer-events: none;
     background: linear-gradient(
-      118deg,
-      rgba(165, 236, 255, 0.38) 0%,
-      rgba(254, 240, 168, 0.36) 28%,
-      rgba(255, 204, 229, 0.34) 54%,
-      rgba(167, 243, 212, 0.36) 78%,
-      rgba(165, 236, 255, 0.38) 100%
+      115deg,
+      rgba(165, 236, 255, 0.08) 0%,
+      rgba(165, 236, 255, 0.34) 22%,
+      rgba(254, 240, 168, 0.34) 40%,
+      rgba(255, 204, 229, 0.34) 58%,
+      rgba(167, 243, 212, 0.32) 76%,
+      rgba(165, 236, 255, 0.08) 100%
     );
-    background-size: 240% 240%;
     mix-blend-mode: soft-light;
-    animation: dcFxHoloShift 7.6s ease-in-out infinite;
+    animation: dcFxHoloGlide 7.2s ease-in-out infinite;
   }
 
   /* 4.5 Star Glint (two crisp 4-point arcade corner glints, auto-scaled in compact rows) */
-  .dc-fx-star-glint {
+  .dc-fx-star-glint:not(.is-code) {
     box-shadow:
       inset 0 1px 0 var(--dc-bevel-hi, rgba(255, 255, 255, 0.76)),
       inset 0 -1px 0 var(--dc-bevel-lo, rgba(15, 23, 42, 0.2)),
@@ -431,7 +1011,7 @@
   .dc-fx-star-glint::after {
     content: "";
     position: absolute;
-    z-index: 4;
+    z-index: 6;
     width: 10px;
     height: 10px;
     pointer-events: none;
@@ -440,25 +1020,25 @@
   }
 
   .dc-fx-star-glint::before {
-    top: 2px;
-    left: 4px;
+    top: 3px;
+    left: 6px;
     animation: dcFxStarPulseA 3.6s ease-in-out infinite;
   }
 
   .dc-fx-star-glint::after {
-    bottom: 2px;
-    right: 4px;
+    bottom: 3px;
+    right: 6px;
     animation: dcFxStarPulseB 3.6s ease-in-out infinite;
   }
 
   .dc-fx-star-glint:is(.is-compact, .is-sm, .is-xs)::before,
   .dc-fx-star-glint:is(.is-compact, .is-sm, .is-xs)::after {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
   }
 
   /* 4.6 Course Crest (challenge-exclusive stamped CHUNITHM Course Clear corner crest) */
-  .dc-fx-course-crest {
+  .dc-fx-course-crest:not(.is-code) {
     box-shadow:
       inset 0 1px 0 rgba(254, 249, 195, 0.85),
       inset 0 -1px 0 rgba(146, 64, 14, 0.52),
@@ -473,7 +1053,7 @@
     right: 0;
     width: 13px;
     height: 13px;
-    z-index: 4;
+    z-index: 6;
     pointer-events: none;
     background: linear-gradient(225deg, #fef9c3 0%, #f59e0b 46%, #b45309 82%, #78350f 100%);
     clip-path: polygon(0 0, 100% 0, 100% 100%);
@@ -486,72 +1066,120 @@
     right: 0;
     width: 14px;
     height: 14px;
-    z-index: 3;
+    z-index: 5;
     pointer-events: none;
     background: rgba(255, 251, 235, 0.72);
     clip-path: polygon(0 0, 10% 0, 100% 90%, 100% 100%);
   }
 
+  .dc-site-trophy.is-code.dc-fx-course-crest .dc-st-sheen {
+    width: 38%;
+    background: linear-gradient(
+      114deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(254, 249, 195, 0.22) 32%,
+      rgba(255, 255, 255, 0.72) 50%,
+      rgba(251, 191, 36, 0.24) 68%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    animation: dcFxGildedGlide 5.2s ease-in-out infinite;
+  }
+
   /* --------------------------------------------------------------------------
-     5. Dense-List Throttling (.dc-dense / .dc-fx-dense) & Low-Motion Fallbacks
+     5. Dense-List Throttling, Scroll Guard, Per-Item FX Off & Low-Motion Fallbacks
      -------------------------------------------------------------------------- */
-  :is(.dc-dense, .dc-fx-dense):is(.dc-fx-foil-sweep, .dc-fx-holo-prism):not(:hover):not(:focus-visible)::after,
+  :is(.dc-dense, .dc-fx-dense):is(.dc-fx-foil-sweep, .dc-fx-gilded-bevel, .dc-fx-holo-prism):not(:hover):not(:focus-visible)::after,
   :is(.dc-dense, .dc-fx-dense).dc-fx-star-glint:not(:hover):not(:focus-visible)::before,
   :is(.dc-dense, .dc-fx-dense).dc-fx-star-glint:not(:hover):not(:focus-visible)::after,
-  :is(.dc-dense, .dc-fx-dense) :is(.dc-fx-foil-sweep, .dc-fx-holo-prism):not(:hover):not(:focus-visible)::after,
+  :is(.dc-dense, .dc-fx-dense) :is(.dc-fx-foil-sweep, .dc-fx-gilded-bevel, .dc-fx-holo-prism):not(:hover):not(:focus-visible)::after,
   :is(.dc-dense, .dc-fx-dense) .dc-fx-star-glint:not(:hover):not(:focus-visible)::before,
-  :is(.dc-dense, .dc-fx-dense) .dc-fx-star-glint:not(:hover):not(:focus-visible)::after {
+  :is(.dc-dense, .dc-fx-dense) .dc-fx-star-glint:not(:hover):not(:focus-visible)::after,
+  :is(.dc-dense, .dc-fx-dense).dc-site-trophy:not(:hover):not(:focus-visible) :is(.dc-st-vinyl-disc, .dc-st-spark, .dc-st-sheen, .dc-st-emblem),
+  :is(.dc-dense, .dc-fx-dense) .dc-site-trophy:not(:hover):not(:focus-visible) :is(.dc-st-vinyl-disc, .dc-st-spark, .dc-st-sheen, .dc-st-emblem),
+  body.is-scrolling227 .dc-site-trophy :is(.dc-st-vinyl-disc, .dc-st-spark, .dc-st-sheen, .dc-st-emblem),
+  body.is-scrolling227 :is(.dc-fx-foil-sweep, .dc-fx-gilded-bevel, .dc-fx-holo-prism)::after,
+  body.is-scrolling227 .dc-fx-star-glint::before,
+  body.is-scrolling227 .dc-fx-star-glint::after,
+  .offscreen85 .dc-site-trophy :is(.dc-st-vinyl-disc, .dc-st-spark, .dc-st-sheen, .dc-st-emblem) {
     animation-play-state: paused;
   }
 
-  :is([data-low-motion="1"], .lowmotion) :is(.dc-fx-foil-sweep, .dc-fx-holo-prism)::after,
-  :is([data-low-motion="1"], .lowmotion) .dc-fx-star-glint::before,
-  :is([data-low-motion="1"], .lowmotion) .dc-fx-star-glint::after,
-  :is([data-low-motion="1"], .lowmotion):is(.dc-fx-foil-sweep, .dc-fx-holo-prism)::after,
-  :is([data-low-motion="1"], .lowmotion).dc-fx-star-glint::before,
-  :is([data-low-motion="1"], .lowmotion).dc-fx-star-glint::after {
+  /* Strict static polish for body.lowmotion, [data-low-motion="1"], .lowmotion, and per-item .dc-st-fx-off */
+  :is([data-low-motion="1"], .lowmotion, .dc-st-fx-off) :is(.dc-fx-foil-sweep, .dc-fx-gilded-bevel, .dc-fx-holo-prism)::after,
+  :is([data-low-motion="1"], .lowmotion, .dc-st-fx-off) .dc-fx-star-glint::before,
+  :is([data-low-motion="1"], .lowmotion, .dc-st-fx-off) .dc-fx-star-glint::after,
+  :is([data-low-motion="1"], .lowmotion, .dc-st-fx-off):is(.dc-fx-foil-sweep, .dc-fx-gilded-bevel, .dc-fx-holo-prism)::after,
+  :is([data-low-motion="1"], .lowmotion, .dc-st-fx-off).dc-fx-star-glint::before,
+  :is([data-low-motion="1"], .lowmotion, .dc-st-fx-off).dc-fx-star-glint::after,
+  :is([data-low-motion="1"], .lowmotion) .dc-site-trophy :is(.dc-st-vinyl-disc, .dc-st-spark, .dc-st-sheen, .dc-st-emblem),
+  .dc-site-trophy.dc-st-fx-off :is(.dc-st-vinyl-disc, .dc-st-spark, .dc-st-sheen, .dc-st-emblem) {
     animation: none;
   }
 
   :is([data-low-motion="1"], .lowmotion) .dc-fx-foil-sweep::after,
-  :is([data-low-motion="1"], .lowmotion).dc-fx-foil-sweep::after {
+  :is([data-low-motion="1"], .lowmotion).dc-fx-foil-sweep::after,
+  :is([data-low-motion="1"], .lowmotion) .dc-fx-gilded-bevel::after,
+  :is([data-low-motion="1"], .lowmotion).dc-fx-gilded-bevel::after {
     transform: translate3d(48%, 0, 0) skewX(-24deg);
-    opacity: 0.3;
+    opacity: 0.28;
   }
 
   :is([data-low-motion="1"], .lowmotion) .dc-fx-holo-prism::after,
   :is([data-low-motion="1"], .lowmotion).dc-fx-holo-prism::after {
-    background-position: 40% 50%;
+    transform: translate3d(0, 0, 0);
   }
 
   :is([data-low-motion="1"], .lowmotion) .dc-fx-star-glint::before,
   :is([data-low-motion="1"], .lowmotion) .dc-fx-star-glint::after,
   :is([data-low-motion="1"], .lowmotion).dc-fx-star-glint::before,
-  :is([data-low-motion="1"], .lowmotion).dc-fx-star-glint::after {
-    opacity: 0.82;
-    transform: scale(0.86);
+  :is([data-low-motion="1"], .lowmotion).dc-fx-star-glint::after,
+  :is([data-low-motion="1"], .lowmotion, .dc-st-fx-off) .dc-st-spark {
+    opacity: 0.86;
+    transform: scale(0.9);
+  }
+
+  :is([data-low-motion="1"], .lowmotion) .dc-site-trophy.theme-vinyl .dc-st-sheen,
+  .dc-site-trophy.theme-vinyl.dc-st-fx-off .dc-st-sheen {
+    transform: translate3d(62%, 0, 0) skewX(-24deg);
+    opacity: 0.26;
+  }
+
+  :is([data-low-motion="1"], .lowmotion) .dc-site-trophy.theme-vinyl .dc-st-vinyl-disc,
+  .dc-site-trophy.theme-vinyl.dc-st-fx-off .dc-st-vinyl-disc {
+    transform: rotate(-18deg);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :is(.dc-fx-foil-sweep, .dc-fx-holo-prism)::after,
+    :is(.dc-fx-foil-sweep, .dc-fx-gilded-bevel, .dc-fx-holo-prism)::after,
     .dc-fx-star-glint::before,
-    .dc-fx-star-glint::after {
+    .dc-fx-star-glint::after,
+    .dc-site-trophy :is(.dc-st-vinyl-disc, .dc-st-spark, .dc-st-sheen, .dc-st-emblem) {
       animation: none;
     }
 
-    .dc-fx-foil-sweep::after {
+    :is(.dc-fx-foil-sweep, .dc-fx-gilded-bevel)::after {
       transform: translate3d(48%, 0, 0) skewX(-24deg);
-      opacity: 0.3;
+      opacity: 0.28;
     }
 
     .dc-fx-holo-prism::after {
-      background-position: 40% 50%;
+      transform: translate3d(0, 0, 0);
     }
 
     .dc-fx-star-glint::before,
-    .dc-fx-star-glint::after {
-      opacity: 0.82;
-      transform: scale(0.86);
+    .dc-fx-star-glint::after,
+    .dc-st-spark {
+      opacity: 0.86;
+      transform: scale(0.9);
+    }
+
+    .dc-site-trophy.theme-vinyl .dc-st-sheen {
+      transform: translate3d(62%, 0, 0) skewX(-24deg);
+      opacity: 0.26;
+    }
+
+    .dc-site-trophy.theme-vinyl .dc-st-vinyl-disc {
+      transform: rotate(-18deg);
     }
   }
 }

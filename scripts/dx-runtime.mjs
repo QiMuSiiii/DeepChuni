@@ -136,6 +136,7 @@ export async function buildIsolatedRuntime(options = {}) {
     (await fs.readFile(path.join(repoRoot, 'src/social-shared100.js'), 'utf8')) + '\n' +
     parts.ADMIN_JS + '\n' +
     (await fs.readFile(path.join(repoRoot, 'src/admin-ops222.js'), 'utf8')) + '\n' +
+    (await fs.readFile(path.join(repoRoot, 'src/site-trophy-render.js'), 'utf8')) + '\n' +
     (await fs.readFile(path.join(repoRoot, 'src/admin-collectibles.js'), 'utf8')) + '\n' +
     (await fs.readFile(path.join(repoRoot, 'src/admin-challenges.js'), 'utf8')) + '\n' +
     (await fs.readFile(path.join(repoRoot, 'src/admin-social100.js'), 'utf8'));

@@ -62,9 +62,11 @@ try{
  // We also insert into dev_collectible_assets and intercept /api/collectibles/asset/* in browser with real 540x64 PNG!
  await server.DB.batch([
   server.DB.prepare(`INSERT INTO dev_collectible_assets(id,mime,width,height,bytes,created_at) VALUES(?,'image/png',540,64,?,?)`).bind(assetId,pngBuf.length,now),
+  server.DB.prepare(`INSERT INTO dev_collectible_items(id,type,name,description,asset_id,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at) VALUES('prism-first100-1','site_trophy','黑胶首发','【创站纪念】前 100 位注册用户 · 唱片边缘的一圈金线，从数字 100 绕到唱片中心。',?,'platina','holo-prism','epic','event','active',?,?)`).bind(assetId,now,now),
   server.DB.prepare(`INSERT INTO dev_collectible_items(id,type,name,description,asset_id,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at) VALUES('st_img','site_trophy','星耀课题王者','【课题专属】一期完赛奖励',?,'rainbow','foil-sweep','legendary','challenge_exclusive','active',?,?)`).bind(assetId,now,now),
   server.DB.prepare(`INSERT INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at) VALUES('st_egg','site_trophy','隐藏彩蛋大师','【隐藏彩蛋】达成神秘条件','gold','holo-prism','epic','general','active',?,?)`).bind(now,now),
   server.DB.prepare(`INSERT INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at) VALUES('st_master','site_trophy','理论制霸者','单曲理论达成','platina','none','rare','general','active',?,?)`).bind(now,now),
+  server.DB.prepare(`INSERT INTO dev_user_collectibles(user_id,item_id,grant_key,reason,acquired_at) VALUES(?,'prism-first100-1','k0','test',?)`).bind(user.id,now),
   server.DB.prepare(`INSERT INTO dev_user_collectibles(user_id,item_id,grant_key,reason,acquired_at) VALUES(?,'st_img','k1','test',?)`).bind(user.id,now),
   server.DB.prepare(`INSERT INTO dev_user_collectibles(user_id,item_id,grant_key,reason,acquired_at) VALUES(?,'st_egg','k2','test',?)`).bind(user.id,now),
   server.DB.prepare(`INSERT INTO dev_user_collectibles(user_id,item_id,grant_key,reason,acquired_at) VALUES(?,'st_master','k3','test',?)`).bind(user.id,now),
@@ -91,37 +93,48 @@ try{
  assert.ok((await page.locator('#trophyCatBar226').textContent()).includes('地图与课题'));
  assert.ok(!(await page.locator('#trophyCatBar226').textContent()).includes('站内课题'));
 
- // Verify wide image trophy layout (no 12px micro-thumbnail or vertical single-char text!) across 320 / 375 / 1440
+ // Verify pure-code vector site trophy layout (zero raster <img>, crisp <svg>, wide banner proportions, single-line text) across 320 / 375 / 1440
  for(const [w,h] of [[320,568],[375,812],[1440,900]]){
   await page.setViewportSize({width:w,height:h});
   await page.waitForTimeout(100);
   const geom=await page.evaluate(()=>{
    const row=document.querySelector('#trophyList226 [data-tp-site-pick="st_img"]');
-   const img=row?.querySelector('img');
+   const vinylRow=document.querySelector('#trophyList226 [data-tp-site-pick="prism-first100-1"]');
+   const badge=row?.querySelector('.dc-site-trophy.is-code');
+   const vBadge=vinylRow?.querySelector('.dc-site-trophy.is-code.theme-vinyl');
    const name=row?.querySelector('.tp226-name');
    const dlg=document.getElementById('profileEditor');
-   const ib=img?.getBoundingClientRect(),nb=name?.getBoundingClientRect();
+   const bb=badge?.getBoundingClientRect(),vb=vBadge?.getBoundingClientRect(),nb=name?.getBoundingClientRect();
    return {
-    imgW:ib?.width||0,imgH:ib?.height||0,
+    imgCount:document.querySelectorAll('#trophyList226 .dc-site-trophy img').length,
+    svgCount:badge?.querySelectorAll('svg').length||0,
+    vinylSvgCount:vBadge?.querySelectorAll('svg').length||0,
+    vinylHas100:Boolean(vBadge?.textContent?.includes('100')),
+    badgeW:bb?.width||0,badgeH:bb?.height||0,
+    vinylW:vb?.width||0,vinylH:vb?.height||0,
     nameW:nb?.width||0,nameH:nb?.height||0,
     dlgOverflow:dlg?dlg.scrollWidth-dlg.clientWidth:0
    };
   });
-  assert.ok(geom.imgW>=180,`site trophy banner must be wide at ${w}px: ${JSON.stringify(geom)}`);
-  const ratio=geom.imgW/Math.max(1,geom.imgH);
-  assert.ok(ratio>6&&ratio<11,`banner preserves ~540/64 aspect ratio (8.43): got ${ratio.toFixed(2)}`);
+  assert.equal(geom.imgCount,0,`site trophies must render in pure code without raster <img> at ${w}px`);
+  assert.ok(geom.svgCount>=1,`pure-code site trophy has crisp inline SVG at ${w}px`);
+  assert.ok(geom.vinylSvgCount>=3&&geom.vinylHas100,`vinyl site trophy renders bespoke 100 + vinyl SVG at ${w}px`);
+  assert.ok(geom.badgeW>=180,`site trophy banner must be wide at ${w}px: ${JSON.stringify(geom)}`);
+  const ratio=geom.badgeW/Math.max(1,geom.badgeH);
+  assert.ok(ratio>5&&ratio<12,`banner preserves wide arcade aspect ratio: got ${ratio.toFixed(2)}`);
   assert.ok(geom.nameH<=26,`title text stays single-line, not vertical stacked: ${JSON.stringify(geom)}`);
   assert.ok(geom.dlgOverflow<=2,`no horizontal overflow in editor at ${w}x${h}: ${geom.dlgOverflow}`);
  }
 
- // Scenario 1: Primary = Game (GamePrimary), Sub 1 = Site (st_img), Sub 2 = Game (GameSubTwo)
+ // Scenario 1: Primary = Game (GamePrimary), Sub 1 = Site (prism-first100-1 黑胶首发), Sub 2 = Game (GameSubTwo)
  await page.setViewportSize({width:1440,height:900});
  await page.locator('#trophySlotTabs297 [data-trophy-slot-tab="1"]').click();
- await page.locator('#trophyList226 [data-tp-site-pick="st_img"]').click();
- // Live preview must show ALL 3 trophies (2 game + 1 site)!
+ await page.locator('#trophyList226 [data-tp-site-pick="prism-first100-1"]').click();
+ // Live preview must show ALL 3 trophies (2 game + 1 pure-code site trophy)!
  const prevCount1=await page.locator('#trophyPreview108 .trophy-slot297').count();
  assert.equal(prevCount1,3,'live preview renders all 3 mixed slots');
- assert.equal(await page.locator('#trophyPreview108 .dc-site-trophy.is-image').count(),1,'live preview renders site trophy in slot 1');
+ assert.equal(await page.locator('#trophyPreview108 .dc-site-trophy.is-code.theme-vinyl').count(),1,'live preview renders pure-code vinyl trophy in slot 1');
+ assert.equal(await page.locator('#trophyPreview108 .dc-site-trophy img').count(),0,'live preview has zero raster site-trophy <img>');
 
  // Scenario 3: Close WITHOUT saving -> home page must NOT reflect unsaved draft!
  await page.locator('#profileEditor .dialoghead button').first().click();
@@ -132,42 +145,88 @@ try{
  await page.locator('#editProfile').click();
  await page.waitForSelector('#profileEditor[open]');
  await page.locator('#toggleTrophyPicker238').click();
- await page.waitForSelector('#trophyList226 [data-tp-site-pick="st_img"]');
+ await page.waitForSelector('#trophyList226 [data-tp-site-pick="prism-first100-1"]');
  await page.locator('#trophySlotTabs297 [data-trophy-slot-tab="1"]').click();
- await page.locator('#trophyList226 [data-tp-site-pick="st_img"]').click();
- // Try equipping the SAME st_img in slot 2 -> must be blocked and show toast!
+ await page.locator('#trophyList226 [data-tp-site-pick="prism-first100-1"]').click();
+ // Try equipping the SAME prism-first100-1 in slot 2 -> must be blocked and show toast!
  await page.locator('#trophySlotTabs297 [data-trophy-slot-tab="2"]').click();
- assert.ok((await page.locator('#trophyList226 [data-tp-site-pick="st_img"]').textContent()).includes('已用于副称号 1'));
- await page.locator('#trophyList226 [data-tp-site-pick="st_img"]').click({force:true});
+ assert.ok((await page.locator('#trophyList226 [data-tp-site-pick="prism-first100-1"]').textContent()).includes('已用于副称号 1'));
+ await page.locator('#trophyList226 [data-tp-site-pick="prism-first100-1"]').click({force:true});
  assert.match(await page.locator('#toast').textContent(),/已佩戴在副称号 1/);
- // Save profile -> Home page must show ALL 3 trophies (GamePrimary + st_img + GameSubTwo)!
+ // Save profile -> Home page must show ALL 3 trophies (GamePrimary + 黑胶首发 + GameSubTwo)!
  await page.locator('#saveProfile').click();
  await page.waitForFunction(()=>!document.getElementById('profileEditor')?.open,{timeout:8000});
- await page.waitForSelector('#profilePage .trophy-stack297 .dc-site-trophy.is-image');
+ await page.waitForSelector('#profilePage .trophy-stack297 .dc-site-trophy.is-code.theme-vinyl');
  const homeSlots=await page.evaluate(()=>({
   count:document.querySelectorAll('#profilePage .trophy-stack297 .trophy-slot297').length,
-  siteCount:document.querySelectorAll('#profilePage .trophy-stack297 .dc-site-trophy').length,
+  siteCount:document.querySelectorAll('#profilePage .trophy-stack297 .dc-site-trophy.is-code').length,
+  siteImgCount:document.querySelectorAll('#profilePage .trophy-stack297 .dc-site-trophy img').length,
   text:document.querySelector('#profilePage .trophy-stack297')?.textContent||''
  }));
  assert.equal(homeSlots.count,3,'home page preserves all 3 slots when sub1 has site trophy');
- assert.equal(homeSlots.siteCount,1,'home page renders site trophy in stack');
- assert.ok(homeSlots.text.includes('GamePrimary')&&homeSlots.text.includes('GameSubTwo'),'other 2 game trophies do NOT disappear');
+ assert.equal(homeSlots.siteCount,1,'home page renders pure-code site trophy in stack');
+ assert.equal(homeSlots.siteImgCount,0,'home page has zero raster site-trophy <img>');
+ assert.ok(homeSlots.text.includes('GamePrimary')&&homeSlots.text.includes('黑胶首发')&&homeSlots.text.includes('GameSubTwo'),'other 2 game trophies do NOT disappear');
 
- // Scenario 2: Equip all 3 distinct site trophies -> save -> home shows 3 site trophies
+ // Motion contract: spinning vinyl + prismatic sheen active when motion ON, completely stopped under body.lowmotion and prefers-reduced-motion: reduce
+ const animOn=await page.evaluate(()=>{
+  document.body.classList.remove('lowmotion');
+  const disc=document.querySelector('#profilePage .dc-st-vinyl-disc');
+  const sheen=document.querySelector('#profilePage .theme-vinyl .dc-st-sheen');
+  return {
+   disc:disc?getComputedStyle(disc).animationName:'',
+   sheen:sheen?getComputedStyle(sheen).animationName:''
+  };
+ });
+ assert.equal(animOn.disc,'dcVinylSpin','vinyl disc spins when motion is ON');
+ assert.equal(animOn.sheen,'dcVinylPrismSweep','vinyl rainbow sheen sweeps when motion is ON');
+
+ await page.locator('#motionBtn').click();
+ const animLow=await page.evaluate(()=>{
+  const disc=document.querySelector('#profilePage .dc-st-vinyl-disc');
+  const sheen=document.querySelector('#profilePage .theme-vinyl .dc-st-sheen');
+  const spark=document.querySelector('#profilePage .theme-vinyl .dc-st-spark');
+  return {
+   hasLow:document.body.classList.contains('lowmotion'),
+   disc:disc?getComputedStyle(disc).animationName:'',
+   sheen:sheen?getComputedStyle(sheen).animationName:'',
+   spark:spark?getComputedStyle(spark).animationName:''
+  };
+ });
+ assert.equal(animLow.hasLow,true,'motionBtn toggles body.lowmotion');
+ assert.equal(animLow.disc,'none','vinyl disc stops under body.lowmotion');
+ assert.equal(animLow.sheen,'none','vinyl sheen stops under body.lowmotion');
+ assert.equal(animLow.spark,'none','vinyl spark stops under body.lowmotion');
+ await page.locator('#motionBtn').click();
+
+ await page.emulateMedia({reducedMotion:'reduce'});
+ const animReduce=await page.evaluate(()=>{
+  const disc=document.querySelector('#profilePage .dc-st-vinyl-disc');
+  const sheen=document.querySelector('#profilePage .theme-vinyl .dc-st-sheen');
+  return {
+   disc:disc?getComputedStyle(disc).animationName:'',
+   sheen:sheen?getComputedStyle(sheen).animationName:''
+  };
+ });
+ assert.equal(animReduce.disc,'none','vinyl disc stops under prefers-reduced-motion: reduce');
+ assert.equal(animReduce.sheen,'none','vinyl sheen stops under prefers-reduced-motion: reduce');
+ await page.emulateMedia({reducedMotion:'no-preference'});
+
+ // Scenario 2: Equip all 3 distinct site trophies -> save -> home shows 3 pure-code site trophies
  await page.locator('#editProfile').click();
  await page.waitForSelector('#profileEditor[open]');
  await page.locator('#toggleTrophyPicker238').click();
- await page.waitForSelector('#trophyList226 [data-tp-site-pick="st_egg"]');
+ await page.waitForSelector('#trophyList226 [data-tp-site-pick="st_img"]');
  await page.locator('#trophySlotTabs297 [data-trophy-slot-tab="0"]').click();
- await page.locator('#trophyList226 [data-tp-site-pick="st_egg"]').click();
+ await page.locator('#trophyList226 [data-tp-site-pick="st_img"]').click();
  await page.locator('#trophySlotTabs297 [data-trophy-slot-tab="2"]').click();
- await page.locator('#trophyList226 [data-tp-site-pick="st_master"]').click();
+ await page.locator('#trophyList226 [data-tp-site-pick="st_egg"]').click();
  await page.locator('#saveProfile').click();
  await page.waitForFunction(()=>!document.getElementById('profileEditor')?.open,{timeout:8000});
- await page.waitForFunction(()=>document.querySelectorAll('#profilePage .trophy-stack297 .dc-site-trophy').length===3,{timeout:8000});
+ await page.waitForFunction(()=>document.querySelectorAll('#profilePage .trophy-stack297 .dc-site-trophy.is-code').length===3,{timeout:8000});
 
  assert.deepEqual(errors,[],'no page errors: '+errors.join('; '));
- console.log('PASS dev-trophy-slots-browser: unified picker, wide banners at 320/375/1440, mixed 3-slot preview & home save, duplicate guard, cancel discard.');
+ console.log('PASS dev-trophy-slots-browser: pure-code site trophies (vinyl + course + easter), zero raster <img>, wide banners at 320/375/1440, mixed 3-slot preview & home save, lowmotion & prefers-reduced-motion.');
 }finally{
  await browser.close();
  await server.close();

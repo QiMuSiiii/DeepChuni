@@ -6179,6 +6179,7 @@ body .compact-profile .home-level-row .player-level-badge{margin-top:0}
 .tp226-row.is-site-trophy{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px 10px}
 .tp226-site-stage{display:flex;align-items:center;justify-content:center;width:100%;min-width:0}
 .tp226-site-stage .dc-site-trophy{max-width:100%}
+.tp226-site-stage .dc-site-trophy.is-code{width:100%;max-width:360px}
 .tp226-site-stage .dc-site-trophy.is-image{display:block;width:100%;max-width:360px}
 .tp226-site-stage .dc-site-trophy.is-image img{display:block;width:100%;max-width:360px;height:auto;max-height:none;aspect-ratio:auto;object-fit:contain}
 .tp226-site-stage .dc-site-trophy.is-plate{width:100%;max-width:360px}
@@ -6211,10 +6212,11 @@ body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-them
 body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"],[data-ui-style="clean"][data-clean-scheme="dark"]) .tp226-cat{background:rgba(148,163,184,.2);color:#cbd5e1}
 body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"],[data-ui-style="clean"][data-clean-scheme="dark"]) .tp226-used-slot{background:rgba(245,158,11,.24);color:#fcd34d}
 .trophy-stack297 .dc-site-trophy{max-width:100%}
+.trophy-stack297 .dc-site-trophy.is-code{margin:0 auto}
 .trophy-stack297 .dc-site-trophy.is-image{display:inline-block;max-width:min(360px,100%)}
 .trophy-stack297 .dc-site-trophy.is-image img{display:block;width:100%;height:auto;max-height:42px;object-fit:contain}
 .trophy-slot297.is-sub .dc-site-trophy.is-image img{max-height:34px}
-.trophy-slot297.is-sub .dc-site-trophy.is-plate{min-height:26px;padding:3px 12px;font-size:12px}
+.trophy-slot297.is-sub .dc-site-trophy.is-plate:not(.is-code){min-height:26px;padding:3px 12px;font-size:12px}
 body :is(.top-trophy,.trophy-preview-stage108) .net-title-plate.title-justice-ult109{
  border:2px solid #a63044!important;
  border-radius:7px!important;

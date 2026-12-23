@@ -36,13 +36,11 @@ const state={
 };
 
 const hEsc=s=>typeof esc==='function'?esc(s):String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function dcFxCls(it){const f=it?.fxEnabled===false?'none':String(it?.fxPreset||'none');return 'dc-fx-'+(['none','foil-sweep','gilded-bevel','holo-prism','star-glint','course-crest'].includes(f)?f:'none');}
-window.renderSiteTrophyHtml=function(it,{compact=false,dense=false}={}){
- if(!it||!it.name)return '';
- const fx=dcFxCls(it),d=dense?' dc-fx-dense':'',c=compact?' is-compact':'';
- if(it.assetUrl)return `<span class="dc-site-trophy is-image${c} ${fx}${d}" title="${hEsc(it.name)}"><img src="${hEsc(it.assetUrl)}" alt="${hEsc(it.name)}" loading="lazy" decoding="async"></span>`;
- return `<span class="dc-site-trophy is-plate tone-${hEsc(it.plateTone||'rainbow')}${c} ${fx}${d}" title="${hEsc(it.name)}"><span>${hEsc(it.name)}</span></span>`;
-};
+function dcFxCls(it){
+ if(typeof window.dcCollectibleFxClass==='function')return window.dcCollectibleFxClass(it);
+ const f=it?.fxEnabled===false?'none':String(it?.fxPreset||'none');
+ return 'dc-fx-'+(['none','foil-sweep','gilded-bevel','holo-prism','star-glint','course-crest'].includes(f)?f:'none');
+}
 window.renderAvatarFrameHtml=function(inner,frame,{size='md',dense=false}={}){
  if(!frame?.assetUrl)return inner;
  return `<span class="dc-avatar-frame-wrap is-${size} ${dcFxCls(frame)}${dense?' dc-fx-dense':''}">${inner}<img class="dc-avatar-frame-img" src="${hEsc(frame.assetUrl)}" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>`;
@@ -198,7 +196,9 @@ function renderChallengesView(){
    const isNext=!ok&&!nextMarked;
    if(isNext)nextMarked=true;
    const cols=Array.isArray(t.collectibles)?t.collectibles:[];
-   const chips=cols.map(c=>`<span class="ah-reward-chip" title="${hEsc(c.name)}">${c.assetUrl?`<img src="${hEsc(c.thumbUrl||c.assetUrl)}" alt="">`:''}<span>${hEsc(c.name)}</span></span>`).join('')
+   const chips=cols.map(c=>c.type==='site_trophy'&&typeof window.renderSiteTrophyHtml==='function'
+    ?window.renderSiteTrophyHtml(c,{compact:true,dense:true})
+    :`<span class="ah-reward-chip" title="${hEsc(c.name)}">${c.assetUrl?`<img src="${hEsc(c.thumbUrl||c.assetUrl)}" alt="">`:''}<span>${hEsc(c.name)}</span></span>`).join('')
     +(Number(t.currencyAmount)>0?`<span class="ah-reward-chip is-coin">+${Number(t.currencyAmount)} ${hEsc(state.currencyName)}</span>`:'')
     +(!cols.length&&!Number(t.currencyAmount)&&t.reward?`<span class="ah-reward-chip">${hEsc(t.reward)}</span>`:'');
    return `<div class="ah-tier${ok?' is-unlocked':''}${isNext?' is-next':''}">
