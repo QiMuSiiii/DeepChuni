@@ -210,7 +210,7 @@ function render(){
  updateSidebarQuickStats();
  if(current.empty&&!['community','calculator','records','leaderboard','games'].includes(requested)){
   for(const id of ['versionPage','communityPage','leaderboardPage','gamesPage','achievementConsole','stats','scopeNote','filterPanel','mobileFilterBtn','categoryExplorer','recordsTools','constantTools','opTools','viewNote','listHeader','searchRow','selectedFilters','cards','pagination','dataHealth','calculatorPage'])if($('#'+id))$('#'+id).hidden=true;
-  $('#profilePage').hidden=false;renderHome();$('#globalSync').textContent='绑定数据源';$('#globalSync').disabled=false;return;
+  $('#profilePage').hidden=false;renderHome();$('#globalSync').textContent='绑定数据源';$('#globalSync').disabled=false;if($('#quickBindTopBtn226'))$('#quickBindTopBtn226').hidden=true;return;
  }
  const mapped={records:recordsView==='all'?'all':recordsView==='recents'?'recents':recordsView==='selection'?'selection':'b50',versions:'profile',op:'categories'}[requested]||requested;
  if(!['profile','versions','community','calculator','op','leaderboard','games'].includes(requested)){tab=mapped;renderBase(true,true,requested==='records'&&recordsView!=='all');tab=requested;syncPrimaryNavTabs201(requested);}
@@ -1913,6 +1913,12 @@ init();
 // Remote title art degrades to styled net-title-plate; it never leaves a broken badge or bare text.
 document.addEventListener('error',event=>{
   const image=event.target;
+  // Character art comes from upstream; without it the avatar shows the default penguin.
+  if(image instanceof HTMLImageElement&&(image.id==='avatar'||image.classList.contains('avatar-head138'))){
+    const fallback=themeHeadURL('penguin-regeneration');
+    if(image.getAttribute('src')!==fallback)image.src=fallback;
+    return;
+  }
   if(image instanceof HTMLImageElement&&image.getAttribute('src')?.startsWith('/game-art/trophy/')){
     const text=document.createElement('div');
     const name=image.alt||'称号';
