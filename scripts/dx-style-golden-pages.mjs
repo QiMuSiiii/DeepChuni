@@ -76,6 +76,12 @@ export const STATES = [
   },
   tab('games'),
   dialog('helpDialog', '#helpBtn'),
+  {
+    id: 'dialog-versionImpactDialog',
+    open: `openVersionImpact()`,
+    ready: '#versionImpactDialog[open]',
+    close: `document.querySelectorAll('dialog[open]').forEach((d) => d.close())`,
+  },
   dialog('appearanceDialog', '#appearanceBtn'),
   dialog('accountsDialog', '#accountsBtn'),
   dialog('siteAccountDialog', '#bindBtn'),

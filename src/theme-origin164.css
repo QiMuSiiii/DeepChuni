@@ -387,7 +387,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.v105-sub
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100, .version-subtabs120, .course-ver-tabs107) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .bill-filter-bar .btn.active,
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .b50-scope-filter .btn.active,
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .metric-switch .btn[aria-pressed="true"],
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #avatarLibraryFavorites[aria-pressed="true"],
@@ -1440,7 +1439,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
   .todo-card107,
   .rnd-drawer107,
   .rnd-card107,
-  .impact-kpi-box107,
   .growth-kpi107,
   .growth-chart107,
   .growth-snap-row107,
@@ -1735,7 +1733,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
   #customCourseDialog105,
   #courseRandomDialog105,
   #friendLookupDialog,
-  #versionImpactDialog,
   #randomSetDialog,
   #tolerancePicker,
   #manualScoreDialog,
@@ -1820,7 +1817,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(dialog, .
   .mascot-card,
   .feedback-item,
   .accountitem,
-  .jp25000-preview-box105,
   .sb-card139,
   .sb-toolbar139,
   .sb-empty139
@@ -2187,10 +2183,10 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
 ) {
   color: #c4a892 !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.insight-summary > article > b, .advice-result .insight-gain) {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.advice-result .insight-gain) {
   color: #fde047 !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.insight-summary > :is(div, article), .import-review-grid > div, .insight-tags span, .insight-scope, .insight-controls) {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.import-review-grid > div, .insight-tags span, .insight-scope, .insight-controls) {
   background: rgba(36, 12, 19, 0.92) !important;
   border-color: rgba(250, 204, 21, 0.32) !important;
   color: #f6e8d5 !important;
@@ -2204,21 +2200,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .source-tag {
   background: rgba(64, 34, 16, 0.62) !important;
   border: 1px solid rgba(250, 204, 21, 0.42) !important;
   color: #fef08a !important;
-}
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .badge-invest {
-  background: rgba(120, 53, 15, 0.50) !important;
-  border-color: rgba(250, 204, 21, 0.56) !important;
-  color: #fde68a !important;
-}
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .badge-invest-b30 {
-  background: rgba(14, 74, 118, 0.48) !important;
-  border-color: rgba(56, 189, 248, 0.54) !important;
-  color: #bae6fd !important;
-}
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .badge-nerf {
-  background: rgba(112, 22, 54, 0.48) !important;
-  border-color: rgba(251, 113, 133, 0.52) !important;
-  color: #ffe4e6 !important;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .detail-score-editor .btn {
   background: rgba(58, 36, 14, 0.92) !important;
