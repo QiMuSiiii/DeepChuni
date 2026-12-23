@@ -3,14 +3,12 @@
 'use strict';
 
 const MERGE_KEY105='chuni-merge-strategy-105';
-const PRIMARY_KEY105='chuni-merge-primary-105';
 const PURE_CN_KEY105='chuni-pure-cn-105';
 const DEFAULT_INCLUDE_DELETED_KEY313='chuni-default-include-deleted-313';
 const GUEST_TODOS_KEY105='chuni-todos-guest-105';
 
 let mergeStrategy105=read(MERGE_KEY105,'single');
 if(!['single','best','primary_fill'].includes(mergeStrategy105))mergeStrategy105='single';
-let mergePrimaryId105=read(PRIMARY_KEY105,'');
 let pureCnOnly105=Boolean(read(PURE_CN_KEY105,false));
 let defaultIncludeDeleted313=Boolean(read(DEFAULT_INCLUDE_DELETED_KEY313,false));
 if(defaultIncludeDeleted313&&typeof libraryRegion==='string'&&typeof parseLibraryRegion164==='function'&&typeof composeLibraryRegion164==='function'){
@@ -50,6 +48,7 @@ let todos105=[];
 let todosLoadedFor105=null;
 let secondarySources105=new Map();
 let secondaryFetching105=new Set();
+let secondaryFailed105=new Map();
 let provenanceMap105=new Map();
 let prefSyncTimer105=null;
 let lastSyncedUser105=null;
@@ -130,6 +129,7 @@ if(typeof api==='function'){
   }
   const result=await apiBase105(path,fetchOpts);
   if(method!=='GET'){
+   const changed=/^\/api\/sources\/([^/?#]+)/.exec(path);if(changed)secondarySources105.delete(decodeURIComponent(changed[1]));
    if(/^\/api\/(?:sources|import\/file|account\/active-source)/.test(path))localSample105=null;
    if(window.idbCache105){
     const mutSource=/^\/api\/sources\/([^/?#]+)/.exec(path);
@@ -188,7 +188,6 @@ function collectCloudPrefs105(){
   defaultIncludeDeleted:Boolean(defaultIncludeDeleted313||(typeof parseLibraryRegion164==='function'&&parseLibraryRegion164(libraryRegion).includeDeleted)),
   constantVersion:Number(typeof constantVersion!=='undefined'?constantVersion:24527)||24527,
   mergeStrategy:mergeStrategy105,
-  mergePrimaryId:mergePrimaryId105||'',
   pureCnOnly:Boolean(pureCnOnly105),
   updatedAt:Date.now()
  };
@@ -233,10 +232,6 @@ function applyCloudPreferences105(prefs){
   if(['single','best','primary_fill'].includes(prefs.mergeStrategy)){
    mergeStrategy105=prefs.mergeStrategy;
    localStorage.setItem(MERGE_KEY105,JSON.stringify(mergeStrategy105));
-  }
-  if(typeof prefs.mergePrimaryId==='string'){
-   mergePrimaryId105=prefs.mergePrimaryId;
-   localStorage.setItem(PRIMARY_KEY105,JSON.stringify(mergePrimaryId105));
   }
   if(typeof prefs.pureCnOnly==='boolean'){
    pureCnOnly105=prefs.pureCnOnly;
@@ -289,13 +284,11 @@ function isCnProberSource164(s){
  }
  return false;
 }
+// Changes with every sync, so a copy read before it is not used after it.
+const sourceStamp105=s=>(s.syncedAt||0)+':'+(s.scoreRevision??0);
 function effectiveScoresStamp105(){
- const secParts=[];
- for(const [k,v] of secondarySources105.entries()){
-  secParts.push(k+':'+(Array.isArray(v?.scores)?v.scores.length:0)+':'+(v?.scoreRevision??0));
- }
- secParts.sort();
- return [mergeStrategy105,mergePrimaryId105||'',pureCnOnly105?1:0,secParts.join(',')].join('~');
+ const secParts=[...secondarySources105].map(([id,held])=>id+':'+(held.data?.scores?.length||0)+':'+held.stamp).sort();
+ return [mergeStrategy105,pureCnOnly105?1:0,secParts.join(',')].join('~');
 }
 function syncPureCnForActivatedSource105(meta){
  if(!pureCnOnly105||!meta)return;
@@ -309,110 +302,64 @@ if(typeof window!=='undefined'){
  window.effectiveScoresStamp105=effectiveScoresStamp105;
  window.syncPureCnForActivatedSource105=syncPureCnForActivatedSource105;
 }
-function ensureSecondarySourcesLoaded(forceProbers=false){
- if(!siteUser||!Array.isArray(cloudSources)||!cloudSources.length)return;
- if(!forceProbers&&mergeStrategy105==='single'&&!pureCnOnly105)return;
- for(const s of cloudSources){
-  if(current?.sourceId&&String(s.id)===String(current.sourceId))continue;
-  if(pureCnOnly105&&!isCnProberSource164(s))continue;
-  if(secondarySources105.has(String(s.id))||secondaryFetching105.has(String(s.id)))continue;
-  secondaryFetching105.add(String(s.id));
+// The sources an account's scores are put together from, its own first. 仅落雪/水鱼 leaves out all others.
+function scoreParticipants(account=current){
+ if(!siteUser||!Array.isArray(cloudSources)||!account?.sourceId&&!pureCnOnly105)return [];
+ const all=cloudSources,own=all.find(s=>String(s.id)===String(account?.sourceId));
+ const allowed=all.filter(s=>s!==own&&(!pureCnOnly105||isCnProberSource164(s))),first=own&&(!pureCnOnly105||isCnProberSource164(own))?own:pureCnOnly105?allowed.shift():null;
+ return first?[first,...(mergeStrategy105==='single'?[]:allowed)]:[];
+}
+function ensureSecondarySourcesLoaded(){
+ for(const s of scoreParticipants()){
+  const id=String(s.id);
+  if(id===String(current?.sourceId)||secondaryFetching105.has(id)||secondarySources105.get(id)?.stamp===sourceStamp105(s))continue;
+  // Not again with every redraw when it failed.
+  if(Date.now()-(secondaryFailed105.get(id)||0)<30000)continue;
+  secondaryFetching105.add(id);
   api('/api/sources/'+encodeURIComponent(s.id)).then(data=>{
-   secondarySources105.set(String(s.id),data);
+   secondarySources105.set(id,{data,stamp:sourceStamp105(s)});secondaryFailed105.delete(id);
+  }).catch(()=>{secondaryFailed105.set(id,Date.now());}).finally(()=>{
+   secondaryFetching105.delete(id);
    if(typeof setRows==='function'){setRows();if(typeof render==='function')render();}
-  }).catch(()=>{}).finally(()=>secondaryFetching105.delete(String(s.id)));
+   document.dispatchEvent(new CustomEvent('chuni:profile-data'));
+  });
  }
 }
+// For the annual report, which loads on demand.
+window.scoreSources=()=>({strategy:mergeStrategy105,pureCn:pureCnOnly105,list:scoreParticipants().map(source=>{
+ const id=String(source.id),own=id===String(current?.sourceId),held=secondarySources105.get(id);
+ return {source,name:sourceDisplayShort(source),data:own?current:held?.data,state:own||held?.stamp===sourceStamp105(source)?'ready':secondaryFailed105.has(id)&&!secondaryFetching105.has(id)?'failed':'loading'};
+})});
+// `again`: also the ones that just failed.
+window.loadScoreSources=again=>{if(again)secondaryFailed105.clear();ensureSecondarySourcesLoaded();};
 if(typeof effectiveScores==='function'&&typeof mergeMultiSourceScores==='function'){
  const effectiveBase105=effectiveScores;
- effectiveScores=function(baseScores=current?.scores||[],account=current){
-  provenanceMap105=new Map();
-  const metaFor=id=>(Array.isArray(cloudSources)?cloudSources:[]).find(s=>String(s.id)===String(id));
-  const curMeta=account?.sourceId?metaFor(account.sourceId):null;
-  // Pure CN Prober mode (仅落雪/水鱼): strictly uses lxns &/or fish prober scores, excluding CSV/JSON & manual edits!
-  if(pureCnOnly105&&siteUser&&Array.isArray(cloudSources)&&cloudSources.length){
-   ensureSecondarySourcesLoaded(true);
-   const proberEntries=[];
-   if(curMeta&&isCnProberSource164(curMeta)){
-    proberEntries.push({
-     sourceId:String(curMeta.id),
-     sourceName:sourceDisplayShort(curMeta),
-     sourceTag:curMeta.sourceTag||'cn_arcade',
-     scores:Array.isArray(account?.scores)?account.scores:(Array.isArray(baseScores)?baseScores:[])
-    });
-   }
-   for(const s of cloudSources){
-    if(!isCnProberSource164(s))continue;
-    if(curMeta&&String(s.id)===String(curMeta.id))continue;
-    if(proberEntries.length&&mergeStrategy105==='single')continue;
-    const cached=secondarySources105.get(String(s.id));
-    if(cached?.scores){
-     proberEntries.push({
-      sourceId:String(s.id),
-      sourceName:sourceDisplayShort(s),
-      sourceTag:s.sourceTag||'cn_arcade',
-      scores:cached.scores
-     });
-    }
-   }
-   if(!proberEntries.length){
-    return Array.isArray(account?.scores)?account.scores:(Array.isArray(baseScores)?baseScores:[]);
-   }
-   if(proberEntries.length===1)return proberEntries[0].scores;
-   const activeId=String(mergePrimaryId105||proberEntries[0].sourceId);
-   proberEntries.sort((a,b)=>(a.sourceId===activeId?-1:b.sourceId===activeId?1:0));
-   const merged=mergeMultiSourceScores(proberEntries[0],proberEntries.slice(1),mergeStrategy105==='primary_fill'?'primary_fill':'best');
-   for(const r of merged){
-    if(r.mergedFromSecondary||r.mergedLampFrom){
-     provenanceMap105.set(r.id+':'+r.level_index,{name:r.mergedSourceName,tag:r.mergedSourceTag,lampFrom:r.mergedLampFrom});
-    }
-   }
-   return merged;
-  }
-  if(!siteUser||!account?.sourceId||mergeStrategy105==='single'||!Array.isArray(cloudSources)||cloudSources.length<2){
-   return effectiveBase105(baseScores,account);
-  }
-  const activeId=String(mergePrimaryId105||account.sourceId);
+ // `at(sourceId,scores)` replaces what each source holds, to work out the profile for another moment.
+ effectiveScores=function(baseScores=current?.scores||[],account=current,at=null){
+  const provenance=new Map(),list=scoreParticipants(account),strict=pureCnOnly105&&siteUser&&cloudSources?.length,read=at||((id,scores)=>scores);
+  if(!at)provenanceMap105=provenance;
   ensureSecondarySourcesLoaded();
-  const buildPrepared=(scoresArr,srcObj,meta)=>{
-   const withOv=typeof applyScoreOverrides==='function'&&srcObj?applyScoreOverrides(scoresArr,srcObj.scoreOverrides||{}):scoresArr;
-   return {
-    sourceId:String(meta?.id||srcObj?.sourceId||''),
-    sourceName:sourceDisplayShort(meta||srcObj?.meta),
-    sourceTag:meta?.sourceTag||'cn_arcade',
-    scores:withOv
-   };
-  };
-  const allEntries=[];
-  allEntries.push(buildPrepared(account.scores||baseScores,account,curMeta));
-  for(const s of cloudSources){
-   if(String(s.id)===String(account.sourceId))continue;
-   const cached=secondarySources105.get(String(s.id));
-   if(cached?.scores)allEntries.push(buildPrepared(cached.scores,cached,s));
+  const entries=[];
+  for(const s of list){
+   const own=String(s.id)===String(account?.sourceId),from=own?account:secondarySources105.get(String(s.id))?.data,scores=own?baseScores:from?.scores;
+   if(!Array.isArray(scores))continue;
+   const held=read(s.id,scores);
+   entries.push({sourceId:String(s.id),sourceName:sourceDisplayShort(s),sourceTag:s.sourceTag||'cn_arcade',scores:strict?held:applyScoreOverrides(held,from.scoreOverrides||{})});
   }
-  if(allEntries.length<2)return effectiveBase105(baseScores,account);
-  allEntries.sort((a,b)=>(a.sourceId===activeId?-1:b.sourceId===activeId?1:0));
-  const merged=mergeMultiSourceScores(allEntries[0],allEntries.slice(1),mergeStrategy105==='primary_fill'?'primary_fill':'best');
-  for(const r of merged){
-   if(r.mergedFromSecondary||r.mergedLampFrom){
-    provenanceMap105.set(r.id+':'+r.level_index,{name:r.mergedSourceName,tag:r.mergedSourceTag,lampFrom:r.mergedLampFrom});
-   }
-  }
-  const withManual=typeof manualScores!=='undefined'&&manualScores?.length?mergeManualScores(merged,manualScores):merged;
-  return typeof applyScoreOverrides==='function'?applyScoreOverrides(withManual,typeof scoreOverridesFor==='function'?scoreOverridesFor(account):{}):withManual;
+  const own=()=>account?.sourceId?read(account.sourceId,baseScores):baseScores;
+  if(strict&&entries.length<2)return entries[0]?.scores||own();
+  if(entries.length<2)return effectiveBase105(own(),account);
+  const merged=mergeMultiSourceScores(entries[0],entries.slice(1),mergeStrategy105);
+  for(const r of merged)if(r.mergedFromSecondary||r.mergedLampFrom)provenance.set(r.id+':'+r.level_index,{name:r.mergedSourceName,tag:r.mergedSourceTag,lampFrom:r.mergedLampFrom});
+  if(strict)return merged;
+  return applyScoreOverrides(manualScores?.length?mergeManualScores(merged,manualScores):merged,scoreOverridesFor(account));
  };
 }
-
-function syncPureCnOff114(){
- // v164: Score source filter (仅落雪/水鱼 vs 含导入/手动) stays independent of region & constant version.
-}
-window.syncPureCnOff114=syncPureCnOff114;
 
 function applyMergeStrategy105(nextVal){
  if(!['single','best','primary_fill'].includes(nextVal))return;
  mergeStrategy105=nextVal;
  try{localStorage.setItem(MERGE_KEY105,JSON.stringify(mergeStrategy105));}catch{}
- if(mergeStrategy105!=='single')ensureSecondarySourcesLoaded();
  saveCloudPreferences105();
  const s1=$('#mergeStrategy105');if(s1&&s1.value!==mergeStrategy105)s1.value=mergeStrategy105;
  document.querySelectorAll('#accountMergeStrategy351 [data-merge-opt351]').forEach(btn=>{
@@ -479,7 +426,6 @@ function renderConstantTools105(){
    }
    pureCnOnly105=Boolean(nextPure);
    try{localStorage.setItem(PURE_CN_KEY105,JSON.stringify(pureCnOnly105));}catch{}
-   if(pureCnOnly105)ensureSecondarySourcesLoaded(true);
    saveCloudPreferences105();
    if(typeof setRows==='function')setRows();
    if(typeof render==='function')render();

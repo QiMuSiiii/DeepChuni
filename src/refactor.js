@@ -40,14 +40,15 @@ function syncPartnerFromProfile(p){
 function updateSidebarQuickStats(){
  const ssspEl=$('#sqStatSssp'),ajEl=$('#sqStatAj'),playedEl=$('#sqStatPlayed');
  if(!ssspEl&&!ajEl&&!playedEl)return;
- if(!current||current.empty||!Array.isArray(rows)||!rows.length){
+ const counted=current&&!current.empty&&(profileScopedRows()||(libraryRegion==='cn'?rows:null));
+ if(!counted?.length){
   if(ssspEl)ssspEl.textContent='—';
   if(ajEl)ajEl.textContent='—';
   if(playedEl)playedEl.textContent='—';
   return;
  }
  let sssp=0,aj=0,played=0;
- for(const r of rows){
+ for(const r of counted){
   if(r.unmatched||r.level_index<0||r.level_index>=5||!r.played)continue;
   played++;
   if(Number.isFinite(r.score)&&r.score>=1009000)sssp++;
@@ -63,7 +64,8 @@ function isDemo(a=current){return !!a&&(a.key==='demo'||a.key.startsWith('demo-'
 function emptyAccount(){return {key:'empty-'+siteUser.id,ownerId:siteUser.id,empty:true,player:{name:siteUser.display_name,rating:null,rating_possession:'normal'},scores:[],recents:[],time:Date.now(),meta:{provider:'尚未绑定数据源',version:baseCatalog?.meta.version||catalog?.meta.version||24000,warnings:[]}};}
 function applyAccessUI(){$('#demoBtn').hidden=!!siteUser;$('#bindBtn').textContent='绑定数据源';if(typeof renderDemoControls==='function')renderDemoControls();if($('#bindDialog').open&&!siteUser)$('#bindDialog').close();}
 function handleSignedOut(){if(typeof lastFileImport!=='undefined')lastFileImport=null;$('#fileImportReceipt')?.remove();if(window.idbCache105?.clearAllSources)window.idbCache105.clearAllSources().catch(()=>{});manualScores=[];siteUser=null;window.__dcCloudProfileCard236=null;cloudSources=[];quickSyncSourceId=null;accounts=accounts.filter(a=>!a.sourceId);setAccountBtnLabel('登录 / 注册');$('#tokenInput').value='';syncMessage='';if(catalog)activate(demoAccount());applyAccessUI();renderAccountCenter();}
-async function selectSessionPlayer(preferred){if(!siteUser){const demoId=typeof preferred==='string'&&preferred.startsWith('demo-')?preferred.slice(5):'sample-rainbow';activate(demoAccount(demoId));return}const local=accounts.find(a=>a.key===preferred&&!a.sourceId&&!a.empty&&canViewAccount(a,siteUser,cloudSources));if(local){activate(local);return}const source=cloudSources.find(s=>'cloud-'+s.id===preferred)||(quickSyncSourceId&&cloudSources.find(s=>s.id===quickSyncSourceId))||cloudSources[0];if(source){try{await loadCloud(source.id);return}catch(e){toast('数据源暂时无法读取：'+e.message)}}activate(siteUser?emptyAccount():demoAccount());}
+// `linked`: the source was just bound, which also makes it the chosen one.
+async function selectSessionPlayer(preferred,linked=false){if(!siteUser){const demoId=typeof preferred==='string'&&preferred.startsWith('demo-')?preferred.slice(5):'sample-rainbow';activate(demoAccount(demoId));return}const local=accounts.find(a=>a.key===preferred&&!a.sourceId&&!a.empty&&canViewAccount(a,siteUser,cloudSources));if(local){activate(local);return}const own=cloudSources.find(s=>'cloud-'+s.id===preferred),source=linked&&own||cloudSources.find(s=>s.id===siteUser.preferences?.viewSource)||own||(quickSyncSourceId&&cloudSources.find(s=>s.id===quickSyncSourceId))||cloudSources[0];if(source){try{await loadCloud(source.id,linked);return}catch(e){toast('数据源暂时无法读取：'+e.message)}}activate(siteUser?emptyAccount():demoAccount());}
 function profilePlayerName(a=current){
  const demoLabel=demoIdentity(a)?DEMO_HOME_LABELS[a.demoId]:null;
  return a?.preferences?.displayName||(demoLabel?'演示数据 · '+demoLabel:a?.player?.name)||'玩家';
@@ -151,7 +153,8 @@ function renderDemoControls(){let root=$('#guestDemoTools');if(!root){$('.tabs')
  if(control&&root.selectedDemoId===selected.id){if(control.value!==selected.id)control.value=selected.id;return;}
  root.selectedDemoId=selected.id;root.innerHTML=`<label for="guestDemoPreset">演示玩家<select id="guestDemoPreset">${personalDemoPresets().map(d=>`<option value="${d.id}" ${selected.id===d.id?'selected':''}>${esc(demoPresetLabel(d))}</option>`).join('')}</select></label><span>演示档案 · 非真实玩家<br>${esc(selected.description)}</span>`;$('#guestDemoPreset').onchange=e=>demoChoice(e.target.value);}
 function demoAccount(id='sample-rainbow'){const src207=baseCatalog||catalog;const a=buildDemo(resolvePersonalDemoPreset(id),chartsForCatalog(src207),Number(src207.meta?.version||24000),{source:src207});a.demoNationalScores=a.scores;if(a.demoId!==id&&!read('chuni-profile:'+a.key,null)){const previous=read('chuni-profile:demo-'+id,null);if(previous)a.preferences={...previous};}return a;}
-function activate(a){
+// `chosen`: by the player, by binding, syncing or importing it, and not by opening the page.
+function activate(a,chosen=true){
  if(!canViewAccount(a,siteUser,cloudSources))a=siteUser?emptyAccount():demoAccount();
  if(!baseCatalog)baseCatalog=catalog;if(catalog!==baseCatalog){catalog=baseCatalog;makeCharts();setupFilters();}
  const wantQKey139=libraryRegion+':'+constantVersion;
@@ -167,6 +170,7 @@ function activate(a){
   queryCatalog=queryCatalogCache.get(libraryRegion+':'+constantVersion)||null;
   activeQueryKey='';queryBusy=false;queryError='';queryRequestId++;
  }
+ if(chosen&&a.sourceId)rememberSource(a.sourceId);
  const prior=current?.key;current=a;demo=isDemo(a);full=!a.partial;setRows();
  $('#playerName').textContent=profilePlayerName(a);$('#playerCode').textContent=sidebarFriendCodeText(a);$('#playerRating').textContent=a.empty||a.player.rating==null?'—':fixed(a.player.rating);const actRt120=ratingTier(a.player.rating);$('#playerRating').className='rating-tone rating-'+actRt120.id+(actRt120.legacyPL?' rating-pl':'');$('#playerRatingTier').textContent=a.empty?'尚无玩家成绩':a.player.rating==null?'未提供':'【'+ratingLabel(a.player.rating)+'】';
  const baseMode182=a.previewOnly?'免注册 B50 预览':demo?profilePlayerName(a):a.empty?'已登录 · 未绑定':'';
@@ -265,10 +269,14 @@ function renderOPScopeComparison(s,cohort=filteredProgressRows()){
 }
 function allPlayerOPRows(){return rows.filter(isPlayerOPChart);}
 let profileMetricsCache84=null;
+// Every chart in the profile's region, or null while its catalog loads. `rows` belongs to the open tab, which mostly shows CN.
+function profileScopedRows(){
+ if(queryCatalog?.meta.queryKey!==libraryRegion+':'+constantVersion)return null;
+ return typeof analysisRows==='function'?analysisRows(queryCatalog):rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(current?.scores||[]),preferences(),queryCatalog?.meta?.version);
+}
 function profileScopedMetrics(){
- const ready=queryCatalog?.meta.queryKey===libraryRegion+':'+constantVersion;
- if(!ready&&libraryRegion!=='cn')return null;
- const scopedRows=ready?(typeof analysisRows==='function'?analysisRows(queryCatalog):rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(current?.scores||[]),preferences(),queryCatalog?.meta?.version)):null;
+ const scopedRows=profileScopedRows();
+ if(!scopedRows&&libraryRegion!=='cn')return null;
  if(scopedRows&&profileMetricsCache84?.rows===scopedRows)return profileMetricsCache84.value;
  const scope=ratingScope(libraryRegion,constantVersion);
  const rating=scopedRows?profileRating(scopedRows,scope.version,scope.newVersions):null;
@@ -1937,7 +1945,7 @@ function ensureQueryCatalog(force=false){
  if(!force&&queryBusy&&activeQueryKey===k||!force&&queryError&&activeQueryKey===k)return;
  if(queryCatalogCache.has(k)){queryCatalog=queryCatalogCache.get(k);queryBusy=false;queryError='';return;}
  const request=++queryRequestId;activeQueryKey=k;queryBusy=true;queryError='';
- fetchQueryCatalog(region,version).then(data=>{if(request!==queryRequestId)return;queryCatalog=data;queryBusy=false;queryError='';render();}).catch(e=>{if(request!==queryRequestId)return;queryBusy=false;queryError=e.message;queryCatalog=null;render();});
+ fetchQueryCatalog(region,version).then(data=>{if(request!==queryRequestId)return;queryCatalog=data;queryBusy=false;queryError='';render();}).catch(e=>{if(request!==queryRequestId)return;queryBusy=false;queryError=e.message;queryCatalog=null;render();}).then(()=>document.dispatchEvent?.(new CustomEvent('chuni:profile-data')));
 }
 async function manualScoreEditor(initial=null){
  const owner=siteUser?.id||'guest';let dialog=$('#manualScoreDialog');if(!dialog){dialog=document.createElement('dialog');dialog.id='manualScoreDialog';dialog.className='manual-score-dialog';document.body.append(dialog);}

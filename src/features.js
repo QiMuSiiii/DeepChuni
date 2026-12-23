@@ -57,7 +57,6 @@ function goto(view){if(view==='studio'){tab='profile';page=1;render();if(typeof 
 function setRows(){setRowsBase();b50Selection=bestSelection(rows,current?.bests,current?.meta?.version||catalog?.meta?.version||24000);officialBests=b50Selection.official?b50Selection:null;bestKeys=new Map();for(const [group,label]of [['bests','B30'],['new_bests','N20']])for(const r of b50Selection[group]){bestKeys.set(key(r),label);const i=rows.findIndex(x=>key(x)===key(r));if(i>=0&&Number.isFinite(r.score)&&!Number.isFinite(rows[i].score)){const chart=rows[i];rows[i]={...chart,...r,title:chart.title,constant:chart.constant,score:r.score,played:true,rating:rating(chart.constant,r.score),op:power(chart.constant,r.score,r.score===1010000?'alljusticecritical':r.full_combo),full_combo:r.score===1010000?'alljusticecritical':r.full_combo};}else if(i<0)rows.push({id:r.id,title:r.song_name||'曲目 #'+r.id,artist:'曲库未找到对应曲目',genre:'未找到对应曲目',version:null,level_index:r.level_index,level:r.level||'?',constant:null,jacket:r.id,maxOp:0,score:r.score??null,played:true,rating:r.rating??null,op:r.over_power??null,full_combo:r.full_combo,unmatched:true});}}
 
 function demoAccount(){const a=demoAccountBase();const chartMap=new Map(charts.map(c=>[key(c),c]));const records=a.scores.map(r=>({...chartMap.get(key(r)),...r,played:true,rating:rating(chartMap.get(key(r)).constant,r.score)}));const computed=profileRating(records,catalog?.meta?.version||24000);a.player.rating=computed.value;a.player.rating_possession='normal';a.recents=a.scores.slice(-12).reverse();a.meta={provider:'演示数据',version:catalog?.meta?.version||24000,warnings:[]};return a;}
-function activate(a){const previous=current?.key;if(previous&&previous!==a.key){$('#comparePage').innerHTML='';delete $('#comparePage').dataset.ready;$('#communityPage').innerHTML='';delete $('#communityPage').dataset.ready;communityData=null;}activateBase(a);$('#avatar').src=a.player.character?.id?'/game-art/character/'+Number(a.player.character.id):'/asset/penguin';renderHealth();renderHome();if(typeof siteUser!=='undefined'&&siteUser&&a?.sourceId&&session79?.activeSourceId!==a.sourceId){session79.activeSourceId=a.sourceId;api('/api/account/active-source',{method:'POST',body:JSON.stringify({sourceId:a.sourceId})}).then(res=>{if(res?.activeSourceId)session79.activeSourceId=res.activeSourceId;if(typeof updateCommunitySourceStatus==='function')updateCommunitySourceStatus();}).catch(()=>{});}}
 function searchMatch(r,q){
  if(typeof musicSearchMatch104==='function')return musicSearchMatch104(r,q);
  const sc=typeof creatorQuery103==='function'?creatorQuery103(q):null;
@@ -221,7 +220,14 @@ async function setQuickSyncSource(sourceId){
  await refreshSession();
  return quickSyncSourceId;
 }
-async function loadCloud(id){const data=await api('/api/sources/'+id);const account={...data,key:'cloud-'+id,time:Date.parse(data.meta.readAt)||Date.now()};accounts=accounts.filter(a=>a.key!==account.key);accounts.push(account);activate(account);return account;}
+// Every device opens the source chosen last. Requests follow each other, so the last one stays.
+let rememberTask=Promise.resolve();
+function rememberSource(id){
+ if(!siteUser||siteUser.preferences?.viewSource===id)return;
+ siteUser.preferences={...siteUser.preferences,viewSource:id};
+ rememberTask=rememberTask.then(()=>api('/api/account/preferences',{method:'PUT',body:JSON.stringify({viewSource:id})})).catch(()=>{});
+}
+async function loadCloud(id,chosen=true){const data=await api('/api/sources/'+id);const account={...data,key:'cloud-'+id,time:Date.parse(data.meta.readAt)||Date.now()};accounts=accounts.filter(a=>a.key!==account.key);accounts.push(account);activate(account,chosen);return account;}
 async function syncCloud(id){toast('正在读取数据源成绩…');try{const data=await api('/api/sources/'+id+'/sync',{method:'POST',body:'{}'});accounts=accounts.filter(a=>a.sourceId!==id);const a={...data,key:'cloud-'+id,time:Date.now()};accounts.push(a);activate(a);await refreshSession();toast('同步完成');}catch(e){toast(e.message);}}
 const sourceExportMenuMarkup=(a,v)=>`<details class="source-export-menu" data-esc-peel><summary class="source-export-toggle">导出 ▾</summary><div class="source-export-popover"><button type="button" class="source-export-opt" ${a}="${esc(v)}" data-export-format="json">导出 JSON</button><button type="button" class="source-export-opt" ${a}="${esc(v)}" data-export-format="csv">导出 CSV</button></div></details>`;
 async function exportCloudSourceRecords(s,f,b){try{if(typeof window.__dcExportCloudSource!=='function')await ensureChunk198('import');await window.__dcExportCloudSource(s,f,b);}catch(e){toast('导出失败：'+(e?.message||'请重试'));}}
@@ -358,7 +364,7 @@ async function init(){
   const cnBaseFromQuery=useSingleCnBoot&&qData?{...qData,meta:{...qData.meta,version:Number(qData.meta?.availabilityVersion||24000),requestedVersion:Number(qData.meta?.availabilityVersion||24000)}}:null;
   catalog=useSingleCnBoot?cnBaseFromQuery:data;if(cnBaseFromQuery&&typeof baseCatalog!=='undefined')baseCatalog=cnBaseFromQuery;if(trophiesRes?.trophies)trophyData=trophiesRes.trophies;if(qData?.songs){queryCatalog=qData;queryBusy=false;queryError='';activeQueryKey=libraryRegion+':'+constantVersion;}
   makeCharts();setupFilters();tab='profile';calculator();if(!document.body.dataset.controlsReady){installFeatureControls();document.body.dataset.controlsReady='1';}
-  const callbackSource=['fish','lxns','prod-snapshot'].includes(new URL(location.href).searchParams.get('linked'))?new URL(location.href).searchParams.get('source'):null;await selectSessionPlayer(callbackSource?'cloud-'+callbackSource:localStorage.getItem('chuni-active'));document.body.classList.remove('app-loading','boot-failed');
+  const callbackSource=['fish','lxns','prod-snapshot'].includes(new URL(location.href).searchParams.get('linked'))?new URL(location.href).searchParams.get('source'):null;await selectSessionPlayer(callbackSource?'cloud-'+callbackSource:localStorage.getItem('chuni-active'),!!callbackSource);document.body.classList.remove('app-loading','boot-failed');
   const qqExport=new URL(location.href).searchParams,qqKind=qqExport.get('qqExport'),qqLevel=qqExport.get('level');
   if(['constants','scores'].includes(qqKind)&&/^\d{1,2}\+?$/.test(qqLevel||'')){
    if(qqKind==='scores'&&(!siteUser||current?.empty))toast('登录并选择已同步的档案后，即可导出分数表。');

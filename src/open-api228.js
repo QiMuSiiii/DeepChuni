@@ -1078,9 +1078,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
 
    if(path==='/api/v1/me/annual'&&method==='GET'){
     if(typeof annual231Read!=='function')return openApiError228('年度足迹模块暂不可用',503,'UNAVAILABLE',noStore);
-    const bj=annual231BjParts();
-    const reqYear=Number(u.searchParams.get('year'))||bj.year;
-    const year=(reqYear>=2024&&reqYear<=2035)?reqYear:bj.year;
+    const bj=annual231BjParts(),year=annual231Year(u.searchParams.get('year'));
     const raw=await annual231Read(env,user.id,year);
     const doc=annual231NormalizeDoc(raw,year,bj.sec);
     return openApiJson228({ok:true,year,hasData:Boolean(raw),summary:annual231BuildSummaryView(doc)},200,noStore);
