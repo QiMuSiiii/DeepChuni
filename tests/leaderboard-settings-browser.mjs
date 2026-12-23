@@ -121,7 +121,7 @@ try{
   }
  }
  assert.deepEqual(errors,[]);
- if(failures.length)console.error(JSON.stringify(failures.slice(0,3)));
+ if(failures.length)console.error(JSON.stringify(failures));
  assert.equal(failures.length,0,'failed layouts '+failures.map(f=>f.slice(0,2).join('/')).join(', '));
  console.log('PASS leaderboard settings: 5 themes × 6 viewports, guest and signed-in, no clipping or wrapping, persisted toggle.');
 }finally{

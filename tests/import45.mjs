@@ -61,4 +61,7 @@ vm.runInContext(csv+'\n'+json,context);
 context.file={name:'raw.json',size:200,text:async()=>JSON.stringify({userData:{userName:'真正名字'},userMusicDetailList:[{musicId:1091,level:3,scoreMax:1009939,isAllJustice:true,fullChain:2}]})};
 await vm.runInContext('importScoreJSON(file)',context);
 assert.equal(context.reviewed[0].player.name,'真正名字');assert.equal(context.reviewed[0].scores[0].native_full_chain,2);assert.equal(context.reviewed[0].region,'cn');assert.equal(context.reviewed[0].format,'json');
+// Song 0 is a real, removed song: its record must survive the import like any other.
+const zero=vm.runInContext(`normalizeScoreJSON(readScoreJSON(${JSON.stringify(JSON.stringify({userMusicDetailList:[{musicId:0,level:3,scoreMax:1009940},{musicId:1091,level:3,scoreMax:1009939}]}))}),jsonCatalogIndex({songs:[{id:1091,title:'A',difficulties:[{difficulty:3}]}],deletedSongs:[{id:0,title:'天体観測',deleted:true,difficulties:[{difficulty:3}]}]})).scores.map(r=>r.id+':'+r.level_index+':'+r.score).join()`,context);
+assert.equal(zero,'0:3:1009940,1091:3:1009939');
 console.log('Passed import45 client: JSON production review hook preserves names and unverified native chain metadata.');

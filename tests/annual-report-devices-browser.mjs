@@ -61,6 +61,26 @@ async function signedIn(){
   await layout(size);await theme(look);shown=await inspect('a full year '+size);const from=shown.indexOf('16.02');
   assert.deepEqual(shown.slice(from,from+24),year.flatMap((v,i)=>[v.toFixed(2),i+1+' 月']),size);
  }
+ // The player decides which months the curve shows, and that choice is kept.
+ const month=m=>`[data-ar-month="${m}"]`,pressed=()=>page.locator('[data-ar-month][aria-pressed="true"]').evaluateAll(all=>all.map(b=>Number(b.dataset.arMonth))),onCurve=list=>list.filter(v=>/^(\d+ 月|年初)$/.test(v));
+ await tab('info');assert.equal(await page.locator('[data-ar-month]').count(),12);
+ for(const m of [1,9,10])await click(month(m));
+ assert.equal(await page.evaluate(()=>document.activeElement.dataset.arMonth),'10','The switch keeps its focus');
+ shown=await inspect('three months hidden');assert.deepEqual(onCurve(shown),[2,3,4,5,6,7,8,11,12].map(m=>m+' 月'));assert.ok(!shown.includes('15.10'));
+ assert.ok(shown.includes('年初 16.02  →  中二节奏2026 结算 17.17（+1.15）'),'Only the curve changes');
+ await page.keyboard.press('Escape');await page.evaluate(()=>window.openAnnualReportDialog());await statusIs('和 2026 年记录');await tab('info');
+ assert.deepEqual(await pressed(),[2,3,4,5,6,7,8,11,12]);assert.deepEqual((await draft()).monthsOff,[1,9,10]);
+ for(const m of [2,3,4,5,6,7,8])await click(month(m));assert.deepEqual(onCurve(await inspect('two months')),['11 月','12 月']);
+ await click(month(11));shown=await inspect('one month');assert.deepEqual(onCurve(shown),[]);assert.ok(shown.includes(home));assert.match(await page.locator('.ar-months small').innerText(),/至少选两个月/);
+ await reset();await tab('info');assert.equal((await pressed()).length,12);
+ // Without a January of its own the curve begins with 年初, which can be typed and left out like a month.
+ trendPoints=[{date:'2025-12-20T04:00:00Z',rating:15.9},...trendPoints.slice(3)];await page.keyboard.press('Escape');
+ await page.evaluate(()=>{cloudSources=cloudSources.map(v=>({...v,id:'annual-late-source'}));activate({...window.__annualProfileFixture,key:'cloud-annual-late-source',sourceId:'annual-late-source'});window.openAnnualReportDialog();});
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('chuni-annual-report-draft:v1')).trend.length===9);await tab('info');
+ assert.equal(await page.locator(month(0)).innerText(),'年初 15.90');await fill('ratingStart','15.5');assert.equal(await page.locator(month(0)).innerText(),'年初 15.50');
+ await click(month(0));assert.deepEqual((await draft()).monthsOff,[0],'The click that leaves the field counts');
+ shown=await inspect('no start of the year');assert.deepEqual(onCurve(shown),[4,5,6,7,8,9,10,11,12].map(m=>m+' 月'));assert.ok(shown.some(v=>v.startsWith('年初 15.50  →')));
+ await click(month(0));assert.deepEqual(onCurve(await inspect('start of the year')).slice(0,2),['年初','4 月']);await reset();
  trendPoints=trend;record=played;
  // Other providers keep no Rating history, so nothing is claimed about the end of 中二节奏2026.
  await page.keyboard.press('Escape');trendRequests.length=0;
@@ -81,9 +101,9 @@ async function signedIn(){
  assert.equal(await playCount(),0,'It is offered, not added by itself');
  await tab('content');await click(plays);assert.equal(await playCount(),1);await click(plays);assert.equal(await playCount(),0);await click(plays);
  await page.keyboard.press('Escape');await page.evaluate(()=>window.openAnnualReportDialog());await statusIs('和 2026 年记录');assert.equal(await playCount(),1);
- // Hidden level preference is respected by a new report.
- await page.evaluate(()=>{siteUser={...siteUser,preferences:{...siteUser.preferences,leaderboard:{hideLevel:true}}};});
- await reset();assert.equal((await draft()).showLevel,false);assert.ok(!(await inspect('private')).includes('Lv.'));
+ // Hidden level and board preferences are respected by a new report.
+ await page.evaluate(()=>{siteUser={...siteUser,preferences:{...siteUser.preferences,leaderboard:{hideLevel:true,hideBoard:true}}};});
+ await reset();assert.deepEqual((({showLevel,showBoard})=>[showLevel,showBoard])(await draft()),[false,false]);assert.ok(!(await inspect('private')).includes('Lv.'));
  await tab('decor');await page.locator('[data-ar-category]').first().waitFor();await action('library');await click('#mascotGallery [data-choose-avatar]');
  // All six required geometries, both data personas, Classic and Clean light/dark.
  for(const persona of ['guest','authenticated']){
@@ -119,13 +139,15 @@ async function signedIn(){
 async function onPhone(){
  // On a phone: searching scrolls the editor column only, and two fingers scale and rotate a sticker.
  const phone=await (await browser.newContext({viewport:{width:375,height:812},hasTouch:true,isMobile:true})).newPage();phone.on('pageerror',e=>errors.push(e.message));
+ const drawn=()=>phone.waitForFunction(()=>document.querySelector('#ar-canvas')?.dataset.ready==='true');
  await phone.goto(server.url+'/');await phone.waitForFunction(()=>typeof current!=='undefined'&&current?.demoScope&&!queryBusy);await phone.evaluate(()=>window.openAnnualReportDialog());
- await phone.waitForFunction(()=>document.querySelector('#ar-canvas')?.dataset.ready==='true');
+ await drawn();
  await phone.locator('[data-ar-slot="1"]').tap();await phone.locator('[data-ar-field="picks.1.caption"]').fill('a');await phone.locator('.ar-song-hit').first().waitFor();
  assert.equal(await phone.locator('#annualReportDialog').evaluate(d=>d.scrollTop),0);await phone.locator('.ar-song-hit').first().tap();
  assert.ok(await phone.evaluate(()=>{const body=document.querySelector('.ar-editor-body').getBoundingClientRect(),next=document.querySelector('[data-ar-step="1"]').getBoundingClientRect();return next.top>=body.top&&next.bottom<=body.bottom&&next.height>=40;}),'The next button is in reach after a song was chosen');
  await phone.locator('[data-ar-tab="decor"]').tap();await phone.locator('[data-ar-part="EX TAP"]').tap();await phone.locator('.ar-grip').first().waitFor();
  const layer=()=>phone.evaluate(()=>JSON.parse(localStorage.getItem('chuni-annual-report-draft:v1')).layers[0]),still=await layer();
+ await drawn();// The redraw replaces the handles.
  const area=await phone.locator('[data-ar-layer="0"]').boundingBox(),px=area.x+area.width/2,py=area.y+area.height/2,cdp=await phone.context().newCDPSession(phone);
  const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))});
  await touch('touchStart',[[px,py]]);await touch('touchStart',[[px,py],[px+60,py]]);for(let i=1;i<=6;i++)await touch('touchMove',[[px,py],[px+60+i*5,py+i*10]]);await touch('touchEnd',[]);

@@ -4834,7 +4834,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #profileEditor .board-previ
     width: 100% !important;
     max-width: 100% !important;
     min-height: 36px !important;
-    margin: 0 auto 8px !important;
+    margin: -2.5px auto 10.5px !important;
     padding: 2px 92px !important;
     box-sizing: border-box !important;
     text-align: center !important;

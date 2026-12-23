@@ -378,7 +378,7 @@ DeepChuni 的所有图片导出（B50 海报、自定义分表、个人名片、
    - 在 `SHARE_EXPORT_THEMES108` 中新增 `<id>` 完整主题配置（核心字段：`id`、`name`、`badge`、`bgStops`、`glowA/B/C`、`gridColor`、`stripeColor`、`accentBar`、`ink`、`inkSub`、`inkMuted`、`pillBg/Border/Text`、`cardBg/cardBgTop/cardBorder/cardShadow/cardDivider`、`sectionBg/Border/Accent/AccentAlt/Icon`、`rankChipBg`、`kpiBg/Border`、`watermark`、`scoreNormal`、`footerInk`、`isDark`）；
    - 更新 `shareExportThemeSpec108()` 与弹窗中的主题白名单数组；
    - 在预加载素材列表中自动加载 `/theme/art-<id>-pc`、`/theme/art-<id>-logo` 以及该主题专属的叠层（如 `layer1`/`layer2`）；
-   - 在 `shareCanvasThemeBackdrop108()` 中编写该主题的背景合成与氛围光晕，在 `shareBoardSpec108()` 中处理深色主题下的无底板名片卡片；
+   - 在 `shareCanvasThemeBackdrop108()` 中编写该主题的背景合成与氛围光晕，在 `src/board-art.js` 的 `shareBoardSpec108()` 中处理深色主题下的无底板名片卡片；
    - 在导出弹窗 HTML 中增加新主题的可视化预览色块卡片按钮（并配齐 `src/features107.css` 对应色块样式）。
 2. **`src/level-export99.js`**：
    - 自动复用 `shareExportThemeSpec108()` 与 `shareCanvasThemeBackdrop108()`，只需确认顶部/底部留白与深浅色文字对比度正常。

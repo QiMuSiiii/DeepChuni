@@ -7,8 +7,6 @@ import worker from '../deploy/cloudflare/entry.mjs';
 const base='https://auth-hardening.test';
 const DB=localDB();
 const env={DB,DATA_KEY:'ab'.repeat(32),ASSETS:{fetch:async()=>new Response('<!doctype html><title>shell</title>',{headers:{'Content-Type':'text/html'}})}};
-// authenticateOpenApi228 selects users.qq_verified, which no migration creates yet; add it so a valid dc_api_ key can be exercised here.
-await DB.prepare('ALTER TABLE users ADD COLUMN qq_verified INTEGER').run();
 async function call(path,{method='GET',data,cookie='',headers={},useEnv=env}={}){
  const r=await worker.fetch(new Request(base+path,{method,headers:{Cookie:cookie,...(method!=='GET'?{Origin:base,'Content-Type':'application/json'}:{}),...headers},...(data?{body:JSON.stringify(data)}:{})}),useEnv);
  const type=r.headers.get('Content-Type')||'';
@@ -53,7 +51,18 @@ try{
  const session=reset.cookie;
  const issued=await call('/api/open-api/key',{method:'POST',data:{},cookie:session});
  assert.equal(issued.status,201);
- assert.equal((await call('/api/v1/me',{headers:{Authorization:'Bearer '+issued.data.apiKey}})).status,200);
+ const me=await call('/api/v1/me',{headers:{Authorization:'Bearer '+issued.data.apiKey}});
+ assert.equal(me.status,200,'a valid key works on the migrated schema');
+ assert.equal(me.data.user.qqVerified,true,'QQ counts as verified through its linked identity');
+ // Every personal read works on the migrated schema, also for an account without QQ or a data source.
+ await DB.prepare('DELETE FROM auth_attempts').run();// The attempts above used up this address's sign-ups.
+ const plain=await call('/api/auth/register',{method:'POST',data:{username:'no_qq_01',password:'no qq original pw'}});assert.equal(plain.status,201);
+ const plainKey=(await call('/api/open-api/key',{method:'POST',data:{},cookie:plain.cookie})).data.apiKey;assert.match(plainKey,/^dc_api_/);
+ for(const path of ['','/sources','/scores','/b50','/op','/recents','/trophies','/characters','/growth','/annual','/todos']){
+  const r=await call('/api/v1/me'+path,{headers:{Authorization:'Bearer '+plainKey}});
+  assert.equal(r.status,200,path+' '+JSON.stringify(r.data));
+  if(!path)assert.equal(r.data.user.qqVerified,false);
+ }
  const forgedApi=forge('dc_api_','dc-open-api-v1','deepchuni-local-dev-secret-228',{u:victimId,r:1,s:['profile:read','scores:read'],t:Date.now()});
  const forgedApiRes=await call('/api/v1/me',{headers:{Authorization:'Bearer '+forgedApi}});
  assert.equal(forgedApiRes.status,401,'dc_api_ forged with the public fallback secret is rejected');

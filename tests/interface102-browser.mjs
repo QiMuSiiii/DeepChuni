@@ -101,6 +101,12 @@ try{
  await page.locator('[data-tab=records]').click();await page.locator('[data-record-view=all]').click();
  await page.locator('#mobileFilterBtn').scrollIntoViewIfNeeded();const before=await page.locator('#mobileFilterBtn').boundingBox();
  await page.evaluate(()=>scrollBy(0,600));const after=await page.locator('#mobileFilterBtn').boundingBox();assert.ok(after.y<before.y-300,'filter must scroll with the toolbar');
+ // A visit starts with no filter and the player's own OP, whatever was chosen before.
+ const chosen=()=>page.evaluate(()=>({filters:filterState(),op:opAggregation})),fresh={filters:{diff:[],level:[],version:[],genre:[],status:'all'},op:'player'};
+ await page.evaluate(()=>{opAggregation='total';document.querySelector('[name="opAggregation"][value="total"]').checked=true;document.querySelector('[data-group="diff"][value="3"]').checked=true;});
+ assert.notDeepEqual(await chosen(),fresh);
+ await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!document.body.classList.contains('app-loading')&&typeof current!=='undefined'&&current&&!queryBusy&&queryCatalog);
+ assert.deepEqual(await chosen(),fresh);
  assert.deepEqual(report.errors,[]);report.status='PASS';report.drawerKeyboardAndFocus=true;report.toolPinAndGenericLevel=true;report.mixedB50LevelExport=true;
  await context.close();
 }catch(error){report.status='FAIL';report.error=error.stack;if(page)await page.screenshot({path:out+'/failure.png'}).catch(()=>{});throw error;}

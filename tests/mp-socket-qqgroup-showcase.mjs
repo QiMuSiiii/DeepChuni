@@ -1,0 +1,423 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import { createPrivateKey, createHash, sign } from 'node:crypto';
+import worker, { qq199CleanupOldR2Cache } from '../worker/index.js';
+import { localDB } from '../scripts/local-db.mjs';
+
+const DB = localDB(':memory:');
+const r2Store = new Map();
+const mockR2 = {
+  async head(key) {
+    const item = r2Store.get(key);
+    return item ? { key, size: item.bytes.byteLength, uploaded: item.uploaded, httpMetadata: item.httpMetadata, customMetadata: item.customMetadata } : null;
+  },
+  async get(key) {
+    const item = r2Store.get(key);
+    if (!item) return null;
+    return {
+      key,
+      size: item.bytes.byteLength,
+      uploaded: item.uploaded,
+      httpMetadata: item.httpMetadata,
+      customMetadata: item.customMetadata,
+      arrayBuffer: async () => item.bytes.buffer.slice(item.bytes.byteOffset, item.bytes.byteOffset + item.bytes.byteLength),
+      body: item.bytes
+    };
+  },
+  async put(key, val, opts = {}) {
+    const bytes = val instanceof Uint8Array ? val : new Uint8Array(val);
+    r2Store.set(key, {
+      bytes,
+      uploaded: opts.uploaded instanceof Date ? opts.uploaded : new Date(),
+      httpMetadata: opts.httpMetadata || {},
+      customMetadata: opts.customMetadata || {}
+    });
+  },
+  async list({ prefix = '', limit = 200 } = {}) {
+    const objects = [];
+    for (const [key, item] of r2Store.entries()) {
+      if (key.startsWith(prefix)) {
+        objects.push({ key, size: item.bytes.byteLength, uploaded: item.uploaded });
+        if (objects.length >= limit) break;
+      }
+    }
+    return { objects, truncated: false };
+  },
+  async delete(keys) {
+    const arr = Array.isArray(keys) ? keys : [keys];
+    for (const k of arr) r2Store.delete(k);
+  }
+};
+
+// Mock Durable Object namespace to verify MP room notify & WS upgrade routing
+const doLog = [];
+const mockMPDO = {
+  idFromName(name) { return { name }; },
+  get(id) {
+    return {
+      async fetch(req) {
+        const u = new URL(req.url);
+        let bodyJson = null;
+        if (req.method === 'POST') {
+          try { bodyJson = await req.json(); } catch {}
+        }
+        doLog.push({ room: id.name, path: u.pathname, method: req.method, upgrade: req.headers.get('Upgrade'), body: bodyJson });
+        if (u.pathname === '/ws') return new Response('mock-do-ws-ok', { status: 200, headers: { 'X-DO-Room': id.name } });
+        return Response.json({ ok: true, delivered: 2 });
+      }
+    };
+  }
+};
+
+const qqSecret = 'synthetic-qq-secret-v199';
+const env = {
+  DB,
+  SOCIAL_IMAGES: mockR2,
+  MP_ROOMS_DO: mockMPDO,
+  QQ_BOT_APP_ID: '19900001',
+  QQ_BOT_SECRET: qqSecret,
+  QQ_BOT_LINKS: '1',
+  QQ_BOT_TEST_RENDER: '1',
+  DATA_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+  PASSWORD_PEPPER: 'test-pepper-v199',
+  PUBLIC_ORIGIN: 'https://deepchuni.xyz',
+  ADMIN_TOKEN: 'v199-admin-tok-test'
+};
+const pendingWaitUntil = [];
+const ctx = {
+  waitUntil(p) {
+    pendingWaitUntil.push(Promise.resolve(p).catch(() => {}));
+  }
+};
+
+// ============================================================================
+// 1. Build Version, Wrangler DO Config & Workflow Entry Verification
+// ============================================================================
+const buildInfo = await (await worker.fetch(new Request('https://deepchuni.xyz/api/build'), env, ctx)).json();
+assert.ok(Number(String(buildInfo.version || '').replace(/^v/, '')) >= 199, 'Build version must be >= v199, got ' + buildInfo.version);
+const wranglerText = fs.readFileSync(new URL('../deploy/cloudflare/wrangler.jsonc', import.meta.url), 'utf8');
+assert.match(wranglerText, /"MP_ROOMS_DO"/, 'wrangler.jsonc binds MP_ROOMS_DO');
+assert.match(wranglerText, /"MpRoomDurableObject199"/, 'wrangler.jsonc declares MpRoomDurableObject199');
+assert.match(wranglerText, /"v199_mp_room_do"/, 'wrangler.jsonc defines SQLite DO migration tag');
+const wfEntryText = fs.readFileSync(new URL('../deploy/cloudflare/workflow-entry.mjs', import.meta.url), 'utf8');
+assert.match(wfEntryText, /export class MpRoomDurableObject199 extends DurableObject/);
+assert.match(wfEntryText, /acceptWebSocket/);
+assert.match(wfEntryText, /setWebSocketAutoResponse/);
+
+// ============================================================================
+// 2. P1-7: Durable Objects WebSocket Upgrade + HTTP 426 Fallback + Room Notify
+// ============================================================================
+{
+  const createRes = await worker.fetch(new Request('https://deepchuni.xyz/api/mp/rooms', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://deepchuni.xyz' },
+    body: JSON.stringify({ name: 'v199联机测试房', mode: 'draw', rounds: 5, playerName: 'Alice' })
+  }), env, ctx);
+  assert.ok([200, 201].includes(createRes.status), `Expected 200/201, got ${createRes.status}`);
+  const created = await createRes.json();
+  const code = created.room.code;
+  const hostPid = created.self.id;
+  const hostPtok = created.self.token;
+
+  // Joining a second player mutates room and triggers DO /notify push
+  const joinRes = await worker.fetch(new Request(`https://deepchuni.xyz/api/mp/rooms/${code}/join`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://deepchuni.xyz' },
+    body: JSON.stringify({ nickname: 'Bob' })
+  }), env, ctx);
+  assert.equal(joinRes.status, 200);
+  assert.ok(doLog.some(e => e.room === code && e.path === '/notify'), 'Room mutation should notify MP_ROOMS_DO');
+
+  // With MP_ROOMS_DO binding + Upgrade header + valid pid/ptok -> routes to DO /ws
+  const wsDoRes = await worker.fetch(new Request(`https://deepchuni.xyz/api/mp/rooms/${code}/ws?pid=${encodeURIComponent(hostPid)}&ptok=${encodeURIComponent(hostPtok)}`, {
+    headers: { Upgrade: 'websocket' }
+  }), env, ctx);
+  assert.equal(wsDoRes.status, 200);
+  assert.equal(wsDoRes.headers.get('X-DO-Room'), code);
+
+  // Without MP_ROOMS_DO binding (standalone Node fallback) -> 426 { fallback: 'http' }
+  const envNoDO = { ...env, MP_ROOMS_DO: undefined };
+  const wsFallback = await worker.fetch(new Request(`https://deepchuni.xyz/api/mp/rooms/${code}/ws?pid=${encodeURIComponent(hostPid)}&ptok=${encodeURIComponent(hostPtok)}`, {
+    headers: { Upgrade: 'websocket' }
+  }), envNoDO, ctx);
+  assert.equal(wsFallback.status, 426);
+  const fbJson = await wsFallback.json();
+  assert.equal(fbJson.fallback, 'http');
+}
+
+// ============================================================================
+// 3. Seed 2 Cloud Users (Alice & Bob) with Realistic CN Catalog Scores
+// ============================================================================
+const catRes = await worker.fetch(new Request('https://deepchuni.xyz/api/catalog/query?region=cn&constantVersion=24527'), env, ctx);
+const catData = await catRes.json();
+const masCharts = [];
+for (const song of (catData.songs || [])) {
+  if (song.deleted || song.disabled) continue;
+  const mas = (song.difficulties || []).find(d => Number(d.difficulty) === 3 && Number.isFinite(d.level_value) && d.level_value >= 13.5 && !d.deleted);
+  if (mas) masCharts.push({ id: song.id, title: song.title, level: mas.level, constant: mas.level_value, version: song.version });
+  if (masCharts.length >= 60) break;
+}
+assert.ok(masCharts.length >= 40, 'Need at least 40 CN MASTER charts for realistic seed');
+
+const sha256Hex = s => createHash('sha256').update(String(s)).digest('hex');
+const nowMs = Date.now();
+const aliceId = 'user-alice-199';
+const bobId = 'user-bob-199';
+const aliceTok = 'a'.repeat(64);
+const bobTok = 'b'.repeat(64);
+
+await DB.prepare("INSERT INTO users(id,username,display_name,password_hash,password_salt,created_at) VALUES(?,?,?,'','',?)")
+  .bind(aliceId, 'alice199', 'AliceChuni', nowMs).run();
+await DB.prepare("INSERT INTO users(id,username,display_name,password_hash,password_salt,created_at) VALUES(?,?,?,'','',?)")
+  .bind(bobId, 'bob199', 'BobRival', nowMs).run();
+await DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)')
+  .bind(sha256Hex(aliceTok), aliceId, nowMs + 86400_000).run();
+await DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)')
+  .bind(sha256Hex(bobTok), bobId, nowMs + 86400_000).run();
+
+const aliceScores = masCharts.map((c, idx) => ({
+  id: c.id,
+  level_index: 3,
+  score: idx % 3 === 0 ? 1007100 + (idx * 17 % 900) : 1008600 + (idx * 29 % 1300),
+  full_combo: idx % 4 === 0 ? 'alljustice' : 'fullcombo'
+}));
+const bobScores = masCharts.map((c, idx) => ({
+  id: c.id,
+  level_index: 3,
+  score: idx % 3 === 0 ? 1008250 + (idx * 13 % 700) : 1006400 + (idx * 31 % 1900),
+  full_combo: idx % 5 === 0 ? 'alljustice' : 'fullcombo'
+}));
+
+const seedMeta = { provider: '落雪查分器', readAt: new Date(nowMs).toISOString(), version: 24527, warnings: [] };
+await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,source_tag,payload,preferences,synced_at) VALUES(?,?,?,'lxns','alice-fc','{}','cn_arcade',?,?,?)")
+  .bind('src-alice-199', aliceId, 'lxns', JSON.stringify({ player: { name: 'AliceChuni', rating: 16.45, friend_code: '1234567890123' }, scores: aliceScores, recents: [], meta: seedMeta }), '{}', nowMs).run();
+await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,source_tag,payload,preferences,synced_at) VALUES(?,?,?,'lxns','bob-fc','{}','cn_arcade',?,?,?)")
+  .bind('src-bob-199', bobId, 'lxns', JSON.stringify({ player: { name: 'BobRival', rating: 16.32, friend_code: '9876543210987' }, scores: bobScores, recents: [], meta: seedMeta }), '{}', nowMs).run();
+
+// ============================================================================
+// 4. P1-8: QQ Group Leaderboard, Single Song, H2H @Mention, Weekly Guess Rank & Opt-out
+// ============================================================================
+{
+  const qqIdHash = s => sha256Hex('group:group-v199-arena:' + s);
+  // Link Alice (member-alice) and Bob (member-bob) to their cloud users
+  await DB.prepare('INSERT INTO qq_bot_links132(qq_id,user_id,linked_at) VALUES(?,?,?)').bind(qqIdHash('member-alice'), aliceId, nowMs).run();
+  await DB.prepare('INSERT INTO qq_bot_links132(qq_id,user_id,linked_at) VALUES(?,?,?)').bind(qqIdHash('member-bob'), bobId, nowMs).run();
+
+  const seed = Buffer.from(qqSecret.repeat(32)).subarray(0, 32);
+  const privKey = createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), seed]), format: 'der', type: 'pkcs8' });
+  const ts = String(Math.floor(Date.now() / 1000));
+  const qqReplies = [];
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    const u = String(url);
+    if (u.endsWith('/chunithm/alias/list')) return Response.json({ success: true, data: { aliases: [] } });
+    if (u.endsWith('/app/getAppAccessToken')) return Response.json({ access_token: 'tok-v199', expires_in: 7200 });
+    if (u.includes('api.sgroup.qq.com/v2/') || u.includes('api.bot.qq.com/v2/')) {
+      const parsed = JSON.parse(options.body || '{}');
+      if (u.endsWith('/files')) return Response.json({ file_info: 'file-info-199' });
+      qqReplies.push(parsed.content || '');
+      return Response.json({ id: 'msg-' + qqReplies.length });
+    }
+    return origFetch(url, options);
+  };
+
+  let seq = 0;
+  async function sendGroupMsg(content, member = 'member-alice', mentions = []) {
+    const payload = {
+      op: 0,
+      t: 'GROUP_AT_MESSAGE_CREATE',
+      d: {
+        id: 'm199-' + (++seq),
+        group_openid: 'group-v199-arena',
+        author: { member_openid: member },
+        content,
+        mentions
+      }
+    };
+    const raw = JSON.stringify(payload);
+    const sig = sign(null, Buffer.from(ts + raw), privKey).toString('hex');
+    const r = await worker.fetch(new Request('https://deepchuni.xyz/api/qq-bot/webhook', {
+      method: 'POST',
+      body: raw,
+      headers: { 'X-Bot-Appid': env.QQ_BOT_APP_ID, 'X-Signature-Ed25519': sig, 'X-Signature-Timestamp': ts }
+    }), env, ctx);
+    assert.equal(r.status, 200);
+    await Promise.all(pendingWaitUntil.splice(0));
+    return qqReplies[qqReplies.length - 1] || '';
+  }
+
+  try {
+    // Both members touch the group by sending a lightweight command
+    await sendGroupMsg('状态', 'member-alice');
+    await sendGroupMsg('状态', 'member-bob');
+
+    const rankText = await sendGroupMsg('群榜', 'member-alice');
+    assert.match(rankText, /本群内战 Rating 榜/);
+    assert.match(rankText, /AliceChuni/);
+    assert.match(rankText, /BobRival/);
+
+    const opRankText = await sendGroupMsg('群op榜', 'member-alice');
+    assert.match(opRankText, /本群玩家 OP 榜/);
+    assert.match(opRankText, /OP/);
+
+    const sampleTitle = masCharts[0].title;
+    const songRankText = await sendGroupMsg(`群单曲 ${sampleTitle} MAS`, 'member-alice');
+    assert.match(songRankText, /群内单曲榜/);
+    assert.match(songRankText, /AliceChuni/);
+    assert.match(songRankText, /BobRival/);
+
+    // H2H via @mention
+    const h2hText = await sendGroupMsg('踩头 <@!member-bob>', 'member-alice', [{ id: 'member-bob', member_openid: 'member-bob', username: 'BobRival' }]);
+    assert.match(h2hText, /群内踩头决斗/);
+    assert.match(h2hText, /AliceChuni VS BobRival/);
+    assert.match(h2hText, /险败复仇/);
+
+    // Seed weekly guess wins for Alice & Bob and query 群猜歌榜
+    const weekKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' });
+    void weekKey;
+    const bobMemKey = sha256Hex('gmem199:group-v199-arena:member-bob');
+    const aliceMemKey = sha256Hex('gmem199:group-v199-arena:member-alice');
+    // Read actual current week via updating existing rows
+    const curWeekRow = await DB.prepare("SELECT strftime('%Y', 'now', '+8 hours') AS y").first();
+    void curWeekRow;
+    // Trigger 群猜歌榜 empty first, then update guess_week using UTC+8 Monday key matching qq199WeekKeyUTC8
+    const emptyGuess = await sendGroupMsg('群猜歌榜', 'member-alice');
+    const wkMatch = emptyGuess.match(/（([^）]+)）/);
+    assert.ok(wkMatch, `Expected week key in guess rank empty message: ${emptyGuess}`);
+    const wk = wkMatch[1];
+    await DB.prepare('UPDATE qq_group_members199 SET guess_wins=3, guess_points=35, guess_week=? WHERE group_id=? AND qq_id=?')
+      .bind(wk, 'group-v199-arena', aliceMemKey).run();
+    await DB.prepare('UPDATE qq_group_members199 SET guess_wins=2, guess_points=20, guess_week=? WHERE group_id=? AND qq_id=?')
+      .bind(wk, 'group-v199-arena', bobMemKey).run();
+    const guessText = await sendGroupMsg('群猜歌榜', 'member-alice');
+    assert.match(guessText, /本群猜歌周榜/);
+    assert.match(guessText, /AliceChuni/);
+    assert.match(guessText, /35/);
+    assert.match(guessText, /BobRival/);
+
+    // Privacy opt-out: Bob sends 退群榜 -> immediately excluded from 群榜, 踩头, 群猜歌榜!
+    const optOutReply = await sendGroupMsg('退群榜', 'member-bob');
+    assert.match(optOutReply, /已退出本群内战榜/);
+    const rankAfterOptOut = await sendGroupMsg('群榜', 'member-alice');
+    assert.match(rankAfterOptOut, /AliceChuni/);
+    assert.ok(!rankAfterOptOut.includes('BobRival'), 'Opted-out member must be excluded from 群榜');
+    const h2hBlocked = await sendGroupMsg('踩头 <@!member-bob>', 'member-alice', [{ id: 'member-bob', member_openid: 'member-bob' }]);
+    assert.match(h2hBlocked, /已退出本群内战榜/);
+
+    // Bob opts back in -> restored
+    const optInReply = await sendGroupMsg('入群榜', 'member-bob');
+    assert.match(optInReply, /已重新加入本群内战榜/);
+    const rankRestored = await sendGroupMsg('群榜', 'member-alice');
+    assert.match(rankRestored, /BobRival/);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+}
+
+// ============================================================================
+// 5. P1-9: R2 7-Day Cache Cleanup (Cloudflare Browser Rendering retired in Phase 4)
+// ============================================================================
+{
+  // R2 7-day cache cleanup verification
+  const qqbot149Src = fs.readFileSync('src/qqbot149.js', 'utf8');
+  const currentHelpPrefix = qqbot149Src.match(/const QQ152_HELP_PREFIX='([^']+)';/)?.[1];
+  assert.match(String(currentHelpPrefix || ''), /^qqbot-help\/v\d+\/$/, 'Active QQ152_HELP_PREFIX must exist in src/qqbot149.js');
+  const currentHelpKey = `${currentHelpPrefix}xvx-g.jpg`;
+  const oldDate = new Date(Date.now() - 10 * 86400_000);
+  const freshDate = new Date(Date.now() - 2 * 86400_000);
+  await mockR2.put('qqbot/expired-10d.jpg', new Uint8Array([1, 2, 3]), { uploaded: oldDate });
+  await mockR2.put('qqbot/fresh-2d.jpg', new Uint8Array([1, 2, 3]), { uploaded: freshDate });
+  await mockR2.put('qqbot-help/v195/xvx-g.jpg', new Uint8Array([1, 2, 3]), { uploaded: oldDate });
+  await mockR2.put(currentHelpKey, new Uint8Array([1, 2, 3]), { uploaded: freshDate });
+  await mockR2.put('sdvxin-charts/01/protect_mst.webp', new Uint8Array([1, 2, 3]), { uploaded: oldDate });
+  await mockR2.put('public-assets/jackets-id/100', new Uint8Array([1, 2, 3]), { uploaded: oldDate });
+
+  const cleanRes = await qq199CleanupOldR2Cache(env, Date.now());
+  assert.equal(cleanRes.ok, true);
+  assert.equal(cleanRes.deleted, 2, `Expected exactly 2 deleted objects, got ${cleanRes.deleted}`);
+  assert.ok(!r2Store.has('qqbot/expired-10d.jpg'), 'Old qqbot/ image >7d deleted');
+  assert.ok(!r2Store.has('qqbot-help/v195/xvx-g.jpg'), 'Superseded help cache deleted');
+  assert.ok(r2Store.has('qqbot/fresh-2d.jpg'), 'Fresh qqbot/ image <7d preserved');
+  assert.ok(r2Store.has(currentHelpKey), `Current ${currentHelpPrefix} help cache preserved`);
+  assert.ok(r2Store.has('sdvxin-charts/01/protect_mst.webp'), 'sdvxin-charts protected');
+  assert.ok(r2Store.has('public-assets/jackets-id/100'), 'public-assets protected');
+}
+
+// ============================================================================
+// 6. P1-10 & P1-11: Rival Opt-In Privacy, Compare API & /u/{handle} Default-OFF SSR
+// ============================================================================
+const aliceHeaders = { Cookie: `chuni_session=${aliceTok}`, Origin: 'https://deepchuni.xyz', 'Content-Type': 'application/json' };
+const bobHeaders = { Cookie: `chuni_session=${bobTok}`, Origin: 'https://deepchuni.xyz', 'Content-Type': 'application/json' };
+
+{
+  // Default OFF: Alice cannot add Bob until Bob enables rivalEnabled
+  const blockedAdd = await worker.fetch(new Request('https://deepchuni.xyz/api/rivals', {
+    method: 'POST', headers: aliceHeaders, body: JSON.stringify({ target: 'bob199' })
+  }), env, ctx);
+  assert.equal(blockedAdd.status, 403, 'Rival bind MUST fail with 403 when target has not opted in');
+
+  // Default OFF: /u/alice_card returns 404 before opt-in
+  const offShowcase = await worker.fetch(new Request('https://deepchuni.xyz/u/alice_card'), env, ctx);
+  assert.equal(offShowcase.status, 404, 'Public showcase MUST default to 404');
+
+  // Bob opts in to Rival + Showcase
+  const bobPut = await worker.fetch(new Request('https://deepchuni.xyz/api/showcase/settings', {
+    method: 'PUT',
+    headers: bobHeaders,
+    body: JSON.stringify({
+      handle: 'bob_rival',
+      showcaseEnabled: true,
+      rivalEnabled: true,
+      bio: '日夜苦练 14+ 鸟加',
+      pinnedCharts: [{ id: masCharts[0].id, level_index: 3, note: '生涯代表作！' }]
+    })
+  }), env, ctx);
+  assert.equal(bobPut.status, 200);
+
+  // Alice adds Bob by @handle and fetches 1v1 compare
+  const addOk = await worker.fetch(new Request('https://deepchuni.xyz/api/rivals', {
+    method: 'POST', headers: aliceHeaders, body: JSON.stringify({ target: '@bob_rival', alias: '宿敌Bob' })
+  }), env, ctx);
+  assert.equal(addOk.status, 201);
+
+  const cmpRes = await worker.fetch(new Request(`https://deepchuni.xyz/api/rivals/${bobId}/compare?region=cn&version=24527`, { headers: aliceHeaders }), env, ctx);
+  assert.equal(cmpRes.status, 200);
+  const cmpData = await cmpRes.json();
+  assert.ok(cmpData.summary.total >= 40, 'Expected >=40 common charts in 1v1 compare');
+  assert.ok(cmpData.summary.wins > 0 && cmpData.summary.losses > 0, 'Expected both wins and close losses');
+  assert.ok(cmpData.closeLosses.length > 0 && cmpData.closeLosses[0].delta < 0, 'Close losses populated');
+
+  // Alice enables her own public showcase /u/alice_card with 2 pinned charts
+  const alicePut = await worker.fetch(new Request('https://deepchuni.xyz/api/showcase/settings', {
+    method: 'PUT',
+    headers: aliceHeaders,
+    body: JSON.stringify({
+      handle: 'alice_card',
+      showcaseEnabled: true,
+      rivalEnabled: true,
+      bio: '主攻 14+ 推鸟加，欢迎约机与踩头！',
+      pinnedCharts: [
+        { id: masCharts[0].id, level_index: 3, note: '首张 14+ AJ！' },
+        { id: masCharts[1].id, level_index: 3, note: '手感爆棚稳鸟加' }
+      ]
+    })
+  }), env, ctx);
+  assert.equal(alicePut.status, 200);
+
+  const ssrRes = await worker.fetch(new Request('https://deepchuni.xyz/u/alice_card'), env, ctx);
+  assert.equal(ssrRes.status, 200);
+  const ssrHtml = await ssrRes.text();
+  assert.match(ssrHtml, /<meta property="og:title" content="[^"]*AliceChuni/);
+  assert.match(ssrHtml, /<meta property="og:description" content="[^"]*玩家 OP/);
+  assert.match(ssrHtml, /<meta property="og:url" content="https:\/\/deepchuni\.xyz\/u\/alice_card">/);
+  assert.match(ssrHtml, /<header class="hero">/);
+  assert.match(ssrHtml, /<main>/);
+  assert.match(ssrHtml, /<footer>/);
+  assert.equal((ssrHtml.match(/<h1\b/g) || []).length, 1, 'SSR showcase must have exactly one <h1>');
+  assert.match(ssrHtml, /<th scope="col"/);
+  assert.match(ssrHtml, /与 SEGA 无隶属关系/);
+  assert.ok(!/<script\b/i.test(ssrHtml), 'SSR showcase MUST contain zero <script> tags under strict CSP');
+  assert.ok(!/\bonclick=/i.test(ssrHtml), 'SSR showcase MUST contain zero inline onclick attributes');
+}
+console.log('PASS mp-socket-qqgroup-showcase: room sockets and fallback, group ranking and opt-out, R2 cleanup, rival consent, public showcase page.');
