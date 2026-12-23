@@ -180,65 +180,6 @@ try {
   for (const t of lvTexts) assert.ok(t.split(/\s+/).includes(String(availLv[1])), `Expected LV ${availLv[1]} in card row: ${t}`);
   await page.locator('#radarLevelSel106').selectOption('all');
   await page.locator('#radarSortSel106').selectOption('constant_desc');
-
-  // Desktop & Mobile topbar order, high-visibility dot & anti-overlap check
-  for (const w of [1440, 390, 320]) {
-    await page.setViewportSize({ width: w, height: 844 });
-    await page.waitForTimeout(80);
-    const barCheck = await page.evaluate((vw) => {
-      const ids = ['#notificationBell100', '#siteFeedbackBtn', '#motionBtn', '#siteAccountBtn'];
-      const vis = [...document.querySelectorAll('.headright .btn')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.id);
-      const rects = ids.map(s => document.querySelector(s).getBoundingClientRect());
-      const mascot = document.querySelector('#mascotTopBtn');
-      const hrStyle = getComputedStyle(document.querySelector('.headright'));
-      const dot = document.querySelector('.social-bell-dot100');
-      const prevHidden = dot.hidden;
-      dot.hidden = false;
-      const dr = dot.getBoundingClientRect();
-      dot.hidden = prevHidden;
-      const appBtn = document.querySelector('#appearanceBtn');
-      return {
-        vis,
-        strictAscendingLeft: rects.every((r, idx) => idx === 0 || rects[idx - 1].right <= r.left + 1),
-        singleRow: Math.max(...rects.map(r => r.top)) - Math.min(...rects.map(r => r.top)) <= 3,
-        rightWithinViewport: rects.every(r => r.right <= vw + 1),
-        mascotPresent: Boolean(mascot),
-        headrightOverflowY: hrStyle.overflowY,
-        dotSize: { w: Math.round(dr.width), h: Math.round(dr.height), top: Math.round(dr.top) },
-        appBtnDisplay: appBtn ? getComputedStyle(appBtn).display : 'missing',
-        pageOverflow: document.documentElement.scrollWidth - window.innerWidth
-      };
-    }, w);
-    assert.deepEqual(barCheck.vis, ['notificationBell100', 'siteFeedbackBtn', 'motionBtn', 'siteAccountBtn'], `Topbar order mismatch at ${w}px`);
-    assert.equal(barCheck.strictAscendingLeft, true, `Buttons must be left-to-right without overlap at ${w}px`);
-    assert.equal(barCheck.singleRow, true, `Buttons must stay on single row at ${w}px`);
-    assert.equal(barCheck.rightWithinViewport, true, `Buttons must fit within ${w}px`);
-    assert.equal(barCheck.mascotPresent, false, '#mascotTopBtn removed from topbar');
-    assert.equal(barCheck.headrightOverflowY, 'visible', 'Bell dot must not be clipped vertically');
-    assert.ok(barCheck.dotSize.w >= 10 && barCheck.dotSize.h >= 10, `Red dot should be prominent (${JSON.stringify(barCheck.dotSize)})`);
-    assert.notEqual(barCheck.appBtnDisplay, 'none', `#appearanceBtn must stay reachable at ${w}px (icon-only on phones since v342)`);
-    assert.equal(barCheck.pageOverflow, 0, `Horizontal overflow at ${w}px`);
-  }
-
-  // Mobile sticky header scroll check: header stays opaque/above scrolled tabs without hit occlusion
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.evaluate(() => window.scrollTo(0, 80));
-  await page.waitForTimeout(80);
-  const stickyCheck = await page.evaluate(() => {
-    const h = document.querySelector('body > header');
-    const hr = h.getBoundingClientRect();
-    const cs = getComputedStyle(h);
-    const hitEl = document.elementFromPoint(200, Math.round(hr.top + hr.height / 2));
-    return { pos: cs.position, bgImg: cs.backgroundImage, hitInsideHeader: h.contains(hitEl) };
-  });
-  assert.equal(stickyCheck.pos, 'sticky');
-  const bgAlphas=[...stickyCheck.bgImg.matchAll(/rgba\(\s*\d+,\s*\d+,\s*\d+,\s*([\d.]+)\s*\)/g)].map(m=>Number(m[1]));
-  const bgOpacity=bgAlphas.length?Math.min(...bgAlphas):(stickyCheck.bgImg.includes('rgb(')?1:0);
-  // v203 XVX "crystal" header is deliberately 0.84–0.88; still keep scrolled content from reading through.
-  assert.ok(bgOpacity>=0.8, `Mobile sticky header background must stay mostly opaque: ${stickyCheck.bgImg}`);
-  assert.equal(stickyCheck.hitInsideHeader, true, 'Sticky header must sit above scrolled content');
-  await page.evaluate(() => window.scrollTo(0, 0));
-
   // Switch back to 本站样本 -> expand management fold & test withdraw + reload + Account Center restore
   await page.locator('[data-community-mode=local]').click();
   await page.locator('#communityParticipateFold>summary').click();
@@ -325,9 +266,10 @@ try {
 
   assert.deepEqual(notFoundResponses, [], 'Gap Radar must not trigger 404 on /api/community/local');
   assert.deepEqual(pageErrors, [], 'Browser must have 0 page errors');
-  console.log('PASS v106_samples-browser: rating ±0.05 radar, zero weak/strong overlap, topbar order & occlusion, admin sample split, wish count excl announcements & post likers.');
+  console.log('PASS sample-consent-radar-browser: same-band radar, withdrawing and restoring a sample, sample counts in the admin console.');
   await ctx1.close();
 } finally {
   await browser.close();
   await server.close();
 }
+

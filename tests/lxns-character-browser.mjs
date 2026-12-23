@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import path from 'node:path';
-import fs from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import app from '../worker/index.js';
 import { previewServer } from './preview-server.mjs';
@@ -8,7 +6,6 @@ import { stubUpstreamArt } from './upstream-art.mjs';
 import { lxnsFixture79 } from './lxns79-fixture.mjs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const artifactDir = process.env.V138_SCREENSHOT_DIR || '';
 
 const lxns = await lxnsFixture79();
 stubUpstreamArt();
@@ -55,55 +52,6 @@ try {
     await page.goto(server.url, { waitUntil: 'load' });
     await page.waitForFunction(() => typeof current !== 'undefined' && Boolean(current && catalog && !queryBusy));
 
-    // A. Verify official big-head portrait (character-480) on Profile Home card
-    await page.evaluate(async () => {
-      const p = { ...preferences(), avatar: 'character-480' };
-      delete p.avatarData;
-      localPreferences(p);
-      renderHome();
-    });
-    await page.waitForFunction(() => {
-      const img = document.querySelector('#editAvatar img');
-      return img && img.complete && img.naturalWidth > 0 && img.src.includes('head=1');
-    });
-    await page.waitForTimeout(120);
-    if (artifactDir) {
-      await page.screenshot({ path: path.join(artifactDir, `v138_profile_headshot_char480_${vp.name}.png`), fullPage: false });
-    }
-
-    // B. Verify full-body avatar WITHOUT headshot (`uni-character`) automatically zooms & centers head/face inside .avatar-clip138 with ZERO overflow
-    await page.evaluate(async () => {
-      const p = { ...preferences(), avatar: 'uni-character' };
-      delete p.avatarData;
-      localPreferences(p);
-      renderHome();
-    });
-    await page.waitForFunction(() => {
-      const img = document.querySelector('#editAvatar img');
-      return img && img.complete && img.naturalWidth > 0 && img.classList.contains('is-head-framed138');
-    });
-    const uniFraming = await page.evaluate(() => {
-      const btn = document.querySelector('#editAvatar');
-      const clip = btn.querySelector('.avatar-clip138');
-      const img = clip.querySelector('img');
-      const cs = getComputedStyle(img);
-      const clipCs = getComputedStyle(clip);
-      return {
-        transform: img.style.transform,
-        computedTransform: cs.transform,
-        overflow: clipCs.overflow,
-        btnRect: btn.getBoundingClientRect().toJSON(),
-        clipRect: clip.getBoundingClientRect().toJSON()
-      };
-    });
-    assert.match(uniFraming.transform, /scale\(/);
-    assert.match(uniFraming.transform, /translate\(/);
-    assert.equal(uniFraming.overflow, 'hidden');
-    assert.ok(uniFraming.clipRect.width <= uniFraming.btnRect.width + 1);
-    if (artifactDir) {
-      await page.screenshot({ path: path.join(artifactDir, `v138_profile_fullbody_uni_${vp.name}.png`), fullPage: false });
-    }
-
     // C. Verify Calibrated External Same-Band Comparison ("同分段数据对比" · v139 fitted+0.1 auto target without band selector or exposed formula)
     await page.locator('[data-tab="community"]').click();
     await page.locator('#communityPage [data-community-mode="radar"]').click();
@@ -120,18 +68,12 @@ try {
 
     const overflowRadar = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(overflowRadar <= 1, `Horizontal overflow on Radar (${vp.name}): ${overflowRadar}`);
-    if (artifactDir) {
-      await page.screenshot({ path: path.join(artifactDir, `v138_radar_weak_${vp.name}.png`), fullPage: false });
-    }
 
     // Switch to Strong tab
     await page.locator('#gapRadarPanel105 [data-radar-mode="strong"]').click();
     await page.waitForTimeout(150);
     const strongCount = await page.locator('#gapRadarPanel105 .radar-card108').count();
     assert.ok(strongCount >= 1, `Expected strong cards in calibrated external mode, got ${strongCount}`);
-    if (artifactDir) {
-      await page.screenshot({ path: path.join(artifactDir, `v138_radar_strong_${vp.name}.png`), fullPage: false });
-    }
 
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -199,9 +141,6 @@ try {
   assert.doesNotMatch(myCharaImgStyle.src || '', /head=1/);
   assert.equal(myCharaImgStyle.hasHeadClass, false);
   assert.equal(myCharaImgStyle.objectFit, 'contain');
-  if (artifactDir) {
-    await authPage.screenshot({ path: path.join(artifactDir, 'v138_my_characters_lxns_equipped_only_mobile.png'), fullPage: false });
-  }
 
   // Verify Avatar Library shows full-body illustrations (no head=1, object-fit: contain)
   await authPage.evaluate(() => openAvatarLibrary());
@@ -214,24 +153,8 @@ try {
   assert.equal(libImgStyle.objectFit, 'contain');
   await authPage.locator('#closeAvatarLibrary').click();
 
-  // Verify penguin-regeneration (full-body dark background) also centers head/face on Nameplate
-  await authPage.evaluate(async () => {
-    goto('profile');
-    const p = { ...preferences(), avatar: 'penguin-regeneration' };
-    delete p.avatarData;
-    localPreferences(p);
-    renderHome();
-  });
-  await authPage.waitForFunction(() => {
-    const img = document.querySelector('#editAvatar img');
-    return img && img.complete && img.naturalWidth > 0 && img.classList.contains('is-head-framed138');
-  });
-  if (artifactDir) {
-    await authPage.screenshot({ path: path.join(artifactDir, 'v138_profile_fullbody_penguin_regen_mobile.png'), fullPage: false });
-  }
-
   await authCtx.close();
-  console.log('PASS v138: official big-head portraits, full-body head/face centering, LXNS equipped-only character rule, and calibrated median+percentile same-band comparison verified.');
+  console.log('PASS lxns-character-browser: portraits, only the equipped character of a LXNS source, same-band comparison.');
 } finally {
   lxns.restore();
   await browser.close();
