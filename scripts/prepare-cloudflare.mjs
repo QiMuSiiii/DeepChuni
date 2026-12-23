@@ -2,12 +2,18 @@ import {copyJacketAssets90} from './jacket-assets90.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {gzipSync} from 'node:zlib';
+import {promisify} from 'node:util';
+import {brotliCompress,constants as zlib,gzipSync} from 'node:zlib';
 const root=path.resolve(import.meta.dirname,'..'),out=path.join(root,'deploy/cloudflare');
 await fs.mkdir(path.join(out,'public/_bundled'),{recursive:true});
 let source=await fs.readFile(path.join(root,'worker/index.js'),'utf8');
 const extract=name=>{const re=new RegExp('(^|\\n)const '+name+'=(.*);(?=\\r?\\n)');const m=source.match(re);if(!m)throw Error('Missing '+name);return {re,value:JSON.parse(m[2])};};
 for(const [name,file] of [['HTML','index.html'],['APP','app.js'],['CSS','app.css']]){const {re,value}=extract(name);await fs.writeFile(path.join(out,'public',file),value);source=source.replace(re,(_,prefix)=>prefix+'const '+name+'="";');}
+// Served to browsers that accept brotli (server.js).
+await Promise.all(['app.js','app.css'].map(async file=>{
+ const text=await fs.readFile(path.join(out,'public',file));
+ await fs.writeFile(path.join(out,'public',file+'.br'),await promisify(brotliCompress)(text,{params:{[zlib.BROTLI_PARAM_MODE]:zlib.BROTLI_MODE_TEXT,[zlib.BROTLI_PARAM_SIZE_HINT]:text.length}}));
+}));
 let assets=0;const writtenBundled=new Set();
 for(const name of ['THEME_ASSETS','ASSETS']){const {re,value}=extract(name);for(const [id,a] of Object.entries(value)){if(!a.b64)continue;const data=Buffer.from(a.b64,'base64'),key=createHash('sha256').update(data).digest('hex');await fs.writeFile(path.join(out,'public/_bundled',key),data);writtenBundled.add(key);delete a.b64;a.assetKey=key;assets++;}source=source.replace(re,(_,prefix)=>prefix+'const '+name+'='+JSON.stringify(value)+';');}
 let prunedBundled=0;for(const existing of await fs.readdir(path.join(out,'public/_bundled'))){if(!writtenBundled.has(existing)){await fs.rm(path.join(out,'public/_bundled',existing),{force:true});prunedBundled++;}}
