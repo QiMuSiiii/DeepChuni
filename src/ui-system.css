@@ -1564,6 +1564,23 @@
     inset: -5px -4px;
   }
 
+  /* Song names in the statistics table and the home page's title link: text-high, so reach up and down only. */
+  @media (max-width: 1023px) {
+    :is(.external-chart-detail, #homeNextGoals .home-title-more) {
+      position: relative;
+    }
+
+    :is(.external-chart-detail, #homeNextGoals .home-title-more)::after {
+      content: "";
+      position: absolute;
+      inset: -10px 0;
+    }
+
+    #communityPage td.sample-song {
+      overflow: visible;
+    }
+  }
+
   /* The friend-code and level eyes sit on adjacent rows; keep their vertical
      extension short so the two hit areas never overlap. */
   .btn-code-toggle::after {

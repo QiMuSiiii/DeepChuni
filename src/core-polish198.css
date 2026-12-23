@@ -3775,10 +3775,6 @@ html:root body #communityPage .sample-lamp-desktop > small{
   opacity:.78;
 }
 @media (min-width:1024px){
-  html:root body #communityPage #externalTableWrap .sample-range-th239,
-  html:root body #communityPage #externalTableWrap td.sample-range{
-    display:none!important;
-  }
   html:root body #communityPage #externalTableWrap .sample-rank-grid.sample-cumulative-grades[data-grid-mode="9"]{
     grid-template-columns:repeat(7,minmax(0,1fr))!important;
     min-width:448px!important;
@@ -3908,7 +3904,7 @@ html:root body #communityPage .sample-lamp-desktop > small{
     opacity:.78!important;
     margin:0!important;
   }
-  html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-range{
+  html:root body #communityPage #communityResult .community-local-table .sample-range{
     grid-column:span 12!important;
     display:flex!important;
     align-items:baseline!important;
