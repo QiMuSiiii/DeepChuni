@@ -145,7 +145,7 @@ try {
       partnerChipBorder: partnerChip ? parseFloat(getComputedStyle(partnerChip).borderTopWidth) : 99,
     };
   });
-  assert.equal(craftChecks.calcPageBorder, 0, '#calculatorPage must not wrap .calcpanel cards in a redundant outer bordered card');
+  assert.ok(craftChecks.calcPageBorder > 0, '#calculatorPage must render the unified outer card shell around .calc-workbench-head and .calcpanel cards');
   assert.equal(craftChecks.calcResBorder, 0, '.calcresult hero figure must not be boxed inside a bordered pill');
   assert.equal(craftChecks.sqStatBorder, 0, '.sidebar .sq-stat must be flattened without individual box borders');
   assert.equal(craftChecks.partnerChipBorder, 0, '#partnerMetaChip static hint must not look like a bordered button');

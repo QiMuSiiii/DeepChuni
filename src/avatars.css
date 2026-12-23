@@ -4,9 +4,9 @@ body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme=
 html[data-ui-style="clean"][data-clean-scheme="dark"] #mascotGallery{background:#181c28!important;background-image:none!important}
 #mascotGallery[open]{display:flex;flex-direction:column}
 #mascotGallery::backdrop{background:rgba(15,23,42,0.52)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important;animation:none!important}
-#mascotGallery .dialoghead{flex:0 0 auto;position:static;background:transparent;padding:2px 0 8px;margin:0 0 8px;border-bottom:1px solid var(--ds-border-2,#e5daf1)}
+#mascotGallery .dialoghead{flex:0 0 auto;position:static;background:transparent;padding:6px 0;margin:0 0 10px;border-bottom:1px solid var(--ds-border-2,#e5daf1)}
 #mascotGallery .dialoghead h2{font-size:18px;margin:0}
-#mascotGallery .dialoghead .textbtn{min-height:30px;padding:4px 8px;transition:none}
+#mascotGallery .dialoghead .textbtn{min-height:34px;height:34px;padding:0 12px;transition:none}
 .av245-content{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .av245-fixed-top{flex:0 0 auto}
 .av245-scroll-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 2px 4px;transform:translateZ(0);contain:layout style}
@@ -83,7 +83,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .av245-obtain-body{backgro
 .profile-avatar-library-button{min-height:32px}
 @media(max-width:760px){
  #mascotGallery{width:calc(100% - 14px);max-width:none;height:88svh;max-height:88svh;padding:10px 10px 8px;box-shadow:none!important}
- #mascotGallery .dialoghead{padding:2px 0 6px;margin-bottom:6px}
+ #mascotGallery .dialoghead{padding:6px 0;margin-bottom:8px}
  .av238-hint{display:none}
  .av245-skel-grid,.avatar-library-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  .avatar-library-picture{height:108px;margin-bottom:4px}

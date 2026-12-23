@@ -271,7 +271,7 @@ input[type=checkbox]{accent-color:var(--art-accent)}
  gap:8px 12px!important;
  margin-bottom:10px!important;
 }
-.version-heading h2{margin-right:auto!important}
+ .version-heading h2{margin-right:0}
 .version-heading select,#trophySongProgress .title-song-heading select{
  min-height:34px!important;
  height:34px!important;
@@ -298,15 +298,15 @@ input[type=checkbox]{accent-color:var(--art-accent)}
  body[data-view=records] .record-segments{
   order:1!important;
   flex:1 0 100%!important;
-  padding:3px!important;
-  border-radius:10px!important;
+  padding:3px;
+  border-radius:10px;
  }
  body[data-view=records] .record-segments .btn{
-  min-height:31px!important;
-  height:31px!important;
-  padding:3px 6px!important;
-  font-size:12.5px!important;
-  border-radius:8px!important;
+  min-height:28px;
+  height:28px;
+  padding:0 6px;
+  font-size:12.5px;
+  border-radius:7px;
  }
  body[data-view=records] .b50-scope-filter{
   order:2!important;
@@ -426,19 +426,18 @@ input[type=checkbox]{accent-color:var(--art-accent)}
  .b50-stat-summary{padding:4px 10px;font-size:11.5px;border-radius:8px!important}
 
  /* Mobile Version Progress (#versionPage) side-by-side non-overlapping selects & frosted cards */
- #versionPage{padding:11px!important;margin:6px 0!important;border-radius:14px!important}
  .version-heading{
-  display:flex!important;
-  flex-wrap:wrap!important;
-  align-items:center!important;
-  gap:6px 8px!important;
-  margin-bottom:8px!important;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px 8px;
+  margin-bottom:8px;
  }
  .version-heading h2{
-  flex:1 0 100%!important;
-  font-size:18px!important;
-  line-height:1.25!important;
-  margin:0!important;
+  flex:1 0 100%;
+  font-size:17px;
+  line-height:1.25;
+  margin:0;
  }
  .version-heading label{
   flex:1 1 0!important;
