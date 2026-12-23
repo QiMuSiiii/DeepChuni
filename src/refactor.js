@@ -100,14 +100,16 @@ function effectiveUnlockedBoard108(account=current){
  const useQ=libraryRegion!=='cn'&&queryCatalog?.meta?.queryKey===libraryRegion+':'+constantVersion;
  if((libraryRegion!=='cn'&&!useQ)||typeof computeEarnedPossessionBoard108!=='function'||(!useQ&&(!Array.isArray(rows)||!rows.length)))return syncedBoard||upstream;
  const pref=account.preferences||{};
- const cacheKey=[account.key,libraryRegion,constantVersion,account.time,account.scores?.length,account.scoreRevision,manualScores?.length||0,useQ?(queryCatalog.songs?.length||0):rows.length,
+ const cacheKey=[account.key,libraryRegion,constantVersion,account.time,account.scores?.length,account.scoreRevision,manualScores?.length||0,useQ?(queryCatalog.songs?.length||0):(baseCatalog||catalog)?.songs?.length||0,
   account.boardVerified259||'',syncedBoard||'',
   JSON.stringify(pref.opExcludedSongs||[]),JSON.stringify(pref.opExcludedCharts||[]),
   JSON.stringify(pref.opUnlockedSongs||[]),JSON.stringify(pref.opUnlockedCharts||[])].join('|');
  if(boardVerifyCache108.key===cacheKey)return boardVerifyCache108.value;
- const boardRows=useQ?rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(account.scores||[],account),{},queryCatalog?.meta?.version,queryCatalog):rows;
+ // The CN board is about the current game: older constants picked for browsing do not change it.
+ const cnRows=()=>catalog===(baseCatalog||catalog)?rows:rowsForCharts(chartsForCatalog(baseCatalog),effectiveScores(account.scores||[],account),pref,baseCatalog.meta?.version,baseCatalog);
+ const boardRows=useQ?rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(account.scores||[],account),{},queryCatalog?.meta?.version,queryCatalog):cnRows();
  if(!Array.isArray(boardRows)||!boardRows.length)return syncedBoard||upstream;
- const scope=ratingScope(libraryRegion,constantVersion),op=calculateOP(boardRows,true),rt=profileRating(boardRows,scope.version,scope.newVersions)?.value;
+ const scope=ratingScope(libraryRegion,useQ?constantVersion:defaultConstantVersion('cn')),op=calculateOP(boardRows,true),rt=profileRating(boardRows,scope.version,scope.newVersions)?.value;
  const earned=computeEarnedPossessionBoard108(boardRows,op?.pct,rt,libraryRegion);
  const result=syncedBoard
   ?(POSSESSION_BOARD_ORDER127[Math.max(POSSESSION_BOARD_ORDER127.indexOf(syncedBoard),POSSESSION_BOARD_ORDER127.indexOf(earned))]||syncedBoard)

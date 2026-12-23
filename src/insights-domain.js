@@ -51,21 +51,22 @@ function insightTargetLamp(score,lamp){
 }
 function insightStats(row,index){return sampleChartRates(findChunirecChart(index,row));}
 function insightScoreText(score){const n=Math.trunc(Number(score));if(!Number.isFinite(n))return String(score);const s=String(Math.abs(n));let out='';for(let i=s.length;i>0;i-=3)out=(i>3?',':'')+s.slice(Math.max(0,i-3),i)+out;return n<0?'-'+out:out;}
-// The single-chart Rating a player reaches now: the mean of their ten best. Without scores, an easy EXPERT.
+// The single-chart Rating a player reaches now: the mean of their ten best, and at least 5, as a few first plays say
+// little. Without scores, an easy EXPERT.
 function playerAbility(rows){
  const best=rows.filter(r=>r.played&&Number.isFinite(r.rating)&&r.rating>0).map(r=>r.rating).sort((a,b)=>b-a).slice(0,10);
- return best.length?best.reduce((n,v)=>n+v,0)/best.length:7;
+ return best.length?Math.max(5,best.reduce((n,v)=>n+v,0)/best.length):7;
 }
 // OP advice starts at constant 10, or lower for a player whose level is not there yet.
 function opAdviceMinConst(rows){return Math.max(1,Math.min(10,Math.floor(playerAbility(insightRegularRows(rows)))-2));}
 // How likely a target is within reach: 1 up to 0.3 above the ability, then falling quickly. A chart whose constant is
-// over 1 above the ability is too hard even for a low score. It weighs recommendations only; lists the player sorts
-// by gain or constant keep every chart.
+// over 1 above the ability is too hard even for a low score. It weighs recommendations; a list the player sorts by
+// gain or constant ignores it (`byLevel: false` for OP, where one chart stands for each song).
 function targetReach(targetRating,constant,ability){
  const over=Math.max(Number(targetRating)-0.3,Number(constant)-1)-ability;
  return over>0?Math.max(1e-6,Math.exp(-over/0.25)):1;
 }
-function recommendOP(allRows,{limit=12,mode='balanced',levelRange='all',statsIndex=null,minConst=null,maxConst=null,lazyStats=false}={}){
+function recommendOP(allRows,{limit=12,mode='balanced',levelRange='all',statsIndex=null,minConst=null,maxConst=null,lazyStats=false,byLevel=true}={}){
  const all=insightRegularRows(allRows),{earned}=selectPlayerOPCharts(all),unknownPlayedSongs=new Set(all.filter(r=>!r.opLocked&&r.played&&!Number.isFinite(r.score)).map(r=>String(r.id))),ability=playerAbility(all),candidates=[];
 
  function matchesLevelRange(lvl, range) {
@@ -117,7 +118,7 @@ function recommendOP(allRows,{limit=12,mode='balanced',levelRange='all',statsInd
    const scoreGap=target.score-prior,stats=lazyStats?null:insightStats(row,statsIndex),sampleReference=stats&&stats.players>=100?(target.lamp==='alljustice'?stats.aj:stats.sssp):null,referenceFactor=sampleReference==null?1:1+Math.max(0,Math.min(100,sampleReference))/100*.15;
    const reach=targetReach(rating(row.constant,target.score),row.constant,ability);
    const cost=target.type==='lamp'?(target.lamp==='alljustice'?1.6:1):1+scoreGap/6000;
-   candidates.push({...row,targetScore:target.score,targetLamp:target.lamp,currentOP:currentSongOP,currentWinnerOP:currentSongOP,targetOP,gain,scoreGap,opGap,label:target.label,type:target.type,stats,reach,rankScore:gain/cost*referenceFactor*reach,currentWinnerKey:winner?chartKey(winner):null,representativeChanges:winner?chartKey(winner)!==chartKey(row):true});
+   candidates.push({...row,targetScore:target.score,targetLamp:target.lamp,currentOP:currentSongOP,currentWinnerOP:currentSongOP,targetOP,gain,scoreGap,opGap,label:target.label,type:target.type,stats,reach,rankScore:gain/cost*referenceFactor*(byLevel?reach:1),currentWinnerKey:winner?chartKey(winner):null,representativeChanges:winner?chartKey(winner)!==chartKey(row):true});
   }
  }
  candidates.sort((a,b)=>(mode==='nearest'?a.scoreGap-b.scoreGap:mode==='gain'?b.gain-a.gain:b.rankScore-a.rankScore)||b.opGap-a.opGap||b.gain-a.gain||a.scoreGap-b.scoreGap||a.id-b.id||a.level_index-b.level_index);

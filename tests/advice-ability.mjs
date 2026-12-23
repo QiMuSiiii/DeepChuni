@@ -34,5 +34,10 @@ for(const [name,[scores,level]] of Object.entries(cases)){
  // The weight only steers the random order. Sorting by gain or constant still offers every chart.
  assert.ok(run("recommendRating(playerRows,{limit:Infinity})").some(r=>r.constant>15),`${name}: hard charts stay in the full list`);
 }
+// One chart stands for each song: the reachable one when recommending, the largest gain when the player sorts.
+const easy={...chart(5000,9),level_index:2},hard=chart(5000,15.5);
+ctx.playerRows=[...cases.beginner[0],easy,hard];
+for(const [byLevel,want] of [[true,9],[false,15.5]])assert.equal(run(`recommendOP(playerRows,{limit:Infinity,byLevel:${byLevel}}).find(r=>r.id===5000)`).constant,want);
+ctx.playerRows=cases.middle[0];
 assert.equal(run('opAdviceMinConst(playerRows)'),10,'the usual lower bound for a player who has reached it');
 console.log('PASS advice-ability: recommendations follow the player\'s level');
