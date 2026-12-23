@@ -2514,8 +2514,8 @@ body[data-art-theme="mate"] .lb-my-banner107.is-ranked.board-kiwami {
     radial-gradient(circle at 82% 30%, rgba(255, 255, 255, 0.92) 0 1.6px, rgba(214, 245, 255, 0.28) 4px, transparent 9px),
     radial-gradient(circle at 91% 78%, rgba(255, 255, 255, 0.76) 0 1.2px, transparent 5px),
     linear-gradient(116deg, rgba(132, 34, 196, 0.08) 0%, rgba(132, 34, 196, 0.08) 43%, rgba(255, 255, 255, 0.56) 46.2%, rgba(255, 255, 255, 0.22) 54%, rgba(255, 255, 255, 0.04) 68%, transparent 100%),
-    linear-gradient(126deg, #d862ff 0%, #ff5c93 18%, #ff9b42 36%, #ffeb4d 54%, #6af0a4 72%, #3cd4ff 88%, #5aa2ff 100%);
-  border-color: #c248f0;
+    linear-gradient(128deg, #d862ff 0%, #ff5c93 18%, #ff9b42 36%, #ffeb4d 54%, #6af0a4 72%, #3cd4ff 88%, #5aa2ff 100%) !important;
+  border-color: #c248f0 !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 4px 16px rgba(176, 68, 226, 0.32);
 }
 
@@ -2537,8 +2537,8 @@ body :is(.lb-row107, .lb-my-banner107.is-ranked).board-platina :is(.lb-player-na
 body :is(.lb-row107, .lb-my-banner107.is-ranked).board-platina :is(.lb-lv-tag107, .lb-row-metric107 small, .lb-my-metric107 small, .lb-character-rank130 small, .lb-my-sub107, .lb-my-meta107) { color: #5e4722 !important; }
 body :is(.lb-row107, .lb-my-banner107.is-ranked).board-rainbow :is(.lb-player-name-row107 b, .lb-my-name-line107 b, .lb-main-val107:not(.rating-tone):not(.tone-ajc):not(.tone-sssp):not(.tone-sss), .lb-my-val107:not(.rating-tone):not(.tone-ajc):not(.tone-sssp):not(.tone-sss), .lb-my-rank-num107) { color: #241740 !important; }
 body :is(.lb-row107, .lb-my-banner107.is-ranked).board-rainbow :is(.lb-lv-tag107, .lb-row-metric107 small, .lb-my-metric107 small, .lb-character-rank130 small, .lb-my-sub107, .lb-my-meta107) { color: #47366b !important; }
-body :is(.lb-row107, .lb-my-banner107.is-ranked).board-kiwami :is(.lb-player-name-row107 b, .lb-my-name-line107 b, .lb-main-val107:not(.rating-tone):not(.tone-ajc):not(.tone-sssp):not(.tone-sss), .lb-my-val107:not(.rating-tone):not(.tone-ajc):not(.tone-sssp):not(.tone-sss), .lb-my-rank-num107) { color: #1c1030; }
-body :is(.lb-row107, .lb-my-banner107.is-ranked).board-kiwami :is(.lb-lv-tag107, .lb-row-metric107 small, .lb-my-metric107 small, .lb-character-rank130 small, .lb-my-sub107, .lb-my-meta107) { color: #3a2158; }
+body :is(.lb-row107, .lb-my-banner107.is-ranked).board-kiwami :is(.lb-player-name-row107 b, .lb-my-name-line107 b, .lb-main-val107:not(.rating-tone):not(.tone-ajc):not(.tone-sssp):not(.tone-sss), .lb-my-val107:not(.rating-tone):not(.tone-ajc):not(.tone-sssp):not(.tone-sss), .lb-my-rank-num107) { color: #1c1030 !important; }
+body :is(.lb-row107, .lb-my-banner107.is-ranked).board-kiwami :is(.lb-lv-tag107, .lb-row-metric107 small, .lb-my-metric107 small, .lb-character-rank130 small, .lb-my-sub107, .lb-my-meta107) { color: #3a2158 !important; }
 body :is(.lb-row107, .lb-my-banner107.is-ranked):is(.board-silver, .board-gold, .board-platina, .board-rainbow, .board-kiwami) .lb-rank-box107:not(.rank-1):not(.rank-2):not(.rank-3) {
   background: rgba(255, 255, 255, 0.72) !important;
   border: 1px solid rgba(255, 255, 255, 0.65);
@@ -3853,7 +3853,7 @@ html:root body[data-art-theme="star"] #shareExportDialog .export-diff-chip143.is
   color: #241740;
 }
 .export-board-pill108.is-board-kiwami {
-  background: linear-gradient(126deg, #d862ff 0%, #ff5c93 20%, #ff9b42 40%, #ffeb4d 56%, #6af0a4 74%, #3cd4ff 90%, #5aa2ff 100%);
+  background: linear-gradient(128deg, #d862ff 0%, #ff5c93 20%, #ff9b42 40%, #ffeb4d 56%, #6af0a4 74%, #3cd4ff 90%, #5aa2ff 100%);
   border-color: #c248f0;
   color: #1c1030;
 }
@@ -5835,6 +5835,7 @@ body .lb-row-metric107 small {
 .sample-grade-sorts .stat-col-btn{font-size:11px;white-space:nowrap}
 #communityPage .sample-cumulative-grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 #communityPage .sample-grade-rate{display:flex;align-items:flex-start;justify-content:space-between;gap:4px;padding:4px 5px;border-radius:5px;background:#819acd12;font-size:11px;font-variant-numeric:tabular-nums}
+@media(min-width:1024px){#communityPage .sample-grade-rate.community-mobile-extra{display:none}}
 #communityPage .sample-grade-rate>b{display:grid;text-align:right;line-height:1.15}
 #communityPage .sample-grade-rate small{font-size:11px;font-weight:600;color:var(--muted,#4a5f80);white-space:nowrap}
 @media(max-width:1023px){

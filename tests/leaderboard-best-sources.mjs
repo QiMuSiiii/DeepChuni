@@ -116,6 +116,18 @@ try{
  await DB.prepare("UPDATE users SET active_source_id='Rin' WHERE id=?").bind(uid).run();
  await patch(false);
  await check('op','Direct','op',114000,'direct');
+ // A Direct sync of the 日服 NET stays off the national boards and cannot displace the CN player with the same code.
+ await DB.prepare("INSERT INTO users(id,username,display_name,password_hash,password_salt,preferences_json,created_at) VALUES('tokyo','tokyo','Tokyo','','','{}',1)").run();
+ await seed('tokyo','Tokyo','direct','12345678',{op:116000,pct:97,rating:17.4,level:99,score:1009900,age:0});
+ await DB.prepare("UPDATE sources SET summary_meta=json_set(summary_meta,'$.jsonCatalog','jp') WHERE id='Tokyo'").run();
+ for(const [region,best] of [['jp',true],['jp',false],['intl',true],['intl',false]]){
+  await DB.prepare("UPDATE sources SET summary_meta=json_set(summary_meta,'$.jsonCatalog',?) WHERE id='Tokyo'").bind(region).run();
+  await patch(!best);await patch(best);
+  await check('op','Direct','op',114000,'direct');
+  await check('rating',best?'Fish':'Direct','rating',best?17.25:16.8,best?'fish':'direct');
+  await check('character','Direct','characterLevel',78,'direct');
+ }
+ await DB.prepare("DELETE FROM sources WHERE id='Tokyo'").run();
  await check(song,'Rin','score',1009000,'rinnet');
  await DB.prepare("UPDATE users SET active_source_id='Active' WHERE id=?").bind(uid).run();
  await patch(true);

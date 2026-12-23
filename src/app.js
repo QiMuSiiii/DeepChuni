@@ -89,7 +89,7 @@ function ratingTier(value,version){
 function ratingLabel(value,version){return {extreme:'虹极',rainbow:'虹',platinum:'白金',gold:'金',silver:'银',bronze:'铜',purple:'紫',red:'红',orange:'橙',green:'绿'}[ratingTier(value,version).id]||'未定';}
 function ratingMarkup(value,label=false,version){
  const t=ratingTier(value,version),pl=t.legacyPL?' rating-pl':'';
- const tierLabel=label?`<span class="rating-label rating-label-${t.id}${pl}">【${ratingLabel(value,version)}】</span>`:'';
+ const tierLabel=label&&value!=null?`<span class="rating-label rating-label-${t.id}${pl}">【${ratingLabel(value,version)}】</span>`:'';
  return tierLabel+`<b class="rating-tone rating-${t.id}${pl}" title="${esc(t.label)}">${value==null?'—':fixed(value)}</b>`;
 }
 const CLASS_EMBLEM_NAMES120=['无','CLASS Ⅰ','CLASS Ⅱ','CLASS Ⅲ','CLASS Ⅳ','CLASS Ⅴ','CLASS ∞'];

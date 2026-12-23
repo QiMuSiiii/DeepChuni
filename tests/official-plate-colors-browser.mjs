@@ -190,7 +190,7 @@ try {
   // Restore xvx arcade theme
   await page.evaluate(() => document.body.setAttribute('data-art-theme', 'xvx'));
 
-  // Verify Profile Editor on an unlocked=none account (sample-15892): kiwami is selectable, silver..rainbow stay disabled
+  // Verify Profile Editor on an unlocked=none account (sample-15892): all unearned boards, including kiwami, stay disabled
   await pick('sample-15892');
   await page.locator('#editProfile').click();
   await page.locator('#profileEditor[open]').waitFor();
@@ -200,8 +200,27 @@ try {
   });
   assert.deepEqual(
     chipState.map(c => [c.id, c.disabled]),
-    [['none', false], ['silver', true], ['gold', true], ['platina', true], ['rainbow', true], ['kiwami', false]],
-    'kiwami is manually selectable even when unlocked=none, while silver..rainbow stay gated'
+    [['none', false], ['silver', true], ['gold', true], ['platina', true], ['rainbow', true], ['kiwami', true]],
+    'kiwami is locked when unlocked=none, just like silver..rainbow'
+  );
+  assert.match(await page.locator('#boardPreview').getAttribute('class'), /possession-none/);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('#profileEditor')?.open);
+
+  // Verify the qualified sample-kiwami demo auto-unlocks kiwami from its scores and still displays it by default
+  await pick('sample-kiwami');
+  assert.equal(await page.evaluate(() => preferences().board), 'kiwami', 'sample-kiwami defaults to kiwami');
+  assert.equal(await page.evaluate(() => effectiveUnlockedBoard108(current)), 'kiwami', 'sample-kiwami auto-unlocks kiwami from its scores');
+  await page.locator('#editProfile').click();
+  await page.locator('#profileEditor[open]').waitFor();
+  const unlockedChipState = await page.evaluate(() => {
+    const chips = [...document.querySelectorAll('[data-board-chip238]')];
+    return chips.map(b => ({ id: b.dataset.boardChip238, disabled: b.disabled }));
+  });
+  assert.deepEqual(
+    unlockedChipState.map(c => [c.id, c.disabled]),
+    [['none', false], ['silver', false], ['gold', false], ['platina', false], ['rainbow', false], ['kiwami', false]],
+    'kiwami is unlocked on the qualified sample-kiwami demo'
   );
   await page.locator('[data-board-chip238="kiwami"]').click();
   assert.match(await page.locator('#boardPreview').getAttribute('class'), /possession-kiwami/);
@@ -221,7 +240,7 @@ try {
   assert.match(await page.locator('#versionPlateHost .plate-board-banner').getAttribute('class'), /possession-(silver|gold|platina|rainbow)/);
   await guestCtx.close();
 
-  // 2. Authenticated server persistence check: PATCH /api/sources/:id/preferences whitelists kiwami cleanly
+  // 2. Authenticated server persistence: unearned kiwami is clamped; a qualified account can save it.
   const authCtx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
   const reg = await authCtx.request.post(server.url + '/api/auth/register', {
     headers,
@@ -239,23 +258,26 @@ try {
   ).bind(sourceId, authUser.id, player.friend_code, JSON.stringify(payload), JSON.stringify({ board: 'silver', avatar: 'avatar-blue-whale-reference' }), JSON.stringify(summary), now).run();
   await server.DB.prepare('UPDATE users SET active_source_id=? WHERE id=?').bind(sourceId, authUser.id).run();
 
-  // Save kiwami on a silver-unlocked account -> succeeds & sets boardManual: true
+  // Save kiwami on a silver-unlocked account -> clamped to the actual unlocked board
   const patchKiwami = await authCtx.request.patch(server.url + '/api/sources/' + sourceId + '/preferences', {
     headers,
     data: { board: 'kiwami' }
   });
   assert.equal(patchKiwami.status(), 200);
   const kiwamiRes = await patchKiwami.json();
-  assert.equal(kiwamiRes.preferences.board, 'kiwami');
-  assert.equal(kiwamiRes.preferences.boardManual, true);
+  assert.equal(kiwamiRes.preferences.board, 'silver', 'unearned kiwami is clamped to the unlocked board');
+  assert.notEqual(kiwamiRes.preferences.boardManual, true, 'clamped kiwami is not saved as a manual choice');
 
-  // Subsequent partial PATCH without board preserves kiwami
+  // A legacy stored kiwami preference on an unqualified account falls back to its real unlocked board on the next save
+  await server.DB.prepare('UPDATE sources SET preferences=? WHERE id=?').bind(JSON.stringify({ board: 'kiwami', boardManual: true, avatar: 'avatar-blue-whale-reference' }), sourceId).run();
   const patchName = await authCtx.request.patch(server.url + '/api/sources/' + sourceId + '/preferences', {
     headers,
-    data: { displayName: 'Kiwami Keeper' }
+    data: { displayName: 'Kiwami Legacy' }
   });
   assert.equal(patchName.status(), 200);
-  assert.equal((await patchName.json()).preferences.board, 'kiwami', 'partial save keeps kiwami');
+  const legacyRes = await patchName.json();
+  assert.equal(legacyRes.preferences.board, 'silver', 'legacy unearned kiwami falls back to the unlocked board');
+  assert.equal(legacyRes.preferences.displayName, 'Kiwami Legacy');
 
   // Attempting unearned rainbow is still clamped down to silver
   const patchRainbow = await authCtx.request.patch(server.url + '/api/sources/' + sourceId + '/preferences', {
@@ -272,35 +294,116 @@ try {
   });
   assert.equal(patchBad.status(), 400);
 
-  // Save kiwami via UI on authenticated account and verify persistence across reload
+  // UI on the unqualified account: profile editor disables kiwami
   const authPage = await authCtx.newPage();
   authPage.on('pageerror', e => errors.push('auth: ' + e.message));
   await authPage.goto(server.url);
   await authPage.waitForFunction(() => typeof current !== 'undefined' && current?.sourceId === 'src-kiwami-test' && !queryBusy);
   await authPage.locator('#editProfile').click();
   await authPage.locator('#profileEditor[open]').waitFor();
-  await authPage.locator('[data-board-chip238="kiwami"]').click();
-  await authPage.locator('#saveProfile').click();
+  const authLockedChips = await authPage.evaluate(() => [...document.querySelectorAll('[data-board-chip238]')].map(b => [b.dataset.boardChip238, b.disabled]));
+  assert.deepEqual(
+    authLockedChips,
+    [['none', false], ['silver', false], ['gold', true], ['platina', true], ['rainbow', true], ['kiwami', true]],
+    'authenticated silver account cannot pick kiwami in the editor'
+  );
+  await authPage.keyboard.press('Escape');
   await authPage.waitForFunction(() => !document.querySelector('#profileEditor')?.open);
-  await authPage.waitForSelector('.player-home.possession-kiwami');
-  await authPage.reload();
-  await authPage.waitForFunction(() => typeof current !== 'undefined' && current?.sourceId === 'src-kiwami-test' && !queryBusy);
-  await authPage.waitForSelector('.player-home.possession-kiwami');
-  assert.equal(await authPage.evaluate(() => preferences().board), 'kiwami', 'kiwami persists across reload');
+
+  // Qualified account: OP >= 99.75% and every MAS/ULT >= SSS auto-unlocks kiwami even when the upstream synced board is rainbow
+  const eligibleCtx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const regEligible = await eligibleCtx.request.post(server.url + '/api/auth/register', {
+    headers,
+    data: { username: 'kiwami_eligible_tester', password: 'kiwami-plate-password-456' }
+  });
+  assert.equal(regEligible.status(), 201);
+  const eligibleUser = (await regEligible.json()).user;
+  const catRes = await eligibleCtx.request.get(server.url + '/api/catalog/query?region=cn&constantVersion=24527');
+  assert.equal(catRes.status(), 200);
+  const catalog = await catRes.json();
+  const fullScores = [];
+  for (const song of catalog.songs || []) {
+    if (song.disabled || song.deleted) continue;
+    for (const d of song.difficulties || []) {
+      if (d.disabled || d.deleted || d.difficulty < 0 || d.difficulty > 4) continue;
+      fullScores.push({ id: song.id, level_index: d.difficulty, score: 1010000, full_combo: 'alljusticecritical' });
+    }
+  }
+  assert.ok(fullScores.length > 1000, 'fixture covers the CN catalog, got ' + fullScores.length);
+  const eligibleSourceId = 'src-kiwami-eligible';
+  const eligiblePlayer = {
+    name: 'KIWAMI ELIGIBLE',
+    friend_code: '1008877665566',
+    rating: 17.5,
+    rating_possession: 'rainbow',
+    over_power: 117000.5,
+    over_power_progress: 99.8,
+    upload_time: '2026-12-24 01:00:00'
+  };
+  const eligiblePayload = { player: eligiblePlayer, scores: fullScores, partial: false, meta: { provider: '落雪', readAt: new Date(now).toISOString() } };
+  const eligibleSummary = {
+    player: eligiblePlayer,
+    cnOp: 117000,
+    cnOpMax: 118000,
+    cnOpMaxBase: 118000,
+    cnOpPct: 99.15,
+    cnRating: 17.5,
+    earnedBoard: 'kiwami',
+    synced: { board: 'rainbow', op: 117000.5, opPct: 99.8 }
+  };
+  await server.DB.prepare(
+    "INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,summary_meta,synced_at) VALUES(?,?,'lxns','oauth',?,'{}',?,?,?,?)"
+  ).bind(eligibleSourceId, eligibleUser.id, eligiblePlayer.friend_code, JSON.stringify(eligiblePayload), JSON.stringify({ board: 'rainbow', avatar: 'avatar-blue-whale-reference' }), JSON.stringify(eligibleSummary), now).run();
+  await server.DB.prepare('UPDATE users SET active_source_id=? WHERE id=?').bind(eligibleSourceId, eligibleUser.id).run();
+
+  const patchEligible = await eligibleCtx.request.patch(server.url + '/api/sources/' + eligibleSourceId + '/preferences', {
+    headers,
+    data: { board: 'kiwami' }
+  });
+  assert.equal(patchEligible.status(), 200);
+  const eligibleRes = await patchEligible.json();
+  assert.equal(eligibleRes.preferences.board, 'kiwami', 'qualified OP/SSS account saves kiwami');
+  assert.notEqual(eligibleRes.preferences.boardManual, true, 'auto-earned top board does not need boardManual');
+
+  // Save kiwami via UI on the qualified account and verify persistence across reload
+  const eligiblePage = await eligibleCtx.newPage();
+  eligiblePage.on('pageerror', e => errors.push('eligible: ' + e.message));
+  await eligiblePage.goto(server.url);
+  await eligiblePage.waitForFunction(() => typeof current !== 'undefined' && current?.sourceId === 'src-kiwami-eligible' && !queryBusy);
+  await eligiblePage.waitForSelector('.player-home.possession-kiwami');
+  assert.equal(await eligiblePage.evaluate(() => effectiveUnlockedBoard108(current)), 'kiwami', 'qualified account auto-unlocks kiwami');
+  assert.equal(await eligiblePage.evaluate(() => preferences().board), 'kiwami', 'preferences follow the auto-unlocked kiwami');
+  await eligiblePage.locator('#editProfile').click();
+  await eligiblePage.locator('#profileEditor[open]').waitFor();
+  const eligibleChips = await eligiblePage.evaluate(() => [...document.querySelectorAll('[data-board-chip238]')].map(b => [b.dataset.boardChip238, b.disabled]));
+  assert.deepEqual(
+    eligibleChips,
+    [['none', false], ['silver', false], ['gold', false], ['platina', false], ['rainbow', false], ['kiwami', false]],
+    'qualified account editor unlocks kiwami'
+  );
+  await eligiblePage.locator('[data-board-chip238="kiwami"]').click();
+  await eligiblePage.locator('#saveProfile').click();
+  await eligiblePage.waitForFunction(() => !document.querySelector('#profileEditor')?.open);
+  await eligiblePage.waitForSelector('.player-home.possession-kiwami');
+  await eligiblePage.reload();
+  await eligiblePage.waitForFunction(() => typeof current !== 'undefined' && current?.sourceId === 'src-kiwami-eligible' && !queryBusy);
+  await eligiblePage.waitForSelector('.player-home.possession-kiwami');
+  assert.equal(await eligiblePage.evaluate(() => preferences().board), 'kiwami', 'kiwami persists across reload');
 
   // Verify Canvas board-art spec supports kiwami
-  await authPage.evaluate(async () => {
+  await eligiblePage.evaluate(async () => {
     if (typeof ensureChunk198 === 'function') await ensureChunk198('export');
   });
-  const canvasSpec = await authPage.evaluate(() => (typeof shareBoardSpec108 === 'function' ? shareBoardSpec108('kiwami') : null));
+  const canvasSpec = await eligiblePage.evaluate(() => (typeof shareBoardSpec108 === 'function' ? shareBoardSpec108('kiwami') : null));
   assert.equal(canvasSpec?.id, 'kiwami');
   assert.equal(canvasSpec?.label, '虹极底');
   assert.equal(canvasSpec?.en, 'KIWAMI');
 
+  await eligibleCtx.close();
   await authCtx.close();
   assert.deepEqual(errors, [], 'Zero pageerrors');
 } finally {
   await browser.close();
   await server.close();
 }
-console.log('PASS official-plate-colors-browser: all 5 official plates, kiwami selection/persistence/demo, motion & low-motion parity, Arcade & Clean Light/Dark verified.');
+console.log('PASS official-plate-colors-browser: all 5 official plates, qualified kiwami unlock/save/demo, locked kiwami clamp, motion & low-motion parity, Arcade & Clean Light/Dark verified.');

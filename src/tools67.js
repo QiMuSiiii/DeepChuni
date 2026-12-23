@@ -69,8 +69,8 @@ async function openRecommendations(kind='op'){
  if(current?.empty){toast('请先绑定数据源或导入成绩');return;}
  const d=insightDialog('recommendDialog',kind==='rating'?'推 Rating':'补 OP'),body=d.querySelector('.insight-body');
  const DIFF_SHORT=['BAS','ADV','EXP','MAS','ULT'];
- let context=analysisContextKey(),all=[],pageNumber=1,pageSize=20,useFilters=false,minValue='10',maxValue='16',search='',diffSet=new Set(),levelSet=new Set(),poolFilter='all',cacheKey='',cache=[],orderKeys=new Map(),sortMode='random',sortDirection=-1;
- body.innerHTML=`<div class="advice-topbar93"><div class="advice-kind-switch"><button class="btn ${kind==='op'?'gold':''}" data-recommend-kind="op" aria-pressed="${kind==='op'}">补 OP</button><button class="btn ${kind==='rating'?'gold':''}" data-recommend-kind="rating" aria-pressed="${kind==='rating'}">推 Rating</button></div></div><div id="adviceKpiBar127" class="advice-kpi-bar127"></div><div id="adviceQuickFilters127" class="advice-quick-filters127"></div><details class="advice-options93" id="adviceOptions93"><summary><span>更多筛选与排序</span><small id="adviceSettingsHint93"></small></summary><div class="insight-controls advice-toolbar">${kind==='op'?'<div class="advice-range-inputs"><label>最低定数<input type="text" inputmode="decimal" id="adviceMinConst" value="10" aria-label="最低定数"></label><span>～</span><label>最高定数<input type="text" inputmode="decimal" id="adviceMaxConst" value="16" aria-label="最高定数"></label></div><label class="checkbox-row"><input type="checkbox" id="adviceUseFilters">使用当前筛选</label>':''}<label class="advice-search">搜索乐曲<input type="search" id="adviceSearch" placeholder="曲名、拼音、别名或 ID"></label><label>每页<select id="advicePageSize"><option value="20">20 首</option><option value="50">50 首</option><option value="100">100 首</option></select></label></div></details><p id="adviceStatus" role="status">正在分析…</p><div id="adviceResults"></div><nav id="advicePagination" class="tool-pagination" aria-label="建议列表分页"></nav>`;
+ let context=analysisContextKey(),all=analysisRows(),pageNumber=1,pageSize=20,useFilters=false,minValue=String(opAdviceMinConst(all)),maxValue='16',search='',diffSet=new Set(),levelSet=new Set(),poolFilter='all',cacheKey='',cache=[],orderKeys=new Map(),sortMode='random',sortDirection=-1;
+ body.innerHTML=`<div class="advice-topbar93"><div class="advice-kind-switch"><button class="btn ${kind==='op'?'gold':''}" data-recommend-kind="op" aria-pressed="${kind==='op'}">补 OP</button><button class="btn ${kind==='rating'?'gold':''}" data-recommend-kind="rating" aria-pressed="${kind==='rating'}">推 Rating</button></div></div><div id="adviceKpiBar127" class="advice-kpi-bar127"></div><div id="adviceQuickFilters127" class="advice-quick-filters127"></div><details class="advice-options93" id="adviceOptions93"><summary><span>更多筛选与排序</span><small id="adviceSettingsHint93"></small></summary><div class="insight-controls advice-toolbar">${kind==='op'?'<div class="advice-range-inputs"><label>最低定数<input type="text" inputmode="decimal" id="adviceMinConst" value="'+minValue+'" aria-label="最低定数"></label><span>～</span><label>最高定数<input type="text" inputmode="decimal" id="adviceMaxConst" value="16" aria-label="最高定数"></label></div><label class="checkbox-row"><input type="checkbox" id="adviceUseFilters">使用当前筛选</label>':''}<label class="advice-search">搜索乐曲<input type="search" id="adviceSearch" placeholder="曲名、拼音、别名或 ID"></label><label>每页<select id="advicePageSize"><option value="20">20 首</option><option value="50">50 首</option><option value="100">100 首</option></select></label></div></details><p id="adviceStatus" role="status">正在分析…</p><div id="adviceResults"></div><nav id="advicePagination" class="tool-pagination" aria-label="建议列表分页"></nav>`;
  d.scrollTop=0;
  body.querySelector('.advice-topbar93').insertAdjacentHTML('beforeend','<button class="btn advice-reroll" id="adviceReroll" type="button">换一批</button>');
  if(typeof DialogStack!=='undefined')DialogStack.registerLayer(d,()=>{const opt=d.querySelector('#adviceOptions93');if(opt?.open){opt.open=false;return true;}return false;});
@@ -80,11 +80,11 @@ async function openRecommendations(kind='op'){
  $('#adviceDirection91').onclick=()=>{sortDirection=-sortDirection;cacheKey='';pageNumber=1;draw();};
  $('#adviceReroll').onclick=()=>{orderKeys.clear();cacheKey='';pageNumber=1;draw();};
  function getBaseAdvice(minC,maxC){
-  const memoKey=kind==='rating'?['rating127',context,!!insightStatsIndex].join('|'):['op',context,minC,maxC,!!insightStatsIndex].join('|');
+  const memoKey=kind==='rating'?['rating127',context,!!insightStatsIndex].join('|'):['op',context,minC,maxC,!!insightStatsIndex,sortMode==='random'].join('|');
   let base=_adviceMemo67.get(memoKey);
   if(!base){
    if(!all.length)all=analysisRows();
-   base=kind==='rating'?ratingSongAdvice(all,{region:libraryRegion,version:constantVersion,statsIndex:insightStatsIndex,lazyStats:true,onlyB50Eligible:true,perChart:true}):recommendOP(all,{limit:Infinity,minConst:minC,maxConst:maxC,statsIndex:insightStatsIndex,lazyStats:true});
+   base=kind==='rating'?ratingSongAdvice(all,{region:libraryRegion,version:constantVersion,statsIndex:insightStatsIndex,lazyStats:true,onlyB50Eligible:true,perChart:true}):recommendOP(all,{limit:Infinity,minConst:minC,maxConst:maxC,statsIndex:insightStatsIndex,lazyStats:true,byLevel:sortMode==='random'});
    if(_adviceMemo67.size>8)_adviceMemo67.clear();
    _adviceMemo67.set(memoKey,base);
   }
@@ -157,7 +157,7 @@ async function openRecommendations(kind='op'){
   const rawChosen=hasFilter?cache.filter(r=>(poolFilter==='all'||r.group===poolFilter)&&(diffSet.size===0||diffSet.has(String(r.level_index)))&&(levelSet.size===0||levelSet.has(String(r.level)))&&(!search||searchMatch(r,search))&&(!useFilters||matchesCategory(r,filterSnapshot)&&listFilter(r))):cache;
   const chosen=search&&typeof rankMusicSearch104==='function'?rankMusicSearch104(rawChosen,search,{filter:false,byTierOnly:true}):rawChosen;
   const total=Math.max(1,Math.ceil(chosen.length/pageSize));pageNumber=Math.max(1,Math.min(pageNumber,total));const visible=chosen.slice((pageNumber-1)*pageSize,pageNumber*pageSize);
-  $('#adviceStatus').textContent=(sortMode==='random'?(kind==='rating'?'结合收益与目标评级达成率随机推荐（仅计入理论可入/提升 B50 谱面）。':'未 FC、未 AJ 与低分谱面更容易抽中。'):'按'+sortChoices.find(([id])=>id===sortMode)[1]+(sortDirection===1?'升序':'降序')+'排列。')+' 共 '+chosen.length+' 首 · 第 '+pageNumber+' / '+total+' 页'+(kind==='op'?' · 定数 '+minC.toFixed(1)+'～'+maxC.toFixed(1):'');
+  $('#adviceStatus').textContent=(sortMode==='random'?(kind==='rating'?'优先当前水平够得到、收益与目标评级达成率高的谱面。':'优先当前水平够得到、未 FC、未 AJ 或低分的谱面。'):'按'+sortChoices.find(([id])=>id===sortMode)[1]+(sortDirection===1?'升序':'降序')+'排列。')+' 共 '+chosen.length+(kind==='rating'?' 张':' 首')+' · 第\u00a0'+pageNumber+'\u00a0/\u00a0'+total+'\u00a0页'+(kind==='op'?' · 定数 '+minC.toFixed(1)+'～'+maxC.toFixed(1):'');
   $('#adviceResults').innerHTML=visible.map(r=>{
    const stats=r.stats||(r.stats=insightStats(r,insightStatsIndex)),reference99=kind==='rating'?ratingTargetReference99(r):null;
    const jacket=`<img class="advice-jacket127" src="/jacket/${r.jacket||r.id}?v=90" alt="" width="54" height="54" loading="lazy">`;
@@ -233,7 +233,7 @@ async function openRecommendations(kind='op'){
  const onRecClose=()=>{if(d.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(d))){d.addEventListener('close',onRecClose,{once:true});return;}document.removeEventListener('chuni:score-change',onScoreChange);};
  document.addEventListener('chuni:score-change',onScoreChange);d.addEventListener('close',onRecClose,{once:true});
  const hadStats=!!insightStatsIndex;
- const warmMemoKey=kind==='rating'?['rating127',context,hadStats].join('|'):['op',context,10,16,hadStats].join('|');
+ const warmMemoKey=kind==='rating'?['rating127',context,hadStats].join('|'):['op',context,parseAdviceConstBound(minValue,false),16,hadStats,true].join('|');
  if(_adviceMemo67.has(warmMemoKey)){
   rebuild();
  }else{

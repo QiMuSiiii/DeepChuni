@@ -13,8 +13,10 @@ html:root body:not(#_):not(#__):not(#___):not(#____) {
   --us-r-card: 12px;
   --us-r-ctrl: 8px;
   --us-r-tag: 6px;
+}
 
-  /* Quiet neutral chrome tinted subtly to each light theme */
+/* Quiet neutral chrome tinted subtly to each light theme (the clean dark style declares its own) */
+html:root body:not(:where([data-ui-style="clean"][data-clean-scheme="dark"])):not(#_):not(#__):not(#___):not(#____) {
   --ds-l1-bg: color-mix(in oklab, #ffffff 91%, var(--ds-accent, #4f46e5) 3.5%);
   --ds-l2-bg: color-mix(in oklab, #ffffff 96%, var(--ds-accent, #4f46e5) 2%);
   --ds-l3-bg: #ffffff;
@@ -53,7 +55,7 @@ html:root body:is([data-art-theme="mate"], [data-art-theme="sun"]):not(#_):not(#
 }
 
 /* Dark Themes (PARADISE LOST & STAR): crisp dark obsidian surfaces, quiet resting hairlines, zero neon-teal box outlines */
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__):not(#___):not(#____) {
+html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____) {
   --ds-l1-bg: rgba(14, 20, 32, 0.90);
   --ds-l2-bg: rgba(20, 28, 43, 0.93);
   --ds-l3-bg: rgba(26, 36, 54, 0.95);
@@ -284,9 +286,9 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .social-actions100 .btn[ari
   font-weight: 700 !important;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.16) !important;
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) .b50-scope-filter .btn.active {
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(:where([data-ui-style="clean"])):not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(:where([data-ui-style="clean"])):not(#_):not(#__):not(#___):not(#____) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(:where([data-ui-style="clean"])):not(#_):not(#__):not(#___):not(#____) .b50-scope-filter .btn.active {
   background: var(--ds-accent) !important;
   border-color: transparent !important;
   color: #0b151a !important;

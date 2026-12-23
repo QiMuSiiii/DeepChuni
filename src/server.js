@@ -1705,23 +1705,26 @@ async function updateLeaderboardPreferences(request,env,user){
  return json({leaderboard:leaderboardPreferences(JSON.parse(saved.preferences_json))});
 }
 function resolveLeaderboardBoard108(metaPoss,cnOpPct,cnRating,earnedBoard){
- const order=['none','silver','gold','platina','rainbow'];
+ const order=['none','silver','gold','platina','rainbow','kiwami'];
  const unlocked=normalizePossessionBoard108(metaPoss);
  let idx=order.indexOf(unlocked);
  if(idx<0)idx=0;
  // Verified board from the player's real MAS/ULT chart data (computed on sync/verify).
- // A board may never exceed what the actual scores prove, even when the upstream
+ // Upstream rating_possession tops out at rainbow, so a proven kiwami is promoted above it;
+ // every lower tier is still capped by what the actual scores prove, even when the upstream
  // rating_possession is stale after a catalog/season update.
  const rawEarned=String(earnedBoard??'').trim();
  if(rawEarned){
-  const earnedIdx=order.indexOf(normalizePossessionBoard108(rawEarned));
-  if(earnedIdx>=0)idx=(idx<=0?earnedIdx:Math.min(idx,earnedIdx));
+  const earned=normalizePossessionBoard108(rawEarned),earnedIdx=order.indexOf(earned);
+  if(earned==='kiwami')idx=Math.max(idx,earnedIdx);
+  else if(earnedIdx>=0)idx=(idx<=0?earnedIdx:Math.min(idx,earnedIdx));
  }
  const pct=cnOpPct!=null&&Number.isFinite(Number(cnOpPct))?Math.trunc(Number(cnOpPct)*100+1e-7)/100:null;
  const rt=cnRating!=null&&Number.isFinite(Number(cnRating))?ratingFloor(Number(cnRating)):null;
  // Cap stale upstream rating_possession against current CN OP% & Rating thresholds.
  // Leaderboard metrics are CN-standard, so the CN rule table applies.
  const rules=possessionRulesFor('cn');
+ if(idx>=5&&pct!=null&&pct<rules.kiwami[0])idx=4;
  if(idx>=4&&pct!=null&&pct<rules.rainbow[0])idx=3;
  if(idx>=3&&pct!=null&&pct<rules.platina[0])idx=2;
  if(idx>=2&&pct!=null&&pct<rules.gold[0])idx=1;
@@ -1745,8 +1748,10 @@ function leaderboardDisplay267(provider,meta,computed){
  const syncedOp=Number(synced?.op);
  const useSyncedOp=synced?.op!=null&&synced.op!==''&&Number.isFinite(syncedOp)&&syncedOp>=0;
  const syncedPct=synced?.opPct!=null&&synced.opPct!==''?normalizeSyncedOpPct(synced.opPct):null;
+ const computedBoard=computed?.board;
  return {
-  board:synced?.board?normalizePossessionBoard108(synced.board):computed.board,
+  // Synced upstream boards top out at rainbow; keep a score-verified kiwami from computed instead.
+  board:computedBoard==='kiwami'?'kiwami':(synced?.board?normalizePossessionBoard108(synced.board):computedBoard),
   shownOp:useSyncedOp?syncedOp:computed.cnOp,
   shownOpPct:syncedPct??computed.cnOpPct,
   opSource:useSyncedOp?'synced':'computed',
@@ -1959,11 +1964,15 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    const cnRating=pickMetric(meta?.cnRating,meta?.player?.rating,s.payload_cn_rating);
    const display=leaderboardDisplay267(s.provider,meta,{board:resolveLeaderboardBoard108(meta?.player?.rating_possession,cnOpPct,cnRating,meta?.earnedBoard),cnOp,cnOpPct});
    const board=display.board;
+   // A Direct sync of the 日服 / 国际服 NET is another game region: it stays off the national boards, and its
+   // friend code never claims a CN player's identity.
+   const foreignRegion=s.provider==='direct'&&/^(?:jp|intl)/.test(meta?.jsonCatalog||'')?meta.jsonCatalog:null;
    const item={
     sourceId:s.id,
     userId:s.user_id,
-    identity:leaderboardPlayerIdentity153(s.provider,s.friend_code),
+    identity:foreignRegion?`${foreignRegion}:${s.friend_code}`:leaderboardPlayerIdentity153(s.provider,s.friend_code),
     provider:s.provider,
+    ...(foreignRegion?{foreignRegion}:{}),
     mode:s.mode,
     priority:pref?.quickSyncPriority?1:0,
     syncedAt:Number(s.synced_at)||0,
@@ -2001,7 +2010,7 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
     songCandidatesRaw.push(list);
    }else{
     const isSongExtra=p=>isPrivateCardProvider(p)||isFileImportProvider(p);
-    const main=list.find(x=>!isPrivateCardProvider(x.provider))||list[0];
+    const main=list.find(x=>!isPrivateCardProvider(x.provider)&&!x.foreignRegion)||list[0];
     overallCandidates.push([main]);
     songCandidatesRaw.push(isSongExtra(list[0].provider)?list:list.filter((x,i)=>i===0||isSongExtra(x.provider)));
    }
@@ -2066,9 +2075,10 @@ function publishedLeaderboard(snap,type,user,privacy,equippedMap=null){
  if(user&&modeOf(user.id)==='off')myStatus={status:'opted_out',message:'你已设为不参与本榜排名。'};
  return {rows,myStatus,totalEligible:entries.length};
 }
+function nationalLeaderboardEntry(entry){return LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)&&!entry.foreignRegion;}
 async function characterLeaderboard130(env,period,ctx){
  const roster=await getLeaderboardRoster136(env,period,false,ctx);
- const eligible=roster.activeList.filter(entry=>LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)&&!entry.partial&&entry.characterName&&entry.characterLevel!==null);
+ const eligible=roster.activeList.filter(entry=>nationalLeaderboardEntry(entry)&&!entry.partial&&entry.characterName&&entry.characterLevel!==null);
  const entries=bestLeaderboardEntries(eligible,'characterLevel')
   .sort((a,b)=>b.characterLevel-a.characterLevel||a.syncedAt-b.syncedAt||String(a.userId).localeCompare(String(b.userId)))
   .map(({userId,board,provider,name,characterName,characterLevel,characterAvatar})=>({userId,board,sourceOrigin:provider,name,characterName,characterLevel,characterAvatar,rankKey:characterLevel}));
@@ -2081,7 +2091,7 @@ function getPlayerLeaderboardSnapshot281(env,period,type,sort,ctx=null){
   for(const uid of roster.unboundUserIds||[])statusByUserId[uid]={status:'unbound'};
   for(const uid of roster.duplicateUserIds||[])statusByUserId[uid]={status:'duplicate_source'};
   for(const entry of roster.activeList||[]){
-   if(!LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)){
+   if(!nationalLeaderboardEntry(entry)){
     statusByUserId[entry.userId]??={status:'ineligible_provider'};
     continue;
    }
@@ -2272,7 +2282,7 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
    }else if(st?.status==='duplicate_source'){
     myStatus={status:'duplicate_source',message:LB_DUPLICATE_MESSAGE153};
    }else if(st?.status==='ineligible_provider'){
-    myStatus={status:'ineligible_provider',message:`当前成绩未达到 ${type==='op'?'OP':'Rating'} 榜的上榜条件，可查看单曲榜。`};
+    myStatus={status:'ineligible_provider',message:`${type==='op'?'OP':'Rating'} 榜只收录国服的落雪、水鱼与直连成绩，可查看单曲榜。`};
    }else if(st?.status==='ineligible_partial'){
     myStatus={status:'ineligible_partial',message:`当前成绩尚未同步完整，暂未计入 ${type==='op'?'OP':'Rating'} 榜。`};
    }else if(st?.status==='unranked'){
@@ -3108,6 +3118,8 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  if(path==='/sw.js'&&['GET','HEAD'].includes(method)){
   const swRev=typeof BUILD_INFO!=='undefined'?(BUILD_INFO.version+'-'+(BUILD_INFO.appRevision||'0')):'v197';
   // Requests with If-None-Match pass through: that page keeps its own copy and wants the server's answer.
+  // The worker's cache lives until the next release, so `keep` only takes what browsers may keep for a week or longer.
+  // Placeholders (no-store) and data that R2 can change at any time (minutes) stay with the HTTP cache.
   const swSource=`const CACHE='dc-static-${swRev}';
 self.addEventListener('install',e=>{self.skipWaiting();});
 self.addEventListener('activate',e=>{
@@ -3122,10 +3134,11 @@ self.addEventListener('fetch',e=>{
  if(p.startsWith('/api/')||p.startsWith('/admin')||p.startsWith('/qq-bot')||p.startsWith('/auth/'))return;
  const isStatic=p.startsWith('/_jackets/')||p.startsWith('/theme/')||p.startsWith('/penguin-asset/')||p.startsWith('/asset/')||p==='/favicon-192.png'||p==='/favicon-512.png'||((p==='/app.js'||p==='/app.css'||p==='/theme-boot.js'||p.startsWith('/theme-css/')||p.startsWith('/chunks/'))&&url.searchParams.has('v'));
  if(!isStatic)return;
- e.respondWith(caches.open(CACHE).then(cache=>cache.match(req).then(hit=>{
+ const keep=res=>{const cc=res.headers.get('Cache-Control')||'';return res.ok&&res.type==='basic'&&!/no-store|no-cache/.test(cc)&&Number((cc.match(/max-age=(\\d+)/)||[])[1]||0)>=604800;};
+ e.respondWith(caches.open(CACHE).then(cache=>(req.cache==='reload'||req.cache==='no-store'?Promise.resolve():cache.match(req)).then(hit=>{
   if(hit)return hit;
   return fetch(req).then(res=>{
-   if(res&&res.ok&&res.type==='basic')cache.put(req,res.clone()).catch(()=>{});
+   if(res&&keep(res))cache.put(req,res.clone()).catch(()=>{});
    return res;
   });
  })));
@@ -3260,7 +3273,7 @@ self.addEventListener('fetch',e=>{
   const reg=incDel&&!rawReg.endsWith('_all')&&typeof composeLibraryRegion164==='function'?composeLibraryRegion164(rawReg,true):rawReg;
   const cv=Number(u.searchParams.get('constantVersion')||24527);
   const schedEpoch=releaseEpoch(reg,cnNow182);
-  const r2Rev223=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
+  const r2Rev223=r2CatalogCacheRev223();
   const buildRev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166';
   const regionRev=typeof BUILD_INFO!=='undefined'&&reg.startsWith('intl')?BUILD_INFO.catalogDataHashes?.['region-availability164']:'';
   const rev=[buildRev,regionRev,r2Rev223].filter(Boolean).join('-');
@@ -3635,7 +3648,8 @@ self.addEventListener('fetch',e=>{
   if(action==='trophies'&&(method==='GET'||method==='PUT'))return sourceTrophyInventory109(request,source,env);
   if(action==='characters'&&(method==='GET'||method==='POST'))return handleSourceCharacters137(request,source,user,env);
   if(method==='DELETE'&&!action){if(typeof archiveSourceSnapshots238==='function')await archiveSourceSnapshots238(user.id,source.id,source.provider,env);await env.DB.batch([annualForgetSource(env,source.id),env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=?').bind(source.id,user.id)]);const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return json({ok:true});}
-  if(method==='GET'&&!action){const pSig=prefSig108(source.preferences),scoreRev=(()=>{try{return Number(JSON.parse(source.preferences||'{}')._scoreRevision)||0;}catch{return 0;}})(),etag=`"src-${source.id}-${source.synced_at}-${scoreRev}-${source.source_tag||'cn_arcade'}-${Number(source.sample_opted_out||0)}-${pSig}-t300"`;if((request.headers.get('If-None-Match')||'').includes(etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'}});const rawPay=JSON.parse(source.payload),sv=sourceScoreView(source,rawPay?.scores);if(rawPay?.player&&typeof reconcileTrophyWithCatalog299==='function'){if(rawPay.player.trophy)rawPay.player.trophy=reconcileTrophyWithCatalog299(rawPay.player.trophy,rawPay.scores);if(rawPay.player.trophySub1)rawPay.player.trophySub1=reconcileTrophyWithCatalog299(rawPay.player.trophySub1,rawPay.scores);if(rawPay.player.trophySub2)rawPay.player.trophySub2=reconcileTrophyWithCatalog299(rawPay.player.trophySub2,rawPay.scores);}return json({...rawPay,sourceId:source.id,sourceTag:source.source_tag||'cn_arcade',sampleEligible:Boolean(sourceSampleEligible(source.provider,source.mode,null,source.source_tag||'cn_arcade')),sampleOptedOut:Boolean(source.sample_opted_out),prefSig:pSig,...sv},200,{'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'});}
+  // A character sync rewrites the payload without a new synced_at, so its own time is part of the tag.
+  if(method==='GET'&&!action){const pSig=prefSig108(source.preferences),scoreRev=(()=>{try{return Number(JSON.parse(source.preferences||'{}')._scoreRevision)||0;}catch{return 0;}})(),charsAt=(/"charactersReadAt":"([^"]*)"/.exec(source.payload||'')?.[1]||'').replace(/\D/g,''),etag=`"src-${source.id}-${source.synced_at}-${charsAt}-${scoreRev}-${source.source_tag||'cn_arcade'}-${Number(source.sample_opted_out||0)}-${pSig}-t300"`;if((request.headers.get('If-None-Match')||'').includes(etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'}});const rawPay=JSON.parse(source.payload),sv=sourceScoreView(source,rawPay?.scores);if(rawPay?.player&&typeof reconcileTrophyWithCatalog299==='function'){if(rawPay.player.trophy)rawPay.player.trophy=reconcileTrophyWithCatalog299(rawPay.player.trophy,rawPay.scores);if(rawPay.player.trophySub1)rawPay.player.trophySub1=reconcileTrophyWithCatalog299(rawPay.player.trophySub1,rawPay.scores);if(rawPay.player.trophySub2)rawPay.player.trophySub2=reconcileTrophyWithCatalog299(rawPay.player.trophySub2,rawPay.scores);}return json({...rawPay,sourceId:source.id,sourceTag:source.source_tag||'cn_arcade',sampleEligible:Boolean(sourceSampleEligible(source.provider,source.mode,null,source.source_tag||'cn_arcade')),sampleOptedOut:Boolean(source.sample_opted_out),prefSig:pSig,...sv},200,{'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'});}
   if(action==='tag'&&method==='PATCH'){
    if(!FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('同步档案固定使用国服归属');
    const b=await body(request,1024),tag=String(b.sourceTag||'');if(!['cn_arcade','hand','other'].includes(tag))throw new AppError('数据源归属标签无效');
@@ -3645,16 +3659,15 @@ self.addEventListener('fetch',e=>{
    else await syncSampleAfterSourceChange(source.id,user,env).catch(()=>{});
    return json({ok:true,sourceTag:tag,sampleEligible:Boolean(elig)});
   }
-  if(action==='preferences'&&method==='PATCH'){const pref=await body(request,150000),payload=JSON.parse(source.payload),boards=['none','silver','gold','platina','rainbow'],selectableBoards=[...boards,'kiwami'];const previousPreferences=sourcePreferenceData(source);const syncedBoard=syncedAccountBoard({provider:source.provider,player:payload?.player});let maxBoard=syncedBoard||normalizePossessionBoard108(payload?.player?.rating_possession);if(['lxns','fish','direct','rinnet','shironet','munet'].includes(source.provider)){const boardCheck=await computeUserEarnedBoard259(env,user,source,payload);if(boardCheck.earned){const curIdx=Math.max(0,boards.indexOf(maxBoard)),earnedIdx=Math.max(0,boards.indexOf(boardCheck.earned));maxBoard=syncedBoard?(boards[Math.max(curIdx,earnedIdx)]||'none'):(boards[curIdx<=0?earnedIdx:Math.min(curIdx,earnedIdx)]||'none');}}const max=Math.max(0,boards.indexOf(maxBoard));
+  if(action==='preferences'&&method==='PATCH'){const pref=await body(request,150000),payload=JSON.parse(source.payload),boards=['none','silver','gold','platina','rainbow','kiwami'];const previousPreferences=sourcePreferenceData(source);const syncedBoard=syncedAccountBoard({provider:source.provider,player:payload?.player});let maxBoard=syncedBoard||normalizePossessionBoard108(payload?.player?.rating_possession);if(['lxns','fish','direct','rinnet','shironet','munet'].includes(source.provider)){const boardCheck=await computeUserEarnedBoard259(env,user,source,payload);if(boardCheck.earned){const earned=normalizePossessionBoard108(boardCheck.earned),curBoard=normalizePossessionBoard108(maxBoard);const curIdx=Math.max(0,boards.indexOf(curBoard)),earnedIdx=Math.max(0,boards.indexOf(earned));maxBoard=earned==='kiwami'?earned:(syncedBoard?(boards[Math.max(curIdx,earnedIdx)]||'none'):(boards[curIdx<=0?earnedIdx:Math.min(curIdx,earnedIdx)]||'none'));}}const max=Math.max(0,boards.indexOf(maxBoard));
    // Never block a title/avatar/lock-list save because the client still holds a stale
    // (pre-07:00) catalog and sends a higher board than the data currently proves.
    // Missing board = keep the stored one; a board above the verified cap is clamped down.
-   // kiwami is a manual display-only board (official conditions unpublished) and is whitelisted here.
    const srcPref=previousPreferences;
    const rawBoard=(pref.board==null||pref.board==='')?srcPref.board:pref.board;
-   if(rawBoard!=null&&rawBoard!==''&&!selectableBoards.includes(String(rawBoard)))throw new AppError('底板参数无效',400,'INVALID_BOARD');
+   if(rawBoard!=null&&rawBoard!==''&&!boards.includes(String(rawBoard)))throw new AppError('底板参数无效',400,'INVALID_BOARD');
    let chosenBoard=normalizePossessionBoard108(rawBoard??maxBoard);
-   if(chosenBoard!=='kiwami'&&boards.indexOf(chosenBoard)>max)chosenBoard=boards[max];
+   if(boards.indexOf(chosenBoard)>max)chosenBoard=boards[max];
    const isValidSourceAvatar304=aid=>aid==='custom-penguin-244'||avatarById.has(aid);
    // Partial payloads (trophy-only / board-only / unlock-only saves) must not wipe or
    // invalidate the stored avatar; only an explicitly provided bad avatar is rejected.
@@ -3699,7 +3712,7 @@ self.addEventListener('fetch',e=>{
    const slot1Trophy297=await resolveTrophySlotPref297('trophySub1Id','trophySub1Display');
    const slot2Trophy297=await resolveTrophySlotPref297('trophySub2Id','trophySub2Display');
    const nextTrophyId=slot0Trophy297.id,trophyDisplay=slot0Trophy297.display;
-   const opExclusions=await validateOPExclusions(pref,previousPreferences,env);const rawDisplayName=Object.hasOwn(pref,'displayName')?pref.displayName:previousPreferences.displayName??'';if(typeof rawDisplayName!=='string'||rawDisplayName.trim().length>64||/[\p{Cc}]/u.test(rawDisplayName.trim()))throw new AppError('显示名称须为 64 字以内的单行文字');const displayName=rawDisplayName.trim();const parsePct=raw=>{if(raw==null||raw==='')return null;const tn=Number(raw);if(!Number.isFinite(tn)||tn<=0||tn>100)throw new AppError('目标 OP 百分比须在 0.01～100 之间');return Number(tn.toFixed(2));};const targetOpPct=parsePct(Object.hasOwn(pref,'targetOpPct')?pref.targetOpPct:null);const categoryTargetOpPct=parsePct(Object.hasOwn(pref,'categoryTargetOpPct')?pref.categoryTargetOpPct:null);const rawTitleGoal=Object.hasOwn(pref,'titleGoalId')?pref.titleGoalId:previousPreferences.titleGoalId??null;const titleGoalId=rawTitleGoal==null||rawTitleGoal===''?null:Number(rawTitleGoal);if(titleGoalId!==null&&!PROFILE_TROPHIES.trophies.some(t=>Number(t.id)===titleGoalId))throw new AppError('称号目标无效');const autoSyncAvatar=Object.hasOwn(pref,'autoSyncAvatar')?Boolean(pref.autoSyncAvatar):previousPreferences.autoSyncAvatar!==false;const autoSyncTrophy=Object.hasOwn(pref,'autoSyncTrophy')?Boolean(pref.autoSyncTrophy):previousPreferences.autoSyncTrophy!==false;const cleanClassEmblem=raw=>{if(!raw||typeof raw!=='object')return null;const parseField=v=>{if(v===undefined||v===null||v===''||v==='auto')return null;const n=Number(v);if(!Number.isInteger(n)||n<0||n>6)throw new AppError('段位标识参数无效');return n;};const b=parseField(raw.base),m=parseField(raw.medal);return b===null&&m===null?null:{...(b!==null?{base:b}:{}),...(m!==null?{medal:m}:{})};};const classEmblem=Object.hasOwn(pref,'classEmblem')?cleanClassEmblem(pref.classEmblem):cleanClassEmblem(previousPreferences.classEmblem);const boardManual=chosenBoard==='kiwami'||boards.indexOf(chosenBoard)<max;const preferences={...displayName?{displayName}:{},...opExclusions,board:chosenBoard,...boardManual?{boardManual:true}:{},avatar:nextAvatar,trophyId:nextTrophyId,...trophyDisplay?{trophyDisplay}:{},...(slot1Trophy297.id!==null?{trophySub1Id:slot1Trophy297.id}:{}),...(slot1Trophy297.display?{trophySub1Display:slot1Trophy297.display}:{}),...(slot2Trophy297.id!==null?{trophySub2Id:slot2Trophy297.id}:{}),...(slot2Trophy297.display?{trophySub2Display:slot2Trophy297.display}:{}),...nextAvatarData?{avatarData:nextAvatarData}:{},hideFriendCode:Boolean(pref.hideFriendCode??previousPreferences.hideFriendCode??true),autoSyncAvatar,...(autoSyncTrophy===false?{autoSyncTrophy:false}:{}),...classEmblem?{classEmblem}:{},...Object.hasOwn(pref,'showCharacterLevel')?{showCharacterLevel:pref.showCharacterLevel===true}:{},...(Object.hasOwn(pref,'showHomePenguin')?{showHomePenguin:pref.showHomePenguin!==false}:(previousPreferences.showHomePenguin===false?{showHomePenguin:false}:{})),...targetOpPct!=null?{targetOpPct}:{},...categoryTargetOpPct!=null?{categoryTargetOpPct}:{},...titleGoalId!=null?{titleGoalId}:{},...previousPreferences.quickSyncPriority?{quickSyncPriority:true}:{}};if(FILE_IMPORT_PROVIDERS.includes(source.provider))assertFileImportRowBudget(source.payload,source.credentials,JSON.stringify(preferences));const savedPreferences=await persistProfilePreferences(source,user,env,preferences);
+   const opExclusions=await validateOPExclusions(pref,previousPreferences,env);const rawDisplayName=Object.hasOwn(pref,'displayName')?pref.displayName:previousPreferences.displayName??'';if(typeof rawDisplayName!=='string'||rawDisplayName.trim().length>64||/[\p{Cc}]/u.test(rawDisplayName.trim()))throw new AppError('显示名称须为 64 字以内的单行文字');const displayName=rawDisplayName.trim();const parsePct=raw=>{if(raw==null||raw==='')return null;const tn=Number(raw);if(!Number.isFinite(tn)||tn<=0||tn>100)throw new AppError('目标 OP 百分比须在 0.01～100 之间');return Number(tn.toFixed(2));};const targetOpPct=parsePct(Object.hasOwn(pref,'targetOpPct')?pref.targetOpPct:null);const categoryTargetOpPct=parsePct(Object.hasOwn(pref,'categoryTargetOpPct')?pref.categoryTargetOpPct:null);const rawTitleGoal=Object.hasOwn(pref,'titleGoalId')?pref.titleGoalId:previousPreferences.titleGoalId??null;const titleGoalId=rawTitleGoal==null||rawTitleGoal===''?null:Number(rawTitleGoal);if(titleGoalId!==null&&!PROFILE_TROPHIES.trophies.some(t=>Number(t.id)===titleGoalId))throw new AppError('称号目标无效');const autoSyncAvatar=Object.hasOwn(pref,'autoSyncAvatar')?Boolean(pref.autoSyncAvatar):previousPreferences.autoSyncAvatar!==false;const autoSyncTrophy=Object.hasOwn(pref,'autoSyncTrophy')?Boolean(pref.autoSyncTrophy):previousPreferences.autoSyncTrophy!==false;const cleanClassEmblem=raw=>{if(!raw||typeof raw!=='object')return null;const parseField=v=>{if(v===undefined||v===null||v===''||v==='auto')return null;const n=Number(v);if(!Number.isInteger(n)||n<0||n>6)throw new AppError('段位标识参数无效');return n;};const b=parseField(raw.base),m=parseField(raw.medal);return b===null&&m===null?null:{...(b!==null?{base:b}:{}),...(m!==null?{medal:m}:{})};};const classEmblem=Object.hasOwn(pref,'classEmblem')?cleanClassEmblem(pref.classEmblem):cleanClassEmblem(previousPreferences.classEmblem);const boardManual=boards.indexOf(chosenBoard)<max;const preferences={...displayName?{displayName}:{},...opExclusions,board:chosenBoard,...boardManual?{boardManual:true}:{},avatar:nextAvatar,trophyId:nextTrophyId,...trophyDisplay?{trophyDisplay}:{},...(slot1Trophy297.id!==null?{trophySub1Id:slot1Trophy297.id}:{}),...(slot1Trophy297.display?{trophySub1Display:slot1Trophy297.display}:{}),...(slot2Trophy297.id!==null?{trophySub2Id:slot2Trophy297.id}:{}),...(slot2Trophy297.display?{trophySub2Display:slot2Trophy297.display}:{}),...nextAvatarData?{avatarData:nextAvatarData}:{},hideFriendCode:Boolean(pref.hideFriendCode??previousPreferences.hideFriendCode??true),autoSyncAvatar,...(autoSyncTrophy===false?{autoSyncTrophy:false}:{}),...classEmblem?{classEmblem}:{},...Object.hasOwn(pref,'showCharacterLevel')?{showCharacterLevel:pref.showCharacterLevel===true}:{},...(Object.hasOwn(pref,'showHomePenguin')?{showHomePenguin:pref.showHomePenguin!==false}:(previousPreferences.showHomePenguin===false?{showHomePenguin:false}:{})),...targetOpPct!=null?{targetOpPct}:{},...categoryTargetOpPct!=null?{categoryTargetOpPct}:{},...titleGoalId!=null?{titleGoalId}:{},...previousPreferences.quickSyncPriority?{quickSyncPriority:true}:{}};if(FILE_IMPORT_PROVIDERS.includes(source.provider))assertFileImportRowBudget(source.payload,source.credentials,JSON.stringify(preferences));const savedPreferences=await persistProfilePreferences(source,user,env,preferences);
    let rawStoredPref={};try{rawStoredPref=JSON.parse(source.preferences||'{}');}catch{}
    const hadLegacyLocks=rawStoredPref._opLocksEpoch!==OP_LOCKS_RESET_EPOCH&&Boolean(rawStoredPref.opExcludedSongs?.length||rawStoredPref.opExcludedCharts?.length||rawStoredPref.opUnlockedSongs?.length||rawStoredPref.opUnlockedCharts?.length);
    const prevLocks={opExcludedSongs:previousPreferences.opExcludedSongs||[],opExcludedCharts:previousPreferences.opExcludedCharts||[],...(previousPreferences.opUnlockedSongs?.length?{opUnlockedSongs:previousPreferences.opUnlockedSongs}:{}),...(previousPreferences.opUnlockedCharts?.length?{opUnlockedCharts:previousPreferences.opUnlockedCharts}:{})};
@@ -3718,7 +3731,7 @@ self.addEventListener('fetch',e=>{
    // Leaderboards only change at their scheduled refresh; profile edits show up in the next round.
    return json({preferences:savedPreferences,prefSig:prefSig108(savedPreferences)});}
   if(action==='verify-board'&&method==='POST'){
-    const boards=['none','silver','gold','platina','rainbow'];
+    const boards=['none','silver','gold','platina','rainbow','kiwami'];
     let payload={};
     try{payload=JSON.parse(source.payload||'{}');}catch{}
     const verified=await computeUserEarnedBoard259(env,user,source,payload);
@@ -3727,8 +3740,8 @@ self.addEventListener('fetch',e=>{
     const cur=syncedBoard||normalizePossessionBoard108(payload?.player?.rating_possession);
     let board=cur;
     if(earned){
-     const curIdx=Math.max(0,boards.indexOf(cur)),earnedIdx=Math.max(0,boards.indexOf(earned));
-     board=syncedBoard?(boards[Math.max(curIdx,earnedIdx)]||'none'):(boards[curIdx<=0?earnedIdx:Math.min(curIdx,earnedIdx)]||'none');
+     const earnedBoard=normalizePossessionBoard108(earned),curIdx=Math.max(0,boards.indexOf(normalizePossessionBoard108(cur))),earnedIdx=Math.max(0,boards.indexOf(earnedBoard));
+     board=earnedBoard==='kiwami'?earnedBoard:(syncedBoard?(boards[Math.max(curIdx,earnedIdx)]||'none'):(boards[curIdx<=0?earnedIdx:Math.min(curIdx,earnedIdx)]||'none'));
     }
     let summary={};try{summary=JSON.parse(source.summary_meta||'{}');}catch{}
     // Unknown (partial data) must not overwrite an existing verified board with "none".
@@ -4007,7 +4020,8 @@ self.addEventListener('fetch',e=>{
    if(r2Img&&r2Img.ok)return avatarDownloadResponse(r2Img,id,download);
   }
   if(a){
-   const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166',etag=`"th-${rev}-${id}"`;
+   // Tagged by content: a release that leaves the picture as it was answers 304.
+   const etag=a.etag||=`"th-${(await hash(a.b64)).slice(0,16)}"`;
    if(!download&&(request.headers.get('If-None-Match')||'').includes(etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':'public,max-age=604800'}});
    return avatarDownloadResponse(new Response(Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)),{headers:{...security,'ETag':etag,'Content-Type':a.type,'Cache-Control':'public,max-age=604800'}}),id,download);
   }

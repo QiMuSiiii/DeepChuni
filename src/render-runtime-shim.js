@@ -67,7 +67,7 @@ function preferences() {
   : null;
  const rawTid = p.trophyId != null && p.trophyId !== '' ? Number(p.trophyId) : null;
  const syncedBoard = !isDemo(current) && typeof syncedAccountBoard === 'function' ? syncedAccountBoard(current) : null;
- const manualBoard = isDemo(current) ? p.demoBoardManual === true : (p.boardManual === true || p.board === 'kiwami' || (!current?.sourceId && p.board != null));
+ const manualBoard = isDemo(current) ? p.demoBoardManual === true : (p.boardManual === true || (!current?.sourceId && p.board != null));
  const choose = b => typeof validBoardChoice === 'function' ? validBoardChoice(b, unlocked) : (b || unlocked || 'none');
  const resolvedBoard = manualBoard ? choose(p.board ?? unlocked) : (syncedBoard ? unlocked : choose(p.board ?? unlocked));
  return {
