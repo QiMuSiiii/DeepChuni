@@ -93,22 +93,30 @@ try{
  assert.ok((await page.locator('#trophyCatBar226').textContent()).includes('地图与课题'));
  assert.ok(!(await page.locator('#trophyCatBar226').textContent()).includes('站内课题'));
 
- // Verify pure-code vector site trophy layout (zero raster <img>, crisp <svg>, wide banner proportions, single-line text) across 320 / 375 / 1440
+ // Verify pure-code site trophy layout (zero raster <img>, Prism <canvas> painted at HiDPI for 「黑胶首发」, crisp <svg> for non-Prism plaques, wide 608:72 proportions, single-line text) across 320 / 375 / 1440
  for(const [w,h] of [[320,568],[375,812],[1440,900]]){
   await page.setViewportSize({width:w,height:h});
-  await page.waitForTimeout(100);
+  await page.waitForTimeout(120);
   const geom=await page.evaluate(()=>{
    const row=document.querySelector('#trophyList226 [data-tp-site-pick="st_img"]');
    const vinylRow=document.querySelector('#trophyList226 [data-tp-site-pick="prism-first100-1"]');
    const badge=row?.querySelector('.dc-site-trophy.is-code');
-   const vBadge=vinylRow?.querySelector('.dc-site-trophy.is-code.theme-vinyl');
+   const vBadge=vinylRow?.querySelector('.dc-site-trophy.is-code.is-prism');
+   const vCanvas=vBadge?.querySelector('canvas.dc-st-prism-canvas');
    const name=row?.querySelector('.tp226-name');
    const dlg=document.getElementById('profileEditor');
    const bb=badge?.getBoundingClientRect(),vb=vBadge?.getBoundingClientRect(),nb=name?.getBoundingClientRect();
+   let nonZeroPixels=0;
+   if(vCanvas&&vCanvas.width>0&&vCanvas.height>0){
+    const d=vCanvas.getContext('2d').getImageData(0,0,Math.min(120,vCanvas.width),Math.min(40,vCanvas.height)).data;
+    for(let i=3;i<d.length;i+=4)if(d[i]>0)nonZeroPixels++;
+   }
    return {
     imgCount:document.querySelectorAll('#trophyList226 .dc-site-trophy img').length,
     svgCount:badge?.querySelectorAll('svg').length||0,
-    vinylSvgCount:vBadge?.querySelectorAll('svg').length||0,
+    prismPainted:vCanvas?.dataset?.prismPainted==='1',
+    prismCw:vCanvas?.width||0,prismCh:vCanvas?.height||0,
+    nonZeroPixels,
     vinylHas100:Boolean(vBadge?.textContent?.includes('100')),
     badgeW:bb?.width||0,badgeH:bb?.height||0,
     vinylW:vb?.width||0,vinylH:vb?.height||0,
@@ -117,11 +125,16 @@ try{
    };
   });
   assert.equal(geom.imgCount,0,`site trophies must render in pure code without raster <img> at ${w}px`);
-  assert.ok(geom.svgCount>=1,`pure-code site trophy has crisp inline SVG at ${w}px`);
-  assert.ok(geom.vinylSvgCount>=3&&geom.vinylHas100,`vinyl site trophy renders bespoke 100 + vinyl SVG at ${w}px`);
+  assert.ok(geom.svgCount>=1,`non-Prism site trophy has crisp inline SVG at ${w}px`);
+  assert.equal(geom.prismPainted,true,`Prism canvas must be painted at ${w}px`);
+  assert.ok(geom.prismCw>=1216&&geom.prismCh>=144,`Prism canvas must render at >=2x HiDPI (${geom.prismCw}x${geom.prismCh}) at ${w}px`);
+  assert.ok(geom.nonZeroPixels>200,`Prism canvas must have painted pixels at ${w}px`);
+  assert.ok(geom.vinylHas100,`Prism vinyl trophy retains accessible 100 text at ${w}px`);
   assert.ok(geom.badgeW>=180,`site trophy banner must be wide at ${w}px: ${JSON.stringify(geom)}`);
   const ratio=geom.badgeW/Math.max(1,geom.badgeH);
+  const vRatio=geom.vinylW/Math.max(1,geom.vinylH);
   assert.ok(ratio>5&&ratio<12,`banner preserves wide arcade aspect ratio: got ${ratio.toFixed(2)}`);
+  assert.ok(Math.abs(vRatio-608/72)<0.35,`Prism trophy preserves exact 608:72 aspect ratio at ${w}px: got ${vRatio.toFixed(2)}`);
   assert.ok(geom.nameH<=26,`title text stays single-line, not vertical stacked: ${JSON.stringify(geom)}`);
   assert.ok(geom.dlgOverflow<=2,`no horizontal overflow in editor at ${w}x${h}: ${geom.dlgOverflow}`);
  }
@@ -130,10 +143,10 @@ try{
  await page.setViewportSize({width:1440,height:900});
  await page.locator('#trophySlotTabs297 [data-trophy-slot-tab="1"]').click();
  await page.locator('#trophyList226 [data-tp-site-pick="prism-first100-1"]').click();
- // Live preview must show ALL 3 trophies (2 game + 1 pure-code site trophy)!
+ // Live preview must show ALL 3 trophies (2 game + 1 Prism canvas site trophy)!
  const prevCount1=await page.locator('#trophyPreview108 .trophy-slot297').count();
  assert.equal(prevCount1,3,'live preview renders all 3 mixed slots');
- assert.equal(await page.locator('#trophyPreview108 .dc-site-trophy.is-code.theme-vinyl').count(),1,'live preview renders pure-code vinyl trophy in slot 1');
+ assert.equal(await page.locator('#trophyPreview108 .dc-site-trophy.is-code.is-prism canvas[data-prism-painted="1"]').count(),1,'live preview renders painted Prism vinyl trophy in slot 1');
  assert.equal(await page.locator('#trophyPreview108 .dc-site-trophy img').count(),0,'live preview has zero raster site-trophy <img>');
 
  // Scenario 3: Close WITHOUT saving -> home page must NOT reflect unsaved draft!
@@ -156,7 +169,7 @@ try{
  // Save profile -> Home page must show ALL 3 trophies (GamePrimary + 黑胶首发 + GameSubTwo)!
  await page.locator('#saveProfile').click();
  await page.waitForFunction(()=>!document.getElementById('profileEditor')?.open,{timeout:8000});
- await page.waitForSelector('#profilePage .trophy-stack297 .dc-site-trophy.is-code.theme-vinyl');
+ await page.waitForSelector('#profilePage .trophy-stack297 .dc-site-trophy.is-code.is-prism canvas[data-prism-painted="1"]');
  const homeSlots=await page.evaluate(()=>({
   count:document.querySelectorAll('#profilePage .trophy-stack297 .trophy-slot297').length,
   siteCount:document.querySelectorAll('#profilePage .trophy-stack297 .dc-site-trophy.is-code').length,
@@ -168,49 +181,44 @@ try{
  assert.equal(homeSlots.siteImgCount,0,'home page has zero raster site-trophy <img>');
  assert.ok(homeSlots.text.includes('GamePrimary')&&homeSlots.text.includes('黑胶首发')&&homeSlots.text.includes('GameSubTwo'),'other 2 game trophies do NOT disappear');
 
- // Motion contract: spinning vinyl + prismatic sheen active when motion ON, completely stopped under body.lowmotion and prefers-reduced-motion: reduce
- const animOn=await page.evaluate(()=>{
+ // Motion contract: Prism hover shine active when motion ON, completely blocked under body.lowmotion, [data-low-motion="1"], and prefers-reduced-motion: reduce
+ const shineOn=await page.evaluate(()=>{
   document.body.classList.remove('lowmotion');
-  const disc=document.querySelector('#profilePage .dc-st-vinyl-disc');
-  const sheen=document.querySelector('#profilePage .theme-vinyl .dc-st-sheen');
-  return {
-   disc:disc?getComputedStyle(disc).animationName:'',
-   sheen:sheen?getComputedStyle(sheen).animationName:''
-  };
+  const cv=document.querySelector('#profilePage .dc-site-trophy.is-prism canvas.dc-st-prism-canvas');
+  const started=window.triggerPrismSiteTrophyShine?.(cv);
+  return {started,shining:cv?.dataset?.prismShining||''};
  });
- assert.equal(animOn.disc,'dcVinylSpin','vinyl disc spins when motion is ON');
- assert.equal(animOn.sheen,'dcVinylPrismSweep','vinyl rainbow sheen sweeps when motion is ON');
+ assert.equal(shineOn.started,true,'Prism shine starts when motion is ON');
+ assert.equal(shineOn.shining,'1','Prism canvas marks active shine');
 
  await page.locator('#motionBtn').click();
- const animLow=await page.evaluate(()=>{
-  const disc=document.querySelector('#profilePage .dc-st-vinyl-disc');
-  const sheen=document.querySelector('#profilePage .theme-vinyl .dc-st-sheen');
-  const spark=document.querySelector('#profilePage .theme-vinyl .dc-st-spark');
-  return {
-   hasLow:document.body.classList.contains('lowmotion'),
-   disc:disc?getComputedStyle(disc).animationName:'',
-   sheen:sheen?getComputedStyle(sheen).animationName:'',
-   spark:spark?getComputedStyle(spark).animationName:''
-  };
+ await page.waitForTimeout(80);
+ const shineLow=await page.evaluate(()=>{
+  const cv=document.querySelector('#profilePage .dc-site-trophy.is-prism canvas.dc-st-prism-canvas');
+  const started=window.triggerPrismSiteTrophyShine?.(cv);
+  return {hasLow:document.body.classList.contains('lowmotion'),started,shining:cv?.dataset?.prismShining||''};
  });
- assert.equal(animLow.hasLow,true,'motionBtn toggles body.lowmotion');
- assert.equal(animLow.disc,'none','vinyl disc stops under body.lowmotion');
- assert.equal(animLow.sheen,'none','vinyl sheen stops under body.lowmotion');
- assert.equal(animLow.spark,'none','vinyl spark stops under body.lowmotion');
+ assert.equal(shineLow.hasLow,true,'motionBtn toggles body.lowmotion');
+ assert.equal(shineLow.started,false,'Prism shine blocked under body.lowmotion');
+ assert.equal(shineLow.shining,'0','in-flight Prism shine stopped under body.lowmotion');
  await page.locator('#motionBtn').click();
 
  await page.emulateMedia({reducedMotion:'reduce'});
- const animReduce=await page.evaluate(()=>{
-  const disc=document.querySelector('#profilePage .dc-st-vinyl-disc');
-  const sheen=document.querySelector('#profilePage .theme-vinyl .dc-st-sheen');
-  return {
-   disc:disc?getComputedStyle(disc).animationName:'',
-   sheen:sheen?getComputedStyle(sheen).animationName:''
-  };
+ const shineReduce=await page.evaluate(()=>{
+  const cv=document.querySelector('#profilePage .dc-site-trophy.is-prism canvas.dc-st-prism-canvas');
+  return window.triggerPrismSiteTrophyShine?.(cv);
  });
- assert.equal(animReduce.disc,'none','vinyl disc stops under prefers-reduced-motion: reduce');
- assert.equal(animReduce.sheen,'none','vinyl sheen stops under prefers-reduced-motion: reduce');
+ assert.equal(shineReduce,false,'Prism shine blocked under prefers-reduced-motion: reduce');
  await page.emulateMedia({reducedMotion:'no-preference'});
+
+ const shineDataAttr=await page.evaluate(()=>{
+  document.documentElement.dataset.lowMotion='1';
+  const cv=document.querySelector('#profilePage .dc-site-trophy.is-prism canvas.dc-st-prism-canvas');
+  const blocked=window.triggerPrismSiteTrophyShine?.(cv);
+  delete document.documentElement.dataset.lowMotion;
+  return blocked;
+ });
+ assert.equal(shineDataAttr,false,'Prism shine blocked under [data-low-motion="1"]');
 
  // Scenario 2: Equip all 3 distinct site trophies -> save -> home shows 3 pure-code site trophies
  await page.locator('#editProfile').click();
