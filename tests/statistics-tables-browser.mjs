@@ -50,6 +50,7 @@ try{
   assert.equal(await page.locator('[data-external-chart]').count(),25);
   assert.ok(await page.locator('[data-external-chart]').evaluateAll(rows=>rows.every(r=>r.dataset.diff==='0')));
   await page.selectOption('#externalDiff108','all');
+  await page.locator('#externalDirection108').click();// back to the first direction
   await tab('community');
   await page.locator('[data-community-mode=local]').click();
   await page.waitForFunction(()=>!!communityData);
