@@ -259,11 +259,11 @@ async function verifyPassword127(password,salt,storedHash,env=null){
  return {ok,needsUpgrade:Boolean(ok&&pepper)};
 }
 function equal(a,b){let n=a.length^b.length;for(let i=0;i<Math.max(a.length,b.length);i++)n|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return n===0;}
-async function seal(value,env){if(!/^[a-f0-9]{64}$/i.test(env.DATA_KEY||''))throw new AppError('数据源加密配置未就绪',503,'CONFIG');const iv=crypto.getRandomValues(new Uint8Array(12)),key=await crypto.subtle.importKey('raw',bytes(env.DATA_KEY),'AES-GCM',false,['encrypt']);const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,encoder.encode(JSON.stringify(value)));return hex(iv)+':'+hex(data);}
+async function seal(value,env){if(!/^[a-f0-9]{64}$/i.test(env.DATA_KEY||''))throw new AppError('本站设置有问题，暂时保存不了数据源，请联系管理员',503,'CONFIG');const iv=crypto.getRandomValues(new Uint8Array(12)),key=await crypto.subtle.importKey('raw',bytes(env.DATA_KEY),'AES-GCM',false,['encrypt']);const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,encoder.encode(JSON.stringify(value)));return hex(iv)+':'+hex(data);}
 async function unseal(value,env){try{const [iv,data]=value.split(':'),key=await crypto.subtle.importKey('raw',bytes(env.DATA_KEY),'AES-GCM',false,['decrypt']);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv)},key,bytes(data))));}catch{throw new AppError('数据源授权需要重新绑定',409,'REAUTHORIZE');}}
 // HMAC secret for stateless dc_api_ / dc_sync_ tokens. An explicit SESSION_SECRET or TOKEN_SECRET (32+ chars) wins, so it can be rotated on its own;
 // otherwise it is derived from the already-required DATA_KEY. Never fall back to a constant: tokens would be forgeable from the public source.
-function tokenSigningSecret(env){const explicit=String(env?.SESSION_SECRET||env?.TOKEN_SECRET||'').trim();if(explicit.length>=32)return 'secret:'+explicit;if(/^[a-f0-9]{64}$/i.test(env?.DATA_KEY||''))return 'data-key:'+env.DATA_KEY.toLowerCase();throw new AppError('令牌签名密钥未配置',503,'CONFIG');}
+function tokenSigningSecret(env){const explicit=String(env?.SESSION_SECRET||env?.TOKEN_SECRET||'').trim();if(explicit.length>=32)return 'secret:'+explicit;if(/^[a-f0-9]{64}$/i.test(env?.DATA_KEY||''))return 'data-key:'+env.DATA_KEY.toLowerCase();throw new AppError('本站设置有问题，暂时用不了这项功能，请联系管理员',503,'CONFIG');}
 function requireDB(env){if(!env.DB)throw new AppError('账号数据库暂未就绪，请稍后重试',503,'DATABASE');return env.DB;}
 function originGuard(request){const origin=request.headers.get('Origin');if(origin!==new URL(request.url).origin)throw new AppError('请在本站页面提交操作',403,'ORIGIN');if(request.headers.get('Sec-Fetch-Site')==='cross-site')throw new AppError('不允许跨站操作',403,'ORIGIN');}
 async function readBoundedText127(request,max){
@@ -329,8 +329,8 @@ function validPassword(p){return typeof p==='string'&&p.length>=10&&p.length<=12
 function versionOf(env){return Number(env.LXNS_CATALOG_VERSION)||CURRENT_VERSION;}
 async function upstream(path,headers={},stage='读取成绩'){
  const response=await fetch('https://maimai.lxns.net/api/v0/'+path,{headers,signal:AbortSignal.timeout(20000)});
- let data;try{data=await response.json()}catch{throw new AppError('落雪暂未返回有效数据，请稍后重试',502,'UPSTREAM',stage)}
- if(!response.ok||data.success===false){const messages={401:'授权已失效或密钥类型不正确，请重新授权',403:'缺少读取权限，请检查落雪第三方权限和read_player授权',404:'没有找到玩家或对应版本的数据，请先在落雪同步中二成绩',429:'落雪请求过于频繁，请稍后重试'};throw new AppError(messages[response.status]||'落雪读取失败，请稍后重试',response.status===429?429:502,'LXNS_'+response.status,stage);}
+ let data;try{data=await response.json()}catch{throw new AppError('落雪网站暂时出错，不是你的账号问题，请过几分钟再试',502,'UPSTREAM',stage)}
+ if(!response.ok||data.success===false){const messages={401:'落雪不认这次授权，密钥可能已重置或填错，请重新授权',403:'落雪没有允许本站读取你的成绩，请到落雪网站的第三方设置里打开读取权限',404:'落雪里还没有你的中二成绩，请先到落雪同步一次',429:'落雪现在请求太多，请等一分钟再试'};throw new AppError(messages[response.status]||(response.status>=500?'落雪网站暂时出错，不是你的账号问题，请过几分钟再试':'落雪没有给出成绩，请过几分钟再试'),response.status===429?429:502,'LXNS_'+response.status,stage);}
  return data.data??data;
 }
 const caches=new Map();
@@ -731,7 +731,7 @@ async function previewPublicB50_197(request,env){
   try{data=await resp.json();}catch{}
   if(resp.status===400||resp.status===404)throw new AppError('未找到该水鱼用户，请检查用户名拼写（区分大小写）',404,'FISH_NOT_FOUND');
   if(resp.status===403)throw new AppError('该水鱼账号已开启隐私保护，暂不支持免登录公开预览；登录后一键绑定水鱼即可查看完整成绩',403,'FISH_PRIVATE');
-  if(!resp.ok||!data)throw new AppError('水鱼公开查询暂时不可用，请稍后重试',502,'FISH_UPSTREAM');
+  if(!resp.ok||!data)throw new AppError('水鱼网站暂时查不到，请过几分钟再试',502,'FISH_UPSTREAM');
   const recObj=data.records&&typeof data.records==='object'?data.records:{};
   const merged=Array.isArray(data.records)?data.records:[
    ...(Array.isArray(recObj.best)?recObj.best:[]),
@@ -750,7 +750,7 @@ async function previewPublicB50_197(request,env){
 }
 async function syncFish(input,env){
  if(typeof input.token!=='string'||!input.token.trim()||input.token.length>8000||/[\r\n]/.test(input.token))throw new AppError('请填写水鱼个人 Import-Token');
- const response=await fetch('https://www.diving-fish.com/api/chunithmprober/player/records',{headers:{'Import-Token':input.token.trim()},signal:AbortSignal.timeout(20000)});let data;try{data=await response.json()}catch{throw new AppError('水鱼未返回有效数据',502,'FISH_RESPONSE')}if(!response.ok)throw new AppError(response.status===401||response.status===403?'水鱼 Import-Token 无效或没有读取权限':'水鱼读取失败，请稍后重试',502,'FISH_UPSTREAM');
+ const response=await fetch('https://www.diving-fish.com/api/chunithmprober/player/records',{headers:{'Import-Token':input.token.trim()},signal:AbortSignal.timeout(20000)});let data;try{data=await response.json()}catch{throw new AppError('水鱼网站暂时出错，不是你的账号问题，请过几分钟再试',502,'FISH_RESPONSE')}if(!response.ok)throw new AppError(response.status===429?'水鱼现在请求太多，请等一分钟再试':response.status<500?'水鱼不认这个 Import-Token，请到水鱼重新复制一份再绑定':'水鱼网站暂时出错，不是你的账号问题，请过几分钟再试',502,'FISH_UPSTREAM');
  return normalizeFishRecords(data,env);
 }
 async function syncData(input,env,opts={}){if(input.mode==='fish')return syncFish(input,env);if(input.mode==='rinnet')return syncRinnet(input,env,opts);if(input.mode==='shironet')return syncShiroNet(input,env,opts);if(input.mode==='munet')return syncMuNet(input,env,opts);if(input.mode==='private_card'){const srv=String(input.privateServer||input.server||'rinnet').toLowerCase();return srv==='shironet'?syncShiroNet(input,env,opts):srv==='munet'?syncMuNet(input,env,opts):syncRinnet(input,env,opts);}return lxns79Read(input,env);}
@@ -4074,7 +4074,7 @@ self.addEventListener('fetch',e=>{
   return new Response('Not found',{status:404});
  }
  return json({error:'没有这个页面'},404);
- }catch(e){if(new URL(request.url).pathname.startsWith('/oauth/'))return Response.redirect(new URL('/?authError='+encodeURIComponent(e instanceof AppError?e.message:'授权失败，请重新尝试')+'#profile',request.url).href,303);return json({error:e instanceof AppError?e.message:e.name==='TimeoutError'?'落雪读取超时，请稍后重试':'服务暂时不可用，请稍后重试',code:e.code||'SERVER_ERROR',stage:e.stage||''},e.status||502);}}
+ }catch(e){if(new URL(request.url).pathname.startsWith('/oauth/'))return Response.redirect(new URL('/?authError='+encodeURIComponent(e instanceof AppError?e.message:'授权失败，请重新尝试')+'#profile',request.url).href,303);return json({error:e instanceof AppError?e.message:e.name==='TimeoutError'?'等了太久没有回应，请过几分钟再试':'本站暂时出错，请过几分钟再试',code:e.name==='TimeoutError'?'UPSTREAM_TIMEOUT':e.code||'SERVER_ERROR',stage:e.stage||''},e.status||502);}}
 export async function refreshCommunityBucketsScheduled227(env,version=null){
  await reconcileStaleDuplicateSamples153(env).catch(()=>{});
  return refreshCommunityBuckets227(env,version);

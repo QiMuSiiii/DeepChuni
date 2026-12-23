@@ -101,7 +101,7 @@ async function normalizeFishRecords(data,env){
   const row={...clean,...outside?{song_name:song.title,outsideCurrentCatalog:true}:{}},key=row.id+':'+diff,old=mapped.get(key);
   if(!old||row.score>old.score||(row.score===old.score&&lampOrder(row.full_combo)>lampOrder(old.full_combo)))mapped.set(key,row);
  }
- if(data.records.best.length&&!mapped.size&&(summary.unmatched||summary.maskedOrInvalidScore||summary.invalidDifficulty))throw new AppError('水鱼成绩暂时无法可靠识别，已保留上次记录',422,'FISH_MATCH');
+ if(data.records.best.length&&!mapped.size&&(summary.unmatched||summary.maskedOrInvalidScore||summary.invalidDifficulty))throw new AppError('水鱼这次给的成绩对不上曲库，没有覆盖原有成绩，请过几分钟再试',422,'FISH_MATCH');
  const scores=[...mapped.values()];summary.matched=scores.length;summary.includedWE=scores.filter(s=>s.level_index===5).length;summary.outsideCurrentCatalog=scores.filter(s=>s.outsideCurrentCatalog).length;
  const warnings=[];
  if(summary.unmatched)warnings.push(summary.unmatched+' 条记录无法可靠匹配曲目，未计入统计。');
