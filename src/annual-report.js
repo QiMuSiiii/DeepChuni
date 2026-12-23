@@ -116,7 +116,7 @@ function defaults(){
   bgOpacity:.36,showAvatar:true,showLevel:!hidden,showClass:true,showRating:true,
   playerName:'',playerMeta:'',level:'',reborn:'',plays:'',emblem:'',avatarData:'',avatarId:'',avatarUrl:'',
   trophyMode:'owned',trophyText:'',trophyStyle:'normal',trophyArt:'',
-  ratingStart:'',rating2026:'',ratingNow:'',trend:[],
+  ratingStart:'',rating2026:'',ratingNow:'',trend:[],monthsOff:[],
   tiles:[],picks:PICKS.map((_,i)=>pickDefault(i)),off:['plays'],spare:[],notes:NOTES.map(title=>({title,text:''})),layers:[]};
 }
 // Drafts saved before schema 2 kept separate fields for each layout. Everything the
@@ -177,6 +177,7 @@ function normalize(input){
  if(Array.isArray(raw.edited))base.edited=raw.edited.filter(k=>typeof k==='string').slice(0,40);
  if(Number.isFinite(raw.bgOpacity))base.bgOpacity=clamp(raw.bgOpacity,0,1);
  if(Array.isArray(raw.off))base.off=raw.off.filter(k=>Object.hasOwn(BEST,k));
+ if(Array.isArray(raw.monthsOff))base.monthsOff=[...new Set(raw.monthsOff)].filter(m=>Number.isInteger(m)&&m>=0&&m<=12);
  const records=(list,template,limit)=>(Array.isArray(list)?list:[]).slice(0,limit).map((v,i)=>{
   const item=template(i);
   for(const k of Object.keys(item))if(typeof item[k]==='boolean'){if(typeof v?.[k]==='boolean')item[k]=v[k];}
@@ -477,6 +478,13 @@ function styleEditor(){
  +section('主题',`<div class="ar-themes" role="group" aria-label="主题">${Object.entries(THEMES).map(([key,t])=>`<button type="button" data-ar-theme="${key}" aria-pressed="${draft.theme===key}"><i><img src="/theme/${t.bg}-mobile" alt="" loading="lazy" decoding="async"><img src="/theme/${t.logo}" alt="" loading="lazy" decoding="async"></i><span>${t.name}</span></button>`).join('')}</div>${field('bgOpacity','背景图浓度',{type:'range'})}`)
  +section('标题',`${field('title','标题',{hidden:true})}`);
 }
+// The months on the Rating curve, each of which the player can leave out.
+function monthPicker(){
+ const months=trendPoints(draft),on=ratingPoints(draft).length>0;
+ return !months.length?'':`<small>${on?'曲线上的月份，点击可隐藏':'至少选两个月才会显示曲线'}</small><div class="ar-pills ar-stats" role="group" aria-label="曲线上的月份">${months.map(([m,v])=>`<button type="button" data-ar-month="${m}" aria-pressed="${!draft.monthsOff.includes(m)}">${monthName(m)} <b>${v.toFixed(2)}</b></button>`).join('')}</div>`;
+}
+// Buttons that stay the same are left in place, because a field left by clicking one of them would swallow that click.
+function syncMonths(){const el=dialog.querySelector('.ar-months'),next=monthPicker();if(el&&el.innerHTML!==next)el.innerHTML=next;}
 const orderMark=at=>`<span class="ar-order">${at+1}</span>`;
 function infoEditor(){
  const avatar=avatarURL(draft),own=draft.avatarData||draft.avatarId;
@@ -486,7 +494,7 @@ function infoEditor(){
  <div class="ar-fields ar-thirds">${field('level','等级',{whole:true,placeholder:'如 16'})}${field('reborn','★ 星数',{whole:true,placeholder:'没有可不填'})}${field('plays','总游玩次数',{whole:true,placeholder:'可不填'})}</div>
  <div class="ar-inline">${field('showAvatar','头像',{type:'checkbox'})}${field('showLevel','等级',{type:'checkbox'})}${draft.emblem?field('showClass','段位徽标',{type:'checkbox'}):''}</div>`)
  +trophyEditor()
- +section('Rating',`<div class="ar-fields ar-thirds">${field('ratingNow','当前',{numeric:true,placeholder:'如 17.00'})}${field('ratingStart','年初',{numeric:true,placeholder:'如 16.05'})}${field('rating2026',CN2026,{numeric:true,placeholder:'如 16.80'})}</div>${field('showRating','在图片中显示',{type:'checkbox'})}`)
+ +section('Rating',`<div class="ar-fields ar-thirds">${field('ratingNow','当前',{numeric:true,placeholder:'如 17.00'})}${field('ratingStart','年初',{numeric:true,placeholder:'如 16.05'})}${field('rating2026',CN2026,{numeric:true,placeholder:'如 16.80'})}</div><div class="ar-months">${monthPicker()}</div>${field('showRating','在图片中显示',{type:'checkbox'})}`)
  +section('成绩数据',`<div class="ar-pills ar-stats" role="group" aria-label="选择要展示的数据">${pool.map(tile=>{const at=draft.tiles.indexOf(tile),on=at>=0;return `<button type="button" data-ar-stat="${tile.auto}" aria-pressed="${on}" ${!on&&full?'disabled':''}>${on?orderMark(at):''}${tile.label} <b>${html(tile.value||'暂无')}</b></button>`;}).join('')}<button type="button" data-ar-stat="" ${full?'disabled':''}>＋ 自定义</button></div>
  <div class="ar-tiles">${draft.tiles.map((tile,i)=>tile.auto?'':`<div class="ar-tile">${orderMark(i)}${field(`tiles.${i}.label`,'名称',{hidden:true,placeholder:'如 出勤'})}${field(`tiles.${i}.value`,'内容',{hidden:true,placeholder:'如 68 天'})}${field(`tiles.${i}.caption`,'说明',{hidden:true,placeholder:'说明，可不填'})}<button type="button" class="ar-remove" data-ar-remove-tile="${i}" aria-label="移除这项数据">×</button></div>`).join('')}</div>`,`<small>按点选的先后显示，已选 ${draft.tiles.length} / ${MAX_TILES}</small>`);
 }
@@ -664,6 +672,7 @@ function syncEditor(){
   if(el!==active&&value!==undefined){if(el.type==='checkbox')el.checked=value;else el.value=value;}
  }
  const slots=body.querySelector('.ar-slots');if(slots&&!slots.contains(active))slots.innerHTML=slotList();
+ syncMonths();
 }
 function openTab(name){
  activeTab=name;selected=slotIndex=-1;editor();handles();
@@ -997,6 +1006,7 @@ function onInput(e){
  const [root,index,key]=path.split('.');
  setAt(path,value);
  if(index===undefined)markEdited(path);
+ if(path==='ratingStart')syncMonths();
  if(root==='tiles')markEdited('tiles');
  if(root==='picks'){
   const v=draft.picks[index];
@@ -1043,6 +1053,11 @@ async function onClick(e){
   markEdited('tiles');changed();editor();
   if(!data.arStat)dialog.querySelector('.ar-tile:last-child input').focus();
   return;
+ }
+ if(data.arMonth!==undefined){
+  const m=Number(data.arMonth),off=draft.monthsOff;
+  draft.monthsOff=off.includes(m)?off.filter(v=>v!==m):[...off,m];
+  changed();syncMonths();dialog.querySelector(`[data-ar-month="${m}"]`).focus({preventScroll:true});return;
  }
  if(data.arRemoveTile!==undefined){draft.tiles.splice(Number(data.arRemoveTile),1);markEdited('tiles');changed();editor();return;}
  if(data.arTitle!==undefined){
@@ -1199,7 +1214,7 @@ function makeDialog(){
    else {
     // Emptying the current Rating goes back to the one of the profile.
     if(key==='ratingNow'&&!typed)draft.edited=draft.edited.filter(k=>k!==key);
-    draft[key]=e.target.value=value||(key==='ratingNow'&&!typed?profileRating:'');changed();
+    draft[key]=e.target.value=value||(key==='ratingNow'&&!typed?profileRating:'');syncMonths();changed();
    }
   }
   if(Object.hasOwn(NUMBERS,e.target.dataset.arField||'')){
@@ -1587,10 +1602,16 @@ function masthead(c,s,t,imgs,h,compact){
  text(c,rest,x,base-size*.22,right-x,compact?50:60,t.ink,700,26);
 }
 const ratingShown=s=>s.showRating&&Boolean(s.ratingNow||s.rating2026||s.ratingStart);
-// Months come from the uploaded history. Without it, the three known values still make a curve.
+const monthName=m=>m?m+' 月':'年初';
+// Months come from the uploaded history, with 0 for the start of the year when January is missing.
+function trendPoints(s){
+ const start=Number(ratingValue(s.ratingStart));
+ return s.trend.length>2?[...(start&&s.trend[0][0]>1?[[0,start]]:[]),...s.trend]:[];
+}
+// Without that history, the three known values still make a curve.
 function ratingPoints(s){
- const {ratingStart:start,rating2026:last,ratingNow:now}=s;
- if(s.trend.length>2)return [...(start&&s.trend[0][0]>1?[['年初',Number(start)]]:[]),...s.trend.map(([month,v])=>[month+' 月',v])];
+ const {ratingStart:start,rating2026:last,ratingNow:now}=s,months=trendPoints(s);
+ if(months.length){const shown=months.filter(([m])=>!s.monthsOff.includes(m));return shown.length>1?shown.map(([m,v])=>[monthName(m),v]):[];}
  return !s.flat&&start&&last&&now?[['年初',Number(start)],['2026 结算',Number(last)],['当前',Number(now)]]:[];
 }
 function ratingBlock(c,s,t,x,y,w,h){
