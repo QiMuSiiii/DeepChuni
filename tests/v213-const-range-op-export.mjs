@@ -121,7 +121,7 @@ try {
       imgH: img?.naturalHeight
     };
   });
-  assert.ok(lvOpUI.sameFooterRow && !lvOpUI.overflow && lvOpUI.footerH <= 40 && lvOpUI.ctrlH <= 225, 'Score List OP-contrib desktop UI stays single-row footer & ultra-compact: ' + JSON.stringify(lvOpUI));
+  assert.ok(lvOpUI.sameFooterRow && !lvOpUI.overflow && lvOpUI.footerH <= 40 && lvOpUI.ctrlH <= 200, 'Score List OP-contrib desktop UI stays single-row footer & ultra-compact: ' + JSON.stringify(lvOpUI));
   assert.ok(lvOpUI.pill.includes('计入 OP'), 'Score List 计入 OP toggle is on: ' + lvOpUI.pill);
   console.log('3. Score List const-range + 仅计入 OP Desktop UI + PNG PASS:', lvOpUI);
   await page.evaluate(() => document.querySelector('#shareExportDialog')?.close());
