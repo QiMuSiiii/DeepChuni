@@ -133,15 +133,10 @@ try {
   assert.equal(listing.status, 201, 'create shop listing failed: ' + listing.text);
 
   const songsRes = await apiReq('/api/admin/console/challenges/songs?q=', 'GET', undefined, adminCookie);
-<<<<<<< HEAD
-  const pickSongs = (songsRes.json.songs || []).slice(0, 2);
-  assert.ok(pickSongs.length >= 2, 'need at least 2 catalog songs');
-  const multiLineDescInput = '第一行引言说明\r\n\r\n【游玩规则】\n· 连续打出两首指定谱面\n· 达成高档位可累计领取奖励';
-  const multiLineDescExpected = '第一行引言说明\n\n【游玩规则】\n· 连续打出两首指定谱面\n· 达成高档位可累计领取奖励';
-=======
   const pickSongs = (songsRes.json.songs || []).slice(0, 6);
   assert.ok(pickSongs.length >= 6, 'need at least 6 catalog songs');
->>>>>>> d1371c7 (fix(challenges): render pool and tier single-song requirements cleanly)
+  const multiLineDescInput = '第一行引言说明\r\n\r\n【游玩规则】\n· 连续打出两首指定谱面\n· 达成高档位可累计领取奖励';
+  const multiLineDescExpected = '第一行引言说明\n\n【游玩规则】\n· 连续打出两首指定谱面\n· 达成高档位可累计领取奖励';
   const chCreate = await apiReq('/api/admin/console/challenges', 'POST', {
     title: '第一期 · 正式站连打挑战',
     description: multiLineDescInput,
