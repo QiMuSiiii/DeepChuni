@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
-const source=await fs.readFile(new URL('../src/share-export.js',import.meta.url),'utf8');
+const source=(await Promise.all(['board-art','share-export'].map(name=>fs.readFile(new URL('../src/'+name+'.js',import.meta.url),'utf8')))).join('\n');
 const domain=await fs.readFile(new URL('../src/domain.js',import.meta.url),'utf8');
 const labels=[];
 const ctx2d=new Proxy({measureText:s=>({width:String(s).length*11}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),fillText:(s,x,y)=>labels.push({s:String(s),x,y})},{get:(o,k)=>k in o?o[k]:(()=>{})});

@@ -4,7 +4,7 @@
 
 ## 1. 同仓共享绘图源码与类型注册规则
 
-1. **禁止维护第二套绘图模板**：全部 13 种图片类型与 11+1 套主题均复用 `src/share-export.js`、`src/level-export99.js`、`src/profile-card-art.js`、`src/qqbot-render150.js` 的 Canvas 2D 引擎。
+1. **禁止维护第二套绘图模板**：全部 13 种图片类型与 11+1 套主题均复用 `src/board-art.js`、`src/share-export.js`、`src/level-export99.js`、`src/profile-card-art.js`、`src/qqbot-render150.js` 的 Canvas 2D 引擎。
 2. **唯一类型注册表**：`src/render-registry.js` 是图片类型、主题、权限、超时预算、隐私分级及缓存依赖的唯一定义源。
 3. **新增图片类型必须同时完成**：
    - 在 `src/render-registry.js` 的 `RENDER_IMAGE_REGISTRY` 注册（含 `requiresSource`、`isLongImage`、`cacheClass`、`privacy`、`retentionHours`、`defaultTimeoutMs`、`cacheDeps`）；

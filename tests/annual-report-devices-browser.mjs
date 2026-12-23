@@ -81,9 +81,9 @@ async function signedIn(){
  assert.equal(await playCount(),0,'It is offered, not added by itself');
  await tab('content');await click(plays);assert.equal(await playCount(),1);await click(plays);assert.equal(await playCount(),0);await click(plays);
  await page.keyboard.press('Escape');await page.evaluate(()=>window.openAnnualReportDialog());await statusIs('和 2026 年记录');assert.equal(await playCount(),1);
- // Hidden level preference is respected by a new report.
- await page.evaluate(()=>{siteUser={...siteUser,preferences:{...siteUser.preferences,leaderboard:{hideLevel:true}}};});
- await reset();assert.equal((await draft()).showLevel,false);assert.ok(!(await inspect('private')).includes('Lv.'));
+ // Hidden level and board preferences are respected by a new report.
+ await page.evaluate(()=>{siteUser={...siteUser,preferences:{...siteUser.preferences,leaderboard:{hideLevel:true,hideBoard:true}}};});
+ await reset();assert.deepEqual((({showLevel,showBoard})=>[showLevel,showBoard])(await draft()),[false,false]);assert.ok(!(await inspect('private')).includes('Lv.'));
  await tab('decor');await page.locator('[data-ar-category]').first().waitFor();await action('library');await click('#mascotGallery [data-choose-avatar]');
  // All six required geometries, both data personas, Classic and Clean light/dark.
  for(const persona of ['guest','authenticated']){

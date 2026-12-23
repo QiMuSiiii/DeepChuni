@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {studio,run,uploadFile} from './annual-report-studio.mjs';
+import {studio,run,uploadFile,SIZES} from './annual-report-studio.mjs';
 
 const hits='.ar-song-results .ar-song-hit',namesOf=page=>page.locator(hits+'[data-ar-name]').evaluateAll(all=>all.map(b=>b.dataset.arName));
 // Songs that fit a title equally well can be swapped, and a score can be typed over the one of the profile.
@@ -158,4 +158,33 @@ async function presets(){
  await button(1,'load').click();await button(1,'load').click();await closed();await waitRender();assert.equal((await draft()).playerName,'第三份','Presets survive a reload');
  await ctx.close();
 }
-await run('annual-report-values-browser: charts to choose from, typed scores and player details, name suggestions, removed songs, order and placement of entries, presets',[charts,player,presets],[names,removedSongs,arranging]);
+// The board worn on the home page lies behind the player in all three layouts, and the player can leave it out.
+async function possessionBoard(){
+ const {ctx,page,requests,visit,tab,layout,theme,waitRender,draft,inspect}=await studio();
+ await visit('/');const toggle=page.locator('#ar-showBoard');
+ const wear=async id=>{await page.evaluate(id=>{activate(demoAccount(id));window.openAnnualReportDialog();},id);await waitRender();};
+ // On a dark theme only the board is bright, so the colour right behind the name tells whether it is there.
+ const behind=async note=>{
+  await inspect(note);const name=(await draft()).playerName;
+  return page.locator('#ar-canvas').evaluate((c,name)=>c.reportText.find(b=>b.str===name).samples.map(([,bg])=>Math.max(...bg)),name);
+ };
+ for(const board of ['silver','gold','platina','rainbow']){
+  await wear('sample-'+board);await theme('paradiselost');
+  assert.deepEqual((({board,showBoard})=>[board,showBoard])(await draft()),[board,true]);
+  for(const size of Object.keys(SIZES)){
+   const note=board+' '+size;await layout(size);await tab('info');
+   const on=await behind(note);assert.ok(on.every(v=>v>200),note+' '+on);
+   await toggle.uncheck();const off=await behind(note+' off');assert.ok(off.every(v=>v<110),note+' off '+off);
+   await toggle.check();
+  }
+  await page.keyboard.press('Escape');
+ }
+ // The choice is kept, and a player without a board is not offered one.
+ await wear('sample-gold');await tab('info');await toggle.uncheck();await page.keyboard.press('Escape');
+ await wear('sample-gold');await tab('info');assert.equal(await toggle.isChecked(),false);await toggle.check();await page.keyboard.press('Escape');
+ await wear('sample-extreme92');await tab('info');assert.equal((await draft()).board,'');assert.equal(await toggle.count(),0);
+ const none=await behind('no board');assert.ok(none.every(v=>v<110),'no board '+none);
+ assert.equal(requests.includes('/chunks/export.js'),false,'The board does not need the sticker workshop');
+ await ctx.close();
+}
+await run('annual-report-values-browser: charts to choose from, typed scores and player details, name suggestions, removed songs, order and placement of entries, presets, possession board',[charts,player,presets],[names,removedSongs,arranging,possessionBoard]);
