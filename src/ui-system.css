@@ -1529,6 +1529,10 @@
     }
   }
 
+  #selectedFilters:empty {
+    display: none;
+  }
+
   /* Small inline controls keep their visual size but get a ≥40px hit area. */
   :is(.btn-code-toggle, .rule-help-btn198.is-inline) {
     position: relative;
