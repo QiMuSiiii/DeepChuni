@@ -2691,6 +2691,70 @@
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
   }
 
+  /* Merged multi-source best export bar in Account Center (#sourceHub79) */
+  #siteAccountBody .source-merged-export-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    margin: 8px 0;
+    padding: 9px 12px;
+    border: 1px solid var(--card-line93, var(--ds-border-2, rgba(148, 163, 184, 0.34)));
+    border-radius: 12px;
+    background: var(--ds-l2-bg, #ffffff);
+  }
+
+  #siteAccountBody .source-merged-export-bar:has(.source-export-menu[open]) {
+    position: relative;
+    z-index: 40;
+    overflow: visible;
+  }
+
+  #siteAccountBody .source-merged-export-info {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    flex: 1 1 100px;
+  }
+
+  #siteAccountBody .source-merged-export-info > strong {
+    font-size: 13px;
+    line-height: 1.25;
+    color: var(--ds-ink);
+  }
+
+  #siteAccountBody .source-merged-export-info > small {
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--card-muted93, var(--ds-ink-2));
+  }
+
+  #siteAccountBody .source-merged-export-menu > .source-export-toggle {
+    min-height: 30px;
+    height: 30px;
+    padding: 0 11px;
+  }
+
+  #siteAccountBody .source-merged-export-menu .source-export-popover {
+    left: auto;
+    right: 0;
+    top: calc(100% + 4px);
+    bottom: auto;
+    min-width: 100%;
+  }
+
+  #siteAccountBody .source-merged-export-menu[data-export-busy="1"] > .source-export-toggle {
+    opacity: 0.72;
+    cursor: wait;
+  }
+
+  body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #siteAccountBody .source-merged-export-bar,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] #siteAccountBody .source-merged-export-bar {
+    background: var(--ds-l2-bg, #161d2e);
+    border-color: rgba(148, 163, 184, 0.32);
+  }
+
   @media (max-width: 760px) {
     .home-source-bar226:not(.is-guest226):has(#scoreScopeWrap164:not([hidden])) {
       display: grid;
