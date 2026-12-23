@@ -72,17 +72,6 @@ function renderEvolutionCardMetrics(){
 }
 const evolutionCardsBase=renderCards;
 renderCards=function(){evolutionCardsBase();renderEvolutionCardMetrics();};
-function matrixMarkup(all){
- const levels=['13+','14','14+','15','15+'];
- if(all.some(r=>r.level==='16'))levels.push('16');
- if(all.some(r=>r.level==='16+'))levels.push('16+');
- const marks=[['S',r=>r.score>=975000],['SS',r=>r.score>=1000000],['SSS',r=>r.score>=1007500],['SSS+',r=>r.score>=1009000],['FC',fc],['AJ',aj],['AJC',r=>r.full_combo==='alljusticecritical']];
- return '<details class="insight-matrix"><summary>等级制霸进度</summary><p>点击格子，查看还没完成的谱面</p><div class="table-scroll"><table><thead><tr><th>等级</th>'+marks.map(([m])=>'<th>'+m+'</th>').join('')+'</tr></thead><tbody>'+levels.map(l=>{const pool=all.filter(r=>r.level===l&&!r.opLocked);return '<tr><th>'+l+'<small>'+pool.length+' 谱</small></th>'+marks.map(([m,test])=>{const n=pool.filter(r=>r.played&&test(r)).length;return '<td><button data-matrix-level="'+l+'" data-matrix-mark="'+m+'" style="--completion:'+(pool.length?n/pool.length:0)+'">'+n+'/'+pool.length+'</button></td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div></details>';
-}
-function jumpToMatrix(level,mark){
- const pool=analysisRows(),test={S:r=>r.score>=975000,SS:r=>r.score>=1000000,SSS:r=>r.score>=1007500,'SSS+':r=>r.score>=1009000,FC:fc,AJ:aj,AJC:r=>r.full_combo==='alljusticecritical'}[mark];
- reset(false);goalKeys=new Set(pool.filter(r=>r.level===level&&!r.opLocked&&!(r.played&&test(r))).map(key));goto('all');
-}
 const HOME_SHORTCUTS_KEY='chuni-home-shortcuts';
 const HOME_DEFAULT_SHORTCUTS=['rating','op','random'];
 const HOME_TOOL_LIST=[

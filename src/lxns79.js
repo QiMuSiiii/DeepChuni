@@ -34,7 +34,6 @@ renderAccountCenter=function(){
  root.querySelectorAll('[data-growth79]').forEach(b=>b.onclick=()=>openGrowth79(b.dataset.growth79));
 };
 function source79Dialog(title,id='growth79Dialog'){const dialog=insightDialog(id,title);dialog.classList.add('source79-dialog');return {dialog,body:dialog.querySelector('.insight-body')};}
-function source79Own(){return !!siteUser&&!!current?.sourceId&&cloudSources.some(s=>s.id===current.sourceId);}
 async function resumeLXNSRegistration84(){
  const url=new URL(location.href),fromURL=url.searchParams.get('lxnsRegister');
  if(fromURL){try{sessionStorage.setItem('chuni-lxns-registration',fromURL);}catch{}url.searchParams.delete('lxnsRegister');history.replaceState(null,'',url.pathname+url.search+url.hash);}
