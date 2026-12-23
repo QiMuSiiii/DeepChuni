@@ -3530,16 +3530,46 @@
     height: auto;
   }
 
-  .trophy-stack297 .trophy-slot297.is-sub .ver-trophy-fx108.ver-fx-plate {
-    width: var(--trophy-fx-w, min(90%, 440px));
-  }
-
   #profileEditor .pe238-trophy-prev .ver-trophy-fx108.ver-fx-plate,
   .trophy-preview-stage108 .ver-trophy-fx108.ver-fx-plate {
     width: var(--trophy-fx-w, min(96%, 440px));
     max-width: 100%;
     aspect-ratio: 608 / 72;
     height: auto;
+  }
+
+  /* Multi-slot trophy stack (.trophy-stack297 .trophy-slot297):
+     Primary & sub slots and all trophy types (.ver-trophy-fx108.ver-fx-plate,
+     direct .trophy-img, .net-title-plate) share one exact 608:72 width/height box. */
+  .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate),
+  #profilePage .player-home.compact-profile .top-trophy.trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate) {
+    width: var(--trophy-fx-w, min(100%, 480px));
+    min-width: 0;
+    max-width: 100%;
+    aspect-ratio: 608 / 72;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    flex: 0 0 auto;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+
+  .trophy-stack297 .trophy-slot297 > .trophy-img {
+    display: block;
+    object-fit: contain;
+    transform: none;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.16));
+  }
+
+  .trophy-stack297 .trophy-slot297 > .net-title-plate {
+    padding-block: 0;
+    line-height: 1.15;
+  }
+
+  #profileEditor .pe238-trophy-prev .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate),
+  .trophy-preview-stage108 .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate) {
+    width: var(--trophy-fx-w, min(96%, 440px));
   }
 
   .ver-trophy-fx108.ver-fx-sticker {
@@ -3554,18 +3584,31 @@
       width: var(--trophy-fx-w, min(98%, 360px));
     }
 
-    .trophy-stack297 .trophy-slot297.is-sub .ver-trophy-fx108.ver-fx-plate {
-      width: var(--trophy-fx-w, min(94%, 340px));
-    }
-
     #profileEditor .pe238-trophy-prev .ver-trophy-fx108.ver-fx-plate,
     .trophy-preview-stage108 .ver-trophy-fx108.ver-fx-plate {
+      width: var(--trophy-fx-w, min(98%, 340px));
+    }
+
+    .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate),
+    #profilePage .player-home.compact-profile .top-trophy.trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate) {
+      width: var(--trophy-fx-w, min(98%, 360px));
+    }
+
+    #profileEditor .pe238-trophy-prev .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate),
+    .trophy-preview-stage108 .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate) {
       width: var(--trophy-fx-w, min(98%, 340px));
     }
   }
 
   @media (max-width: 370px) {
     #profilePage .player-home.compact-profile .top-trophy .ver-trophy-fx108.ver-fx-plate {
+      width: var(--trophy-fx-w, 98%);
+    }
+
+    .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate),
+    #profilePage .player-home.compact-profile .top-trophy.trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate),
+    #profileEditor .pe238-trophy-prev .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate),
+    .trophy-preview-stage108 .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate) {
       width: var(--trophy-fx-w, 98%);
     }
   }

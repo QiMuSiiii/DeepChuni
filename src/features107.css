@@ -4684,10 +4684,8 @@ body .compact-profile .equipped-trophy.top-trophy {
 /* 1. Official Version Image Trophy (.trophy-img & .ver-trophy-fx108.ver-fx-plate)
    Width-driven with height:auto so aspect ratio stays 100% faithful while filling nameplate width generously! */
 body .player-home.compact-profile .top-trophy > .trophy-img,
-body .player-home.compact-profile .top-trophy .trophy-slot297 > .trophy-img,
 body .player-home.compact-profile .top-trophy > img:not(.avatar),
-body .trophy-preview-stage108 > .trophy-img,
-body .trophy-preview-stage108 .trophy-slot297 > .trophy-img {
+body .trophy-preview-stage108 > .trophy-img {
   height: 54px !important;
   max-height: 62px !important;
   width: auto !important;
@@ -4730,11 +4728,11 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
   justify-content: center !important;
   position: relative !important;
   isolation: isolate !important;
-  width: min(90%, 480px) !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  min-height: var(--trophy-plate-min-h, 34px) !important;
-  padding: var(--trophy-plate-pad, 4px 18px) !important;
+  width: min(90%, 480px);
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--trophy-plate-min-h, 34px);
+  padding: var(--trophy-plate-pad, 4px 18px);
   border-radius: var(--trophy-plate-rad, 8px) !important;
   font-family: var(--ui-font) !important;
   font-size: var(--trophy-plate-fs, 14.5px) !important;
@@ -4745,10 +4743,10 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
   overflow: hidden !important;
 }
 body .trophy-preview-stage108 .net-title-plate {
-  width: min(96%, 400px) !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  min-height: var(--trophy-plate-min-h, 32px) !important;
+  width: min(96%, 400px);
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--trophy-plate-min-h, 32px);
   font-size: var(--trophy-plate-fs, 14px) !important;
 }
 
@@ -5061,10 +5059,8 @@ body[data-art-theme="mate"] .trophy-preview-stage108 {
     padding: 2px 0 !important;
   }
   body .player-home.compact-profile .top-trophy > .trophy-img,
-  body .player-home.compact-profile .top-trophy .trophy-slot297 > .trophy-img,
   body .player-home.compact-profile .top-trophy > img:not(.avatar),
-  body .trophy-preview-stage108 > .trophy-img,
-  body .trophy-preview-stage108 .trophy-slot297 > .trophy-img {
+  body .trophy-preview-stage108 > .trophy-img {
     height: 44px !important;
     max-height: 48px !important;
     width: auto !important;
@@ -5077,11 +5073,11 @@ body[data-art-theme="mate"] .trophy-preview-stage108 {
     width: var(--trophy-fx-w, min(98%, 340px));
   }
   body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate {
-    width: min(96%, 340px) !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    min-height: var(--trophy-plate-min-h, 30px) !important;
-    padding: var(--trophy-plate-pad, 3px 14px) !important;
+    width: min(96%, 340px);
+    min-width: 0;
+    max-width: 100%;
+    min-height: var(--trophy-plate-min-h, 30px);
+    padding: var(--trophy-plate-pad, 3px 14px);
     font-size: var(--trophy-plate-fs, 13px) !important;
     border-radius: var(--trophy-plate-rad, 7px) !important;
   }
@@ -5089,10 +5085,8 @@ body[data-art-theme="mate"] .trophy-preview-stage108 {
 
 @media (max-width: 370px) {
   body .player-home.compact-profile .top-trophy > .trophy-img,
-  body .player-home.compact-profile .top-trophy .trophy-slot297 > .trophy-img,
   body .player-home.compact-profile .top-trophy > img:not(.avatar),
-  body .trophy-preview-stage108 > .trophy-img,
-  body .trophy-preview-stage108 .trophy-slot297 > .trophy-img {
+  body .trophy-preview-stage108 > .trophy-img {
     height: 40px !important;
     max-height: 44px !important;
     max-width: 99% !important;
@@ -5101,10 +5095,10 @@ body[data-art-theme="mate"] .trophy-preview-stage108 {
     width: var(--trophy-fx-w, 99%);
   }
   body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate {
-    width: 98% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    min-height: var(--trophy-plate-min-h, 28px) !important;
+    width: 98%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: var(--trophy-plate-min-h, 28px);
     font-size: var(--trophy-plate-fs, 12.5px) !important;
   }
 }
