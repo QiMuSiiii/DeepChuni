@@ -40,6 +40,11 @@ async function api(path,options={}){
   if(e?.name==='AbortError')throw e;
   const err=Error(friendlyErrorMessage(e));err.code='NETWORK';err.cause=e;throw err;
  }
+ if(options._reply){
+  // The caller keeps its own copy and sent the ETag: 304 has no body.
+  Object.assign(options._reply,{status:response.status,etag:response.headers.get('ETag')||''});
+  if(response.status===304)return null;
+ }
  let data;
  try{data=await response.json()}catch{
   const err=Error(friendlyErrorMessage({status:response.status,message:'服务未返回有效数据，请稍后重试'}));

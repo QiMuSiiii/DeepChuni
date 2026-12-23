@@ -2439,6 +2439,23 @@ async function jacketResponse(request,id,ctx,env={}){
 }
 const jacketManifest103=Object.fromEntries(Object.entries(typeof JACKET_THUMBS90==='object'?JACKET_THUMBS90.files||{}:{}).filter(([,v])=>/^[a-f0-9]{64}$/.test(v.asset)).map(([id,v])=>[id,'/_jackets/'+v.asset+'.webp']));
 const serializedEtagCache139=new Map();
+// Serialized body with an ETag taken from its content: after a release that leaves the data unchanged, clients get a
+// 304 instead of downloading it again. `ref` tells whether the entry is still current.
+async function serializedBody139(key,ref,data=ref){
+ let body=serializedEtagCache139.get(key);
+ if(!body||body.ref!==ref){
+  const text=JSON.stringify(data);
+  body={ref,text,etag:'"'+(await hash(text)).slice(0,32)+'"'};
+  if(serializedEtagCache139.size>48)serializedEtagCache139.clear();
+  serializedEtagCache139.set(key,body);
+ }
+ return body;
+}
+function etagMatches139(request,etag){return Boolean(etag)&&(request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag.replace(/^W\//,''));}
+function edgeHit139(request,hit){
+ const etag=hit.headers.get('ETag')||'';
+ return etagMatches139(request,etag)?new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':hit.headers.get('Cache-Control')||'no-cache'}}):hit;
+}
 // ============================================================================
 // v199: Rival 1v1 Head-to-Head Compare + Opt-In Public Showcase (/u/{handle})
 // ============================================================================
@@ -2915,7 +2932,7 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
   // The page itself uses none of this data: load it in the background for the API calls that follow.
   ctx?.waitUntil?.(ensureLiveFittedConstants188(env));
   liveCatalog();
- }else if(path==='/api/aliases'||path.startsWith('/api/chart/')||path.startsWith('/asset/')||path.startsWith('/jacket/')||path.startsWith('/api/internal/render-assets/')){
+ }else if(['/api/aliases','/api/courses','/api/maps','/api/deleted-songs','/api/pinyin','/api/profile-trophies'].includes(path)||path.startsWith('/api/chart/')||path.startsWith('/asset/')||path.startsWith('/jacket/')||path.startsWith('/api/internal/render-assets/')){
   await liveCatalog();
  }
  if(path.startsWith('/api/internal/render-')&&typeof handleRenderInternalRoutes==='function'){
@@ -3213,26 +3230,19 @@ self.addEventListener('fetch',e=>{
   const withWe=u.searchParams.get('withWe')==='1';
   const reg=incDel&&!rawReg.endsWith('_all')&&typeof composeLibraryRegion164==='function'?composeLibraryRegion164(rawReg,true):rawReg;
   const cv=Number(u.searchParams.get('constantVersion')||24527);
-  const schedEpoch=reg.startsWith('cn')?releaseEpoch('cn',cnNow182):'';
+  const schedEpoch=releaseEpoch(reg,cnNow182);
   const r2Rev223=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
   const buildRev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166';
   const regionRev=typeof BUILD_INFO!=='undefined'&&reg.startsWith('intl')?BUILD_INFO.catalogDataHashes?.['region-availability164']:'';
-  const rev=[buildRev,regionRev,r2Rev223].filter(Boolean).join('-'),etag=`"${rev}-qcat-${reg}-${cv}${withWe?'-we':''}${schedEpoch?'-'+schedEpoch:''}"`;
+  const rev=[buildRev,regionRev,r2Rev223].filter(Boolean).join('-');
   const cc=releasePreview?'private, no-store':'public, max-age=300, s-maxage=1800, stale-while-revalidate=3600';
-  if(!releasePreview&&(request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':cc}});
   const edgeCache=releasePreview?null:globalThis.caches?.default;
   const edgeKey=edgeCache?new Request(new URL(`/api/catalog/query?region=${encodeURIComponent(reg)}&constantVersion=${cv}${withWe?'&withWe=1':''}&v=${rev}${schedEpoch?'&e='+encodeURIComponent(schedEpoch):''}`,u.origin).href):null;
-  if(edgeCache&&edgeKey){try{const hit=await edgeCache.match(edgeKey);if(hit)return hit;}catch{}}
-  let cachedBody=serializedEtagCache139.get(etag);
-  if(!cachedBody){
-   const qData=await queryCatalogFor(reg,cv,env,cnNow182,withWe);
-   cachedBody={ref:qData,text:JSON.stringify(qData)};
-   if(serializedEtagCache139.size>96)serializedEtagCache139.clear();
-   serializedEtagCache139.set(etag,cachedBody);
-  }
-  const resp=new Response(cachedBody.text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':cc,'ETag':etag}});
+  if(edgeCache&&edgeKey){try{const hit=await edgeCache.match(edgeKey);if(hit)return edgeHit139(request,hit);}catch{}}
+  const {text,etag}=await serializedBody139(`qcat-${reg}-${cv}-${withWe}-${schedEpoch}`,await queryCatalogFor(reg,cv,env,cnNow182,withWe));
+  const resp=new Response(text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':cc,'ETag':etag}});
   if(edgeCache&&edgeKey&&ctx?.waitUntil)ctx.waitUntil(edgeCache.put(edgeKey,resp.clone()).catch(()=>{}));
-  return resp;
+  return releasePreview?resp:edgeHit139(request,resp);
  }
  const status93=path.match(/^\/api\/sources\/([a-f0-9-]{36})\/sync-status$/);
  if(status93&&method==='GET'){
@@ -3264,22 +3274,18 @@ self.addEventListener('fetch',e=>{
    const data=cached?{...cached.value,meta:{...cached.value.meta,source:'memory'}}:version===CURRENT_VERSION?{...CATALOG,meta:{provider:'内置国服曲库快照',region:'国服',version:CURRENT_VERSION,requestedVersion:version,source:'snapshot',retrievedAt:null,packagedAt:'2026-12-09',theme:'X-VERSE-X'}}:await archivedCatalog(version);
    const outData=await withNationalAvailabilityAsync180(data,null,cnNow182);
    const schedEpoch=releaseEpoch('cn',cnNow182);
-   const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v139',etag=`"${rev}-fastcat-${version}-${outData.meta?.retrievedAt||outData.meta?.packagedAt||'snap'}${schedEpoch?'-'+schedEpoch:''}"`;
    const fastCatCc=releasePreview?'private, no-store':'public, max-age=60, stale-while-revalidate=3600';
-   if(!releasePreview&&(request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':fastCatCc}});
-   let cachedBody=serializedEtagCache139.get(etag);
-   if(!cachedBody){cachedBody={ref:null,text:JSON.stringify(outData)};if(serializedEtagCache139.size>48)serializedEtagCache139.clear();serializedEtagCache139.set(etag,cachedBody);}
-   return new Response(cachedBody.text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':fastCatCc,'ETag':etag}});
+   const {text,etag}=await serializedBody139(`fastcat-${version}-${outData.meta?.retrievedAt||outData.meta?.packagedAt||'snap'}-${schedEpoch}`,'',outData);
+   if(!releasePreview&&etagMatches139(request,etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':fastCatCc}});
+   return new Response(text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':fastCatCc,'ETag':etag}});
   }
   const data=await catalogFor(version,isEarlyHistoricalConstant(version)||u.searchParams.get('archive')==='1');
   return json(version===versionOf(env)||data.meta?.region==='国服'?await withNationalAvailabilityAsync180(data,null,cnNow182):data);
  }
- const etagJSON=(data,cacheControl,tag)=>{
-  const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v105',etag=`"${rev}-${tag}"`;
-  if((request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':cacheControl}});
-  let cachedBody=serializedEtagCache139.get(etag);
-  if(!cachedBody||cachedBody.ref!==data){cachedBody={ref:data,text:JSON.stringify(data)};if(serializedEtagCache139.size>48)serializedEtagCache139.clear();serializedEtagCache139.set(etag,cachedBody);}
-  return new Response(cachedBody.text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':cacheControl,'ETag':etag}});
+ const etagJSON=async(data,cacheControl,key)=>{
+  const {text,etag}=await serializedBody139(key,data);
+  if(etagMatches139(request,etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':cacheControl}});
+  return new Response(text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':cacheControl,'ETag':etag}});
  };
  if(path==='/api/aliases'){
   const ov222=typeof loadAliasOverrides222==='function'?await loadAliasOverrides222(env,true):{songs:{},creators:{items:{}},rev:'0-0'};
@@ -3291,15 +3297,15 @@ self.addEventListener('fetch',e=>{
     if(Array.isArray(names))fastMap.set(id,[...new Set([...(fastMap.get(id)||[]),...names])]);
    }
    if(typeof applySongAliasOverrides222==='function')applySongAliasOverrides222(fastMap,ov222.songs);
-   return etagJSON({aliases:[...fastMap].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators},'public, max-age=0, must-revalidate','aliases-builtin-'+ov222.rev);
+   return etagJSON({aliases:[...fastMap].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators},'public, max-age=0, must-revalidate','aliases-builtin');
   }
   const index=await songAliases132(env);
-  return etagJSON({aliases:[...index].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators},'public, max-age=0, must-revalidate','aliases-'+ov222.rev);
+  return etagJSON({aliases:[...index].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators},'public, max-age=0, must-revalidate','aliases');
  }
  if(path==='/api/fitted-constants'&&method==='GET')return await publicFittedConstantsApi221(request,env,ctx);
- if(path==='/api/courses')return etagJSON(typeof COURSES_DATA!=='undefined'?COURSES_DATA:{versions:{}},'public, max-age=300, stale-while-revalidate=3600','courses-'+(typeof BUILD_INFO==='object'&&BUILD_INFO?.appRevision||'107'));
- if(path==='/api/maps')return etagJSON(typeof MAPS_DATA!=='undefined'?MAPS_DATA:{maps:[]},'public, max-age=300, stale-while-revalidate=3600','maps-'+(typeof BUILD_INFO==='object'&&BUILD_INFO?.appRevision||'107'));
- if(path==='/api/deleted-songs')return etagJSON(typeof DELETED_SONGS_JP!=='undefined'?DELETED_SONGS_JP:{songs:[]},'public, max-age=300, stale-while-revalidate=3600','deleted-songs-'+(typeof BUILD_INFO==='object'&&BUILD_INFO?.appRevision||'107'));
+ if(path==='/api/courses')return etagJSON(typeof COURSES_DATA!=='undefined'?COURSES_DATA:{versions:{}},'public, max-age=300, stale-while-revalidate=3600','courses');
+ if(path==='/api/maps')return etagJSON(typeof MAPS_DATA!=='undefined'?MAPS_DATA:{maps:[]},'public, max-age=300, stale-while-revalidate=3600','maps');
+ if(path==='/api/deleted-songs')return etagJSON(typeof DELETED_SONGS_JP!=='undefined'?DELETED_SONGS_JP:{songs:[]},'public, max-age=300, stale-while-revalidate=3600','deleted-songs');
  if(path==='/api/pinyin')return etagJSON(PINYIN,'public,max-age=86400','pinyin');
  if(path==='/api/avatars')return etagJSON(AVATAR_CATALOG,'public,max-age=3600','avatars');
  if(path==='/api/profile-trophies')return etagJSON(PROFILE_TROPHIES,'public,max-age=86400','trophies');
@@ -3735,9 +3741,9 @@ self.addEventListener('fetch',e=>{
    const edgeCache=globalThis.caches?.default;
    const edgeKey=edgeCache?new Request(new URL(`/api/community/chunisupport?band=${encodeURIComponent(band)}&v=${rev}`,u.origin).href):null;
    const bypassEdge=/no-cache|no-store/i.test(request.headers.get('Cache-Control')||'');
-   if(edgeCache&&edgeKey&&!bypassEdge){try{const hit=await edgeCache.match(edgeKey);if(hit)return hit;}catch{}}
+   if(edgeCache&&edgeKey&&!bypassEdge){try{const hit=await edgeCache.match(edgeKey);if(hit)return edgeHit139(request,hit);}catch{}}
    const bd=await chunisupportBand107(band,env);
-   const resp=etagJSON(bd,'public, max-age=300, s-maxage=900, stale-while-revalidate=3600',`csband-${bd.band}-${bd.updatedAt||0}-${bd.charts.length}-${rev}`);
+   const resp=await etagJSON(bd,'public, max-age=300, s-maxage=900, stale-while-revalidate=3600','csband-'+bd.band);
    if(edgeCache&&edgeKey&&resp.status===200&&ctx?.waitUntil)ctx.waitUntil(edgeCache.put(edgeKey,resp.clone()).catch(()=>{}));
    return resp;
   }
@@ -3747,9 +3753,9 @@ self.addEventListener('fetch',e=>{
   const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166';
   const edgeCache=globalThis.caches?.default;
   const edgeKey=edgeCache?new Request(new URL(`/api/community/chunirec?v=${rev}`,u.origin).href):null;
-  if(edgeCache&&edgeKey){try{const hit=await edgeCache.match(edgeKey);if(hit)return hit;}catch{}}
+  if(edgeCache&&edgeKey){try{const hit=await edgeCache.match(edgeKey);if(hit)return edgeHit139(request,hit);}catch{}}
   const cr=await publicChunirec();
-  const resp=etagJSON(cr,'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',`chunirec-${cr?.retrievedAt||'snap'}`);
+  const resp=await etagJSON(cr,'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400','chunirec');
   if(edgeCache&&edgeKey&&resp.status===200&&ctx?.waitUntil)ctx.waitUntil(edgeCache.put(edgeKey,resp.clone()).catch(()=>{}));
   return resp;
  }
