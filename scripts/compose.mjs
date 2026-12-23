@@ -91,6 +91,7 @@ for(const [name,file] of Object.entries(splitCssMap198)){
 }
 const renderRegistrySrc=await readSrc('render-registry.js');
 const renderRegistryMeta=new Function(renderRegistrySrc+'\nreturn {protocolVersion:RENDER_PROTOCOL_VERSION,supportedProtocols:[...RENDER_SUPPORTED_PROTOCOLS],supportedKinds:[...RENDER_KIND_LIST]};')();
+const boardArtSrc=await readSrc('board-art.js');
 const shareExportSrc=await readSrc('share-export.js');
 // 导出的选择与模型代码只有导出弹窗、名片工坊和 QQ 机器人渲染用到，整份随 /chunks/export.js 按需加载，不进首屏 app.js。
 const levelExportSrc=await readSrc('level-export99.js');
@@ -142,7 +143,7 @@ app+='\n'+await readSrc('penguin-dressup244.js');
 app+='\n'+await readSrc('chunk-loader198.js');
 app+='\n'+await readSrc('clean-ui174.js');
 const chunkJsDefs198={
- 'annual-report':['annual-report.js'],
+ 'annual-report':['board-art.js','annual-report.js'],
  'plate-progress':['plate-progress.js'],
  pinyin:['vendor/pinyin-pro-3.27.0.js'],
  'creator-search':['creator-search103.js'],
@@ -158,7 +159,7 @@ const chunkJsDefs198={
 };
 const chunkJsBuilt198={};
 const chunkJsRevs={};
-chunkJsBuilt198.export=[shareExportSrc,levelExportSrc,await readSrc('profile-card-art.js'),await readSrc('profile-card-maker.js'),"if(typeof window.__dcHookExport107==='function')window.__dcHookExport107();\nif(typeof window.__dcHookExport198==='function')window.__dcHookExport198();"].join('\n');
+chunkJsBuilt198.export=[boardArtSrc,shareExportSrc,levelExportSrc,await readSrc('profile-card-art.js'),await readSrc('profile-card-maker.js'),"if(typeof window.__dcHookExport107==='function')window.__dcHookExport107();\nif(typeof window.__dcHookExport198==='function')window.__dcHookExport198();"].join('\n');
 chunkJsRevs.export=createHash('sha256').update(chunkJsBuilt198.export).digest('hex').slice(0,16);
 chunkJsBuilt198.community='const CHUNIREC_SONG_IDS91='+await readSrc('chunirec-search91.json')+';\n'+await readSrc('community.js');
 chunkJsRevs.community=createHash('sha256').update(chunkJsBuilt198.community).digest('hex').slice(0,16);
@@ -265,6 +266,7 @@ const renderBundle=[
  await readSrc('avatar-domain.js'),
  await readSrc('theme-controller.js'),
  await readSrc('render-runtime-shim.js'),
+ boardArtSrc,
  await readSrc('share-export.js'),
  await readSrc('level-export99.js'),
  await readSrc('profile-card-art.js'),

@@ -4,7 +4,7 @@ import vm from 'node:vm';
 
 const domainSrc = await fs.readFile('src/domain.js', 'utf8');
 const levelExportSrc = await fs.readFile('src/level-export99.js', 'utf8');
-const shareExportSrc = await fs.readFile('src/share-export.js', 'utf8');
+const shareExportSrc = await fs.readFile('src/board-art.js', 'utf8') + '\n' + await fs.readFile('src/share-export.js', 'utf8');
 
 const drawnTexts = [];
 const mockGrad = { addColorStop() {} };

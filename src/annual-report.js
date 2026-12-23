@@ -32,6 +32,8 @@ const PLATES={
  normal:['普','#cbd5e1','#ffffff','#f4f7fb'],
  ultima:['ULTIMA','#2b242e','#ffffff','#fffef8','#f7eac0','#ead492']
 };
+// Silver to rainbow; a player without a board has nothing to show.
+const hasBoard=v=>v!=='none'&&POSSESSION_BOARD_ORDER127.includes(v);
 const plateStyle=v=>v==='platinum'?'platina':Object.hasOwn(PLATES,v)?v:'normal';
 const SIZES={sheet:[1920,1080],poster:[1080,1920],card:[1080,1350]};
 const LAYOUTS=[['sheet','横版','16:9'],['poster','长图','9:16'],['card','竖版','4:5']];
@@ -113,10 +115,10 @@ const wholeNumber=(key,v)=>{const n=Number(String(v??'').normalize('NFKC').repla
 const ratingValue=v=>{const n=Number(String(v??'').normalize('NFKC').replace(',','.').trim());return n>0&&n<20?(Math.floor(n*100+1e-7)/100).toFixed(2):'';};
 function defaults(){
  const art=document.body.dataset.artTheme;
- const hidden=typeof leaderboardPreferences==='function'&&leaderboardPreferences(siteUser?.preferences).hideLevel;
+ const hidden=typeof leaderboardPreferences==='function'?leaderboardPreferences(siteUser?.preferences):{};
  return {schema:SCHEMA,edited:[],theme:Object.hasOwn(THEMES,art)?art:'xvx',layout:'sheet',title:YEAR+' 中二年度报告',
-  bgOpacity:.36,showAvatar:true,showLevel:!hidden,showClass:true,showRating:true,
-  playerName:'',playerMeta:'',level:'',reborn:'',plays:'',emblem:'',avatarData:'',avatarId:'',avatarUrl:'',
+  bgOpacity:.36,showAvatar:true,showLevel:!hidden.hideLevel,showClass:true,showBoard:!hidden.hideBoard,showRating:true,
+  playerName:'',playerMeta:'',level:'',reborn:'',plays:'',emblem:'',board:'',avatarData:'',avatarId:'',avatarUrl:'',
   trophyMode:'owned',trophyText:'',trophyStyle:'normal',trophyArt:'',
   ratingStart:'',rating2026:'',ratingNow:'',trend:[],monthsOff:[],
   tiles:[],picks:PICKS.map((_,i)=>pickDefault(i)),off:['plays'],spare:[],sourcesOff:[],owner:'',notes:NOTES.map(title=>({title,text:''})),layers:[]};
@@ -199,6 +201,7 @@ function normalize(input){
  base.layers=Array.isArray(raw.layers)?raw.layers.map(restoreLayer).filter(Boolean):[];
  base.trophyMode=raw.trophyMode==='custom'?'custom':'owned';
  base.trophyStyle=plateStyle(base.trophyStyle);
+ if(!hasBoard(base.board))base.board='';
  // Only local uploads and same-origin assets are allowed, never remote tracking URLs.
  if(!/^\/(theme|game-art\/trophy)\//.test(base.trophyArt))base.trophyArt='';
  if(!localImage(base.avatarData))base.avatarData='';
@@ -452,7 +455,8 @@ function ask(url){
 function applyProfile(settled,last,saved){
  const set=(key,value)=>{if(!isEdited(key))draft[key]=value??'';};
  const player=current?.player||{},metrics=typeof profileScopedMetrics==='function'?profileScopedMetrics():null,played=playedRows();
- set('playerName',profilePlayerName());draft.avatarUrl=headURL(preferences());
+ const worn=preferences();
+ set('playerName',profilePlayerName());draft.avatarUrl=headURL(worn);draft.board=hasBoard(worn.board)?worn.board:'';
  // What the current source does not say comes from the ones merged with it. Stars belong to the level they were read with.
  const levelled=playerWith(p=>p.level!=null)||player,level=levelled.level==null?NaN:Number(levelled.level),reborn=Number(levelled.reborn_count);
  profileNumbers={level:Number.isInteger(level)&&level>=0?String(level):'',reborn:reborn>0?String(reborn):'',plays:wholeNumber('plays',playerWith(p=>p.total_play_count>0)?.total_play_count)};
@@ -561,7 +565,7 @@ function infoEditor(){
  return rangeSection()+section('玩家',`<div class="ar-player"><span class="ar-avatar">${avatar?`<img src="${html(avatar)}" alt="当前头像">`:''}</span><div class="ar-inline">${actionButton('avatar','选择立绘')}${uploadButton('avatar','上传图片')}${own?actionButton('profile-avatar','用档案头像'):''}</div></div>
  <div class="ar-fields">${field('playerName','用户名')}${field('playerMeta','一句话介绍',{placeholder:'可不填'})}</div>
  <div class="ar-fields ar-thirds">${field('level','等级',{whole:true,placeholder:'如 16'})}${field('reborn','★ 星数',{whole:true,placeholder:'没有可不填'})}${field('plays','总游玩次数',{whole:true,placeholder:'可不填'})}</div>
- <div class="ar-inline">${field('showAvatar','头像',{type:'checkbox'})}${field('showLevel','等级',{type:'checkbox'})}${draft.emblem?field('showClass','段位徽标',{type:'checkbox'}):''}</div>`)
+ <div class="ar-inline">${field('showAvatar','头像',{type:'checkbox'})}${field('showLevel','等级',{type:'checkbox'})}${draft.emblem?field('showClass','段位徽标',{type:'checkbox'}):''}${draft.board?field('showBoard','底板',{type:'checkbox'}):''}</div>`)
  +trophyEditor()
  +section('Rating',`<div class="ar-fields ar-thirds">${field('ratingNow','当前',{numeric:true,placeholder:'如 17.00'})}${field('ratingStart','年初',{numeric:true,placeholder:'如 16.05'})}${field('rating2026',CN2026,{numeric:true,placeholder:'如 16.80'})}</div><div class="ar-months">${monthPicker()}</div>${field('showRating','在图片中显示',{type:'checkbox'})}`)
  +section('成绩数据',`<div class="ar-pills ar-stats" role="group" aria-label="选择要展示的数据">${pool.map(tile=>{const at=draft.tiles.indexOf(tile),on=at>=0;return `<button type="button" data-ar-stat="${tile.auto}" aria-pressed="${on}" ${!on&&full?'disabled':''}>${on?orderMark(at):''}${tile.label} <b>${html(tile.value||'暂无')}</b></button>`;}).join('')}<button type="button" data-ar-stat="" ${full?'disabled':''}>＋ 自定义</button></div>
@@ -660,7 +664,7 @@ function trophyEditor(){
  const owned=draft.trophyMode==='owned';
  const modes=`<div class="ar-pills" role="group" aria-label="称号来源"><button type="button" data-ar-trophy-mode="owned" aria-pressed="${owned}">已有称号</button><button type="button" data-ar-trophy-mode="custom" aria-pressed="${!owned}">自己填写</button></div>`;
  return section('称号',owned?`<label class="ar-field"><input type="search" id="ar-trophy-search" placeholder="搜索已有称号" aria-label="搜索已有称号"></label><div class="ar-trophies" role="group" aria-label="已有称号"></div>`:
- `<div class="ar-fields ar-custom-trophy">${field('trophyStyle','底板',{choices:Object.entries(PLATES).map(([key,[name]])=>[key,name])})}${field('trophyText','称号',{placeholder:'不填则不显示'})}</div>`,modes);
+ `<div class="ar-fields ar-custom-trophy">${field('trophyStyle','样式',{choices:Object.entries(PLATES).map(([key,[name]])=>[key,name])})}${field('trophyText','称号',{placeholder:'不填则不显示'})}</div>`,modes);
 }
 function bindOwnedTrophies(){
  const list=dialog.querySelector('.ar-trophies'),search=dialog.querySelector('#ar-trophy-search');
@@ -1639,6 +1643,13 @@ function playsLine(c,s,t,x,y,w,size){
  for(const [str,color,weight] of parts){font(c,size,weight);const wide=c.measureText(str).width;text(c,str,x,y,wide+1,size,color,weight,12);x+=wide;}
  return x;
 }
+// The board lies behind the player and brings its own ink, which stays readable on it in every theme.
+function nameBoard(c,s,t,x,y,w,h){
+ if(!s.showBoard||!s.board)return t;
+ shareCanvasBoard(c,{board:s.board},x,y,w,h,16);
+ const {ink,muted,accent}=shareBoardSpec108(s.board);
+ return {...t,mode:'light',ink,muted,accent};
+}
 function identity(c,s,t,imgs,x,y,w,h){
  const k=clamp(h/100,.9,1.3);let tx=x;
  if(s.showAvatar&&imgs.avatar){
@@ -1970,10 +1981,12 @@ function composeSheet(c,s,t,imgs,{tiles,rating,chart,notes,slots,cut}){
  round(c,70,y,w+12,hh,23,gradient(c,70,y,w,hh,[t.accent+'15',t.foil+'09',t.third+'18']));
  if(split){
   text(c,s.title,92,y+58,w-290,52,titleInk(c,t,92,y+10,560,46),700,26);round(c,94,y+72,w-300,4,2,rim);
-  logoArt(c,t,imgs,x+w-232,y+6,220,92);identity(c,s,t,imgs,92,y+86,w-32,94);
+  const over=nameBoard(c,s,t,80,y+83,w-8,100);
+  // The logo ends above the board.
+  logoArt(c,t,imgs,x+w-232,y+6,220,over===t?92:72);identity(c,s,over,imgs,92,y+86,w-32,94);
  }else{
   const tw=720;text(c,s.title,92,y+82,tw,64,titleInk(c,t,92,y+26,640,56),700,28);round(c,94,y+102,tw-10,4,2,rim);
-  identity(c,s,t,imgs,860,y+22,690,106);logoArt(c,t,imgs,x+w-250,y+15,240,120);
+  identity(c,s,nameBoard(c,s,t,846,y+13,718,124),imgs,860,y+22,690,106);logoArt(c,t,imgs,x+w-250,y+15,240,120);
  }
  y+=hh+GAP;
  if(rating||tiles.length){
@@ -2005,9 +2018,9 @@ function composeTall(c,s,t,imgs,{tiles,rating,chart,notes,slots,cut}){
  if(compact&&slots.length&&notes.length>2)chart=false;
  const flat=chart?s:{...s,trend:[],flat:true};let y=head,n=0;
  masthead(c,s,t,imgs,head,compact);
- const ih=compact?100:130,rh=chart?(compact?172:212):0,hero=ih+2*(compact?16:PAD)+(rh?rh+20:0);
- glass(c,x,y,w,hero,t);identity(c,s,t,imgs,x+PAD,y+(compact?16:PAD),w-2*PAD,ih);
- if(rh){const ry=y+hero-rh-(compact?14:20);line(c,x+PAD,ry-10,x+w-PAD,ry-10,t.accent+'40');ratingBlock(c,flat,t,x+PAD,ry,w-2*PAD,rh);}
+ const [ih,pad,edge]=compact?[100,16,8]:[130,PAD,10],rh=chart?(compact?172:212):0,hero=ih+2*pad+(rh?rh+20:0);
+ glass(c,x,y,w,hero,t);const over=nameBoard(c,s,t,x+edge,y+edge,w-2*edge,ih+2*(pad-edge));identity(c,s,over,imgs,x+PAD,y+pad,w-2*PAD,ih);
+ if(rh){const ry=y+hero-rh-(compact?14:20);if(over===t)line(c,x+PAD,ry-10,x+w-PAD,ry-10,t.accent+'40');ratingBlock(c,flat,t,x+PAD,ry,w-2*PAD,rh);}
  y+=hero+GAP;
  if(tiles.length||(rating&&!chart)){const h=compact?112:rating&&!chart?144:120;dataRow(c,flat,tiles,t,x,y,w,h,rating&&!chart);y+=h+GAP;}
  const regions={info:0,content:y,notes:y},h=bottom-y,cols=notes.length>1?2:1;
