@@ -382,6 +382,10 @@ function renderChEditorTiers(){
    renderChEditorTiers();
   });
  });
+ window.hydrateSiteTrophies?.(host,true);
+ if(typeof requestAnimationFrame==='function'){
+  requestAnimationFrame(()=>{if(host.isConnected)window.hydrateSiteTrophies?.(host,true);});
+ }
 }
 
 async function openChallengeEditor(existing=null){
@@ -414,6 +418,10 @@ async function openChallengeEditor(existing=null){
  renderChSelectedSongs();
  renderChEditorTiers();
  dlg.showModal();
+ window.hydrateSiteTrophies?.(dlg,true);
+ if(typeof requestAnimationFrame==='function'){
+  requestAnimationFrame(()=>{if(dlg.open)window.hydrateSiteTrophies?.(dlg,true);});
+ }
  if(!chAdminState.locked)$('#chSongSearchBtn').click();
 }
 

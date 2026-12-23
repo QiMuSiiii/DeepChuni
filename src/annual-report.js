@@ -1561,16 +1561,22 @@ function resolveAnnualSiteTrophyItem(s){
  return null;
 }
 function drawPrismAnnualPlate(c,x,y,w,h,s){
- if(typeof window==='undefined'||typeof window.resolveSiteTrophySpec!=='function'||typeof window.drawPrismSiteTrophy!=='function')return false;
+ if(typeof window==='undefined'||typeof window.resolveSiteTrophySpec!=='function')return false;
  const label=String(s?.trophyText||'').trim();
  if(!label)return false;
  const siteItem=resolveAnnualSiteTrophyItem(s);
  const spec=siteItem
   ?window.resolveSiteTrophySpec(siteItem)
   :window.resolveSiteTrophySpec({name:label},{exactOnly:true});
- if(!spec||spec.theme!=='prism'||!spec.prismId)return false;
+ if(!spec)return false;
  const off=document.createElement('canvas');
- window.drawPrismSiteTrophy(off,spec.prismId,{tier:spec.prismTier,text:spec.prismText,width:608,dpr:3,manageStyle:false});
+ if(spec.theme==='xmas'&&spec.xmasStyle&&typeof window.drawXmasSiteTrophy==='function'){
+  window.drawXmasSiteTrophy(off,{style:spec.xmasStyle,tier:spec.xmasTier,text:spec.xmasText,width:600,height:88,dpr:3,manageStyle:false});
+ }else if(spec.theme==='prism'&&spec.prismId&&typeof window.drawPrismSiteTrophy==='function'){
+  window.drawPrismSiteTrophy(off,spec.prismId,{tier:spec.prismTier,text:spec.prismText,width:608,dpr:3,manageStyle:false});
+ }else{
+  return false;
+ }
  c.save();
  c.shadowColor='rgba(16,8,30,0.22)';c.shadowBlur=8;c.shadowOffsetY=2;
  contain(c,off,x,y,w,h);

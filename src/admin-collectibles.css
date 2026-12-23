@@ -547,6 +547,28 @@
   overflow-wrap: anywhere;
 }
 
+.vault-grid .vault-caption:has(.dc-site-trophy.is-code) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.vault-grid .vault-caption:has(.dc-site-trophy.is-code) .dc-site-trophy.is-code {
+  width: 100%;
+  max-width: 100%;
+}
+
+.vault-options .vault-caption {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.vault-options .vault-caption .dc-site-trophy.is-code.is-compact {
+  flex: none;
+  width: 228px;
+  max-width: 228px;
+}
+
 .vault-caption b {
   font-size: 13px;
   font-weight: 700;

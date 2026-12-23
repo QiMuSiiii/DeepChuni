@@ -150,6 +150,41 @@ try {
   assert.equal((await apiReq('/api/teams')).status, 404, '/api/teams must return 404 on prod');
   assert.equal((await apiReq('/api/teams/leaderboard')).status, 404, '/api/teams/leaderboard must return 404 on prod');
 
+  // Verify all 30 Xmas studio trophies are pre-seeded in Admin Vault ONLY, and ZERO are exposed on frontend APIs
+  const XMAS_EXPECTED = [
+    ['prism-snow', ['初雪降落时', '橱窗里的雪花球', '冰晶折射的圣夜', '星穹降雪时刻', '琉璃雪殿的回响', '圣夜星穹·万晶同辉']],
+    ['rosegold-bell', ['晚风里的铃铛', '金色丝带系礼盒', '烛火映照圣堂', '瑰金星盘报佳音', '子夜十二声圣钟', '伯利恒星·圣颂终章']],
+    ['mithril-pine', ['踏雪入冬林', '松枝上的银霜', '寒夜极渊松影', '秘银雪脊行者', '冻星划破极夜', '冬至秘银·霜刃绝巅']],
+    ['crimson-holly', ['炉火边的新乐谱', '绯红冬青绕门环', '炽夜红绒华尔兹', '绯曜碎晶狂想曲', '红莲圣夜终幕前', '绯曜圣夜·烬火称王']],
+    ['aurora-sleigh', ['极夜初现微光', '驯鹿踏过星轨', '极光漫过雪原', '圣夜流光之翼', '全息极夜协奏曲', '极光圣翼·圣夜传说']],
+  ].flatMap(([style, names]) => names.map((name, idx) => ({ id: `xmas-${style}-${idx + 1}`, name })));
+  const xmasNames = XMAS_EXPECTED.map(x => x.name);
+
+  const adminVaultRes = await apiReq('/api/admin/console/collectibles', 'GET', undefined, adminCookie);
+  assert.equal(adminVaultRes.status, 200, 'admin collectibles list failed');
+  const adminVaultItems = adminVaultRes.json?.items || [];
+  const adminXmasItems = adminVaultItems.filter(i => String(i.id || '').startsWith('xmas-'));
+  assert.equal(adminXmasItems.length, 30, `Admin vault must contain all 30 xmas-* trophies, got ${adminXmasItems.length}`);
+  for (const exp of XMAS_EXPECTED) {
+    const found = adminXmasItems.find(i => i.id === exp.id);
+    assert.ok(found, `Missing preset Xmas trophy in admin vault: ${exp.id}`);
+    assert.equal(found.name, exp.name, `Preset Xmas trophy name mismatch for ${exp.id}`);
+    assert.equal(found.type, 'site_trophy');
+    assert.equal(found.sourceTag, 'challenge_exclusive');
+    assert.equal(found.status, 'active');
+  }
+
+  const assertZeroXmasPayload = (label, res) => {
+    assert.equal(res.status, 200, `${label} must return 200`);
+    assert.ok(!/xmas-/i.test(res.text), `${label} must contain 0 xmas-* IDs`);
+    for (const nm of xmasNames) {
+      assert.ok(!res.text.includes(nm), `${label} must not leak Xmas trophy name: ${nm}`);
+    }
+  };
+  assertZeroXmasPayload('guest /api/shop', await apiReq('/api/shop'));
+  assertZeroXmasPayload('guest /api/challenges', await apiReq('/api/challenges'));
+  assertZeroXmasPayload('guest /api/collectibles/me', await apiReq('/api/collectibles/me'));
+
   const pageErrors = [];
 
   // 1. Guest mode on production: Activity & Shop visible, exact 4 sub-tabs, no Team/dev leaks, Daily Check-in prompts login
@@ -209,6 +244,11 @@ try {
   assert.equal((await apiReq('/api/admin/console/collectibles', 'GET', undefined, reg.cookie)).status, 403);
   assert.equal((await apiReq('/api/admin/console/currency', 'GET', undefined, reg.cookie)).status, 403);
 
+  // Logged-in new user also sees 0 xmas-* items on all frontend APIs
+  assertZeroXmasPayload('user /api/shop', await apiReq('/api/shop', 'GET', undefined, reg.cookie));
+  assertZeroXmasPayload('user /api/challenges', await apiReq('/api/challenges', 'GET', undefined, reg.cookie));
+  assertZeroXmasPayload('user /api/collectibles/me', await apiReq('/api/collectibles/me', 'GET', undefined, reg.cookie));
+
   const userCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await userCtx.addCookies([{ name: uName, value: uVal, url: baseUrl }]);
   const userPage = await userCtx.newPage();
@@ -255,6 +295,16 @@ try {
   await userPage.waitForFunction(() => (document.querySelector('[data-ah-equip]')?.textContent || '').trim() === '卸下');
   if (SHOT_DIR) await userPage.screenshot({ path: path.join(SHOT_DIR, '03-prod-activity-vault.png') });
 
+  // Confirm ZERO Xmas trophy names appear anywhere on frontend Activity Hub pages
+  for (const sub of ['challenges', 'shop', 'vault', 'daily']) {
+    await userPage.locator(`#activityPage [data-ah-tab="${sub}"]`).click();
+    await userPage.waitForTimeout(80);
+    const bodyText = await userPage.locator('#activityPage').innerText();
+    for (const nm of xmasNames) {
+      assert.ok(!bodyText.includes(nm), `Frontend activity/${sub} must not display Xmas trophy "${nm}"`);
+    }
+  }
+
   // Mobile 320px & 390px check across all 4 sub-tabs
   for (const [w, h] of [[390, 844], [320, 568]]) {
     await userPage.setViewportSize({ width: w, height: h });
@@ -268,8 +318,8 @@ try {
   await userCtx.close();
   console.log('✓ 2. Production logged-in flow verified (daily check-in +10, shop buy, vault equip, 320/390/1440 zero overflow)');
 
-  // 3. Production Admin Console: challenges + collectibles + currency/check-in stats, zero Team / dev banner
-  const adminCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  // 3. Production Admin Console: challenges + collectibles + currency/check-in stats + 30 Xmas studio canvases, zero Team / dev banner
+  const adminCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
   const [acName, acVal] = adminCookie.split('=');
   await adminCtx.addCookies([{ name: acName, value: acVal, url: baseUrl }]);
   const adminPage = await adminCtx.newPage();
@@ -288,9 +338,115 @@ try {
   await adminPage.locator('.ch-admin-card').first().waitFor({ timeout: 10000 });
   if (SHOT_DIR) await adminPage.screenshot({ path: path.join(SHOT_DIR, '07-prod-admin-challenges.png') });
 
+  // Verify "从收藏品库选择" dialog inside challenge editor renders all 30 xmas-* as crisp xmas-studio canvases (zero Prism fallback)
+  await adminPage.locator('#chAdminCreateBtn').click();
+  await adminPage.locator('#challengeEditorDialog[open]').waitFor({ timeout: 10000 });
+  await adminPage.locator('#chTierList [data-pick]').first().click();
+  await adminPage.locator('dialog.vault-dialog[open] .vault-options label').first().waitFor({ timeout: 10000 });
+  await adminPage.locator('dialog.vault-dialog[open] .vault-filters input[name="query"]').fill('xmas-');
+  await adminPage.waitForFunction(
+    () => document.querySelectorAll('dialog.vault-dialog[open] .vault-options canvas.dc-st-xmas-canvas[data-xmas-painted="1"]').length === 30,
+    { timeout: 10000 }
+  );
+  await adminPage.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+  const pickerReport = await adminPage.evaluate(() => {
+    const labels = [...document.querySelectorAll('dialog.vault-dialog[open] .vault-options label.vault-check')];
+    return labels.map(lbl => {
+      const id = lbl.querySelector('input')?.value || '';
+      const host = lbl.querySelector('.dc-site-trophy');
+      const cv = lbl.querySelector('canvas.dc-st-xmas-canvas');
+      const rect = cv ? cv.getBoundingClientRect() : { width: 0, height: 0 };
+      let nonZero = 0;
+      if (cv && cv.width > 0 && cv.height > 0) {
+        const d = cv.getContext('2d').getImageData(
+          Math.floor(cv.width * 0.2),
+          Math.floor(cv.height * 0.2),
+          Math.min(160, Math.floor(cv.width * 0.6)),
+          Math.min(50, Math.floor(cv.height * 0.6))
+        ).data;
+        for (let i = 3; i < d.length; i += 4) if (d[i] > 0) nonZero++;
+      }
+      return {
+        id,
+        theme: host?.dataset?.trophyTheme || '',
+        renderer: host?.dataset?.trophyRenderer || '',
+        painted: cv?.dataset?.xmasPainted === '1',
+        cw: cv?.width || 0,
+        ch: cv?.height || 0,
+        cssW: rect.width,
+        cssH: rect.height,
+        nonZero
+      };
+    });
+  });
+  assert.equal(pickerReport.length, 30, 'Vault picker filtered by xmas- must show all 30 items');
+  for (const row of pickerReport) {
+    assert.equal(row.theme, 'xmas', `Picker ${row.id} must have theme=xmas (NOT prism)`);
+    assert.equal(row.renderer, 'xmas-studio', `Picker ${row.id} must have renderer=xmas-studio`);
+    assert.equal(row.painted, true, `Picker ${row.id} canvas must be painted`);
+    assert.ok(row.cw > 0 && row.ch > 0, `Picker ${row.id} canvas backing size > 0 (${row.cw}x${row.ch})`);
+    assert.ok(row.cssW > 100 && row.cssH > 10, `Picker ${row.id} visible size > 0 (${row.cssW}x${row.cssH})`);
+    assert.ok(row.nonZero > 200, `Picker ${row.id} canvas must not be blank (nonZero=${row.nonZero})`);
+  }
+  if (SHOT_DIR) await adminPage.screenshot({ path: path.join(SHOT_DIR, '11-prod-admin-xmas-picker.png') });
+  await adminPage.locator('dialog.vault-dialog[open] .dialog-heading button').click();
+  await adminPage.locator('#challengeEditorDialog [data-ch-close]').first().click();
+
   await adminPage.locator('#navCollectiblesBtn').click();
   await adminPage.locator('.vault-grid article').first().waitFor({ timeout: 10000 });
   if (SHOT_DIR) await adminPage.screenshot({ path: path.join(SHOT_DIR, '08-prod-admin-collectibles.png') });
+
+  // Verify all 30 Xmas trophies in Admin Collectibles Vault & Live 3-Scale Preview
+  await adminPage.locator('.vault-filters input[name="query"]').fill('xmas-');
+  await adminPage.waitForFunction(
+    () => document.querySelectorAll('.vault-grid canvas.dc-st-xmas-canvas[data-xmas-painted="1"]').length === 30,
+    { timeout: 10000 }
+  );
+  // Click Edit on xmas-aurora-sleigh-6 to verify 3-scale live preview also renders xmas-studio canvases
+  await adminPage.locator('.vault-grid article[data-item="xmas-aurora-sleigh-6"] [data-edit]').click();
+  await adminPage.waitForFunction(
+    () => document.querySelectorAll('.vault-scenes canvas.dc-st-xmas-canvas[data-xmas-painted="1"]').length === 3,
+    { timeout: 10000 }
+  );
+  await adminPage.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+  const libraryReport = await adminPage.evaluate(() => {
+    const check = (el, id) => {
+      const host = el.querySelector('.dc-site-trophy');
+      const cv = el.querySelector('canvas.dc-st-xmas-canvas');
+      const rect = cv ? cv.getBoundingClientRect() : { width: 0, height: 0 };
+      let nonZero = 0;
+      if (cv && cv.width > 0 && cv.height > 0) {
+        const d = cv.getContext('2d').getImageData(
+          Math.floor(cv.width * 0.2),
+          Math.floor(cv.height * 0.2),
+          Math.min(160, Math.floor(cv.width * 0.6)),
+          Math.min(50, Math.floor(cv.height * 0.6))
+        ).data;
+        for (let i = 3; i < d.length; i += 4) if (d[i] > 0) nonZero++;
+      }
+      return { id, theme: host?.dataset?.trophyTheme || '', renderer: host?.dataset?.trophyRenderer || '', painted: cv?.dataset?.xmasPainted === '1', cw: cv?.width || 0, ch: cv?.height || 0, cssW: rect.width, cssH: rect.height, nonZero };
+    };
+    return {
+      grid: [...document.querySelectorAll('.vault-grid article')].map(a => check(a, a.dataset.item)),
+      preview: [...document.querySelectorAll('.vault-scenes .vault-slice')].map((s, idx) => check(s, 'preview-' + idx))
+    };
+  });
+  assert.equal(libraryReport.grid.length, 30, 'Admin vault grid filtered by xmas- must render all 30 items');
+  for (const row of [...libraryReport.grid, ...libraryReport.preview]) {
+    assert.equal(row.theme, 'xmas', `Vault ${row.id} must have theme=xmas`);
+    assert.equal(row.renderer, 'xmas-studio', `Vault ${row.id} must have renderer=xmas-studio`);
+    assert.equal(row.painted, true, `Vault ${row.id} canvas must be painted`);
+    assert.ok(row.cw > 0 && row.ch > 0 && row.cssW > 100 && row.cssH > 10, `Vault ${row.id} dimensions valid`);
+    assert.ok(row.nonZero > 200, `Vault ${row.id} canvas non-blank (${row.nonZero})`);
+  }
+  await adminPage.evaluate(() => {
+    const panel = document.querySelector('.vault-grid')?.closest('section.panel');
+    if (panel) window.scrollTo(0, Math.max(0, panel.getBoundingClientRect().top + window.scrollY - 76));
+  });
+  await adminPage.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  if (SHOT_DIR) await adminPage.screenshot({ path: path.join(SHOT_DIR, '10-prod-admin-xmas-library.png') });
 
   await adminPage.locator('[data-vault-tab="currency"]').click();
   await adminPage.locator('#adminCheckinSummaryPanel').waitFor({ timeout: 10000 });
@@ -302,8 +458,8 @@ try {
 
   await adminCtx.close();
   assert.deepEqual(pageErrors, [], 'Zero page errors expected: ' + pageErrors.join('; '));
-  console.log('✓ 3. Production Admin Console verified (challenges, collectibles/shop, currency + daily check-in stats, zero Team/dev leaks)');
-  console.log('ALL PROD ACTIVITY + SHOP + DAILY CHECK-IN TESTS PASSED!');
+  console.log('✓ 3. Production Admin Console verified (challenges, 30 Xmas studio canvases in vault + picker + 3-scale preview, currency + daily check-in stats, zero Team/dev leaks)');
+  console.log('ALL PROD ACTIVITY + SHOP + DAILY CHECK-IN + ADMIN XMAS TESTS PASSED!');
 } finally {
   await browser.close();
   server.close();

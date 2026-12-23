@@ -18,6 +18,13 @@ const adminVault = (() => {
  const errorBox = '<p class="error" role="alert"></p>';
  const coinName = data => data.currencyName || '企鹅币';
  const img = (url,cls='') => url ? `<img class="${esc(cls)}" src="${esc(url)}" alt="">` : '';
+ function hydrateTrophies(root) {
+  if(!root||typeof window.hydrateSiteTrophies!=='function')return;
+  window.hydrateSiteTrophies(root,true);
+  if(typeof requestAnimationFrame==='function'){
+   requestAnimationFrame(()=>{if(root.isConnected)window.hydrateSiteTrophies?.(root,true);});
+  }
+ }
  function thumb(item) {
   if(item.type==='site_trophy'&&typeof window.renderSiteTrophyHtml==='function'){
    return window.renderSiteTrophyHtml({...item,name:item.name||tones[item.plateTone]||'称号'},{compact:true,dense:true});
@@ -68,6 +75,7 @@ const adminVault = (() => {
    const update = () => { ok.textContent = '确定选择（'+chosen.size+'）'; };
    filters(dlg,items.filter(i=>i.status!=='archived'||chosen.has(i.id)),rows=>{
     list.innerHTML = rows.map(i=>`<label class="vault-check"><input type="checkbox" value="${esc(i.id)}" ${chosen.has(i.id)?'checked':''}>${caption(i)}</label>`).join('') || '没有匹配的收藏品';
+    hydrateTrophies(list);
    });
    list.addEventListener('change',({target})=>{
     if(target.checked)chosen.add(target.value);
@@ -149,6 +157,7 @@ const adminVault = (() => {
     <div class="vault-identity"><b>PLAYER</b>${decor}</div><strong>${compact?'1,009,800':'16.50'}</strong></div>`;
   };
   root.innerHTML=scene('lg','主页资料卡 · PASSPORT')+scene('md','课题通关墙')+scene('sm','排行榜 · 28 px');
+  hydrateTrophies(root);
  }
 
  async function saveWithExclusiveConfirmation(url,method,payload) {
@@ -190,7 +199,7 @@ const adminVault = (() => {
    f.plateTone.parentElement.hidden=!plate();
    fileBox.hidden=plate();
    save.disabled=!!form.dataset.saving||(!plate()&&(uploading||failed));
-   preview(root.querySelector('.vault-scenes'),{...draft(),assetUrl:plate()?null:asset.assetUrl});
+   preview(root.querySelector('.vault-scenes'),{id:item.id,...draft(),assetUrl:plate()?null:asset.assetUrl});
   }
   f.asset.addEventListener('change',async()=>{
    const file=f.asset.files[0];
@@ -300,6 +309,7 @@ const adminVault = (() => {
    grid.innerHTML=rows.map(i=>`<article data-item="${esc(i.id)}">${caption(i)}
     <div class="action-strip"><button data-edit>编辑</button><button data-list ${i.status==='archived'?'disabled':''}>一键上架商店</button>
     <button class="danger" data-remove>归档 / 删除</button></div></article>`).join('')||'暂无匹配的收藏品';
+   hydrateTrophies(grid);
   });
   grid.addEventListener('click',e=>{
    const item=items.find(i=>i.id===e.target.closest('[data-item]')?.dataset.item);
@@ -322,6 +332,7 @@ const adminVault = (() => {
     <td>${r.startsAt?esc(date(r.startsAt)):'即刻'}<small>至 ${r.endsAt?esc(date(r.endsAt)):'长期'}</small></td>
     <td><button data-toggle aria-pressed="${!!r.active}">${r.active?'已启用 · 下架':'已停用 · 上架'}</button></td>
     <td><button data-edit>编辑</button> <button class="danger" data-remove>删除</button></td></tr>`),'商店货架'):'<p class="empty">货架暂无商品</p>')+'</section>';
+  hydrateTrophies(root);
   root.querySelector('[data-add]').addEventListener('click',()=>listingDialog(items,{},currency,reload));
   root.addEventListener('click',async e=>{
    const btn=e.target.closest('button');

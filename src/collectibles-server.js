@@ -8,6 +8,32 @@ const DEV_TONES=['normal','copper','silver','gold','platina','rainbow','ultima']
 const DEV_RARITIES=['common','rare','epic','legendary','limited'];
 const DEV_ITEM_SOURCES=['challenge_exclusive','shop','event','general'];
 const DAILY_CHECKIN_REWARD=10;
+const PRESET_XMAS_TIERS=[
+ {tone:'silver',fx:'foil-sweep',rarity:'common',label:'1档 · S 浅色霜华'},
+ {tone:'silver',fx:'gilded-bevel',rarity:'common',label:'2档 · SS 本色釉彩'},
+ {tone:'gold',fx:'gilded-bevel',rarity:'rare',label:'3档 · SSS 深色鎏影'},
+ {tone:'gold',fx:'foil-sweep',rarity:'rare',label:'4档 · SSS+ 鎏金御境'},
+ {tone:'platina',fx:'star-glint',rarity:'epic',label:'5档 · 2 AJ 珠光贝母'},
+ {tone:'rainbow',fx:'holo-prism',rarity:'legendary',label:'6档 · 全 AJ 殿堂虹彩'}
+];
+const PRESET_XMAS_TROPHIES=[
+ ['prism-snow','星穹雪晶',['初雪降落时','橱窗里的雪花球','冰晶折射的圣夜','星穹降雪时刻','琉璃雪殿的回响','圣夜星穹·万晶同辉']],
+ ['rosegold-bell','瑰金圣钟',['晚风里的铃铛','金色丝带系礼盒','烛火映照圣堂','瑰金星盘报佳音','子夜十二声圣钟','伯利恒星·圣颂终章']],
+ ['mithril-pine','秘银冬松',['踏雪入冬林','松枝上的银霜','寒夜极渊松影','秘银雪脊行者','冻星划破极夜','冬至秘银·霜刃绝巅']],
+ ['crimson-holly','绯曜碎晶',['炉火边的新乐谱','绯红冬青绕门环','炽夜红绒华尔兹','绯曜碎晶狂想曲','红莲圣夜终幕前','绯曜圣夜·烬火称王']],
+ ['aurora-sleigh','极光圣翼',['极夜初现微光','驯鹿踏过星轨','极光漫过雪原','圣夜流光之翼','全息极夜协奏曲','极光圣翼·圣夜传说']]
+].flatMap(([styleId,styleName,names],sIdx)=>names.map((name,tIdx)=>{
+ const tier=tIdx+1,meta=PRESET_XMAS_TIERS[tIdx],ts=1735000000000+(30-(sIdx*6+tIdx));
+ return {
+  id:`xmas-${styleId}-${tier}`,
+  name,
+  description:`【圣诞限定·${styleName}】${meta.label}`,
+  plateTone:meta.tone,
+  fxPreset:meta.fx,
+  rarity:meta.rarity,
+  ts
+ };
+}));
 
 export function isActivityEconomyEnabled(env){
  return String(env?.ACTIVITY_ECONOMY??'').trim()!=='0';
@@ -100,6 +126,11 @@ async function ensureCollectiblesSchema(env){
   ])
  ];
  await db.batch(statements.map(sql=>db.prepare(sql)));
+ // Pre-seed the 30 Xmas studio trophies into the admin vault only (never listed in shop, challenges, or user inventory).
+ await db.batch(PRESET_XMAS_TROPHIES.map(item=>db.prepare(
+  `INSERT OR IGNORE INTO dev_collectible_items(id,type,name,description,asset_id,plate_tone,fx_preset,rarity,source_tag,duplicate_refund,status,created_at,updated_at)
+   VALUES(?,'site_trophy',?,?,NULL,?,?,?,'challenge_exclusive',0,'active',?,?)`
+ ).bind(item.id,item.name,item.description,item.plateTone,item.fxPreset,item.rarity,item.ts,item.ts)));
  DEV_ECONOMY_READY.add(db);
 }
 
