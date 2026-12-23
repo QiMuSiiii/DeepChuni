@@ -44,7 +44,7 @@ const TITLES=[...PICKS,'最喜欢的曲师',...Object.values(BEST),'推得最久
 const NOTES=['今年最大的成就','今年最大的遗憾','明年的目标','想说的话'];
 const MAX_TILES=4,TILE_LABELS={op:'玩家 OP',sssp:'SSS+',aj:'AJ',ajc:'AJC',sss:'SSS',fc:'FC',played:'已游玩谱面',opGain:'今年 OP 增长',sync:'今年同步',days:'站内活跃',todo:'完成待打',daily:'每日小游戏',qq:'QQ 指令'};
 // A chart shows the profile's score until the player types another one (manual). pinned: the player chose this one of several equal charts.
-const slotContent=()=>({caption:'',songId:'',level:'',showScore:true,score:'',lamp:'',manual:false,pinned:false,avatarId:'',imageData:'',badge:'',note:'',scale:1,angle:0,dx:0,dy:0});
+const slotContent=()=>({caption:'',songId:'',origin:'',level:'',showScore:true,score:'',lamp:'',manual:false,pinned:false,avatarId:'',imageData:'',badge:'',note:'',scale:1,angle:0,dx:0,dy:0});
 // The first pick follows the profile avatar until the player chooses something else.
 const pickDefault=i=>({label:PICKS[i]||'',auto:i===0?'avatar':'',...slotContent()});
 const slotFilled=v=>Boolean(v.caption.trim()||v.songId||v.avatarId||v.imageData);
@@ -248,7 +248,7 @@ const chartName=row=>[DIFFICULTIES[row.level_index??3]||'MAS',row.constant??row.
 const hasScore=row=>row.played!==false&&Number.isFinite(row.score);
 function songSlot(row,detail){
  const score=hasScore(row)?[count(row.score),lampFor(row)].filter(Boolean).join(' '):'';
- return {songId:String(row.id??''),level:String(row.level_index??3),caption:row.title||row.name||'',badge:[chartName(row),detail??score].filter(Boolean).join(' · '),
+ return {songId:String(row.id??''),origin:String(row.origin??''),level:String(row.level_index??3),caption:row.title||row.name||'',badge:[chartName(row),detail??score].filter(Boolean).join(' · '),
   score:hasScore(row)?String(row.score):'',lamp:hasScore(row)?lampFor(row):''};
 }
 const rowOf=v=>v.songId&&v.level?profileRows().find(r=>String(r.id)===v.songId&&String(r.level_index)===v.level):null;
@@ -261,7 +261,7 @@ const headURL=pref=>typeof avatarHeadURL==='function'?avatarHeadURL(pref):'';
 const avatarURL=s=>s.avatarData||(s.avatarId?headURL({avatar:s.avatarId}):s.avatarUrl);
 const characterURL=id=>id==='custom-penguin-244'?(window.getPenguinPreviewDataUrl244?.()||themeURL('mascot-0')):themeURL(id);
 const characterName=id=>Object.hasOwn(CHARACTERS,id)?CHARACTERS[id]:avatarLibraryName(id);
-const slotURL=v=>v.imageData||(v.avatarId?characterURL(v.avatarId):/^\d+$/.test(v.songId)?'/jacket/'+v.songId:'');
+const slotURL=v=>v.imageData||(v.avatarId?characterURL(v.avatarId):v.songId&&/^\d+$/.test(v.origin||v.songId)?'/jacket/'+(v.origin||v.songId):'');
 // WORLD'S END has no constant and is left out, as on the home page.
 const playedRows=()=>profileRows().filter(r=>r.played&&r.level_index<5&&Number.isFinite(r.score));
 const FIRST_DAY=Date.parse(YEAR+'-01-01T00:00:00+08:00');
@@ -520,7 +520,7 @@ function slotOptions(){
  return options.length<2?'':`<div class="ar-options"><small>符合条件的有 ${options.length} 张谱面，可以换一张</small><div class="ar-song-list">${options.map((o,i)=>songButton(o,`data-ar-option="${i}" aria-pressed="${o.songId===v.songId&&o.level===v.level}"`,o.badge)).join('')}</div></div>`;
 }
 function songButton(song,attrs,detail){
- return `<button type="button" class="ar-song-hit" ${attrs}><img src="/jacket/${encodeURIComponent(song.songId)}" width="36" height="36" alt="" loading="lazy"><span><strong>${html(song.caption)}</strong><small>${html(detail)}</small></span></button>`;
+ return `<button type="button" class="ar-song-hit" ${attrs}><img src="${html(slotURL(song))}" width="36" height="36" alt="" loading="lazy"><span><strong>${html(song.caption)}</strong><small>${html(detail)}</small></span></button>`;
 }
 function slotForm(){
  const key='picks.'+slotIndex,v=draft.picks[slotIndex],kind=slotKind(v),last=draft.picks.length-1;
@@ -699,7 +699,7 @@ function setSlot(i,data){takeOver(draft.picks[i]);const {label,note}=draft.picks
 // Moves between entries. The form stays where it is on the screen, so the same button can be pressed again.
 function openSlot(i,focus){
  const body=dialog.querySelector('.ar-editor-body'),top=dialog.querySelector('.ar-slot-form')?.getBoundingClientRect().top;
- slotIndex=i;editor();showOption();reveal('content');void loadLatestSongs();
+ slotIndex=i;editor();showOption();reveal('content');void loadAllSongs();
  const form=dialog.querySelector('.ar-slot-form');
  if(top===undefined)showInEditor(form);
  else body.scrollTop+=form.getBoundingClientRect().top-top;
@@ -893,14 +893,14 @@ const CREATORS={designer:['谱师','note_designer','张谱面'],artist:['曲师'
 const creatorRole=v=>/[谱譜]师|譜師/.test(v.label)?'designer':/曲[师師]|作曲/.test(v.label)?'artist':'';
 let creators=null;
 function creatorNames(){
- const from=[profileRows(),latestSongs];
+ const from=[profileRows(),allSongs];
  if(creators?.from.every((v,i)=>v===from[i]))return creators.list;
  const all=new Map();
  for(const row of songPool())for(const [role,[,key]] of Object.entries(CREATORS)){
   const name=String(row[key]||'').trim(),id=role+':'+searchNorm173(name);if(!name||name==='-')continue;
   // The same name is spelt with full-width and half-width signs; the most frequent spelling is offered.
   const entry=all.get(id)||{role,spelt:new Map(),works:new Set()};all.set(id,entry);
-  entry.spelt.set(name,(entry.spelt.get(name)||0)+1);entry.works.add(role==='artist'?row.id:row.id+':'+row.level_index);
+  entry.spelt.set(name,(entry.spelt.get(name)||0)+1);if(!row.gone)entry.works.add(role==='artist'?row.id:row.id+':'+row.level_index);
  }
  const list=[...all.values()].map(v=>({role:v.role,name:[...v.spelt].sort((a,b)=>b[1]-a[1])[0][0],works:v.works.size}));
  creators={from,list};return list;
@@ -914,24 +914,32 @@ function creatorHits(query,role){
 function songHits(query){
  const difficulty=r=>Number(r.constant??r.level)||0;
  if(typeof rankMusicSearch104==='function'){
-  return rankMusicSearch104(songPool(),query,{limit:24,withMeta:true,tieBreak:(a,b)=>hasScore(b)-hasScore(a)||difficulty(b)-difficulty(a)})
+  return rankMusicSearch104(songPool(),query,{limit:24,withMeta:true,tieBreak:(a,b)=>hasScore(b)-hasScore(a)||Boolean(a.gone)-Boolean(b.gone)||difficulty(b)-difficulty(a)})
    .map(({item:r,hit})=>({r,rank:hit.tier>=9?0:hit.via==='artist'?5:hit.via==='designer'?6:1}));
  }
  return songPool().filter(r=>searchMatch(r,query)).map(r=>({r,rank:searchRank(r,query)}))
-  .sort((a,b)=>a.rank-b.rank||hasScore(b.r)-hasScore(a.r)||difficulty(b.r)-difficulty(a.r)).slice(0,24);
+  .sort((a,b)=>a.rank-b.rank||hasScore(b.r)-hasScore(a.r)||Boolean(a.r.gone)-Boolean(b.r.gone)||difficulty(b.r)-difficulty(a.r)).slice(0,24);
 }
-// The newest catalogue, whatever region the site is set to: a song can be on the report before it reaches the player's region.
-let latestSongs=null,latestLoad=null;
-function loadLatestSongs(){
- return latestLoad??=fetchQueryCatalog('jp',defaultConstantVersion('jp')).then(data=>{latestSongs=data;},()=>{latestLoad=null;});
+// Every song the game has ever had, removed ones included, whatever region the site is set to. They can only be chosen:
+// the numbers on the report, and the number of works beside a name, keep to the songs that are counted without them.
+let allSongs=null,allLoad=null;
+function loadAllSongs(){
+ return allLoad??=fetchQueryCatalog('jp_all',defaultConstantVersion('jp')).then(data=>{allSongs=data;},()=>{allLoad=null;});
 }
+// The catalogues only have the WORLD'S END charts of today. The fitted constants list the earlier ones as well.
+const worldsEnd=()=>fittedConstantsData188()?.wm;
 function songPool(){
- const pool=new Map();
+ const pool=new Map(),artists=new Map();
  // Songs the player's own region has keep the constants and scores used there.
- for(const c of [typeof queryCatalog!=='undefined'?queryCatalog:null,typeof catalog!=='undefined'?catalog:null,typeof baseCatalog!=='undefined'?baseCatalog:null,latestSongs]){
+ for(const c of [typeof queryCatalog!=='undefined'?queryCatalog:null,typeof catalog!=='undefined'?catalog:null,typeof baseCatalog!=='undefined'?baseCatalog:null,allSongs]){
   for(const s of [...(c?.songs||[]),...(c?.worldsEndSongs||[])]){
-   for(const d of Array.isArray(s.difficulties)?s.difficulties:[]){const diff=Number(d.difficulty??d.level_index??3);const key=s.id+':'+diff;if(!pool.has(key))pool.set(key,{...s,...d,id:s.id,title:s.title||s.name||'',level_index:diff,constant:d.level_value??d.constant});}
+   artists.set(s.id,s.artist);
+   for(const d of Array.isArray(s.difficulties)?s.difficulties:[]){const diff=Number(d.difficulty??d.level_index??3);const key=s.id+':'+diff;if(!pool.has(key))pool.set(key,{...s,...d,id:s.id,title:s.title||s.name||'',level_index:diff,constant:d.level_value??d.constant,gone:c===allSongs&&s.deleted===true});}
   }
+ }
+ for(const id of Object.keys(worldsEnd()||{})){
+  const {title,level,origin_id:origin}=fittedWeMeta209(id)||{};
+  if(title&&!pool.has(id+':5'))pool.set(id+':5',{id:Number(id),title,artist:artists.get(origin)||'',level,level_index:5,origin,gone:true});
  }
  for(const row of profileRows())pool.set(row.id+':'+row.level_index,row);
  return [...pool.values()];
@@ -944,24 +952,22 @@ async function searchSongs(query){
  try{if(typeof creatorSearchMatch103!=='function')await window.ensureChunk198('creator-search');}catch{}
  const wanted=()=>generation===searchGeneration&&result.isConnected;
  if(!wanted())return;
- showHits(result,query,!latestSongs);
- if(latestSongs)return;
- await loadLatestSongs();
- if(wanted())showHits(result,query);
+ showHits(result,query,!allSongs);
+ for(const [ready,load] of [[allSongs,loadAllSongs],[worldsEnd(),ensureLiveFittedConstantsClient188]])if(!ready){await load();if(!wanted())return;showHits(result,query);}
 }
 function showHits(result,query,loading){
  const role=creatorRole(draft.picks[slotIndex]),songs=songHits(query),names=creatorHits(query,role),nameButton=v=>{
   const [title,,unit]=CREATORS[v.role];
-  return `<button type="button" class="ar-song-hit" data-ar-name="${html(v.name)}"><span class="ar-name-mark">${title[0]}</span><span><strong>${html(v.name)}</strong><small>${title} · ${v.works} ${unit}</small></span></button>`;
+  return `<button type="button" class="ar-song-hit" data-ar-name="${html(v.name)}"><span class="ar-name-mark">${title[0]}</span><span><strong>${html(v.name)}</strong><small>${title}${v.works?` · ${v.works} ${unit}`:''}</small></span></button>`;
  };
- const list=songs.map(({r,rank})=>songButton({songId:r.id,caption:r.title},`data-ar-song="${html(r.id)}" data-ar-level="${r.level_index}"`,songSlot(r).badge+(rank===5?' · 曲师 '+(r.artist||''):rank===6?' · 谱师 '+(r.note_designer||''):'')));
+ const list=songs.map(({r,rank})=>songButton(songSlot(r),`data-ar-song="${html(r.id)}" data-ar-level="${r.level_index}"`,songSlot(r).badge+(rank===5?' · 曲师 '+(r.artist||''):rank===6?' · 谱师 '+(r.note_designer||''):'')));
  // Names come first where a name is asked for. Elsewhere a full name follows the songs of that very title, the others follow every song found by title.
  const after=rank=>{const at=songs.findIndex(v=>v.rank>rank);return role?0:at<0?list.length:at;},full=names.filter(v=>!v.rank);
  list.splice(after(4),0,...names.filter(v=>v.rank).map(nameButton));list.splice(after(0),0,...full.map(nameButton));
  // The newest songs can join while the player moves through the list with the arrow keys.
  const chosen=result.contains(document.activeElement)&&document.activeElement;
  result.hidden=false;result.scrollTop=0;
- result.innerHTML=list.join('')||`<small>${loading?'正在读取最新曲库…':'没有匹配的歌，图片上会直接写这段文字'}</small>`;
+ result.innerHTML=list.join('')||`<small>${loading?'正在读取全部曲目…':'没有匹配的歌，图片上会直接写这段文字'}</small>`;
  if(chosen)[...result.querySelectorAll('button')].find(b=>['arSong','arLevel','arName'].every(k=>b.dataset[k]===chosen.dataset[k]))?.focus();
  // Leaves the most room for the results above an on-screen keyboard.
  if(!finePointer())showInEditor(result.previousElementSibling,true);
@@ -998,7 +1004,7 @@ function onInput(e){
   if(ADJUST[key])el.closest('label').querySelector('output').value=ADJUST[key][4](value);
   if(key==='label')dialog.querySelector('.ar-titles').innerHTML=titleButtons();
   // Typing over a chosen song turns the entry back into plain text.
-  if(key==='caption'&&slotKind(v)==='text'){if(v.songId){Object.assign(v,{songId:'',level:'',badge:'',score:'',lamp:'',manual:false});dialog.querySelector('.ar-slot-extra').innerHTML=slotExtra();}void searchSongs(value);}
+  if(key==='caption'&&slotKind(v)==='text'){if(v.songId){Object.assign(v,{songId:'',origin:'',level:'',badge:'',score:'',lamp:'',manual:false});dialog.querySelector('.ar-slot-extra').innerHTML=slotExtra();}void searchSongs(value);}
   if(key==='showScore'||key==='caption'&&adjustable(v)!==Boolean(dialog.querySelector('.ar-adjust')))dialog.querySelector('.ar-slot-extra').innerHTML=slotExtra();
   if(key==='score'||key==='lamp'){
    // AJC and 1,010,000 always come together.
@@ -1595,17 +1601,20 @@ function ratingBlock(c,s,t,x,y,w,h){
  const journey=[start&&'年初 '+start,now&&last&&CN2026+' '+last].filter(Boolean).join('  →  ')+(now?signed:'');
  const pill=chart&&journey?40:0,sub=!chart&&now&&(w>420?journey:[start&&'年初 '+start,last&&'2026 结算 '+last].filter(Boolean).join(' → ')),area=h-(pill?pill+12:0);
  const size=clamp(Math.round((area-(sub?54:28))*.96),34,92),top=y+(area-28-size*.8-(sub?30:0))/2,base=top+30+size*.78;
- text(c,[now?last||start?'当前':'':last?CN2026:'年初','Rating'].filter(Boolean).join(' '),x,top+18,lw,21,t.label,700);
+ const named=text(c,[now?last||start?'当前':'':last?CN2026:'年初','Rating'].filter(Boolean).join(' '),x,top+18,lw,21,t.label,700).width;
  font(c,size,700);const wide=Math.min(lw,c.measureText(shown).width);
  c.save();c.shadowColor=light?'#39275833':'#000a';c.shadowOffsetY=3;c.shadowBlur=2;
  text(c,shown,x,base,lw,size,gradient(c,x,base-size,wide,size*.32,ratingColors(shown,!light)),700,24);c.restore();
  if(sub)text(c,sub,x,base+30,lw,20,t.muted,500,14);
  if(pill){round(c,x,y+h-pill,w,pill,13,t.label);text(c,journey,x+16,y+h-pill+28,w-32,22,onLabel(t),700,14,'center');}
  if(!chart)return;
- line(c,x+lw+14.5,y+6,x+lw+14.5,y+area-4,t.accent+'55');
- const x0=x+lw+52,x1=x+w-22,y0=y+12,y1=y+area-34,values=points.map(p=>p[1]);
+ // The curve starts right after the number, so that every point has room for its Rating and its month.
+ const left=x+Math.max(named,wide)+24.5;line(c,left,y+6,left,y+area-4,t.accent+'55');
+ const x0=left+33.5,x1=x+w-22,step=(x1-x0)/(points.length-1),values=points.map(p=>p[1]);
+ const digits=Math.min(...values.map(v=>fitFontSize(c,v.toFixed(2),step-6,20,13,700))),months=Math.min(...points.map(p=>fitFontSize(c,p[0],step-6,18,13)));
+ const y0=y+digits+9,y1=y+area-digits-31;
  const min=Math.min(...values),span=Math.max(.01,Math.max(...values)-min),hues=[t.accent,t.foil,t.third];
- const pins=points.map(([label,v],i)=>({x:x0+(x1-x0)*i/(points.length-1),y:y1-(v-min)/span*(y1-y0),label,hue:hues[Math.round(i*2/(points.length-1))]}));
+ const pins=points.map(([label,v],i)=>({x:x0+step*i,y:y1-(v-min)/span*(y1-y0),label,value:v.toFixed(2),hue:hues[Math.round(i*2/(points.length-1))]}));
  for(let i=0;i<3;i++)line(c,x0-22,y0+(y1-y0)*i/2,x1+22,y0+(y1-y0)*i/2,t.muted+'34');
  const curve=new Path2D();curve.moveTo(pins[0].x,pins[0].y);
  for(let i=1;i<pins.length;i++){const a=pins[i-1],b=pins[i],mid=(a.x+b.x)/2;curve.bezierCurveTo(mid,a.y,mid,b.y,b.x,b.y);}
@@ -1613,7 +1622,12 @@ function ratingBlock(c,s,t,x,y,w,h){
  c.fillStyle=gradient(c,0,y0,0,y1-y0+8,[t.foil+'55',t.accent+'05']);c.fill(fill);
  c.save();c.strokeStyle=gradient(c,x0,0,x1-x0,0,hues);c.lineWidth=4;c.shadowBlur=10;c.shadowColor=t.foil+'99';c.stroke(curve);c.restore();
  for(const p of pins){glow(c,p.x,p.y,15,p.hue+'88');circle(c,p.x,p.y,6.5,p.hue,light?'#ffffff':'#10182e',2);circle(c,p.x,p.y,2.2,'#ffffff');}
- for(const p of pins.length===3?pins:[pins[0],pins.at(-1)])text(c,p.label,p.x-50,y+area-4,100,18,t.muted,500,14,'center');
+ pins.forEach((p,i)=>{
+  // Above the point, or below it where the curve dips, which keeps the number off the line.
+  const below=2*p.y-(pins[i-1]??p).y-(pins[i+1]??p).y>12;
+  text(c,p.value,p.x-step/2,below?p.y+13+digits*.72:p.y-13,step,digits,t.ink,700,13,'center');
+  text(c,p.label,p.x-step/2,y+area-4,step,months,t.muted,500,13,'center');
+ });
 }
 function tilePanel(c,tile,t,x,y,w,h,i,size){
  const hue=[t.accent,t.foil,t.third][i%3],plate=PLAQUE_WIDTH[TILE_LABELS[tile.auto]]?TILE_LABELS[tile.auto]:'',tier=TIERS[plate];
@@ -1856,10 +1870,10 @@ function composeSheet(c,s,t,imgs,{tiles,rating,chart,notes,slots,cut}){
  if(rating||tiles.length){
   if(chart&&!split){
    // Full width has room for the curve and the data side by side.
-   const rw=tiles.length?860:w,h=176;glass(c,x,y,rw,h,t);ratingBlock(c,s,t,x+PAD,y+14,rw-2*PAD,h-28);
+   const rw=tiles.length?860:w,h=200;glass(c,x,y,rw,h,t);ratingBlock(c,s,t,x+PAD,y+14,rw-2*PAD,h-28);
    if(tiles.length)dataRow(c,s,tiles,t,x+rw+GAP,y,w-rw-GAP,h,false);y+=h+GAP;
   }else{
-   if(chart){const h=164;glass(c,x,y,w,h,t);ratingBlock(c,s,t,x+PAD,y+12,w-2*PAD,h-24);y+=h+GAP;}
+   if(chart){const h=188;glass(c,x,y,w,h,t);ratingBlock(c,s,t,x+PAD,y+12,w-2*PAD,h-24);y+=h+GAP;}
    if(tiles.length||!chart){const h=chart?96:split?116:136;dataRow(c,flat,tiles,t,x,y,w,h,rating&&!chart);y+=h+GAP;}
   }
  }
@@ -1882,7 +1896,7 @@ function composeTall(c,s,t,imgs,{tiles,rating,chart,notes,slots,cut}){
  if(compact&&slots.length&&notes.length>2)chart=false;
  const flat=chart?s:{...s,trend:[],flat:true};let y=head,n=0;
  masthead(c,s,t,imgs,head,compact);
- const ih=compact?100:130,rh=chart?(compact?142:184):0,hero=ih+2*(compact?16:PAD)+(rh?rh+20:0);
+ const ih=compact?100:130,rh=chart?(compact?172:212):0,hero=ih+2*(compact?16:PAD)+(rh?rh+20:0);
  glass(c,x,y,w,hero,t);identity(c,s,t,imgs,x+PAD,y+(compact?16:PAD),w-2*PAD,ih);
  if(rh){const ry=y+hero-rh-(compact?14:20);line(c,x+PAD,ry-10,x+w-PAD,ry-10,t.accent+'40');ratingBlock(c,flat,t,x+PAD,ry,w-2*PAD,rh);}
  y+=hero+GAP;
