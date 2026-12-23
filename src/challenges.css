@@ -227,6 +227,7 @@
     line-height: 1.5;
     color: var(--ds-ink-2, #475569);
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
     text-wrap: pretty;
   }
 
@@ -272,6 +273,14 @@
     text-overflow: ellipsis;
   }
 
+  .ch-song-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+  }
+
   .ch-song-diff {
     display: inline-flex;
     align-items: center;
@@ -279,10 +288,43 @@
     padding: 1px 6px;
     border-radius: 5px;
     font-size: 10px;
-    font-weight: 800;
+    font-weight: 700;
     color: #ffffff;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+  }
+
+  .ch-song-req {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    background: color-mix(in srgb, var(--ds-accent, #0284c7) 12%, transparent);
+    color: var(--ds-accent-text, #0369a1);
+    border: 1px solid color-mix(in srgb, var(--ds-accent, #0284c7) 30%, transparent);
+  }
+
+  .ch-song-req.is-lamp.is-fc {
+    background: rgba(16, 185, 129, 0.14);
+    color: #047857;
+    border-color: rgba(16, 185, 129, 0.38);
+  }
+
+  .ch-song-req.is-lamp.is-aj {
+    background: rgba(245, 158, 11, 0.16);
+    color: #92400e;
+    border-color: rgba(217, 119, 6, 0.44);
+  }
+
+  .ch-song-req.is-lamp.is-ajc {
+    background: linear-gradient(135deg, rgba(254, 240, 138, 0.58) 0%, rgba(244, 114, 182, 0.24) 100%);
+    color: #831843;
+    border-color: rgba(217, 119, 6, 0.48);
   }
 
   .ch-song-diff.diff-0 { background: #16a34a; }
@@ -323,7 +365,23 @@
   .ch-tier-cond {
     color: var(--ds-ink-2, #475569);
     font-variant-numeric: tabular-nums;
+    line-height: 1.45;
     min-width: 0;
+  }
+
+  .ch-tier-rule {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+  }
+
+  .ch-tier-rule-req {
+    white-space: nowrap;
+  }
+
+  .ch-tier-sep {
+    opacity: 0.72;
   }
 
   .ch-tier-reward {
@@ -575,14 +633,21 @@
   }
 
   /* Dark theme contrast polish */
-  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.ch-stat-pill.is-done, .ch-badge.is-cleared, .ch-tier-row.is-hit .ch-tier-reward),
-  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] :is(.ch-stat-pill.is-done, .ch-badge.is-cleared, .ch-tier-row.is-hit .ch-tier-reward) {
-    color: #34d399;
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.ch-stat-pill.is-done, .ch-badge.is-cleared, .ch-tier-row.is-hit .ch-tier-reward, .ch-song-req.is-lamp.is-fc),
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] :is(.ch-stat-pill.is-done, .ch-badge.is-cleared, .ch-tier-row.is-hit .ch-tier-reward, .ch-song-req.is-lamp.is-fc) {
+    color: #6ee7b7;
   }
 
-  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.ch-stat-pill.is-pending, .ch-badge.is-pending, .ch-badge.is-paused),
-  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] :is(.ch-stat-pill.is-pending, .ch-badge.is-pending, .ch-badge.is-paused) {
-    color: #fbbf24;
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.ch-stat-pill.is-pending, .ch-badge.is-pending, .ch-badge.is-paused, .ch-song-req.is-lamp.is-aj),
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] :is(.ch-stat-pill.is-pending, .ch-badge.is-pending, .ch-badge.is-paused, .ch-song-req.is-lamp.is-aj) {
+    color: #fde68a;
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .ch-song-req.is-lamp.is-ajc,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] .ch-song-req.is-lamp.is-ajc {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.26) 0%, rgba(244, 114, 182, 0.24) 100%);
+    color: #fbcfe8;
+    border-color: rgba(251, 191, 36, 0.48);
   }
 
   body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .ch-badge.is-rejected,

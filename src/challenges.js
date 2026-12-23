@@ -22,12 +22,75 @@ function chFmtTime(ts){
  catch{return '';}
 }
 
-function chTierConditionText(t){
+function chSongReqBadgesHtml(s){
+ const badges=[];
+ if(s?.minScore!=null&&s.minScore!==''&&Number.isFinite(Number(s.minScore))){
+  badges.push(`<span class="ch-song-req is-score">≥ ${Number(s.minScore).toLocaleString('en-US')}</span>`);
+ }
+ const lamp=s?.minLamp?String(s.minLamp).trim().toLowerCase():'';
+ if(lamp){
+  const lampCls=lamp==='fullcombo'?' is-fc':lamp==='alljustice'?' is-aj':lamp==='alljusticecritical'?' is-ajc':'';
+  badges.push(`<span class="ch-song-req is-lamp${lampCls}">${chEsc(CH_LAMPS[lamp]||lamp)}</span>`);
+ }
+ return badges.join('');
+}
+
+function chTierConditionParts(t,songs=[]){
  const parts=[];
- if(t.minTotalScore!=null)parts.push('总分 ≥ '+Number(t.minTotalScore).toLocaleString('en-US'));
- if(t.minPerSongScore!=null)parts.push('单曲 ≥ '+Number(t.minPerSongScore).toLocaleString('en-US'));
- if(t.minLamp)parts.push('全曲 '+(CH_LAMPS[t.minLamp]||t.minLamp));
- return parts.length?parts.join(' · '):'连续完成指定曲目';
+ if(t.minTotalScore!=null&&t.minTotalScore!=='')parts.push({kind:'general',text:'总分 ≥ '+Number(t.minTotalScore).toLocaleString('en-US')});
+ if(t.minPerSongScore!=null&&t.minPerSongScore!=='')parts.push({kind:'general',text:'单曲 ≥ '+Number(t.minPerSongScore).toLocaleString('en-US')});
+ const tierLamp=t.minLamp?String(t.minLamp).trim().toLowerCase():'';
+ if(tierLamp)parts.push({kind:'general',text:'全曲 '+(CH_LAMPS[tierLamp]||tierLamp)});
+ const rawRules=t.songRules;
+ const ruleEntries=Array.isArray(rawRules)
+  ?rawRules.map(sr=>[sr&&sr.songId!=null?sr.songId+':'+sr.difficulty:'',sr])
+  :(rawRules&&typeof rawRules==='object'?Object.entries(rawRules):[]);
+ if(ruleEntries.length){
+  const diffsById=new Map();
+  for(const s of (songs||[])){
+   const sid=String(s.id);
+   if(!diffsById.has(sid))diffsById.set(sid,new Set());
+   diffsById.get(sid).add(Number(s.difficulty));
+  }
+  const byKey=new Map();
+  for(const s of (songs||[])){
+   const key=s.id+':'+s.difficulty;
+   const multiDiff=(diffsById.get(String(s.id))?.size||0)>1;
+   const diffTxt=s.diffName||CH_DIFFS[Number(s.difficulty)]||'DIFF';
+   byKey.set(key,multiDiff?`${s.title} (${diffTxt})`:s.title);
+  }
+  for(const [key,sr] of ruleEntries){
+   if(!sr||typeof sr!=='object')continue;
+   const sp=[];
+   if(sr.minScore!=null&&sr.minScore!==''&&Number.isFinite(Number(sr.minScore))){
+    sp.push('≥ '+Number(sr.minScore).toLocaleString('en-US'));
+   }
+   const srLamp=sr.minLamp?String(sr.minLamp).trim().toLowerCase():'';
+   if(srLamp)sp.push(CH_LAMPS[srLamp]||srLamp);
+   if(!sp.length)continue;
+   const fallbackId=sr.songId!=null?sr.songId:String(key||'').split(':')[0];
+   const label=byKey.get(key)||sr.title||(fallbackId?('#'+fallbackId):String(key||''));
+   const req=sp.join(' ');
+   parts.push({kind:'song',label,req,text:label+' '+req});
+  }
+ }
+ return parts;
+}
+
+function chTierConditionText(t,songs=[]){
+ const parts=chTierConditionParts(t,songs);
+ return parts.length?parts.map(p=>p.text).join(' · '):'连续完成指定曲目';
+}
+
+function chTierConditionHtml(t,songs=[]){
+ const parts=chTierConditionParts(t,songs);
+ if(!parts.length)return '<span class="ch-tier-rule">连续完成指定曲目</span>';
+ return parts.map(p=>{
+  if(p.kind==='song'){
+   return `<span class="ch-tier-rule is-song-rule">${chEsc(p.label)} <span class="ch-tier-rule-req">${chEsc(p.req)}</span></span>`;
+  }
+  return `<span class="ch-tier-rule">${chEsc(p.text)}</span>`;
+ }).join('<span class="ch-tier-sep" aria-hidden="true"> · </span>');
 }
 
 async function chFetchJson(url,method='GET',payload=undefined){
@@ -138,7 +201,7 @@ function openProofUploadDialog(ch,onSubmitted){
  const body=dlg.querySelector('.insight-body');
  const entries=[];
  let busy=false;
- const tierOptions=(ch.tiers||[]).map(t=>`<option value="${chEsc(t.id)}">${chEsc(t.name)} · ${chEsc(chTierConditionText(t))}（奖励：${chEsc(t.reward)}）</option>`).join('');
+ const tierOptions=(ch.tiers||[]).map(t=>`<option value="${chEsc(t.id)}">${chEsc(t.name)} · ${chEsc(chTierConditionText(t,ch.songs))}（奖励：${chEsc(t.reward)}）</option>`).join('');
  const songNames=(ch.songs||[]).map(s=>`${s.title} [${s.diffName||CH_DIFFS[s.difficulty]||''}]`).join(' / ');
  body.innerHTML=`<form class="ch-upload-form" id="chProofForm">
   <div class="ch-upload-summary"><b>${chEsc(ch.title)}</b><br><small>指定曲目（连续完成 · 顺序不限）：${chEsc(songNames)}</small></div>
@@ -280,12 +343,12 @@ function renderChallengesDialogBody(dlg){
    const comp=ch.myCompletion;
    const subs=ch.mySubmissions||[];
    const hasPending=subs.some(s=>s.status==='pending');
-   const songsHtml=(ch.songs||[]).map(s=>`<div class="ch-song-item"><img src="${chEsc(s.jacket||('/jacket/'+s.id+'?v=90'))}" alt="" width="38" height="38" loading="lazy"><div class="ch-song-info"><span class="ch-song-name" title="${chEsc(s.title)}">${chEsc(s.title)}</span><span class="ch-song-diff diff-${s.difficulty}">${chEsc(s.diffName||CH_DIFFS[s.difficulty]||'DIFF')} ${chEsc(s.level||'')}${s.constant!=null?' · '+Number(s.constant).toFixed(1):''}</span></div></div>`).join('');
+   const songsHtml=(ch.songs||[]).map(s=>`<div class="ch-song-item"><img src="${chEsc(s.jacket||('/jacket/'+s.id+'?v=90'))}" alt="" width="38" height="38" loading="lazy"><div class="ch-song-info"><span class="ch-song-name" title="${chEsc(s.title)}">${chEsc(s.title)}</span><div class="ch-song-meta"><span class="ch-song-diff diff-${s.difficulty}">${chEsc(s.diffName||CH_DIFFS[s.difficulty]||'DIFF')} ${chEsc(s.level||'')}${s.constant!=null?' · '+Number(s.constant).toFixed(1):''}</span>${chSongReqBadgesHtml(s)}</div></div></div>`).join('');
    const tiersHtml=(ch.tiers||[]).map(t=>{
     const hit=comp&&comp.tierId===t.id;
     return `<div class="ch-tier-row${hit?' is-hit':''}">
      <span class="ch-tier-name">${chEsc(t.name)}</span>
-     <span class="ch-tier-cond">${chEsc(chTierConditionText(t))}</span>
+     <span class="ch-tier-cond">${chTierConditionHtml(t,ch.songs)}</span>
      <span class="ch-tier-reward">${hit?'✓ ':''}奖励：${chEsc(t.reward)}</span>
     </div>`;
    }).join('');

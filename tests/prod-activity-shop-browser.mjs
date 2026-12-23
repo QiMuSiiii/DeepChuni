@@ -133,18 +133,76 @@ try {
   assert.equal(listing.status, 201, 'create shop listing failed: ' + listing.text);
 
   const songsRes = await apiReq('/api/admin/console/challenges/songs?q=', 'GET', undefined, adminCookie);
-  const pickSongs = (songsRes.json.songs || []).slice(0, 2);
-  assert.ok(pickSongs.length >= 2, 'need at least 2 catalog songs');
+  const pickSongs = (songsRes.json.songs || []).slice(0, 6);
+  assert.ok(pickSongs.length >= 6, 'need at least 6 catalog songs');
+  const multiLineDescInput = '第一行引言说明\r\n\r\n【游玩规则】\n· 连续打出两首指定谱面\n· 达成高档位可累计领取奖励';
+  const multiLineDescExpected = '第一行引言说明\n\n【游玩规则】\n· 连续打出两首指定谱面\n· 达成高档位可累计领取奖励';
   const chCreate = await apiReq('/api/admin/console/challenges', 'POST', {
     title: '第一期 · 正式站连打挑战',
-    description: '连续打出两首指定谱面即可自动解锁奖励',
+    description: multiLineDescInput,
     status: 'active',
-    songs: pickSongs.map(s => ({ id: s.id, difficulty: s.difficulties.find(d => d.difficulty === 3)?.difficulty ?? s.difficulties[0].difficulty })),
+    songs: pickSongs.slice(0, 2).map(s => ({ id: s.id, difficulty: s.difficulties.find(d => d.difficulty === 3)?.difficulty ?? s.difficulties[0].difficulty })),
     tiers: [
       { id: 't1', name: '达成赏', minTotalScore: 2000000, minPerSongScore: 990000, minLamp: '', reward: '+30 企鹅币', currencyAmount: 30, collectibleIds: [] }
     ]
   }, adminCookie);
   assert.equal(chCreate.status, 201, 'create challenge failed: ' + chCreate.text);
+  assert.equal(chCreate.json.challenge?.description, multiLineDescExpected, 'Admin API must preserve \\n and normalize CRLF in challenge description');
+  const publicChRes = await apiReq('/api/challenges');
+  assert.equal(publicChRes.status, 200);
+  const seededPublicCh = (publicChRes.json?.challenges || []).find(c => c.id === chCreate.json.id);
+  assert.equal(seededPublicCh?.description, multiLineDescExpected, 'Public /api/challenges must preserve \\n in challenge description');
+
+  // Seed a 4-song challenge covering all single-song requirement combinations (pool-level & tier-level object songRules)
+  const reqPick = pickSongs.slice(2, 6).map(s => ({
+    id: s.id,
+    title: s.title,
+    difficulty: s.difficulties.find(d => d.difficulty === 3)?.difficulty ?? s.difficulties[0].difficulty
+  }));
+  const reqKey0 = `${reqPick[0].id}:${reqPick[0].difficulty}`;
+  const reqKey2 = `${reqPick[2].id}:${reqPick[2].difficulty}`;
+  const reqKey3 = `${reqPick[3].id}:${reqPick[3].difficulty}`;
+  const reqChCreate = await apiReq('/api/admin/console/challenges', 'POST', {
+    title: '单曲要求完整展示测试课题',
+    description: '验证曲目池单曲要求与档位级对象 songRules 在桌面与移动端清晰展示',
+    status: 'active',
+    songs: [
+      { id: reqPick[0].id, difficulty: reqPick[0].difficulty, minScore: 1007500, minLamp: 'fullcombo' },
+      { id: reqPick[1].id, difficulty: reqPick[1].difficulty, minScore: 1005000, minLamp: '' },
+      { id: reqPick[2].id, difficulty: reqPick[2].difficulty, minScore: null, minLamp: 'alljustice' },
+      { id: reqPick[3].id, difficulty: reqPick[3].difficulty, minScore: null, minLamp: '' }
+    ],
+    tiers: [
+      {
+        id: 't_base',
+        name: 'SSS 达标',
+        minTotalScore: 4020000,
+        minPerSongScore: null,
+        minLamp: '',
+        songRules: {},
+        reward: '+20 企鹅币',
+        currencyAmount: 20,
+        collectibleIds: []
+      },
+      {
+        id: 't_top',
+        name: 'SSS+【極】',
+        minTotalScore: 4028500,
+        minPerSongScore: null,
+        minLamp: '',
+        songRules: {
+          [reqKey0]: { minScore: 1009000, minLamp: 'alljustice' },
+          [reqKey2]: { minScore: null, minLamp: 'alljusticecritical' },
+          [reqKey3]: { minScore: null, minLamp: '' }
+        },
+        reward: '+80 企鹅币',
+        currencyAmount: 80,
+        collectibleIds: []
+      }
+    ]
+  }, adminCookie);
+  assert.equal(reqChCreate.status, 201, 'create song-req challenge failed: ' + reqChCreate.text);
+  const reqChallengeId = reqChCreate.json.id;
 
   // Verify /api/teams is 404 on prod
   assert.equal((await apiReq('/api/teams')).status, 404, '/api/teams must return 404 on prod');
@@ -272,7 +330,210 @@ try {
 
   await userPage.locator('#activityTabBtn').click();
   await userPage.locator('#activityPage:not([hidden]) .ah-card').first().waitFor({ timeout: 15000 });
+  const cardDescMetrics = await userPage.evaluate(() => {
+    const card = [...document.querySelectorAll('#activityPage .ah-card')].find(c => (c.querySelector('.ah-card-title')?.textContent || '').includes('第一期 · 正式站连打挑战'));
+    const desc = card?.querySelector('.ah-challenge-desc');
+    if (!card || !desc) return null;
+    const cs = getComputedStyle(desc);
+    const dr = desc.getBoundingClientRect();
+    const cr = card.getBoundingClientRect();
+    const lh = parseFloat(cs.lineHeight) || 18;
+    return {
+      whiteSpace: cs.whiteSpace,
+      overflowWrap: cs.overflowWrap,
+      height: dr.height,
+      lineHeight: lh,
+      overflowCardRight: dr.right > cr.right + 1,
+      text: desc.textContent || ''
+    };
+  });
+  assert.ok(cardDescMetrics, 'Challenge card description element must render');
+  assert.equal(cardDescMetrics.whiteSpace, 'pre-wrap', 'Challenge card description must use white-space: pre-wrap');
+  assert.equal(cardDescMetrics.overflowWrap, 'anywhere', 'Challenge card description must use overflow-wrap: anywhere');
+  assert.ok(cardDescMetrics.text.includes('\n'), 'Challenge card description textContent must retain \\n');
+  assert.ok(cardDescMetrics.height >= cardDescMetrics.lineHeight * 3.5, `Multi-line challenge description height (${cardDescMetrics.height}px) must be clearly taller than single line (lh=${cardDescMetrics.lineHeight}px)`);
+  assert.equal(cardDescMetrics.overflowCardRight, false, 'Challenge card description must not overflow card right edge');
   if (SHOT_DIR) await userPage.screenshot({ path: path.join(SHOT_DIR, '01-prod-activity-challenges.png') });
+
+  // Verify pool-level & tier-level (object songRules) single-song requirements on Desktop (1440px) & Mobile (390px)
+  const verifySongReqsAt = async (label, vw, vh) => {
+    await userPage.setViewportSize({ width: vw, height: vh });
+    await userPage.waitForTimeout(100);
+    const report = await userPage.evaluate(chId => {
+      const card = document.querySelector(`#activityPage .ah-card[data-ah-ch-card="${chId}"]`);
+      if (!card) return null;
+      const songs = [...card.querySelectorAll('.ah-song')].map(el => {
+        const cardRect = el.getBoundingClientRect();
+        const badges = [...el.querySelectorAll('.ah-req-badge')].map(b => {
+          const r = b.getBoundingClientRect();
+          return {
+            text: b.textContent.trim(),
+            cls: b.className,
+            visible: r.width > 0 && r.height > 0,
+            withinSong: r.left >= cardRect.left - 1 && r.right <= cardRect.right + 1 && r.bottom <= cardRect.bottom + 1
+          };
+        });
+        return {
+          title: el.querySelector('.ah-song-title')?.textContent?.trim() || '',
+          badges
+        };
+      });
+      const tiers = [...card.querySelectorAll('.ah-tier')].map(el => {
+        const condEl = el.querySelector('.ah-tier-cond');
+        const condRect = condEl ? condEl.getBoundingClientRect() : null;
+        const songRules = [...el.querySelectorAll('.ah-tier-cond .ah-tier-rule.is-song-rule')].map(r => {
+          const rect = r.getBoundingClientRect();
+          const cs = getComputedStyle(r);
+          const lineHeight = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) * 1.45);
+          return {
+            text: r.textContent.trim(),
+            height: rect.height,
+            lineHeight,
+            withinCond: Boolean(condRect && rect.left >= condRect.left - 1 && rect.right <= condRect.right + 1)
+          };
+        });
+        return {
+          name: el.querySelector('.ah-tier-name')?.textContent?.trim() || '',
+          cond: condEl?.textContent?.trim() || '',
+          songRules
+        };
+      });
+      return {
+        songs,
+        tiers,
+        overflowX: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      };
+    }, reqChallengeId);
+    assert.ok(report, `[${label}] Song-req challenge card must render`);
+    assert.equal(report.overflowX, 0, `[${label}] Zero horizontal overflow expected`);
+    assert.equal(report.songs.length, 4, `[${label}] Expected 4 songs in song-req challenge`);
+
+    // Song 1: minScore + minLamp -> ≥ 1,007,500 and FC
+    assert.deepEqual(report.songs[0].badges.map(b => b.text), ['≥ 1,007,500', 'FC'], `[${label}] Song 1 badges`);
+    // Song 2: minScore only -> ≥ 1,005,000
+    assert.deepEqual(report.songs[1].badges.map(b => b.text), ['≥ 1,005,000'], `[${label}] Song 2 badges`);
+    // Song 3: minLamp only -> AJ
+    assert.deepEqual(report.songs[2].badges.map(b => b.text), ['AJ'], `[${label}] Song 3 badges`);
+    // Song 4: unrestricted -> zero badges
+    assert.deepEqual(report.songs[3].badges, [], `[${label}] Song 4 (unrestricted) must have zero extra req badges`);
+
+    for (const [idx, s] of report.songs.entries()) {
+      for (const b of s.badges) {
+        assert.equal(b.visible, true, `[${label}] Song ${idx + 1} badge "${b.text}" must be visible`);
+        assert.equal(b.withinSong, true, `[${label}] Song ${idx + 1} badge "${b.text}" must not be clipped outside song card`);
+      }
+    }
+
+    const baseTier = report.tiers.find(t => t.name === 'SSS 达标');
+    assert.equal(baseTier?.cond, '总分 ≥ 4,020,000', `[${label}] Base tier condition text`);
+
+    const topTier = report.tiers.find(t => t.name === 'SSS+【極】');
+    assert.ok(topTier, `[${label}] Top tier must render`);
+    assert.ok(topTier.cond.includes('总分 ≥ 4,028,500'), `[${label}] Top tier total score: ${topTier.cond}`);
+    assert.ok(topTier.cond.includes(`${reqPick[0].title} ≥ 1,009,000 AJ`), `[${label}] Top tier songRule 1: ${topTier.cond}`);
+    assert.ok(topTier.cond.includes(`${reqPick[2].title} AJC`), `[${label}] Top tier songRule 3: ${topTier.cond}`);
+    assert.ok(!topTier.cond.includes(reqPick[3].title), `[${label}] Empty songRule for song 4 must NOT appear: ${topTier.cond}`);
+    assert.equal(topTier.songRules.length, 2, `[${label}] Top tier must render 2 songRule spans`);
+    assert.deepEqual(
+      topTier.songRules.map(sr => sr.text),
+      [`${reqPick[0].title} ≥ 1,009,000 AJ`, `${reqPick[2].title} AJC`],
+      `[${label}] Top tier songRule texts`
+    );
+    for (const sr of topTier.songRules) {
+      assert.ok(
+        sr.height <= sr.lineHeight + 2,
+        `[${label}] songRule "${sr.text}" must stay on a single line (height=${sr.height.toFixed(2)}, lineHeight=${sr.lineHeight.toFixed(2)})`
+      );
+      assert.equal(sr.withinCond, true, `[${label}] songRule "${sr.text}" must stay within tier condition bounds`);
+    }
+  };
+
+  await verifySongReqsAt('desktop-1440', 1440, 900);
+  await verifySongReqsAt('mobile-390', 390, 844);
+
+  // Verify Clean theme (light & dark) keeps single-song requirement badges visible with zero clipping/overflow
+  await userPage.evaluate(async () => {
+    window.DeepChuniCleanUI174?.setStyle('clean');
+    if (typeof ensureCss198 === 'function') await ensureCss198('clean', 'cleanUiCss198');
+  });
+  for (const scheme of ['light', 'dark']) {
+    await userPage.evaluate(sch => {
+      window.DeepChuniCleanUI174?.setScheme(sch);
+    }, scheme);
+    await verifySongReqsAt(`clean-${scheme}-1440`, 1440, 900);
+    await verifySongReqsAt(`clean-${scheme}-390`, 390, 844);
+  }
+  await userPage.evaluate(() => {
+    window.DeepChuniCleanUI174?.setStyle('classic');
+  });
+  await userPage.setViewportSize({ width: 1440, height: 900 });
+
+  // Verify proof upload dialog tier dropdown also includes tier-level songRules
+  await userPage.locator(`#activityPage .ah-card[data-ah-ch-card="${reqChallengeId}"] [data-ah-proof]`).click();
+  await userPage.locator('#activityProofDialog[open]').waitFor();
+  const proofTierTexts = await userPage.locator('#ahProofTier option').allTextContents();
+  const topProofOpt = proofTierTexts.find(t => t.includes('SSS+【極】')) || '';
+  assert.ok(topProofOpt.includes(`${reqPick[0].title} ≥ 1,009,000 AJ`), 'Proof dialog must show tier songRule 1: ' + topProofOpt);
+  assert.ok(topProofOpt.includes(`${reqPick[2].title} AJC`), 'Proof dialog must show tier songRule 3: ' + topProofOpt);
+  assert.ok(!topProofOpt.includes(reqPick[3].title), 'Proof dialog must skip empty songRule: ' + topProofOpt);
+  await userPage.keyboard.press('Escape');
+
+  // Verify legacy challenges.js dialog chunk also renders pool-level req badges & object songRules cleanly (desktop & 390px mobile)
+  await userPage.evaluate(async () => {
+    await ensureChunk198('challenges');
+    await window.openChallengesDialog();
+  });
+  await userPage.locator(`#challengesDialog[open] .ch-card[data-challenge-id="${reqChallengeId}"]`).waitFor({ timeout: 10000 });
+  const verifyLegacyAt = async (label, vw, vh) => {
+    await userPage.setViewportSize({ width: vw, height: vh });
+    await userPage.waitForTimeout(100);
+    const legacyReport = await userPage.evaluate(chId => {
+      const card = document.querySelector(`#challengesDialog .ch-card[data-challenge-id="${chId}"]`);
+      if (!card) return null;
+      const songs = [...card.querySelectorAll('.ch-song-item')].map(el => [...el.querySelectorAll('.ch-song-req')].map(b => b.textContent.trim()));
+      const tiers = [...card.querySelectorAll('.ch-tier-row')].map(el => {
+        const condEl = el.querySelector('.ch-tier-cond');
+        const condRect = condEl ? condEl.getBoundingClientRect() : null;
+        const songRules = [...el.querySelectorAll('.ch-tier-cond .ch-tier-rule.is-song-rule')].map(r => {
+          const rect = r.getBoundingClientRect();
+          const cs = getComputedStyle(r);
+          const lineHeight = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) * 1.45);
+          return {
+            text: r.textContent.trim(),
+            height: rect.height,
+            lineHeight,
+            withinCond: Boolean(condRect && rect.left >= condRect.left - 1 && rect.right <= condRect.right + 1)
+          };
+        });
+        return {
+          name: el.querySelector('.ch-tier-name')?.textContent?.trim() || '',
+          cond: condEl?.textContent?.trim() || '',
+          songRules
+        };
+      });
+      return { songs, tiers };
+    }, reqChallengeId);
+    assert.ok(legacyReport, `[${label}] Legacy challenges dialog card must render`);
+    assert.deepEqual(legacyReport.songs, [['≥ 1,007,500', 'FC'], ['≥ 1,005,000'], ['AJ'], []], `[${label}] Legacy dialog song pool req badges`);
+    const legacyTop = legacyReport.tiers.find(t => t.name === 'SSS+【極】');
+    assert.ok(legacyTop?.cond.includes('总分 ≥ 4,028,500'), `[${label}] Legacy dialog top tier total score`);
+    assert.ok(legacyTop?.cond.includes(`${reqPick[0].title} ≥ 1,009,000 AJ`), `[${label}] Legacy dialog top tier songRule 1`);
+    assert.ok(legacyTop?.cond.includes(`${reqPick[2].title} AJC`), `[${label}] Legacy dialog top tier songRule 3`);
+    assert.ok(!legacyTop?.cond.includes(reqPick[3].title), `[${label}] Legacy dialog top tier skips empty songRule`);
+    assert.equal(legacyTop.songRules.length, 2, `[${label}] Legacy dialog top tier must render 2 songRule spans`);
+    for (const sr of legacyTop.songRules) {
+      assert.ok(
+        sr.height <= sr.lineHeight + 2,
+        `[${label}] Legacy songRule "${sr.text}" must stay on a single line (height=${sr.height.toFixed(2)}, lineHeight=${sr.lineHeight.toFixed(2)})`
+      );
+      assert.equal(sr.withinCond, true, `[${label}] Legacy songRule "${sr.text}" must stay within tier condition bounds`);
+    }
+  };
+  await verifyLegacyAt('legacy-desktop-1440', 1440, 900);
+  await verifyLegacyAt('legacy-mobile-390', 390, 844);
+  await userPage.setViewportSize({ width: 1440, height: 900 });
+  await userPage.keyboard.press('Escape');
+  console.log('✓ 2a. Challenge song pool & tier songRules verified at 1440px, 390px, Clean light/dark, proof dialog & legacy dialog');
 
   // Switch to Daily Tasks -> capture before check-in -> click check-in -> verify +10 balance & checked-in state -> capture after
   await userPage.locator('#activityPage [data-ah-tab="daily"]').click();
@@ -349,11 +610,38 @@ try {
 
   await adminPage.locator('#navChallengesBtn').click();
   await adminPage.locator('.ch-admin-card').first().waitFor({ timeout: 10000 });
+  const adminReqBadges = await adminPage.evaluate(chId => {
+    const card = document.querySelector(`.ch-admin-card[data-ch-card="${chId}"]`);
+    if (!card) return null;
+    return [...card.querySelectorAll('.ch-songs-strip .ch-song-chip')].map(el => [...el.querySelectorAll('.ch-song-req')].map(b => b.textContent.trim()));
+  }, reqChallengeId);
+  assert.deepEqual(adminReqBadges, [['≥ 1,007,500', 'FC'], ['≥ 1,005,000'], ['AJ'], []], 'Admin challenge preview must show song pool req badges');
   if (SHOT_DIR) await adminPage.screenshot({ path: path.join(SHOT_DIR, '07-prod-admin-challenges.png') });
 
   // Verify "从收藏品库选择" dialog inside challenge editor renders all 30 xmas-* as crisp xmas-studio canvases (zero Prism fallback)
   await adminPage.locator('#chAdminCreateBtn').click();
   await adminPage.locator('#challengeEditorDialog[open]').waitFor({ timeout: 10000 });
+  const descInputMetrics = await adminPage.evaluate(() => {
+    const form = document.querySelector('#chEditorForm');
+    const ta = document.querySelector('#chDescInput');
+    if (!form || !ta) return null;
+    const fr = form.getBoundingClientRect();
+    const tr = ta.getBoundingClientRect();
+    const cs = getComputedStyle(ta);
+    return {
+      tag: ta.tagName,
+      formW: fr.width,
+      taW: tr.width,
+      taH: tr.height,
+      resize: cs.resize,
+      display: cs.display
+    };
+  });
+  assert.ok(descInputMetrics, '#chDescInput must exist inside #chEditorForm');
+  assert.equal(descInputMetrics.tag, 'TEXTAREA', '#chDescInput must be a <textarea>');
+  assert.ok(descInputMetrics.taW >= descInputMetrics.formW * 0.95, `#chDescInput width (${descInputMetrics.taW}px) must be >= 95% of form width (${descInputMetrics.formW}px)`);
+  assert.ok(descInputMetrics.taH >= 150, `#chDescInput height (${descInputMetrics.taH}px) must be >= 150px`);
+  assert.equal(descInputMetrics.resize, 'vertical', '#chDescInput must allow vertical resize');
   await adminPage.locator('#chTierList [data-pick]').first().click();
   await adminPage.locator('dialog.vault-dialog[open] .vault-options label').first().waitFor({ timeout: 10000 });
   await adminPage.locator('dialog.vault-dialog[open] .vault-filters input[name="query"]').fill('xmas-');

@@ -4722,8 +4722,10 @@ body .net-title-plate.is-scrolling108:hover .net-title-track108 {
   text-overflow: ellipsis;
   white-space: nowrap;
   display: block;
+  text-align: center;
 }
 .lb-trophy-tag107.is-scrolling108 .lb-trophy-text108 {
+  text-align: left !important;
   text-overflow: clip !important;
   mask-image: linear-gradient(90deg, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%);
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%);
@@ -5374,8 +5376,18 @@ body :is(.lb-row107, .lb-my-banner107.is-ranked).lb-fx-visible108:is(.board-rain
 }
 
 /* Respect low-motion ([data-low-motion="1"], body.lowmotion) & prefers-reduced-motion completely */
-:is(body.lowmotion, [data-low-motion="1"]) :is(.ver-trophy-fx108 *, .ver-trophy-fx108 *::before, .ver-trophy-fx108 *::after, .lb-row107::before, .lb-row107::after, .lb-my-banner107::before, .lb-my-banner107::after, .lb-trophy-tag107, .lb-trophy-tag107::after, .lb-vfx-star108) {
-  animation: none;
+:is(body.lowmotion, [data-low-motion="1"]) :is(.ver-trophy-fx108 *, .ver-trophy-fx108 *::before, .ver-trophy-fx108 *::after, .lb-row107::before, .lb-row107::after, .lb-my-banner107::before, .lb-my-banner107::after, .lb-trophy-tag107, .lb-trophy-tag107::after, .lb-vfx-star108, .lb-trophy-tag107.is-scrolling108 .net-title-track108) {
+  animation: none !important;
+}
+[data-low-motion="1"] .lb-trophy-tag107.is-scrolling108 .net-title-track108 {
+  display: inline !important;
+  transform: none !important;
+  padding: 0 !important;
+}
+[data-low-motion="1"] .lb-trophy-tag107.is-scrolling108 .lb-trophy-text108 {
+  text-overflow: ellipsis !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
 }
 :is(body.lowmotion, [data-low-motion="1"]) :is(.ver-trophy-fx108 .ver-fx-pulse108, .ver-trophy-fx108 .ver-fx-orbit108, .ver-trophy-fx108 .ver-fx-dust108, .ver-trophy-fx108 .ver-fx-chroma108, .lb-row107::before, .lb-row107::after, .lb-my-banner107::before, .lb-my-banner107::after) {
   display: none;
@@ -5481,13 +5493,31 @@ body .lb-lv-tag107 {
   font-size: 10.5px;
   line-height: 1.2;
 }
+body .lb-row107 {
+  --lb-trophy-w: 169px;
+  --lb-trophy-h: 20px;
+}
 body .lb-player-sub-row107 {
   margin-top: 2px;
+}
+body .lb-row107 .lb-player-sub-row107 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 6px;
 }
 body .lb-trophy-tag107 {
   padding: 1.5px 9px;
   font-size: 10.5px;
   line-height: 1.35;
+}
+body .lb-row107 .lb-trophy-tag107 {
+  width: min(var(--lb-trophy-w, 169px), 100%);
+  height: var(--lb-trophy-h, 20px);
+  justify-content: center;
+  padding-top: 0;
+  padding-bottom: 0;
+  flex: 0 1 auto;
 }
 body .lb-row107 .lb-main-val107,
 body .lb-row107 .lb-main-val107.scorevalue {
@@ -5662,6 +5692,10 @@ body .lb-row-metric107 small {
   body .lb-lv-tag107 {
     font-size: 9.5px;
   }
+  body .lb-row107 {
+    --lb-trophy-w: 150px;
+    --lb-trophy-h: 18px;
+  }
   body .lb-player-sub-row107 {
     margin-top: 2px;
   }
@@ -5669,6 +5703,14 @@ body .lb-row-metric107 small {
     padding: 1px 7px;
     font-size: 9.5px;
     line-height: 1.32;
+  }
+  body .lb-row107 .lb-trophy-tag107 {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  body .lb-row107 .lb-trophy-tag107.color-ultima {
+    padding-left: 19px;
+    padding-right: 19px;
   }
   body .lb-trophy-tag107.ver-fx-legend {
     padding-right: 15px !important;

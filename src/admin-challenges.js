@@ -36,15 +36,30 @@ function chChartKey(song){
  return song.id+':'+song.difficulty;
 }
 
+function chAdminSongReqBadgesHtml(s){
+ const badges=[];
+ if(s?.minScore!=null&&s.minScore!==''&&Number.isFinite(Number(s.minScore))){
+  badges.push(`<span class="ch-song-req is-score">≥ ${Number(s.minScore).toLocaleString('en-US')}</span>`);
+ }
+ const lamp=s?.minLamp?String(s.minLamp).trim().toLowerCase():'';
+ if(lamp){
+  const lampCls=lamp==='fullcombo'?' is-fc':lamp==='alljustice'?' is-aj':lamp==='alljusticecritical'?' is-ajc':'';
+  badges.push(`<span class="ch-song-req is-lamp${lampCls}">${esc(CH_ADMIN_LAMPS[lamp]||lamp)}</span>`);
+ }
+ return badges.join('');
+}
+
 function chFormatTierCondition(t,songs=[]){
  const parts=[];
- if(t.minTotalScore!=null)parts.push('总分 ≥ '+Number(t.minTotalScore).toLocaleString('en-US'));
- if(t.minPerSongScore!=null)parts.push('单曲 ≥ '+Number(t.minPerSongScore).toLocaleString('en-US'));
+ if(t.minTotalScore!=null&&t.minTotalScore!=='')parts.push('总分 ≥ '+Number(t.minTotalScore).toLocaleString('en-US'));
+ if(t.minPerSongScore!=null&&t.minPerSongScore!=='')parts.push('单曲 ≥ '+Number(t.minPerSongScore).toLocaleString('en-US'));
  if(t.minLamp)parts.push('全曲 '+(CH_ADMIN_LAMPS[t.minLamp]||t.minLamp));
  const lamps=Object.keys(CH_ADMIN_LAMPS);
  for(const song of songs){
   const rule=t.songRules?.[chChartKey(song)];
-  if(!rule&&!song.minScore&&!song.minLamp)continue;
+  const hasRule=Boolean(rule&&((rule.minScore!=null&&rule.minScore!=='')||rule.minLamp));
+  const hasSongReq=Boolean((song.minScore!=null&&song.minScore!=='')||song.minLamp);
+  if(!hasRule&&!hasSongReq)continue;
   const score=Math.max(song.minScore||0,t.minPerSongScore||0,rule?.minScore||0);
   const lamp=lamps[Math.max(0,...[song.minLamp,t.minLamp,rule?.minLamp].map(l=>lamps.indexOf(l)))];
   if(score||lamp)parts.push([song.title,CH_ADMIN_DIFFS[song.difficulty],score?'≥ '+score.toLocaleString('en-US'):'',lamp?CH_ADMIN_LAMPS[lamp]:''].filter(Boolean).join(' '));
@@ -93,7 +108,7 @@ function ensureAdminChallengeDialogs(){
      <label>排序（越小越前）<input id="chSortInput" type="number" min="-999" max="999" step="1" value="0"></label>
     </div>
     <label for="chDescInput">课题说明（可选）</label>
-    <textarea id="chDescInput" rows="2" maxlength="600" placeholder="可补充活动规则、奖励兑换方式或截图要求…"></textarea>
+    <textarea id="chDescInput" rows="7" maxlength="600" placeholder="可补充活动规则、奖励兑换方式或截图要求…"></textarea>
     <div class="ch-editor-sec-head">
      <label>开始时间（留空不限）<input id="chStartsAt" type="datetime-local" step="1"></label>
      <label>结束时间（留空不限）<input id="chEndsAt" type="datetime-local" step="1"></label>
@@ -472,7 +487,7 @@ function renderAdminChallengesContent(){
    bodyHtml='<div class="panel"><p class="empty">暂未发布任何挑战课题，点击右上角「＋ 发布课题」创建第一期课题。</p></div>';
   }else{
    bodyHtml='<div class="ch-admin-list">'+chAdminState.challenges.map(ch=>{
-    const songsHtml=ch.songs.map(s=>`<span class="ch-song-chip"><img src="${esc(s.jacket)}" alt="" width="34" height="34" loading="lazy"><span class="ch-song-chip-meta"><span class="ch-song-chip-title">${esc(s.title)}</span><span class="ch-diff-tag diff-${Number(s.difficulty)}">${esc(s.diffName)} ${esc(s.level||'')}${s.constant!=null?' · '+Number(s.constant).toFixed(1):''}</span></span></span>`).join('');
+    const songsHtml=ch.songs.map(s=>`<span class="ch-song-chip"><img src="${esc(s.jacket)}" alt="" width="34" height="34" loading="lazy"><span class="ch-song-chip-meta"><span class="ch-song-chip-title">${esc(s.title)}</span><span class="ch-song-chip-tags"><span class="ch-diff-tag diff-${Number(s.difficulty)}">${esc(s.diffName)} ${esc(s.level||'')}${s.constant!=null?' · '+Number(s.constant).toFixed(1):''}</span>${chAdminSongReqBadgesHtml(s)}</span></span></span>`).join('');
     const tiersHtml=ch.tiers.map(t=>`<div class="ch-tier-box"><div class="ch-tier-head"><b>${esc(t.name)}</b></div><span class="ch-tier-cond">${esc(chFormatTierCondition(t,ch.songs))}</span><span class="ch-tier-reward">奖励：${esc(chRewards(t))}</span></div>`).join('');
     const nextStatus=ch.status==='active'?'paused':'active';
     const toggleLabel=ch.status==='active'?'暂停':'启用';
