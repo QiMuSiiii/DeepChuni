@@ -3986,7 +3986,8 @@ self.addEventListener('fetch',e=>{
    if(r2Img&&r2Img.ok)return avatarDownloadResponse(r2Img,id,download);
   }
   if(a){
-   const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166',etag=`"th-${rev}-${id}"`;
+   // Tagged by content: a release that leaves the picture as it was answers 304.
+   const etag=a.etag||=`"th-${(await hash(a.b64)).slice(0,16)}"`;
    if(!download&&(request.headers.get('If-None-Match')||'').includes(etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':'public,max-age=604800'}});
    return avatarDownloadResponse(new Response(Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)),{headers:{...security,'ETag':etag,'Content-Type':a.type,'Cache-Control':'public,max-age=604800'}}),id,download);
   }
