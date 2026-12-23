@@ -65,6 +65,8 @@ async function verifyCanvasPainted(page, selector) {
         height: c.height,
         cssW: Math.round(rect.width),
         cssH: Math.round(rect.height),
+        rawW: rect.width,
+        rawH: rect.height,
         nonTransparent
       };
     });
@@ -83,7 +85,13 @@ async function measureTrophyGeometry(page) {
       const box = el => {
         if (!el) return null;
         const r = el.getBoundingClientRect();
-        return { w: r.width, h: r.height };
+        return {
+          x: r.left,
+          w: r.width,
+          h: r.height,
+          bufW: el.width || 0,
+          bufH: el.height || 0
+        };
       };
       return {
         name: row.querySelector('.lb-player-name-row107 b')?.textContent?.trim() || '',
@@ -96,6 +104,22 @@ async function measureTrophyGeometry(page) {
       };
     });
   });
+}
+
+function assertUnifiedTrophyBox(box, refW, refH, subRow, label, isCanvas = false) {
+  assert.ok(box, `${label}: missing element`);
+  assert.ok(Math.abs(box.w - refW) <= 2, `${label} width ${box.w.toFixed(2)} vs official ${refW.toFixed(2)}`);
+  assert.ok(Math.abs(box.h - refH) <= 2, `${label} height ${box.h.toFixed(2)} vs official ${refH.toFixed(2)}`);
+  if (subRow) {
+    assert.ok(box.x >= subRow.x - 1 && box.x + box.w <= subRow.x + subRow.w + 1, `${label} must fit inside subRow without clipping`);
+    assert.ok(box.h <= subRow.h + 1, `${label} height must not clip subRow`);
+  }
+  if (isCanvas) {
+    const cssRatio = box.w / box.h;
+    const bufRatio = box.bufW / box.bufH;
+    assert.ok(Math.abs(cssRatio - bufRatio) <= 0.12, `${label} canvas buffer ratio ${bufRatio.toFixed(3)} must match rendered CSS ratio ${cssRatio.toFixed(3)} (zero stretching)`);
+    assert.ok(box.bufW >= box.w * 2 && box.bufH >= box.h * 2, `${label} canvas must render crisp >=2x DPR (${box.bufW}x${box.bufH} for ${box.w.toFixed(1)}x${box.h.toFixed(1)})`);
+  }
 }
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
@@ -295,22 +319,22 @@ const errors = [];
     assert.ok(opPrism.length >= 1 && opPrism[0].nonTransparent > 10 && opPrism[0].cssW >= 140 && opPrism[0].cssH >= 16, 'OP board Prism canvas painted: ' + JSON.stringify(opPrism));
     assert.ok(await page.locator('#leaderboardPage .lb-trophy-tag107', { hasText: '官方称号' }).count() >= 1, 'Official trophy preserved for player without site trophy');
 
-    // Desktop (1440px) regular OP board: site trophies match official trophy height (<=2px) and do not inflate row height
+    // Desktop (1440px) regular OP board: Xmas Canvas, Prism Canvas, and colored official trophy share identical W & H (<=2px), crisp DPR, zero stretching, no row inflation
     const desktopOpGeo = await measureTrophyGeometry(page);
     const desktopOffRow = desktopOpGeo.find(r => r.official);
     const desktopXmasRow = desktopOpGeo.find(r => r.xmas);
     const desktopPrismRow = desktopOpGeo.find(r => r.prism);
     assert.ok(desktopOffRow && desktopXmasRow && desktopPrismRow, 'Desktop OP geometry missing rows: ' + JSON.stringify(desktopOpGeo));
+    const desktopOffW = desktopOffRow.official.w;
     const desktopOffH = desktopOffRow.official.h;
     const desktopOffRowH = desktopOffRow.rowH;
-    assert.ok(Math.abs(desktopXmasRow.xmas.h - desktopOffH) <= 2, `Desktop OP Xmas height ${desktopXmasRow.xmas.h} vs official ${desktopOffH}`);
-    assert.ok(Math.abs(desktopPrismRow.prism.h - desktopOffH) <= 2, `Desktop OP Prism height ${desktopPrismRow.prism.h} vs official ${desktopOffH}`);
-    assert.ok(Math.abs(desktopXmasRow.xmas.w / desktopXmasRow.xmas.h - 600 / 88) <= 0.15, 'Desktop OP Xmas preserves 600:88 aspect ratio');
-    assert.ok(Math.abs(desktopPrismRow.prism.w / desktopPrismRow.prism.h - 608 / 72) <= 0.15, 'Desktop OP Prism preserves 608:72 aspect ratio');
+    assertUnifiedTrophyBox(desktopXmasRow.xmas, desktopOffW, desktopOffH, desktopXmasRow.subRow, 'Desktop OP Xmas', true);
+    assertUnifiedTrophyBox(desktopPrismRow.prism, desktopOffW, desktopOffH, desktopPrismRow.subRow, 'Desktop OP Prism', true);
+    assert.ok(Math.abs(desktopXmasRow.xmas.w - desktopPrismRow.prism.w) <= 2, 'Desktop OP Xmas vs Prism width');
     assert.ok(desktopXmasRow.rowH <= desktopOffRowH + 2, `Desktop OP Xmas rowH ${desktopXmasRow.rowH} vs official rowH ${desktopOffRowH}`);
     assert.ok(desktopPrismRow.rowH <= desktopOffRowH + 2, `Desktop OP Prism rowH ${desktopPrismRow.rowH} vs official rowH ${desktopOffRowH}`);
 
-    // Verify character leaderboard also shows equipped site trophies at matching height
+    // Verify character leaderboard also shows equipped site trophies at exact unified W & H
     await page.locator('#leaderboardPage [data-lb-type="character"]').click();
     await page.waitForFunction(() =>
       document.querySelectorAll('#leaderboardPage .lb-character-row130 canvas.dc-st-xmas-canvas[data-xmas-painted="1"]').length >= 1
@@ -321,8 +345,8 @@ const errors = [];
     const desktopCharXmas = desktopCharGeo.find(r => r.xmas);
     const desktopCharPrism = desktopCharGeo.find(r => r.prism);
     assert.ok(desktopCharNormal && desktopCharXmas && desktopCharPrism, 'Desktop Character geometry missing rows');
-    assert.ok(Math.abs(desktopCharXmas.xmas.h - desktopOffH) <= 2, `Desktop Character Xmas height ${desktopCharXmas.xmas.h} vs official ${desktopOffH}`);
-    assert.ok(Math.abs(desktopCharPrism.prism.h - desktopOffH) <= 2, `Desktop Character Prism height ${desktopCharPrism.prism.h} vs official ${desktopOffH}`);
+    assertUnifiedTrophyBox(desktopCharXmas.xmas, desktopOffW, desktopOffH, desktopCharXmas.subRow, 'Desktop Character Xmas', true);
+    assertUnifiedTrophyBox(desktopCharPrism.prism, desktopOffW, desktopOffH, desktopCharPrism.subRow, 'Desktop Character Prism', true);
     assert.ok(desktopCharXmas.rowH <= desktopCharNormal.rowH + 2, `Desktop Character Xmas rowH ${desktopCharXmas.rowH} vs normal ${desktopCharNormal.rowH}`);
     assert.ok(desktopCharPrism.rowH <= desktopCharNormal.rowH + 2, `Desktop Character Prism rowH ${desktopCharPrism.rowH} vs normal ${desktopCharNormal.rowH}`);
 
@@ -375,13 +399,13 @@ const errors = [];
     const chPrism = await verifyCanvasPainted(page, '#leaderboardPage .lb-challenge-row canvas.dc-st-prism-canvas');
     assert.ok(chXmas[0].nonTransparent > 10 && chPrism[0].nonTransparent > 10, 'Challenge board canvases must have drawn pixels');
 
-    // Desktop (1440px) Challenge board: site trophy heights match official height and row height stays compact
+    // Desktop (1440px) Challenge board: site trophy W & H match official W & H and row height stays compact
     const desktopChGeo = await measureTrophyGeometry(page);
     const desktopChXmas = desktopChGeo.find(r => r.xmas);
     const desktopChPrism = desktopChGeo.find(r => r.prism);
     assert.ok(desktopChXmas && desktopChPrism, 'Desktop Challenge geometry missing site trophy rows');
-    assert.ok(Math.abs(desktopChXmas.xmas.h - desktopOffH) <= 2, `Desktop Challenge Xmas height ${desktopChXmas.xmas.h} vs official ${desktopOffH}`);
-    assert.ok(Math.abs(desktopChPrism.prism.h - desktopOffH) <= 2, `Desktop Challenge Prism height ${desktopChPrism.prism.h} vs official ${desktopOffH}`);
+    assertUnifiedTrophyBox(desktopChXmas.xmas, desktopOffW, desktopOffH, desktopChXmas.subRow, 'Desktop Challenge Xmas', true);
+    assertUnifiedTrophyBox(desktopChPrism.prism, desktopOffW, desktopOffH, desktopChPrism.subRow, 'Desktop Challenge Prism', true);
     assert.ok(desktopChXmas.rowH <= desktopOffRowH + 2, `Desktop Challenge Xmas rowH ${desktopChXmas.rowH} vs official rowH ${desktopOffRowH}`);
     assert.ok(desktopChPrism.rowH <= desktopOffRowH + 2, `Desktop Challenge Prism rowH ${desktopChPrism.rowH} vs official rowH ${desktopOffRowH}`);
 
@@ -418,7 +442,7 @@ const errors = [];
       assert.ok(overflow <= 1, `${mode.name} horizontal overflow: ${overflow}`);
     }
 
-    // Mobile (390px) height & row-height parity across Regular Rating, Character, and Challenge boards
+    // Mobile (390px) full W & H parity across Regular Rating, Character, and Challenge boards
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('#leaderboardPage [data-lb-type="rating"]').click();
     await page.waitForFunction(() =>
@@ -432,14 +456,18 @@ const errors = [];
     const mobileXmasRow = mobileRatingGeo.find(r => r.xmas);
     const mobilePrismRow = mobileRatingGeo.find(r => r.prism);
     assert.ok(mobileOffRow && mobileXmasRow && mobilePrismRow, 'Mobile Rating geometry missing rows: ' + JSON.stringify(mobileRatingGeo));
+    const mobileOffW = mobileOffRow.official.w;
     const mobileOffH = mobileOffRow.official.h;
     const mobileOffRowH = mobileOffRow.rowH;
-    assert.ok(Math.abs(mobileXmasRow.xmas.h - mobileOffH) <= 2, `Mobile Rating Xmas height ${mobileXmasRow.xmas.h} vs official ${mobileOffH}`);
-    assert.ok(Math.abs(mobilePrismRow.prism.h - mobileOffH) <= 2, `Mobile Rating Prism height ${mobilePrismRow.prism.h} vs official ${mobileOffH}`);
-    assert.ok(Math.abs(mobileXmasRow.xmas.w / mobileXmasRow.xmas.h - 600 / 88) <= 0.15, 'Mobile Rating Xmas preserves 600:88 aspect ratio');
-    assert.ok(Math.abs(mobilePrismRow.prism.w / mobilePrismRow.prism.h - 608 / 72) <= 0.15, 'Mobile Rating Prism preserves 608:72 aspect ratio');
+    assertUnifiedTrophyBox(mobileXmasRow.xmas, mobileOffW, mobileOffH, mobileXmasRow.subRow, 'Mobile Rating Xmas', true);
+    assertUnifiedTrophyBox(mobilePrismRow.prism, mobileOffW, mobileOffH, mobilePrismRow.subRow, 'Mobile Rating Prism', true);
+    assert.ok(Math.abs(mobileXmasRow.xmas.w - mobilePrismRow.prism.w) <= 2, 'Mobile Rating Xmas vs Prism width');
     assert.ok(mobileXmasRow.rowH <= mobileOffRowH + 2, `Mobile Rating Xmas rowH ${mobileXmasRow.rowH} vs official rowH ${mobileOffRowH}`);
     assert.ok(mobilePrismRow.rowH <= mobileOffRowH + 2, `Mobile Rating Prism rowH ${mobilePrismRow.rowH} vs official rowH ${mobileOffRowH}`);
+
+    const mobRatingXmas = await verifyCanvasPainted(page, '#leaderboardPage canvas.dc-st-xmas-canvas');
+    const mobRatingPrism = await verifyCanvasPainted(page, '#leaderboardPage canvas.dc-st-prism-canvas');
+    assert.ok(mobRatingXmas[0].nonTransparent > 10 && mobRatingPrism[0].nonTransparent > 10, 'Mobile Rating canvases painted');
 
     await page.locator('#leaderboardPage [data-lb-type="character"]').click();
     await page.waitForFunction(() =>
@@ -451,8 +479,8 @@ const errors = [];
     const mobileCharXmas = mobileCharGeo.find(r => r.xmas);
     const mobileCharPrism = mobileCharGeo.find(r => r.prism);
     assert.ok(mobileCharNormal && mobileCharXmas && mobileCharPrism, 'Mobile Character geometry missing rows');
-    assert.ok(Math.abs(mobileCharXmas.xmas.h - mobileOffH) <= 2, `Mobile Character Xmas height ${mobileCharXmas.xmas.h} vs official ${mobileOffH}`);
-    assert.ok(Math.abs(mobileCharPrism.prism.h - mobileOffH) <= 2, `Mobile Character Prism height ${mobileCharPrism.prism.h} vs official ${mobileOffH}`);
+    assertUnifiedTrophyBox(mobileCharXmas.xmas, mobileOffW, mobileOffH, mobileCharXmas.subRow, 'Mobile Character Xmas', true);
+    assertUnifiedTrophyBox(mobileCharPrism.prism, mobileOffW, mobileOffH, mobileCharPrism.subRow, 'Mobile Character Prism', true);
     assert.ok(mobileCharXmas.rowH <= mobileCharNormal.rowH + 2, `Mobile Character Xmas rowH ${mobileCharXmas.rowH} vs normal ${mobileCharNormal.rowH}`);
     assert.ok(mobileCharPrism.rowH <= mobileCharNormal.rowH + 2, `Mobile Character Prism rowH ${mobileCharPrism.rowH} vs normal ${mobileCharNormal.rowH}`);
 
@@ -466,10 +494,8 @@ const errors = [];
     const mobileChXmas = mobileChGeo.find(r => r.xmas);
     const mobileChPrism = mobileChGeo.find(r => r.prism);
     assert.ok(mobileChXmas && mobileChPrism, 'Mobile Challenge geometry missing site trophy rows');
-    assert.ok(Math.abs(mobileChXmas.xmas.h - mobileOffH) <= 2, `Mobile Challenge Xmas height ${mobileChXmas.xmas.h} vs official ${mobileOffH}`);
-    assert.ok(Math.abs(mobileChPrism.prism.h - mobileOffH) <= 2, `Mobile Challenge Prism height ${mobileChPrism.prism.h} vs official ${mobileOffH}`);
-    assert.ok(Math.abs(mobileChXmas.xmas.w / mobileChXmas.xmas.h - 600 / 88) <= 0.15, 'Mobile Challenge Xmas preserves 600:88 aspect ratio');
-    assert.ok(Math.abs(mobileChPrism.prism.w / mobileChPrism.prism.h - 608 / 72) <= 0.15, 'Mobile Challenge Prism preserves 608:72 aspect ratio');
+    assertUnifiedTrophyBox(mobileChXmas.xmas, mobileOffW, mobileOffH, mobileChXmas.subRow, 'Mobile Challenge Xmas', true);
+    assertUnifiedTrophyBox(mobileChPrism.prism, mobileOffW, mobileOffH, mobileChPrism.subRow, 'Mobile Challenge Prism', true);
     assert.ok(mobileChPrism.rowH <= mobileOffRowH + 2, `Mobile Challenge Prism rowH ${mobileChPrism.rowH} vs official rowH ${mobileOffRowH}`);
     assert.ok(mobileChXmas.subRow.h <= mobileOffH + 2, `Mobile Challenge Xmas subRow height ${mobileChXmas.subRow.h} vs official ${mobileOffH}`);
 
