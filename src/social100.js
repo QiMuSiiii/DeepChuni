@@ -141,6 +141,11 @@
     paintNoticeCounts(state);
     return;
    }
+   if(data.revision){
+    // Another announcement since the last check: refresh the lists even if the unread count is the same.
+    if(announcementRevision!==undefined&&data.revision!==announcementRevision)announcementsChanged=true;
+    announcementRevision=data.revision;
+   }
    const changed=noticeCategories.filter(category=>state.counts[category]!==Number(data[category]||0)||(category==='announcements'&&announcementsChanged));
    if(announcementsChanged)detailCache179.clear();
    for(const [key,entry] of state.pages)if(changed.includes(entry.category))state.pages.set(key,{...entry,expires:0});
@@ -178,9 +183,9 @@
    const response=await fetch('/api/announcements/revision',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout?.(6000)});
    if(!response.ok)return;
    const {revision}=await response.json();
-   if(typeof revision!=='string'||revision===announcementRevision)return;
    const state=getNoticeState();
    await state.statusFlight;
+   if(typeof revision!=='string'||revision===announcementRevision)return;
    if(currentNoticeState(state)&&await refreshStatus(true,true)){announcementRevision=revision;changed=true;}
   }catch{/* Retry on the next visible poll. */}
   finally{

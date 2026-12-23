@@ -149,10 +149,11 @@ export async function ensureLiveCatalogData223(env,opts={}){
  const state=getR2CatalogState223();
  const now=Date.now();
  const force=Boolean(opts?.force);
+ // checkedAt is set once the manifest is read, before the data sets arrive, so a running load comes first.
+ if(state.inflight)return state.inflight;
  if(!force&&state.checkedAt&&now-state.checkedAt<R2_CATALOG_TTL_MS223){
   return {ok:true,cached:true,rev:state.manifestRev,applied:state.appliedFiles.length};
  }
- if(state.inflight)return state.inflight;
  state.inflight=(async()=>{
   try{
    const manifest=await readR2JsonAuto223(bucket,R2_CATALOG_MANIFEST_KEY223);

@@ -1,5 +1,6 @@
 import {mkdir,readFile,writeFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {dropCommentLines,fittedTableSource} from '../src/client-compaction.mjs';
 const root=new URL('../',import.meta.url);
 const readSrcFile=name=>readFile(new URL('src/'+name,root),'utf8').then(s=>s.replace(/\r\n/g,'\n'));
 // src/domain.js carries the catalog release schedule from src/releases.json (single data source).
@@ -117,7 +118,7 @@ if(importReviewBodyStart<=0)throw new Error('Missing compactFileImportPlayer anc
 const importReviewHead=importReviewSrc.slice(0,importReviewBodyStart);
 const importReviewChunk=importReviewSrc.slice(importReviewBodyStart);
 const fittedConstantsRaw188=(await readSrc('fitted-constants188.json')).trim();
-let app='const FITTED_CONSTANTS188='+fittedConstantsRaw188+';\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+await readSrc('dialog-stack.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+csvStatusSel+'\n'+importReviewHead+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+tools67Domain+'\n'+random68Domain+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
+let app=fittedTableSource(JSON.parse(fittedConstantsRaw188))+'\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+await readSrc('dialog-stack.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+csvStatusSel+'\n'+importReviewHead+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+tools67Domain+'\n'+random68Domain+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
 // A changed calculation bundle must never reuse an old script URL.
 app+='\n'+await readSrc('migration73.js');
 app+='\n'+await readSrc('wishes96.js');
@@ -192,7 +193,7 @@ const themeBootRevision=createHash('sha256').update(themeBootRaw181).digest('hex
 let penguinWardrobeRaw244='{"v":244,"count":0,"items":[]}';
 try{penguinWardrobeRaw244=await readSrc('penguin-wardrobe244.json');}catch{}
 const penguinWardrobeRevision=createHash('sha256').update(penguinWardrobeRaw244).digest('hex').slice(0,16);
-app='const CLIENT_ASSET_REVS141='+JSON.stringify({story:storyRevision,sdvxin:sdvxinRevision,chartle:chartleRevision,chartleCrops:chartleCropsRevision,trophyGuide:trophyGuideRevision,songIntel:songIntelRevision,themeBoot:themeBootRevision,penguinWardrobe:penguinWardrobeRevision,themeCss:themeCssRevs,chunks:chunkJsRevs})+';\n'+app;
+app='const CLIENT_ASSET_REVS141='+JSON.stringify({story:storyRevision,sdvxin:sdvxinRevision,chartle:chartleRevision,chartleCrops:chartleCropsRevision,trophyGuide:trophyGuideRevision,songIntel:songIntelRevision,themeBoot:themeBootRevision,penguinWardrobe:penguinWardrobeRevision,themeCss:themeCssRevs,chunks:chunkJsRevs})+';\n'+dropCommentLines(app);
 const appRevision=createHash('sha256').update(app).digest('hex').slice(0,16);
 const cssRevision=createHash('sha256').update(css).digest('hex').slice(0,16);
 page=page.replace(/\/app\.js\?v=[^"\s]+/,'/app.js?v='+appRevision);
