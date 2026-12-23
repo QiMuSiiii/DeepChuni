@@ -139,7 +139,10 @@ function musicWarmStep104(dl=null){
  if(t.position<t.rows.length)musicWarmSchedule104();
  else for(const resolve of musicWarmWaiting104.splice(0))resolve();
 }
+// Nothing is prepared before somebody uses a search box (warmPinyin198): most visits never search.
+let searchUsed104=false;
 function scheduleSearchWarm104(force=false){
+ if(!searchUsed104)return;
  if(typeof rows==='undefined'||!Array.isArray(rows)||typeof window==='undefined')return;
  if(!force&&musicWarm104?.rows===rows)return;
  musicWarm104={rows,position:0};if(!musicWarmHandle104)musicWarmSchedule104();

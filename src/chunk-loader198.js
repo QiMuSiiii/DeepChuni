@@ -268,6 +268,7 @@ function refreshSearch198(){
  if(!searchWaiting104)musicWarmed104().then(()=>{if(!searchWaiting104&&$('#searchInput')?.value?.trim())render();});
 }
 function warmPinyin198(){
+ if(!searchUsed104){searchUsed104=true;scheduleSearchWarm104(true);}
  const missing=SEARCH_DATA198.filter(load=>!searchDataLoaded198.has(load));
  if(!missing.length||window.searchDataPending198||Date.now()<searchDataRetryAt198)return;
  window.searchDataPending198=Promise.allSettled(missing.map(load=>load())).then(results=>{

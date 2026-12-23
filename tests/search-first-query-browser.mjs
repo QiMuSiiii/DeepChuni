@@ -23,7 +23,9 @@ async function search(query, delay, during) {
     new MutationObserver(() => { if (document.querySelector('#searchInput').value) window.shown.push(document.querySelector('#cards .empty b')?.textContent || list.map(key).join(' ')); })
       .observe(document.querySelector('#cards'), { childList: true });
   });
+  assert.equal(await page.evaluate(() => musicWarm104), null, 'the index is not prepared before a search box is used');
   await page.locator('#searchInput').pressSequentially(query, { delay: 40 });
+  assert.ok(await page.evaluate(() => musicWarm104?.rows === rows), 'using the search box prepares the index');
   if (during) await during(page);
   await page.waitForFunction(() => !searchDataPending198 && musicWarmDone104() && window.shown.length);
   await page.waitForTimeout(600);

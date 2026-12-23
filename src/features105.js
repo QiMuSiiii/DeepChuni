@@ -3686,7 +3686,7 @@ if(typeof openVersionImpact==='function'){
    const btn=$('#jp25000PreviewBtn105'),out=$('#jp25000PreviewOut105');
    btn.disabled=true;out.innerHTML=`<p class="note">正在拉取日服 ${esc(jpLbl)} ${jpVer} 定数…</p>`;
    try{
-    const jpCat=await api(`/api/catalog/query?region=jp&constantVersion=${jpVer}`);
+    const jpCat=await catalogQuery('jp',jpVer);
     const jpCharts=typeof chartsForCatalog==='function'?chartsForCatalog(jpCat):[];
     const jpRows=typeof rowsForCharts==='function'?rowsForCharts(jpCharts,effectiveScores(),preferences(),jpVer):[];
     const cnProf=typeof profileRating==='function'?profileRating(rows,ratingScope(libraryRegion,constantVersion).version,ratingScope(libraryRegion,constantVersion).newVersions):null;

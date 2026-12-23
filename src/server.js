@@ -3228,7 +3228,7 @@ self.addEventListener('fetch',e=>{
  if(path==='/api/catalog/fish-charts'&&method==='GET')return json(FISH_CHART_INDEX,200,{'Cache-Control':'public,max-age=86400'});
  if(path==='/api/catalog/query'&&method==='GET'){
   const rawReg=u.searchParams.get('region')||'cn',incDel=u.searchParams.get('includeDeleted')==='1'||u.searchParams.get('includeDeleted')==='true';
-  const withWe=u.searchParams.get('withWe')==='1';
+  const withWe=u.searchParams.get('withWe')==='1',cols=u.searchParams.get('cols')==='1';
   const reg=incDel&&!rawReg.endsWith('_all')&&typeof composeLibraryRegion164==='function'?composeLibraryRegion164(rawReg,true):rawReg;
   const cv=Number(u.searchParams.get('constantVersion')||24527);
   const schedEpoch=releaseEpoch(reg,cnNow182);
@@ -3238,9 +3238,10 @@ self.addEventListener('fetch',e=>{
   const rev=[buildRev,regionRev,r2Rev223].filter(Boolean).join('-');
   const cc=releasePreview?'private, no-store':'public, max-age=300, s-maxage=1800, stale-while-revalidate=3600';
   const edgeCache=releasePreview?null:globalThis.caches?.default;
-  const edgeKey=edgeCache?new Request(new URL(`/api/catalog/query?region=${encodeURIComponent(reg)}&constantVersion=${cv}${withWe?'&withWe=1':''}&v=${rev}${schedEpoch?'&e='+encodeURIComponent(schedEpoch):''}`,u.origin).href):null;
+  const edgeKey=edgeCache?new Request(new URL(`/api/catalog/query?region=${encodeURIComponent(reg)}&constantVersion=${cv}${withWe?'&withWe=1':''}${cols?'&cols=1':''}&v=${rev}${schedEpoch?'&e='+encodeURIComponent(schedEpoch):''}`,u.origin).href):null;
   if(edgeCache&&edgeKey){try{const hit=await edgeCache.match(edgeKey);if(hit)return edgeHit139(request,hit);}catch{}}
-  const {text,etag}=await serializedBody139(`qcat-${reg}-${cv}-${withWe}-${schedEpoch}`,await queryCatalogFor(reg,cv,env,cnNow182,withWe));
+  const queried=await queryCatalogFor(reg,cv,env,cnNow182,withWe);
+  const {text,etag}=await serializedBody139(`qcat-${reg}-${cv}-${withWe}-${cols}-${schedEpoch}`,queried,()=>cols?packCatalog(queried):queried);
   const resp=new Response(text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':cc,'ETag':etag}});
   if(edgeCache&&edgeKey&&ctx?.waitUntil)ctx.waitUntil(edgeCache.put(edgeKey,resp.clone()).catch(()=>{}));
   return releasePreview?resp:edgeHit139(request,resp);

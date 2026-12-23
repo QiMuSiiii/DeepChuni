@@ -1946,6 +1946,7 @@ function syncQueryCatalogEpoch180(){
  return cur;
 }
 function changeQueryCatalog(){try{localStorage.setItem('chuni-constant-version',String(constantVersion));}catch{}if(typeof applyVisualTheme==='function')applyVisualTheme();queryCatalog=null;queryBusy=false;queryError='';activeQueryKey='';queryRequestId++;goalKeys=null;page=1;render();}
+async function catalogQuery(region,version,extra=''){return unpackCatalog(await api('/api/catalog/query?region='+region+'&constantVersion='+version+extra+'&cols=1'));}
 async function fetchQueryCatalog(region,version){
  const sched180=syncQueryCatalogEpoch180();
  const baseRev=typeof buildRev105==='function'?buildRev105():(typeof BUILD_INFO==='object'&&BUILD_INFO?.appRevision?BUILD_INFO.appRevision:'139');
@@ -1953,7 +1954,7 @@ async function fetchQueryCatalog(region,version){
  const k=region+':'+version,cached=queryCatalogCache.get(k);
  if(cached)return cached;
  const weParam=region.startsWith('cn')?'&withWe=1':'';
- const data=await api('/api/catalog/query?region='+region+'&constantVersion='+version+weParam+'&rev='+encodeURIComponent(rev));
+ const data=await catalogQuery(region,version,weParam+'&rev='+encodeURIComponent(rev));
  if(data?.meta?.version!==version||data.meta.libraryRegion!==region||!Array.isArray(data.songs))throw Error('曲库与版本不一致');
  data.meta.queryKey=k;queryCatalogCache.set(k,data);return data;
 }
@@ -1970,7 +1971,7 @@ async function manualScoreEditor(initial=null){
  dialog.innerHTML='<form method="dialog" class="dialoghead"><h2>手动录入成绩</h2><button class="textbtn">关闭</button></form><p id="manualLoading" role="status">读取日服曲库…</p>';if(typeof DialogStack!=='undefined')DialogStack.open(dialog);else dialog.showModal();
  try{
   const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
-  const jpKey='jp:'+jpVer,data=queryCatalogCache.get(jpKey)||await api('/api/catalog/query?region=jp&constantVersion='+jpVer);data.meta.queryKey=jpKey;queryCatalogCache.set(jpKey,data);
+  const jpKey='jp:'+jpVer,data=queryCatalogCache.get(jpKey)||await catalogQuery('jp',jpVer);data.meta.queryKey=jpKey;queryCatalogCache.set(jpKey,data);
   if(siteUser&&siteUser.id!==owner){dialog.close();return;}
   const cnIds=new Set(baseCatalog.songs.filter(s=>!s.disabled).map(s=>s.id)),allSongs=data.songs;let selected=initial?.id||null;
   const existing=()=>manualScores.find(r=>r.id===Number($('#manualSong').value)&&r.level_index===Number($('#manualDifficulty').value));

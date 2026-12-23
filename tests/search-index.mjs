@@ -50,6 +50,8 @@ context.window = context;
 context.many = Array.from({ length: 300 }, (_, i) => ({ id: 100 + i, title: '曲目' + i, artist: '曲师' + i % 7, level_index: 3, note_designer: '谱师' + i % 5 }));
 context.performance = performance;
 run('rows=many;document.hidden=false;scheduleSearchWarm104(true)');
+assert.equal(run('musicWarm104'), null, 'nothing is prepared before a search box is used');
+run('searchUsed104=true;scheduleSearchWarm104(true)');
 assert.equal(run('musicWarmDone104()'), false);
 await run('musicWarmed104()');
 assert.equal(run('musicWarmDone104()'), true);

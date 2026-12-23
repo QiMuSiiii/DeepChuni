@@ -24,7 +24,7 @@
     "dx:api-golden": "node scripts/api-golden.mjs",
     "dx:style-golden": "node scripts/dx-style-golden.mjs"
   },
-  "version": "378.0.0",
+  "version": "379.0.0",
   "devDependencies": {
     "eslint": "10.16.0",
     "playwright": "1.62.1"
