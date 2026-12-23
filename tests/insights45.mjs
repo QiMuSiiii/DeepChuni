@@ -167,7 +167,24 @@ assert.equal([...comparison.changes].find(r=>r.key==='1:3').opDelta,1,'the song 
  const gone=impact('jpWith','jpWithout',jp);
  assert.deepEqual([...gone.changes].map(x=>[x.id,x.from,x.toStatus]),[[102,13.8,'deleted']]);
  assert.deepEqual(moves(gone.allB30),[[130,0,null,30],[102,0,3,null]]);
- assert.deepEqual([...impact('jpWithout','jpWith',{...jp,from:'ratingScope("jp",25500)',to:'ratingScope("jp",25000)'}).changes].map(x=>[x.id,x.fromStatus,x.to]),[[102,'deleted',13.8]]);
+ const back=impact('jpWithout','jpWith',{...jp,from:'ratingScope("jp",25500)',to:'ratingScope("jp",25000)'});
+ assert.deepEqual([...back.changes].map(x=>[x.id,x.fromStatus,x.to]),[[102,'deleted',13.8]]);
+ assert.deepEqual(moves(back.allB30),[[102,0,null,3],[130,0,30,null]],'looking back, a removed song returns to the B30');
+ assert.equal(back.allB30.to,gone.allB30.from);
+ // A song newer than the first version stays out: after the change it counts as a new song.
+ ctx.b30Old=b30(i=>14-i/10);ctx.b30New=b30(i=>14-i/10);ctx.b30New.songs.push(song(200,15,3,25500));
+ ctx.newScores=[...ctx.b30Scores,{id:200,level_index:3,score:1000000,full_combo:''}];
+ const fresh=impact('b30Old','b30New',{from:'ratingScope("jp",25000)',scores:'newScores'});
+ assert.deepEqual([...fresh.changes].map(x=>[x.id,x.played]),[[200,true]]);
+ assert.deepEqual(moves(fresh.allB30),[]);
+ // The catalog of an older version can hold constants for later songs. They are still not part of that version.
+ assert.deepEqual([...impact('b30New','b30New',{from:'ratingScope("jp",24500)',scores:'newScores'}).changes].map(x=>[x.id,x.fromStatus,x.to]),[[200,'absent',15]]);
+ // Each side uses the Rating formula of its own version.
+ ctx.oldSong=catalog(24500,[song(9,14,3,10000)]);ctx.topScore=[{id:9,level_index:3,score:1009000,full_combo:''}];
+ for(const [from,to,expected,same] of [[15500,24500,[16,16.15],false],[24500,15500,[16.15,16],false],[24000,24500,[16.15,16.15],true]]){
+  const r=impact('oldSong','oldSong',{from:`ratingScope("jp",${from})`,to:`ratingScope("jp",${to})`,scores:'topScore'});
+  assert.deepEqual([r.allB30.from,r.allB30.to,r.sameRating],[...expected,same],from+' to '+to);
+ }
 }
 // An ULTIMA added to an old song keeps the version of the song. It is new where the song already was, and gone where the song is.
 {

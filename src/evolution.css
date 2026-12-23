@@ -85,8 +85,6 @@ img.mark-ajc {
 .calc-song-item b{color:var(--art-deep);font-size:14px}
 .calc-song-item span{color:#6c587e;font-size:12px;font-weight:600}
 
-/* Cross-version impact bill filter bar & investment product tags */
-
 /* Mobile responsive horizontal scroll on tables */
 .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 
@@ -813,25 +811,6 @@ img.mark-ajc {
     width: 62px !important;
   }
 }
-
-/* ==========================================================================
-   v143: 定数变化快照 (#versionImpactDialog) 等级 + 多选难度筛选栏（全主题适配）
-   ========================================================================== */
-
-
-
-
-/* PARADISE LOST 深色主题完整适配（高特异性防白块、零低对比字） */
-
-/* STAR 深色主题完整适配（高特异性赢过 theme-star142.css，零白块、零低对比字） */
-
-@media (max-width: 760px) {
-              }
-
-
-
-
-
 
 /* Long unbroken song titles (e.g. WARNING×WARNING×WARNING) must wrap inside goal cards instead of widening the page. */
 /* v272: NET「显示超越之力」as a second line under 玩家 OP, same type (the .player-op-value rules apply to both) */

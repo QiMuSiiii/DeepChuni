@@ -52,7 +52,7 @@ const rankHtml=r=>r.rankFrom===null?`<b>进 B30</b> #${r.rankTo}`:r.rankTo===nul
 // 左右对照的一格。同一张谱面在两边用同一种底色：升、进榜为绿，降、掉出为红。
 function cellHtml(r,relation,side,openable){
  const tag=openable?'button':'div',rank=side==='from'?r.rankFrom:r.rankTo,moved=r.delta&&r.rankFrom&&r.rankTo?r.rankFrom-r.rankTo:0;
- const label=r.rankTo===null&&r.to===null?inclusionLabel(r,relation):'';
+ const label=r.rankTo===null&&r.to===null&&r.toStatus!=='missing'?inclusionLabel(r,relation):'';
  const mark=r.rankTo===null?(!label?'掉出':LABEL_TONE[label]==='is-down'?'已删':'未收'):side==='from'?'':r.rankFrom===null?'进榜':moved?(moved>0?'↑':'↓')+Math.abs(moved):'';
  const tone=r.rankTo===null||(r.rankFrom!==null&&r.delta<0)?'is-down':r.rankFrom===null||r.delta>0?'is-up':'';
  return `<li><${tag} class="ccg-cell ${tone}"${openable?` type="button" data-chart="${r.key}"`:''}>
@@ -110,10 +110,11 @@ function renderSongs(host,result,relation,openChart){
 }
 
 // 曲目和定数的资料来自哪边。
-function sourceNote(relation,{region,changes}){
+function sourceNote(relation,{region,changes,includeDeleted}){
  if(relation.inferred)return '按日服资料推算，不代表国服实际收录';
- if(region!=='cn'||relation.chinese)return '';
- if(!relation.cross)return '曲目和定数以日服为准';
+ if(region==='jp')return includeDeleted?'按各版本当时的曲目比较，不含更早删除的歌':'';
+ if(relation.chinese)return '';
+ if(!relation.cross)return `只列${region==='cn'?'国服':'国际服'}曲库里的歌，删歌和定数以日服为准`;
  if(relation.order>0&&relation.to==='日服')return '删歌和定数以日服为准，国服换代时可能不同';
  return changes.some(r=>oneSided(r)&&inclusionLabel(r,relation).endsWith('未收录'))?'两服更新进度不同，未收录不代表已删除':'';
 }
@@ -123,10 +124,10 @@ function renderResult(host,result,scopes,openChart,state){
  const {before,after}=scopes,scored=result.allB30.from!==null,relation=versionRelation(before.selectedVersion,after.selectedVersion,result.region);
  // 目标版本的新曲在原版本里都还没有时，原版本的歌换代后全部算旧曲。
  const nextGeneration=relation.order>0&&!after.legacy&&!before.legacy&&Math.min(...after.newVersions)>before.version;
- const note=sourceNote(relation,result);
+ const note=sourceNote(relation,result),formula=result.sameRating?'':'，两边 Rating 算法不同';
  const views=[
-  scored&&['all','全部 B30',panel=>renderB30(panel,result.allB30,'不分新旧曲取前 30 张'+(nextGeneration?'，换代后按这个算':''),scopes,relation,openChart)],
-  scored&&result.versionB30&&['version','版本 B30',panel=>renderB30(panel,result.versionB30,`只算旧曲，不含 ${esc(before.newLabel)} 的新曲`,scopes,relation,openChart)],
+  scored&&['all','全部 B30',panel=>renderB30(panel,result.allB30,'不分新旧曲取前 30 张'+(nextGeneration?'，换代后按这个算':'')+formula,scopes,relation,openChart)],
+  scored&&result.versionB30&&['version','版本 B30',panel=>renderB30(panel,result.versionB30,`只算旧曲，不含 ${esc(before.newLabel)} 的新曲`+formula,scopes,relation,openChart)],
   ['songs','歌曲列表',panel=>renderSongs(panel,result,relation,openChart)]
  ].filter(Boolean);
  host.innerHTML=`${views.length>1?`<div class="ccg-views" role="group" aria-label="查看方式">${views.map(([id,name])=>`<button type="button" data-view="${id}">${name}</button>`).join('')}</div>`:''}
@@ -162,7 +163,7 @@ async function openVersionImpact(){
    const [a,b,deleted]=await Promise.all([fetchQueryCatalog(region,scopes.before.selectedVersion),fetchQueryCatalog(region,scopes.after.selectedVersion),api('/api/deleted-songs')]);
    if(stale())return;
    if(context!==analysisContextKey())return compare();
-   const result={...compareVersionImpact(a,b,new Set(deleted.songs.map(s=>Number(s.id))),effectiveScores(),preferences(),scopes),region:catalogBaseRegion(a)};
+   const result={...compareVersionImpact(a,b,new Set(deleted.songs.map(s=>Number(s.id))),effectiveScores(),preferences(),scopes),region:catalogBaseRegion(a),includeDeleted:region==='jp_all'};
    const charts=new Map(analysisRows().map(r=>[chartKey(r),r]));
    renderResult(host,result,scopes,{has:k=>charts.has(k),open:k=>detail(charts.get(k))},state);
   }catch(error){

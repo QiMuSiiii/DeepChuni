@@ -89,7 +89,7 @@ const chartKeys=c=>c.songs.flatMap(s=>s.difficulties.map(d=>s.id+':'+d.difficult
 // The Japanese list holds current songs, later ones too. Up to its version, and with `removedSongs`, it is the snapshot.
 {
  const archives=JSON.parse(fs.readFileSync('src/history-snapshots.json','utf8'));
- for(const version of [22000,23000,24500,25000,25500]){
+ for(const version of [22000,22500,23000,24000,24500,25000,25500]){
   const catalog=await query('jp',version),known=songs=>songs.flatMap(s=>s.difficulties.filter(d=>d.difficulty<5&&Number.isFinite(d.level_value)&&(d.version??s.version)<=version).map(d=>[s.id,d.difficulty,d.level_value].join(':')));
   const snapshot=JSON.parse(zlib.gunzipSync(Buffer.from(archives[version].gzip,'base64')))
    // HECATONCHEIR opened on the first day of LUMINOUS PLUS; the 22000 snapshot has it too early.

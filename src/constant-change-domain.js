@@ -6,7 +6,8 @@ function compareVersionImpact(beforeCatalog,afterCatalog,deletedIds,scores,prefe
  const japanese=catalogBaseRegion(beforeCatalog)==='jp';
  const load=(catalog,version)=>{
   const charts=byKey(chartsForCatalog(japanese?{...catalog,songs:[...catalog.songs.filter(s=>!s.deleted),...(catalog.removedSongs||[])]}:catalog));
-  const present=c=>Number.isFinite(c?.constant)&&(!japanese||chartVersion(c)<=version);
+  // 曲库会给更新的歌也带上定数，版本号更大的不算这个版本的歌。
+  const present=c=>Number.isFinite(c?.constant)&&chartVersion(c)<=version;
   return {charts,version,present,songs:new Set([...charts.values()].filter(present).map(c=>c.id))};
  };
  const start=load(beforeCatalog,before.version),target=load(afterCatalog,after.version),beforeCharts=start.charts,afterCharts=target.charts;
@@ -30,7 +31,8 @@ function compareVersionImpact(beforeCatalog,afterCatalog,deletedIds,scores,prefe
   const t=afterCharts.get(chartKey(c));
   return [{...c,constant:t.constant,level:t.level,maxOp:t.maxOp}];
  });
- const [from,to]=[startCharts,[...moved,...added]].map(charts=>rowsForCharts(charts,scores,preferences,before.selectedVersion));
+ // 两边各用自己版本的 Rating 算法：NEW 之前的上限是定数 +2.0，之后是 +2.15。
+ const [from,to]=[[startCharts,before],[[...moved,...added],after]].map(([charts,scope])=>rowsForCharts(charts,scores,preferences,scope.selectedVersion));
  const fromRows=byKey(from),toRows=byKey(to);
  const compare=k=>{
   const fromStatus=statusFrom(k),toStatus=statusTo(k),a=beforeCharts.get(k),b=afterCharts.get(k),c=fromStatus==='present'?a:b,x=fromRows.get(k),y=toRows.get(k);
@@ -48,17 +50,17 @@ function compareVersionImpact(beforeCatalog,afterCatalog,deletedIds,scores,prefe
   if(row&&delta)row.opDelta=delta;
  }
 
- const kept=to.filter(r=>fromRows.has(chartKey(r)));
  const mean=rows=>rows.length?rows.reduce((sum,r)=>sum+ratingUnits(r.rating),0)/(rows.length*100):null;
  const best30=pick=>{
-  const a=pick(from),b=pick(kept),ranks=list=>new Map(list.map((r,i)=>[chartKey(r),i+1])),rankA=ranks(a),rankB=ranks(b);
+  const a=pick(from),b=pick(to),ranks=list=>new Map(list.map((r,i)=>[chartKey(r),i+1])),rankA=ranks(a),rankB=ranks(b);
   // 按换版本后的名次排列，掉出的接在后面；名次为 null 表示不在 B30 里。
   const rows=[...new Set([...rankB.keys(),...rankA.keys()])].map(k=>({...(changes.get(k)||compare(k)),rankFrom:rankA.get(k)??null,rankTo:rankB.get(k)??null}));
   return {from:mean(a),to:mean(b),rows};
  };
  return {
   changes:[...changes.values()],
-  // 全部 B30 不分新旧曲；版本 B30 只算旧曲。VERSE 之前的版本没有新旧曲之分。
+  sameRating:isParadiseLostRating120(before.selectedVersion)===isParadiseLostRating120(after.selectedVersion),
+  // 两边都只取原版本为止的歌，更新的歌换代后算新曲。全部 B30 不分新旧曲；版本 B30 只算旧曲。VERSE 之前的版本没有新旧曲之分。
   allB30:best30(rows=>customBest(rows,30,before.version)),
   versionB30:before.legacy?null:best30(rows=>bestSelection(rows,null,before.version,before.newVersions).bests)
  };
