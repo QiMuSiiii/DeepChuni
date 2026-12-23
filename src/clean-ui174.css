@@ -2384,3 +2384,6 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] body:not(#_):not(#__):not(
   background: var(--cu-surface) !important;
   border-color: var(--cu-border) !important;
 }
+html[data-ui-style="clean"][data-clean-scheme="dark"] body:not(#_):not(#__):not(#___):not(#____):not(#_____) #communityPage .record-table tbody tr:hover td {
+  background: var(--cu-raised) !important;
+}

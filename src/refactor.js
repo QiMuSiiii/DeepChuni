@@ -101,7 +101,7 @@ function effectiveUnlockedBoard108(account=current){
  if((libraryRegion!=='cn'&&!useQ)||typeof computeEarnedPossessionBoard108!=='function'||(!useQ&&(!Array.isArray(rows)||!rows.length)))return syncedBoard||upstream;
  const pref=account.preferences||{};
  const cacheKey=[account.key,libraryRegion,constantVersion,account.time,account.scores?.length,account.scoreRevision,manualScores?.length||0,useQ?(queryCatalog.songs?.length||0):(baseCatalog||catalog)?.songs?.length||0,
-  account.boardVerified259||'',syncedBoard||'',
+  account.boardVerified259||'',syncedBoard||'',typeof effectiveScoresStamp105==='function'?effectiveScoresStamp105():'',
   JSON.stringify(pref.opExcludedSongs||[]),JSON.stringify(pref.opExcludedCharts||[]),
   JSON.stringify(pref.opUnlockedSongs||[]),JSON.stringify(pref.opUnlockedCharts||[])].join('|');
  if(boardVerifyCache108.key===cacheKey)return boardVerifyCache108.value;
