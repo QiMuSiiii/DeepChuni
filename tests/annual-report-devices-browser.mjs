@@ -53,7 +53,10 @@ async function signedIn(){
  // Every point of the curve carries its month and its Rating, in each layout, with a full year of steady, steep and falling steps.
  const year=[16.02,16.11,16.24,16.55,16.58,16.71,16.8,17.17,15.1,15.86,15.86,16.43];
  trendPoints=year.slice(0,8).map((rating,i)=>({date:`2026-0${i+1}-05T04:00:00Z`,rating}));record={...played,rating:Object.fromEntries(year.slice(8).map((v,i)=>[i+9,v]))};
- await page.keyboard.press('Escape');await page.evaluate(()=>window.openAnnualReportDialog());await page.waitForFunction(()=>JSON.parse(localStorage.getItem('chuni-annual-report-draft:v1')).trend.length===12);
+ // The history of a source is read once, so the year comes from another one.
+ await page.keyboard.press('Escape');
+ await page.evaluate(()=>{cloudSources=cloudSources.map(v=>({...v,id:'annual-year-source'}));activate({...window.__annualProfileFixture,key:'cloud-annual-year-source',sourceId:'annual-year-source'});window.openAnnualReportDialog();});
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('chuni-annual-report-draft:v1')).trend.length===12);
  for(const [size,look] of [['poster','star'],['card','mate'],['sheet','xvx']]){
   await layout(size);await theme(look);shown=await inspect('a full year '+size);const from=shown.indexOf('16.02');
   assert.deepEqual(shown.slice(from,from+24),year.flatMap((v,i)=>[v.toFixed(2),i+1+' 月']),size);
