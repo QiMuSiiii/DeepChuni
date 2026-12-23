@@ -2381,7 +2381,7 @@ function paintLeaderboardDOM107(){
  if(searchInp&&drop){
   ensureLeaderboardSongCatalog107();
   let lastMatches=[];
-  const pickSong=sid=>{lbState107.songId=Number(sid);lbState107.searchQuery='';drop.hidden=true;fetchAndRenderLeaderboard107();};
+  const pickSong=sid=>{lbState107.songId=Number(sid);lbState107.searchQuery='';drop.hidden=true;searchInp.blur();fetchAndRenderLeaderboard107();};
   const updateDropdown=()=>{
    const q=searchInp.value.trim();lbState107.searchQuery=q;
    if(!q){lastMatches=[];drop.hidden=true;drop.innerHTML='';return;}
@@ -2400,8 +2400,8 @@ function paintLeaderboardDOM107(){
   searchInp.oninput=updateDropdown;
   searchInp.onfocus=()=>{ensureLeaderboardSongCatalog107();if(searchInp.value.trim())updateDropdown();};
   searchInp.onkeydown=e=>{if(e.key==='Enter'){if(!lastMatches.length&&searchInp.value.trim())updateDropdown();if(lastMatches.length){e.preventDefault();pickSong(lastMatches[0].item.id);}}else if(e.key==='Escape'&&!drop.hidden){e.stopPropagation();drop.hidden=true;}};
-  // The list arrived while a song was being typed: the search goes on where it was.
-  if(searching&&lbState107.searchQuery){searchInp.focus({preventScroll:true});searchInp.setSelectionRange(searchInp.value.length,searchInp.value.length);}
+  // The list arrived while the search box was in use: the search goes on where it was, typed in or not.
+  if(searching){searchInp.focus({preventScroll:true});searchInp.setSelectionRange(searchInp.value.length,searchInp.value.length);}
  }
  observeLeaderboardFx108(root);
  if(typeof frameAvatarHead138==='function')root.querySelectorAll('.avatar-head138').forEach(frameAvatarHead138);
