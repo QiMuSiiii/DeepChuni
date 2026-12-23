@@ -2065,9 +2065,11 @@ function parseXmasTrophyId(rawId){
 
 function resolveXmasTrophy(it){
  if(!it)return null;
+ const rawTone=String(it.plateTone||'').trim();
  const rawId=String(it.id||'').trim();
  const rawName=String(it.name||'').trim();
- let hit=parseXmasTrophyId(rawId);
+ let hit=parseXmasTrophyId(rawTone);
+ if(!hit)hit=parseXmasTrophyId(rawId);
  if(!hit&&rawName&&!/^prism[-_.:]/i.test(rawId)&&xmasByName.has(rawName)){
   hit=xmasByName.get(rawName);
  }

@@ -197,4 +197,78 @@ const xmasXss=win.renderSiteTrophyHtml({id:'xmas-prism-snow-6',name:'<img src=x 
 assert.ok(!xmasXss.includes('<img '),`Xmas XSS payload must be escaped: ${xmasXss}`);
 assert.ok(xmasXss.includes('&lt;img src=x onerror=alert(1)&gt;'));
 
-console.log('PASS site-trophy-render: 100% Prism + 30 Xmas studio canvas engines, zero SVG/raster fallbacks, exactOnly guard, fxEnabled/compact/dense, XSS guard.');
+// 7. Xmas plateTone matching + priority over id + custom name preservation
+{
+ const customViaTone={
+  id:'custom-trophy-uuid-001',
+  type:'site_trophy',
+  name:'圣夜极光自定义称号',
+  plateTone:'xmas-aurora-sleigh-6',
+  fxPreset:'holo-prism',
+  rarity:'legendary',
+  sourceTag:'event'
+ };
+ const spec=win.resolveSiteTrophySpec(customViaTone);
+ assert.equal(spec.theme,'xmas','plateTone xmas-* resolves to xmas theme');
+ assert.equal(spec.renderer,'xmas-studio','plateTone xmas-* uses xmas-studio renderer');
+ assert.equal(spec.xmasStyle,'aurora-sleigh','plateTone xmas-* style');
+ assert.equal(spec.xmasTier,6,'plateTone xmas-* tier');
+ assert.equal(spec.xmasFrameShape,'aurora','plateTone xmas-* shape');
+ assert.equal(spec.xmasText,'圣夜极光自定义称号','plateTone xmas-* preserves custom name');
+ assert.equal(spec.prismId,null,'plateTone xmas-* must not fall back to prism');
+ const html=win.renderSiteTrophyHtml(customViaTone,{compact:false});
+ assert.ok(html.includes('data-trophy-theme="xmas"')&&html.includes('data-trophy-renderer="xmas-studio"'),'renders xmas-studio attributes');
+ assert.ok(html.includes('data-xmas-style="aurora-sleigh"')&&html.includes('data-xmas-tier="6"'),'renders aurora-sleigh tier 6');
+ assert.ok(html.includes('data-xmas-text="圣夜极光自定义称号"'),'renders custom name text');
+ assert.ok(!html.includes('is-prism')&&!/<img\b/i.test(html),'no prism class or raster img');
+
+ // plateTone takes priority over existing xmas-* id
+ const overrideXmasId={
+  id:'xmas-prism-snow-1',
+  type:'site_trophy',
+  name:'切换风格保文案',
+  plateTone:'xmas-aurora-sleigh-6'
+ };
+ const overrideSpec=win.resolveSiteTrophySpec(overrideXmasId);
+ assert.equal(overrideSpec.theme,'xmas');
+ assert.equal(overrideSpec.renderer,'xmas-studio');
+ assert.equal(overrideSpec.xmasStyle,'aurora-sleigh','plateTone overrides xmas id style');
+ assert.equal(overrideSpec.xmasTier,6,'plateTone overrides xmas id tier');
+ assert.equal(overrideSpec.xmasText,'切换风格保文案','custom name preserved when overriding xmas id');
+
+ // plateTone takes priority over existing prism-* id
+ const overridePrismId={
+  id:'prism-first100-1',
+  type:'site_trophy',
+  name:'黑胶切换圣诞款',
+  plateTone:'xmas-rosegold-bell-5'
+ };
+ const overridePrismSpec=win.resolveSiteTrophySpec(overridePrismId);
+ assert.equal(overridePrismSpec.theme,'xmas');
+ assert.equal(overridePrismSpec.renderer,'xmas-studio');
+ assert.equal(overridePrismSpec.xmasStyle,'rosegold-bell','plateTone overrides prism id');
+ assert.equal(overridePrismSpec.xmasTier,5,'plateTone overrides prism tier');
+ assert.equal(overridePrismSpec.xmasText,'黑胶切换圣诞款');
+
+ // Legacy xmas-* id with non-xmas plateTone still resolves via id and keeps custom name
+ const legacyRenamed={
+  id:'xmas-crimson-holly-4',
+  type:'site_trophy',
+  name:'改名不丢红莲样式',
+  plateTone:'gold'
+ };
+ const legacySpec=win.resolveSiteTrophySpec(legacyRenamed);
+ assert.equal(legacySpec.theme,'xmas');
+ assert.equal(legacySpec.xmasStyle,'crimson-holly');
+ assert.equal(legacySpec.xmasTier,4);
+ assert.equal(legacySpec.xmasText,'改名不丢红莲样式');
+
+ // Empty name with xmas plateTone falls back to default style name
+ const emptyNameSpec=win.resolveSiteTrophySpec({id:'custom-empty-1',name:'',plateTone:'xmas-mithril-pine-3'});
+ assert.equal(emptyNameSpec.theme,'xmas');
+ assert.equal(emptyNameSpec.xmasStyle,'mithril-pine');
+ assert.equal(emptyNameSpec.xmasTier,3);
+ assert.equal(emptyNameSpec.xmasText,'寒夜极渊松影');
+}
+
+console.log('PASS site-trophy-render: 100% Prism + 30 Xmas studio canvas engines, plateTone priority, zero SVG/raster fallbacks, exactOnly guard, fxEnabled/compact/dense, XSS guard.');

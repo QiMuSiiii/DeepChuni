@@ -5,16 +5,18 @@ const DEV_EQUIP_SLOTS=[...DEV_SITE_TROPHY_SLOTS,'avatar','avatar_frame','profile
 const DEV_ITEM_TYPES=['site_trophy','avatar','avatar_frame','profile_badge','profile_card_bg','card_sticker'];
 const DEV_FX=['none','foil-sweep','gilded-bevel','holo-prism','star-glint','course-crest'];
 const DEV_TONES=['normal','copper','silver','gold','platina','rainbow','ultima'];
+const XMAS_PLATE_TONE_RE=/^xmas-(prism-snow|rosegold-bell|mithril-pine|crimson-holly|aurora-sleigh)-[1-6]$/;
+const isValidPlateTone=tone=>typeof tone==='string'&&(DEV_TONES.includes(tone)||XMAS_PLATE_TONE_RE.test(tone));
 const DEV_RARITIES=['common','rare','epic','legendary','limited'];
 const DEV_ITEM_SOURCES=['challenge_exclusive','shop','event','general'];
 const DAILY_CHECKIN_REWARD=10;
 const PRESET_XMAS_TIERS=[
- {tone:'silver',fx:'foil-sweep',rarity:'common',label:'1档 · S 浅色霜华'},
- {tone:'silver',fx:'gilded-bevel',rarity:'common',label:'2档 · SS 本色釉彩'},
- {tone:'gold',fx:'gilded-bevel',rarity:'rare',label:'3档 · SSS 深色鎏影'},
- {tone:'gold',fx:'foil-sweep',rarity:'rare',label:'4档 · SSS+ 鎏金御境'},
- {tone:'platina',fx:'star-glint',rarity:'epic',label:'5档 · 2 AJ 珠光贝母'},
- {tone:'rainbow',fx:'holo-prism',rarity:'legendary',label:'6档 · 全 AJ 殿堂虹彩'}
+ {fx:'foil-sweep',rarity:'common',label:'1档 · S 浅色霜华'},
+ {fx:'gilded-bevel',rarity:'common',label:'2档 · SS 本色釉彩'},
+ {fx:'gilded-bevel',rarity:'rare',label:'3档 · SSS 深色鎏影'},
+ {fx:'foil-sweep',rarity:'rare',label:'4档 · SSS+ 鎏金御境'},
+ {fx:'star-glint',rarity:'epic',label:'5档 · 2 AJ 珠光贝母'},
+ {fx:'holo-prism',rarity:'legendary',label:'6档 · 全 AJ 殿堂虹彩'}
 ];
 const PRESET_XMAS_TROPHIES=[
  ['prism-snow','星穹雪晶',['初雪降落时','橱窗里的雪花球','冰晶折射的圣夜','星穹降雪时刻','琉璃雪殿的回响','圣夜星穹·万晶同辉']],
@@ -24,11 +26,12 @@ const PRESET_XMAS_TROPHIES=[
  ['aurora-sleigh','极光圣翼',['极夜初现微光','驯鹿踏过星轨','极光漫过雪原','圣夜流光之翼','全息极夜协奏曲','极光圣翼·圣夜传说']]
 ].flatMap(([styleId,styleName,names],sIdx)=>names.map((name,tIdx)=>{
  const tier=tIdx+1,meta=PRESET_XMAS_TIERS[tIdx],ts=1735000000000+(30-(sIdx*6+tIdx));
+ const xmasKey=`xmas-${styleId}-${tier}`;
  return {
-  id:`xmas-${styleId}-${tier}`,
+  id:xmasKey,
   name,
   description:`【圣诞限定·${styleName}】${meta.label}`,
-  plateTone:meta.tone,
+  plateTone:xmasKey,
   fxPreset:meta.fx,
   rarity:meta.rarity,
   ts
@@ -564,7 +567,7 @@ async function devAdminItem(env,method,id,b){
  const name=challengeCleanText(item.name,64),description=challengeCleanText(item.description,600,true);
  const assetId=item.assetId||null,plateTone=item.plateTone||null,refund=devEconomyInt(item.duplicateRefund);
  if(!name||!DEV_ITEM_TYPES.includes(type)||!DEV_RARITIES.includes(rarity)||!DEV_ITEM_SOURCES.includes(sourceTag)
-  ||!DEV_FX.includes(fxPreset)||plateTone&&!DEV_TONES.includes(plateTone)||!['active','archived'].includes(status))
+  ||!DEV_FX.includes(fxPreset)||plateTone&&!isValidPlateTone(plateTone)||!['active','archived'].includes(status))
   throw new AppError('请检查藏品名称、类型与外观设置');
  if(!assetId&&!['site_trophy','profile_badge'].includes(type))throw new AppError('该类型须上传图片');
  if(assetId&&!await db.prepare('SELECT 1 FROM dev_collectible_assets WHERE id=?').bind(assetId).first())throw new AppError('图片不存在');

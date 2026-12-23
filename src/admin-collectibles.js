@@ -6,6 +6,18 @@ const adminVault = (() => {
  const tags = {general:'通用', challenge_exclusive:'课题限定', shop:'商店', event:'活动'};
  const rarities = {common:'普通', rare:'稀有', epic:'史诗', legendary:'传说', limited:'限定'};
  const tones = {normal:'普通', copper:'铜', silver:'银', gold:'金', platina:'白金', rainbow:'虹', ultima:'ULTIMA'};
+ const xmasToneRe = /^xmas-(prism-snow|rosegold-bell|mithril-pine|crimson-holly|aurora-sleigh)-[1-6]$/;
+ const xmasStyles = [
+  ['prism-snow','星穹雪晶'],
+  ['rosegold-bell','瑰金圣钟'],
+  ['mithril-pine','秘银冬松'],
+  ['crimson-holly','绯曜碎晶'],
+  ['aurora-sleigh','极光圣翼']
+ ];
+ const xmasTierLabels = ['T1 (S)','T2 (SS)','T3 (SSS)','T4 (SSS+)','T5 (2 AJ)','T6 (全 AJ)'];
+ const xmasTones = Object.fromEntries(xmasStyles.flatMap(([id,label]) =>
+  xmasTierLabels.map((tier,idx) => [`xmas-${id}-${idx+1}`,`圣诞·${label} ${tier}`])));
+ const allTones = {...tones,...xmasTones};
  const effects = {none:'无', 'foil-sweep':'流光', 'gilded-bevel':'鎏金', 'holo-prism':'棱镜', 'star-glint':'星芒', 'course-crest':'课题纹章'};
  const themes = {xvx:'亮色冰蓝 XVX', luminous:'粉彩 LUMINOUS', lost:'暗夜 PARADISE LOST', star:'鎏金暗夜 STAR', light:'Clean 浅', dark:'Clean 深'};
  const tabs = {collectibles:'收藏品库', shop:'商店货架', currency:'企鹅币管理'};
@@ -13,6 +25,7 @@ const adminVault = (() => {
  const options = (map,value) => Object.entries(map).map(([k,v]) =>
   `<option value="${esc(k)}"${k===value?' selected':''}>${esc(v)}</option>`).join('');
  const select = (label,key,map,value) => `<label>${esc(label)}<select name="${esc(key)}">${options(map,value)}</select></label>`;
+ const plateToneSelect = value => `<label>底板<select name="plateTone">${options(tones,value)}<optgroup label="圣夜课题 · 5 风格 × 6 档">${options(xmasTones,value)}</optgroup></select></label>`;
  const field = (label,key,value,attrs='') => `<label>${esc(label)}<input name="${esc(key)}" value="${esc(value)}" ${attrs}></label>`;
  const number = 'type="number" min="0" step="1" required';
  const errorBox = '<p class="error" role="alert"></p>';
@@ -27,11 +40,11 @@ const adminVault = (() => {
  }
  function thumb(item) {
   if(item.type==='site_trophy'&&typeof window.renderSiteTrophyHtml==='function'){
-   return window.renderSiteTrophyHtml({...item,name:item.name||tones[item.plateTone]||'称号'},{compact:true,dense:true});
+   return window.renderSiteTrophyHtml({...item,name:item.name||allTones[item.plateTone]||'称号'},{compact:true,dense:true});
   }
   const url = item.thumbUrl || item.assetUrl;
   return url ? img(url,'vault-thumb') :
-   `<span class="dc-site-trophy is-plate is-compact tone-${esc(item.plateTone||'normal')}">${esc(tones[item.plateTone]||'文')}</span>`;
+   `<span class="dc-site-trophy is-plate is-compact tone-${esc(item.plateTone||'normal')}">${esc(allTones[item.plateTone]||'文')}</span>`;
  }
  function caption(item) {
   return `<div class="vault-caption">${thumb(item)}<div><b>${esc(item.name)}</b>
@@ -171,13 +184,14 @@ const adminVault = (() => {
 
  function editor(root,item,currency,reload) {
   const host=root.querySelector('.vault-edit');
+  const resolvedTone=xmasToneRe.test(item.plateTone||'')?item.plateTone:(xmasToneRe.test(item.id||'')?item.id:item.plateTone);
   host.innerHTML=`<h3>${item.id?'编辑':'新建'}收藏品</h3><form class="vault-fields">
    ${select('分类','type',types,item.type)}${field('名称','name',item.name,'required maxlength="64"')}
    <label class="vault-wide">说明<textarea name="description" maxlength="600" rows="2">${esc(item.description)}</textarea></label>
    ${select('稀有度','rarity',rarities,item.rarity)}${select('来源','sourceTag',tags,item.sourceTag)}
    ${field('重复返还（'+currency+'）','duplicateRefund',item.duplicateRefund??0,number)}${select('动效','fxPreset',effects,item.fxPreset)}
    ${select('称号样式','mode',{text:'文字底板',image:'上传贴图'},item.assetId?'image':'text')}
-   ${select('底板','plateTone',tones,item.plateTone)}
+   ${plateToneSelect(resolvedTone)}
    <div class="vault-wide vault-upload"><label>上传贴图（PNG / WebP / GIF）<input type="file" name="asset" accept="image/png,image/webp,image/gif"></label>
     <progress max="1" hidden></progress><small role="status">${item.assetId?'已关联贴图':'最大 2.5 MB · 边长 ≤ 1600 px · GIF ≤ 60 帧'}</small></div>
    ${errorBox}<div class="vault-wide action-strip"><button type="submit" class="primary">保存收藏品</button><button type="button">重置</button></div>
@@ -199,7 +213,8 @@ const adminVault = (() => {
    f.plateTone.parentElement.hidden=!plate();
    fileBox.hidden=plate();
    save.disabled=!!form.dataset.saving||(!plate()&&(uploading||failed));
-   preview(root.querySelector('.vault-scenes'),{id:item.id,...draft(),assetUrl:plate()?null:asset.assetUrl});
+   const scenes=root.querySelector('.vault-scenes');
+   preview(scenes,{...draft(),id:item.id,assetUrl:plate()?null:asset.assetUrl});
   }
   f.asset.addEventListener('change',async()=>{
    const file=f.asset.files[0];
@@ -227,6 +242,7 @@ const adminVault = (() => {
    }
   });
   form.addEventListener('input',draw);
+  form.addEventListener('change',e=>{if(e.target!==f.asset)draw();});
   form.querySelector('button[type="button"]').addEventListener('click',()=>editor(root,{},currency,reload));
   draw();
   bindSave(form,async()=>{

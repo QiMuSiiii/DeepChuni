@@ -169,9 +169,22 @@ try {
     const found = adminXmasItems.find(i => i.id === exp.id);
     assert.ok(found, `Missing preset Xmas trophy in admin vault: ${exp.id}`);
     assert.equal(found.name, exp.name, `Preset Xmas trophy name mismatch for ${exp.id}`);
+    assert.equal(found.plateTone, exp.id, `Preset Xmas trophy plateTone mismatch for ${exp.id}`);
     assert.equal(found.type, 'site_trophy');
     assert.equal(found.sourceTag, 'challenge_exclusive');
     assert.equal(found.status, 'active');
+  }
+  // Server rejects invalid xmas-* plateTone values
+  for (const badTone of ['xmas-unknown-1', 'xmas-prism-snow-0', 'xmas-prism-snow-7']) {
+    const badRes = await apiReq('/api/admin/console/collectibles', 'POST', {
+      type: 'site_trophy',
+      name: '非法圣诞底板',
+      plateTone: badTone,
+      fxPreset: 'none',
+      rarity: 'common',
+      sourceTag: 'general'
+    }, adminCookie);
+    assert.equal(badRes.status, 400, `Invalid plateTone ${badTone} must return 400`);
   }
 
   const assertZeroXmasPayload = (label, res) => {
@@ -411,6 +424,18 @@ try {
   );
   await adminPage.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 
+  // Verify plateTone dropdown contains <optgroup label="圣夜课题 · 5 风格 × 6 档"> with all 30 xmas-* options & selects xmas-aurora-sleigh-6
+  const toneSelectMeta = await adminPage.evaluate(() => {
+    const sel = document.querySelector('.vault-edit select[name="plateTone"]');
+    const group = sel?.querySelector('optgroup[label="圣夜课题 · 5 风格 × 6 档"]');
+    const opts = group ? [...group.querySelectorAll('option')].map(o => ({ value: o.value, text: o.textContent.trim() })) : [];
+    return { value: sel?.value || '', count: opts.length, first: opts[0] || null, last: opts[opts.length - 1] || null };
+  });
+  assert.equal(toneSelectMeta.value, 'xmas-aurora-sleigh-6', 'Editing xmas-aurora-sleigh-6 must select xmas-aurora-sleigh-6 in plateTone dropdown');
+  assert.equal(toneSelectMeta.count, 30, 'plateTone optgroup must contain all 30 xmas-* options');
+  assert.equal(toneSelectMeta.first?.value, 'xmas-prism-snow-1');
+  assert.equal(toneSelectMeta.last?.value, 'xmas-aurora-sleigh-6');
+
   const libraryReport = await adminPage.evaluate(() => {
     const check = (el, id) => {
       const host = el.querySelector('.dc-site-trophy');
@@ -441,6 +466,137 @@ try {
     assert.ok(row.cw > 0 && row.ch > 0 && row.cssW > 100 && row.cssH > 10, `Vault ${row.id} dimensions valid`);
     assert.ok(row.nonZero > 200, `Vault ${row.id} canvas non-blank (${row.nonZero})`);
   }
+
+  // Edit existing xmas-aurora-sleigh-6 name -> live preview keeps xmas-studio canvas & updates data-xmas-text (zero Prism/fallback regression)
+  const renamedText = '极光圣翼·改名保样式';
+  await adminPage.locator('.vault-edit input[name="name"]').fill(renamedText);
+  await adminPage.waitForFunction(
+    txt => {
+      const cvs = [...document.querySelectorAll('.vault-scenes canvas.dc-st-xmas-canvas[data-xmas-painted="1"]')];
+      return cvs.length === 3 && cvs.every(cv => cv.dataset.xmasText === txt && cv.dataset.xmasStyle === 'aurora-sleigh' && cv.dataset.xmasTier === '6');
+    },
+    renamedText,
+    { timeout: 10000 }
+  );
+  const renameCheck = await adminPage.evaluate(() => ({
+    prismCount: document.querySelectorAll('.vault-scenes .is-prism, .vault-scenes canvas.dc-st-prism-canvas').length,
+    xmasRows: [...document.querySelectorAll('.vault-scenes .vault-slice')].map(s => {
+      const host = s.querySelector('.dc-site-trophy');
+      const cv = s.querySelector('canvas.dc-st-xmas-canvas');
+      return {
+        theme: host?.dataset?.trophyTheme || '',
+        renderer: host?.dataset?.trophyRenderer || '',
+        style: cv?.dataset?.xmasStyle || '',
+        tier: cv?.dataset?.xmasTier || '',
+        text: cv?.dataset?.xmasText || '',
+        painted: cv?.dataset?.xmasPainted === '1'
+      };
+    })
+  }));
+  assert.equal(renameCheck.prismCount, 0, 'Renaming xmas-* trophy must NOT fall back to Prism');
+  assert.equal(renameCheck.xmasRows.length, 3);
+  for (const row of renameCheck.xmasRows) {
+    assert.equal(row.theme, 'xmas');
+    assert.equal(row.renderer, 'xmas-studio');
+    assert.equal(row.style, 'aurora-sleigh');
+    assert.equal(row.tier, '6');
+    assert.equal(row.text, renamedText);
+    assert.equal(row.painted, true);
+  }
+
+  // Switch plateTone of existing xmas-* item in editor -> preview immediately switches style/tier while keeping renamed text
+  await adminPage.locator('.vault-edit select[name="plateTone"]').selectOption('xmas-rosegold-bell-4');
+  await adminPage.waitForFunction(
+    txt => {
+      const cvs = [...document.querySelectorAll('.vault-scenes canvas.dc-st-xmas-canvas[data-xmas-painted="1"]')];
+      return cvs.length === 3 && cvs.every(cv => cv.dataset.xmasText === txt && cv.dataset.xmasStyle === 'rosegold-bell' && cv.dataset.xmasTier === '4');
+    },
+    renamedText,
+    { timeout: 10000 }
+  );
+
+  // Verify legacy non-xmas plate_tone on an existing xmas-* row defaults dropdown to its xmas-* id and preserves style on rename
+  await DB.prepare("UPDATE dev_collectible_items SET plate_tone='rainbow' WHERE id='xmas-crimson-holly-6'").run();
+  await Promise.all([
+    adminPage.waitForResponse(r => new URL(r.url()).pathname === '/api/admin/console/collectibles' && r.request().method() === 'GET'),
+    adminPage.locator('button[data-refresh]').click()
+  ]);
+  await adminPage.locator('.vault-grid article').first().waitFor({ timeout: 10000 });
+  await adminPage.locator('.vault-filters input[name="query"]').fill('xmas-crimson-holly-6');
+  await adminPage.locator('.vault-grid article[data-item="xmas-crimson-holly-6"] [data-edit]').click();
+  assert.equal(
+    await adminPage.locator('.vault-edit select[name="plateTone"]').inputValue(),
+    'xmas-crimson-holly-6',
+    'Legacy xmas-* item with non-xmas plateTone must default dropdown to its id'
+  );
+  await adminPage.locator('.vault-edit input[name="name"]').fill('绯曜改名测试');
+  await adminPage.waitForFunction(
+    () => {
+      const cvs = [...document.querySelectorAll('.vault-scenes canvas.dc-st-xmas-canvas[data-xmas-painted="1"]')];
+      return cvs.length === 3 && cvs.every(cv => cv.dataset.xmasText === '绯曜改名测试' && cv.dataset.xmasStyle === 'crimson-holly' && cv.dataset.xmasTier === '6');
+    },
+    { timeout: 10000 }
+  );
+  await DB.prepare("UPDATE dev_collectible_items SET plate_tone='xmas-crimson-holly-6' WHERE id='xmas-crimson-holly-6'").run();
+
+  // Create a brand new site_trophy with plateTone = 'xmas-prism-snow-5' & custom name -> HTTP 201 -> renders as xmas-studio in vault list & preview
+  await adminPage.locator('.vault-edit button[type="button"]').click();
+  const customXmasName = '自定义圣夜雪晶称号';
+  await adminPage.locator('.vault-edit select[name="type"]').selectOption('site_trophy');
+  await adminPage.locator('.vault-edit input[name="name"]').fill(customXmasName);
+  await adminPage.locator('.vault-edit textarea[name="description"]').fill('后台新建圣诞样式站内称号测试');
+  await adminPage.locator('.vault-edit select[name="rarity"]').selectOption('epic');
+  await adminPage.locator('.vault-edit select[name="sourceTag"]').selectOption('event');
+  await adminPage.locator('.vault-edit select[name="plateTone"]').selectOption('xmas-prism-snow-5');
+  await adminPage.waitForFunction(
+    txt => {
+      const cvs = [...document.querySelectorAll('.vault-scenes canvas.dc-st-xmas-canvas[data-xmas-painted="1"]')];
+      return cvs.length === 3 && cvs.every(cv => cv.dataset.xmasText === txt && cv.dataset.xmasStyle === 'prism-snow' && cv.dataset.xmasTier === '5');
+    },
+    customXmasName,
+    { timeout: 10000 }
+  );
+  const [createResp] = await Promise.all([
+    adminPage.waitForResponse(r => new URL(r.url()).pathname === '/api/admin/console/collectibles' && r.request().method() === 'POST'),
+    adminPage.locator('.vault-edit button[type="submit"]').click()
+  ]);
+  assert.equal(createResp.status(), 201, 'Creating new xmas-styled site_trophy must return HTTP 201');
+  const createdItem = (await createResp.json()).item;
+  assert.ok(createdItem?.id && !createdItem.id.startsWith('xmas-'), 'New custom trophy uses generated UUID id');
+  assert.equal(createdItem.plateTone, 'xmas-prism-snow-5');
+  assert.equal(createdItem.name, customXmasName);
+
+  await adminPage.locator('.vault-grid article').first().waitFor({ timeout: 10000 });
+  await adminPage.locator('.vault-filters input[name="query"]').fill(customXmasName);
+  await adminPage.waitForFunction(
+    ({ id, txt }) => {
+      const cv = document.querySelector(`.vault-grid article[data-item="${id}"] canvas.dc-st-xmas-canvas[data-xmas-painted="1"]`);
+      return Boolean(cv && cv.dataset.xmasStyle === 'prism-snow' && cv.dataset.xmasTier === '5' && cv.dataset.xmasText === txt);
+    },
+    { id: createdItem.id, txt: customXmasName },
+    { timeout: 10000 }
+  );
+  await adminPage.locator(`.vault-grid article[data-item="${createdItem.id}"] [data-edit]`).click();
+  await adminPage.waitForFunction(
+    txt => {
+      const cvs = [...document.querySelectorAll('.vault-scenes canvas.dc-st-xmas-canvas[data-xmas-painted="1"]')];
+      return cvs.length === 3 && cvs.every(cv => cv.dataset.xmasStyle === 'prism-snow' && cv.dataset.xmasTier === '5' && cv.dataset.xmasText === txt);
+    },
+    customXmasName,
+    { timeout: 10000 }
+  );
+  assert.equal(await adminPage.locator('.vault-edit select[name="plateTone"]').inputValue(), 'xmas-prism-snow-5');
+
+  // Re-verify all 30 preset Xmas trophies remain 0-exposed on frontend APIs after admin edits/creation
+  assertZeroXmasPayload('post-admin guest /api/shop', await apiReq('/api/shop'));
+  assertZeroXmasPayload('post-admin guest /api/challenges', await apiReq('/api/challenges'));
+  assertZeroXmasPayload('post-admin user /api/collectibles/me', await apiReq('/api/collectibles/me', 'GET', undefined, reg.cookie));
+
+  await adminPage.locator('.vault-filters input[name="query"]').fill('xmas-');
+  await adminPage.waitForFunction(
+    () => document.querySelectorAll('.vault-grid canvas.dc-st-xmas-canvas[data-xmas-painted="1"]').length === 30,
+    { timeout: 10000 }
+  );
   await adminPage.evaluate(() => {
     const panel = document.querySelector('.vault-grid')?.closest('section.panel');
     if (panel) window.scrollTo(0, Math.max(0, panel.getBoundingClientRect().top + window.scrollY - 76));
