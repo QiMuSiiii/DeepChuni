@@ -1476,12 +1476,12 @@ body[data-art-theme="mate"]:is(.mobile-render104, .webview-render101, .lowmotion
   border: 1px solid rgba(182, 164, 214, 0.45);
 }
 .lb-tabs107 .btn {
-  width: auto !important;
-  min-height: 36px !important;
-  padding: 7px 14px !important;
-  font-size: 13px !important;
-  font-weight: 800;
-  border-radius: 11px !important;
+  width: auto;
+  min-height: 28px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 7px;
 }
 .lb-song-panel107 {
   padding: 14px 16px;
@@ -2261,7 +2261,7 @@ body[data-art-theme="mate"] .lb-diff-btn107.active b,
   .lb-header107 { gap: 10px; padding-bottom: 12px; margin-bottom: 12px; }
   .lb-header107 h2 { font-size: 19px; }
   .lb-tabs107 { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; }
-  .lb-tabs107 .btn { width: 100% !important; min-height: 34px !important; padding: 6px 2px !important; font-size: 10.5px !important; letter-spacing: -0.25px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; justify-content: center; gap: 2px; }
+  .lb-tabs107 .btn { width: 100%; min-height: 28px; padding: 0 2px; font-size: 10.5px; letter-spacing: -0.25px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; justify-content: center; gap: 2px; }
   .lb-song-panel107 { padding: 10px 12px; margin-bottom: 10px; }
   .lb-song-search-row107 { margin-bottom: 8px; }
   .lb-selected-song-card107 { align-items: center; gap: 8px 10px; padding-top: 8px; }
@@ -2680,28 +2680,28 @@ body :is(.lb-row107, .lb-my-banner107.is-ranked):is(.board-silver, .board-gold, 
 /* 4. Category OP Mobile Unified Top Bar (#opTopControls108: Settings + Filter side by side) */
 @media (max-width: 760px) {
   .op-top-controls108 {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) auto !important;
-    gap: 8px !important;
-    align-items: stretch !important;
-    margin: 6px 0 10px !important;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: stretch;
+    margin: 6px 0 10px;
     width: 100%;
     min-width: 0;
   }
   .op-top-controls108 > #recordsOptions88 {
-    margin: 0 !important;
-    min-width: 0 !important;
+    margin: 0;
+    min-width: 0;
   }
   .op-top-controls108 > #recordsOptions88 > summary {
-    min-height: 38px !important;
-    padding: 0 11px !important;
-    display: flex !important;
-    align-items: center !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    box-sizing: border-box !important;
-    list-style: none !important;
+    min-height: 38px;
+    padding: 0 11px;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-sizing: border-box;
+    list-style: none;
   }
   .op-top-controls108 > #recordsOptions88 > summary::-webkit-details-marker {
     display: none;
@@ -2718,14 +2718,14 @@ body :is(.lb-row107, .lb-my-banner107.is-ranked):is(.board-silver, .board-gold, 
     content: '▾';
   }
   .op-top-controls108 > #mobileFilterBtn {
-    min-height: 38px !important;
-    height: auto !important;
-    padding: 0 12px !important;
-    border-radius: 14px !important;
-    font-size: 12.5px !important;
-    font-weight: 800 !important;
-    white-space: nowrap !important;
-    align-self: stretch !important;
+    min-height: 40px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 14px;
+    font-size: 12.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    align-self: stretch;
   }
   .op-top-controls108.is-options-open108,
   .op-top-controls108:has(#recordsOptions88[open]) {
@@ -2949,7 +2949,7 @@ body[data-art-theme="mate"] .radar-metric108 > b {
 @media (max-width: 760px) {
   /* Clean spacing when #opTopControls108 sits above #recordsTools on 乐曲成绩 */
   body[data-view="records"] #recordsTools {
-    margin: 0 0 6px !important;
+    margin: 0 0 6px;
   }
   body[data-view="records"] .records-actions88.records-grade-actions99:not(.has-filter102) {
     justify-content: stretch !important;
@@ -5495,7 +5495,7 @@ body.lowmotion :is(.ver-trophy-fx108 .ver-fx-pulse108, .ver-trophy-fx108 .ver-fx
 body #leaderboardPage.feature-page.leaderboard-page107,
 body[data-art-theme="mate"] #leaderboardPage.feature-page.leaderboard-page107 {
   padding: 0 !important;
-  margin: 6px 0 0 !important;
+  margin: 12px 0 0;
   background: transparent !important;
   border: 0 !important;
   border-radius: 0 !important;
@@ -5505,8 +5505,8 @@ body[data-art-theme="mate"] #leaderboardPage.feature-page.leaderboard-page107 {
 }
 /* Strip expensive full-list backdrop-filter blur from .lb-container107 so scrolling stays 60fps */
 body .lb-container107 {
-  padding: 12px 14px;
-  border-radius: 18px;
+  padding: 18px 20px;
+  border-radius: var(--ds-r-lg, 16px);
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   background: rgba(248, 251, 255, 0.90) !important;
@@ -5603,15 +5603,12 @@ body .lb-row-metric107 small {
 
 /* Mobile High-Density Single-Row Widened Leaderboard (Fits 8-13+ players per screen!) */
 @media (max-width: 760px) {
-  body[data-view="leaderboard"] .wrap {
-    padding: 8px 4px 24px !important;
-  }
   body .leaderboard-page107 {
-    margin-top: 4px;
+    margin-top: 10px;
   }
   body .lb-container107 {
-    padding: 8px 5px !important;
-    border-radius: 14px !important;
+    padding: 12px;
+    border-radius: var(--ds-r-lg, 16px);
   }
   body .lb-header107 {
     gap: 6px;
@@ -5627,12 +5624,12 @@ body .lb-row-metric107 small {
   }
   body .lb-tabs107 {
     padding: 3px;
-    border-radius: 12px;
+    border-radius: 10px;
   }
   body .lb-tabs107 .btn {
-    min-height: 31px !important;
-    padding: 4px 2px !important;
-    font-size: 11px !important;
+    min-height: 28px;
+    padding: 0 4px;
+    font-size: 11.5px;
   }
   body .lb-song-panel107 {
     padding: 8px 9px;

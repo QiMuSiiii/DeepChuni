@@ -163,7 +163,7 @@ body #profilePage .insight-home,
 body .record-end .footer {
   background: var(--ds-l1-bg) !important;
   border: 1px solid var(--ds-border-1) !important;
-  border-radius: var(--ds-r-lg) !important;
+  border-radius: var(--ds-r-lg);
   box-shadow: var(--ds-shadow-1) !important;
 }
 @media (min-width: 761px) {
@@ -1658,7 +1658,7 @@ body[data-art-theme="paradiselost"] .categorycard {
 body[data-art-theme="paradiselost"] #communityPage .section-title h2,
 body[data-art-theme="paradiselost"] .feature-page:not(#profilePage) h2,
 body[data-art-theme="paradiselost"] .feature-page:not(#profilePage) h3 {
-  color: #f3fbfa !important;
+  color: var(--ds-ink, #f3fbfa);
 }
 body[data-art-theme="paradiselost"] #communityPage :is(
   .public-stat-intro,
@@ -2069,7 +2069,7 @@ body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) #calculatorPage
 body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) #calculatorPage #calcSongSelectedInfo {
   color: #34f5b5 !important;
 }
-body[data-art-theme="paradiselost"] #calculatorPage :is(.fieldtitle, h2, h3, .target-tools h3, #targetResult) {
+body[data-art-theme="paradiselost"] #calculatorPage :is(.fieldtitle, h3, .target-tools h3, #targetResult) {
   color: #eef7f6 !important;
 }
 body[data-art-theme="paradiselost"] #calculatorPage :is(.calculator-result-detail, .calcpanel .note, .calcpanel small) {
@@ -2178,7 +2178,7 @@ html:root body[data-art-theme="paradiselost"] .lb-selected-song-info107 p {
   color: #a8c7d2 !important;
 }
 html:root body[data-art-theme="paradiselost"] .lb-header107 h2 {
-  color: #f4fbfa !important;
+  color: var(--ds-ink, #f4fbfa);
 }
 html:root body[data-art-theme="paradiselost"] .lb-header107 .eyebrow {
   color: #6efcd0 !important;
@@ -3554,12 +3554,12 @@ html:root body[data-art-theme="paradiselost"] .map-card-head107 {
     width: 100%;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 4px !important;
-    padding: 4px !important;
+    gap: 3px;
+    padding: 3px;
   }
   #versionPage .version-subtabs120 > .btn {
-    padding-inline: 4px !important;
-    font-size: 12px !important;
+    padding-inline: 4px;
+    font-size: 12px;
     text-align: center;
     justify-content: center;
   }
@@ -3660,33 +3660,22 @@ html:root body[data-art-theme="paradiselost"] .map-card-head107 {
   }
 }
 
-/* 17.2 #communityPage — Eliminate Giant White Slab; Translucent Arcade Telemetry Stage */
-html:root body #communityPage {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  padding: 2px 0 18px !important;
-  border-radius: 0 !important;
-}
+/* 17.2 #communityPage — Unified Single-Layer Card Shell (no card-in-card .section-title) */
 html:root body #communityPage > .section-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin: 0 0 10px !important;
-  padding: 10px 16px !important;
-  border-radius: 16px !important;
-  background: linear-gradient(140deg, rgba(240, 247, 255, 0.78) 0%, rgba(235, 236, 255, 0.70) 100%) !important;
-  border: 1px solid rgba(114, 128, 224, 0.30) !important;
-  box-shadow: 0 8px 24px -10px rgba(42, 34, 96, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.84) !important;
+  margin: 0 0 12px;
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--ds-border-2);
+  background: transparent;
 }
 html:root body #communityPage > .section-title h2 {
-  margin: 0 !important;
-  font-size: 18px !important;
-  font-weight: 900 !important;
-  letter-spacing: 0.02em;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -3702,25 +3691,25 @@ html:root body #communityPage > .section-title h2::before {
 
 /* 17.3 Floating Glass Segmented Sub-Tab Rail */
 html:root body #communityPage .community-tabs {
-  display: grid !important;
-  grid-template-columns: 1fr 1fr 1.34fr !important;
-  gap: 5px !important;
-  margin: 0 0 12px !important;
-  padding: 5px !important;
-  border-radius: 15px !important;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.34fr;
+  gap: 3px;
+  margin: 0 0 12px;
+  padding: 3px;
+  border-radius: 10px;
   background: linear-gradient(145deg, rgba(236, 245, 255, 0.74) 0%, rgba(232, 234, 255, 0.68) 100%) !important;
   border: 1px solid rgba(114, 128, 224, 0.32) !important;
   box-shadow: 0 8px 22px -10px rgba(36, 30, 92, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.80) !important;
 }
 html:root body #communityPage .community-tabs .btn {
-  min-height: 38px !important;
-  padding: 6px 4px !important;
-  border-radius: 11px !important;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
   border: 1px solid transparent !important;
   background: transparent !important;
   color: var(--ds-ink-2) !important;
-  font-weight: 800 !important;
-  font-size: clamp(12px, 3.55vw, 13.5px) !important;
+  font-weight: 700;
+  font-size: 13px;
   justify-content: center;
   transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
@@ -3993,7 +3982,6 @@ html:root body #gapRadarPanel105 .radar-metric108 {
 }
 
 /* 17.9 MATE Theme Overrides for #communityPage (Sunburst Warm Amber Glass — Zero Cool-Purple) */
-html:root body[data-art-theme="mate"] #communityPage > .section-title,
 html:root body[data-art-theme="mate"] #communityPage .community-tabs,
 html:root body[data-art-theme="mate"] #communityPage :is(
   .external-filters108,
@@ -4065,7 +4053,6 @@ html:root body[data-art-theme="mate"] #gapRadarPanel105 .radar-metric108 {
 }
 
 /* 17.10 PARADISE LOST Dark Smoked Obsidian Neon Overrides for #communityPage */
-html:root body[data-art-theme="paradiselost"] #communityPage > .section-title,
 html:root body[data-art-theme="paradiselost"] #communityPage .community-tabs,
 html:root body[data-art-theme="paradiselost"] #communityPage :is(
   .external-filters108,
@@ -4431,8 +4418,8 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .account-danger-card127 :i
 html:root body #recommendDialog {
   width: min(820px, calc(100% - 20px)) !important;
   max-width: min(820px, calc(100vw - 20px)) !important;
-  padding: 20px 22px !important;
-  border-radius: 22px !important;
+  padding: 16px 18px;
+  border-radius: var(--ds-r-lg, 16px);
 }
 html:root body #recommendDialog .dialoghead {
   padding-bottom: 12px;
@@ -5190,11 +5177,11 @@ html:root body[data-art-theme] :is(#calculatorPage > h2, #versionPage .version-h
   align-items: center;
   gap: .5em;
   margin-block: 0;
-  font-size: clamp(17px, 1.25vw + 6px, 22px) !important;
-  font-weight: 800 !important;
+  font-size: clamp(17px, 1.25vw + 6px, 22px);
+  font-weight: 700;
   line-height: 1.3;
   letter-spacing: .015em;
-  color: var(--ds-ink) !important;
+  color: var(--ds-ink);
 }
 html:root body[data-art-theme] :is(#calculatorPage > h2, #versionPage .version-heading > h2,
   #communityPage > .section-title h2, #leaderboardPage .leaderboard-heading h2,
@@ -5213,17 +5200,17 @@ html:root body[data-art-theme] :is(#categoryExplorer .categorytoolbar, #versionP
 }
 html:root body[data-art-theme] :is(#communityPage .community-tabs, #versionPage .version-subtabs120,
   #leaderboardPage .lb-tabs107, #recordsTools .record-segments) {
-  padding: 4px !important;
-  gap: 4px !important;
+  padding: 3px;
+  gap: 3px;
   background: var(--ds-l1-bg) !important;
   border: 1px solid var(--ds-border-1) !important;
-  border-radius: var(--ds-r-md) !important;
+  border-radius: 10px;
   box-shadow: none !important;
 }
 html:root body[data-art-theme] :is(#communityPage .community-tabs, #versionPage .version-subtabs120,
   #leaderboardPage .lb-tabs107, #recordsTools .record-segments) > .btn {
-  border-radius: var(--ds-r-sm) !important;
-  min-height: 34px;
+  border-radius: 7px;
+  min-height: 28px;
   line-height: 1.25;
 }
 html:root body[data-art-theme] :is(#communityPage .community-tabs, #versionPage .version-subtabs120,
@@ -5643,15 +5630,15 @@ html:root body[data-art-theme="paradiselost"] :is(.lb-row107, .lb-my-banner107):
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     width: 100% !important;
-    gap: 4px !important;
-    padding: 4px !important;
+    gap: 3px;
+    padding: 3px;
   }
   body .lb-header107 .lb-tabs107 .btn {
-    min-height: 34px !important;
-    padding: 4px 4px !important;
-    font-size: 11.5px !important;
-    justify-content: center !important;
-    white-space: nowrap !important;
+    min-height: 28px;
+    padding: 0 4px;
+    font-size: 11.5px;
+    justify-content: center;
+    white-space: nowrap;
   }
   html:root body .lb-character-name131 {
     padding: 1px 7px !important;
