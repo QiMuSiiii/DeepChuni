@@ -144,9 +144,9 @@ img.mark-ajc {
   align-items: center !important;
   justify-content: center !important;
   position: relative !important;
-  min-height: 26px !important;
-  line-height: 1.2 !important;
-  padding: 3px 12px !important;
+  min-height: 26px;
+  line-height: 1.2;
+  padding: 3px 12px;
   border-radius: 4px !important;
   font-family: var(--ui-font) !important;
   font-size: 12.5px !important;
@@ -155,7 +155,7 @@ img.mark-ajc {
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
-  max-width: 94% !important;
+  max-width: 94%;
   box-sizing: border-box !important;
   transition: transform 0.2s ease, box-shadow 0.2s ease !important;
 }
@@ -688,8 +688,8 @@ img.mark-ajc {
 }
 .compact-profile .net-title-plate {
   font-size: 15.5px !important;
-  padding: 6px 18px !important;
-  min-height: 36px !important;
+  padding: 6px 18px;
+  min-height: 36px;
   border-width: 1.5px !important;
   border-radius: 8px !important;
   letter-spacing: 0.5px !important;
@@ -720,8 +720,8 @@ img.mark-ajc {
   }
   .compact-profile .net-title-plate {
     font-size: 14px !important;
-    padding: 5px 15px !important;
-    min-height: 32px !important;
+    padding: 5px 15px;
+    min-height: 32px;
     margin-left: auto !important;
     margin-right: auto !important;
   }
