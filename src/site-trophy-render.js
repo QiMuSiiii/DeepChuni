@@ -1,6 +1,6 @@
 // DeepChuni Dev-Site · Pure-Code Resolution-Independent Site Trophy Renderer
-// Prism titles (DeepChuni-Prism.html) render via the exact ported Canvas 2D drawTitle engine at device DPR (2..4).
-// Non-Prism custom site trophies fall back to crisp inline SVG plaques.
+// Every site trophy renders via the exact ported DeepChuni-Prism.html Canvas 2D drawTitle engine at device DPR (2..4).
+// Exact Prism titles match 1:1; all other custom site trophies map by category to their matching Prism motif.
 // Shared by Activity Hub, Profile Card (all 3 slots), Unified Trophy Picker,
 // Encyclopedia, Leaderboard, Lookup, Annual Report, and Admin Console Preview.
 (function(){
@@ -11,8 +11,6 @@ const VALID_TONES=new Set(['normal','copper','bronze','silver','gold','platina',
 const VALID_RARITIES=new Set(['common','rare','epic','legendary','limited']);
 const FALLBACK_TONES=['platina','gold','rainbow','silver'];
 
-let svgUid=0;
-const nextUid=p=>`${p}${++svgUid}`;
 const hEsc=s=>typeof esc==='function'
  ?esc(s)
  :String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1132,6 +1130,17 @@ function prismCanShine(prismId,tier){
  return recipe?Number(recipe[4])>=3:false;
 }
 
+function resolveCourseFallbackTier(text,rarity,tone){
+ if(/全\s*AJ|AJC|虹彩|终极/i.test(text))return 6;
+ if(/2\s*AJ|珠光/i.test(text))return 5;
+ if(/SSS\+|鎏金/i.test(text))return 4;
+ if(rarity==='legendary'||rarity==='limited'||tone==='rainbow'||tone==='ultima')return 6;
+ if(rarity==='epic'||tone==='platina')return 5;
+ if(rarity==='rare'||tone==='gold')return 4;
+ if(tone==='copper')return 2;
+ return 3;
+}
+
 function resolvePrismTrophy(it){
  if(!it)return null;
  const rawId=String(it.id||'').trim();
@@ -1164,7 +1173,7 @@ function resolvePrismTrophy(it){
   tier=hit.tier;
  }
 
- // 3. Story / description fallback for renamed Prism titles
+ // 3. Story / description match for renamed Prism titles
  if(!prismId&&rawDesc){
   for(const e of prismStoryEntries){
    if(rawDesc.includes(e.story)){prismId=e.prismId;tier=e.tier;break;}
@@ -1184,7 +1193,85 @@ function resolvePrismTrophy(it){
   text,
   item,
   editionNumber:item.number||'',
-  canShine:prismCanShine(prismId,tier)
+  canShine:prismCanShine(prismId,tier),
+  matchKind:'exact',
+  category:categories[item.group]||'prism'
+ };
+}
+
+function resolveFallbackPrismTrophy(it,{tone,explicitTone,rarity,sourceTag,fxPreset}){
+ const id=String(it?.id||'').trim();
+ const name=String(it?.name||'').trim();
+ const desc=String(it?.description||'').trim();
+ const text=`${id} ${name} ${desc}`;
+
+ let category='standard';
+ let prismId='beta';
+ let tier=1;
+
+ if(sourceTag==='challenge_exclusive'||fxPreset==='course-crest'||/课题|段位|コース|王者|挑战|试炼|完赛/i.test(text)){
+  category='course';
+  tier=resolveCourseFallbackTier(text,rarity,explicitTone||tone);
+  if(/段位|版本|旧框|街机|机台|复刻/i.test(text))prismId='era';
+  else if(/三部曲|剧场|终章|序曲|帷幕/i.test(text))prismId='suite';
+  else if(/三谱|棱镜|红紫黑|多谱/i.test(text))prismId='mirror';
+  else if(/曲师|作曲|乐谱|旋律/i.test(text))prismId='author';
+  else if(/角色|应援|樱|偶像/i.test(text))prismId='idol';
+  else if(/入门|见习|初级|低难/i.test(text))prismId='class';
+  else if(/月|夜|星耀|星穹|星海|星河|宙/i.test(text))prismId='moon';
+  else prismId='peak';
+ }else if(/隐藏|彩蛋|神秘|秘密|秘境|惊喜|奇遇/i.test(text)){
+  category='easter';
+  if(/凌晨|夜|月|星|熬夜|签到/i.test(text))prismId='night';
+  else if(/打捞|声呐|深海|潜水|海底/i.test(text))prismId='rescue';
+  else if(/回归|重逢|久别|日出/i.test(text))prismId='return';
+  else if(/连打|循环|重复|十连|亿把/i.test(text))prismId='again';
+  else if(/回文|对称|镜像/i.test(text))prismId='palin';
+  else if(/百万|1,?000,?000/i.test(text))prismId='million';
+  else if(/1,?008,?999|差一分/i.test(text))prismId='one';
+  else if(/1\s*MISS|一\s*MISS|断连/i.test(text))prismId='miss';
+  else prismId='password';
+ }else if(/理论|理論|制霸|制覇|全正|AJ|FC|SSS|巅峰|顶点|成绩|全亮|毕业|OP|Rating|上虹/i.test(text)){
+  category='mastery';
+  if(/理论|理論|AJC|1,?010,?000|满分/i.test(text))prismId='max';
+  else if(/AJ|全正|皆准|JUSTICE/i.test(text))prismId='justice';
+  else if(/FC|全连|连击|COMBO/i.test(text))prismId='combo';
+  else if(/\bOP\b|超越之力|百分比/i.test(text))prismId='op';
+  else if(/Rating|上虹|虹框|评级/i.test(text))prismId='rating';
+  else if(/全亮|全清|全\s*SSS/i.test(text))prismId='clear';
+  else prismId='level';
+ }else if(sourceTag==='event'||rarity==='limited'||/纪念|記念|首发|限定|周年|创站|活动|联动|庆典|先行|内测|冠军|荣誉/i.test(text)){
+  category='event';
+  if(/前\s*50\b|\b050\b|first\s*50\b/i.test(text))prismId='first50';
+  else if(/前\s*100\b|first\s*100\b|黑胶/i.test(text))prismId='first100';
+  else if(/前\s*200\b|first\s*200\b/i.test(text))prismId='first200';
+  else if(/前\s*500\b|first\s*500\b/i.test(text))prismId='first500';
+  else if(/前\s*1,?000\b|千人|first\s*1000\b/i.test(text))prismId='first1000';
+  else if(rarity==='limited'||rarity==='legendary'||explicitTone==='ultima'||/周年|纪念|記念|限定|冠军|庆典|典藏|荣誉|杯赛|决赛/i.test(text))prismId='cup';
+  else prismId='beta';
+ }else{
+  category='standard';
+  if(explicitTone==='staff'||/开发|施工|站长|管理|staff|运营/i.test(text))prismId='dev';
+  else if(/校对|数据|维护/i.test(text))prismId='data';
+  else if(/\bbug\b|捉虫|反馈/i.test(text))prismId='bug';
+  else if(rarity==='legendary'||explicitTone==='rainbow')prismId='rating';
+  else if(rarity==='limited'||explicitTone==='ultima')prismId='cup';
+  else if(rarity==='epic'||explicitTone==='platina')prismId='level';
+  else if(rarity==='rare'||explicitTone==='gold'){prismId='class';tier=4;}
+  else prismId='beta';
+ }
+
+ const item=byId.get(prismId)||byId.get('beta');
+ const clampedTier=Math.max(1,Math.min(item.tiers,tier));
+ return {
+  prismId:item.id,
+  tier:clampedTier,
+  text:name||titleName(item,clampedTier),
+  item,
+  editionNumber:item.number||'',
+  canShine:prismCanShine(item.id,clampedTier),
+  matchKind:'category',
+  category
  };
 }
 
@@ -1194,13 +1281,17 @@ function hashText(str){
  return h>>>0;
 }
 
-function normalizeTone(raw,rarity,sourceTag,name){
+function normalizeExplicitTone(raw){
  const t=String(raw||'').trim().toLowerCase();
- if(VALID_TONES.has(t)){
-  if(t==='bronze')return 'copper';
-  if(t==='platinum')return 'platina';
-  return t;
- }
+ if(!VALID_TONES.has(t))return '';
+ if(t==='bronze')return 'copper';
+ if(t==='platinum')return 'platina';
+ return t;
+}
+
+function normalizeTone(raw,rarity,sourceTag,name){
+ const explicit=normalizeExplicitTone(raw);
+ if(explicit)return explicit;
  if(rarity==='limited')return 'ultima';
  if(rarity==='legendary')return 'rainbow';
  if(rarity==='epic')return 'gold';
@@ -1215,68 +1306,40 @@ function dcCollectibleFxClass(it){
  return 'dc-fx-'+(VALID_FX.has(raw)?raw:'none');
 }
 
-function resolveSiteTrophySpec(it){
+function resolveSiteTrophySpec(it,opts){
  const id=String(it?.id||'').trim();
  const name=String(it?.name||'').trim();
- const desc=String(it?.description||'').trim();
- const text=`${id} ${name} ${desc}`;
  const rarityRaw=String(it?.rarity||'common').trim().toLowerCase();
  const rarity=VALID_RARITIES.has(rarityRaw)?rarityRaw:'common';
  const sourceTag=String(it?.sourceTag||'general').trim().toLowerCase();
  const fxEnabled=it?.fxEnabled!==false;
  const fxRaw=String(it?.fxPreset||'none').trim().toLowerCase();
  const fxPreset=VALID_FX.has(fxRaw)?fxRaw:'none';
+ const explicitTone=normalizeExplicitTone(it?.plateTone);
  const tone=normalizeTone(it?.plateTone,rarity,sourceTag,name);
 
- const prism=resolvePrismTrophy(it);
- if(prism){
-  return {
-   id,
-   name:prism.text,
-   theme:'prism',
-   prismId:prism.prismId,
-   prismTier:prism.tier,
-   prismText:prism.text,
-   prismItem:prism.item,
-   canShine:prism.canShine,
-   tone,
-   rarity,
-   sourceTag,
-   fxEnabled,
-   fxPreset,
-   fxClass:dcCollectibleFxClass(it),
-   editionNumber:prism.editionNumber,
-   upgradedFromAsset:Boolean(it?.assetUrl)
-  };
- }
-
- let theme='standard';
- if(sourceTag==='challenge_exclusive'||fxPreset==='course-crest'||/课题|段位|コース|王者|挑战|试炼/i.test(text)){
-  theme='course';
- }else if(/隐藏|彩蛋|神秘|秘密|秘境|星耀|星河|星芒/i.test(text)){
-  theme='easter';
- }else if(/理论|理論|制霸|制覇|全正|AJ|FC|SSS|巅峰|顶点/i.test(text)){
-  theme='mastery';
- }else if(sourceTag==='event'||rarity==='limited'||/纪念|記念|首发|限定|周年|创站|活动|联动/i.test(text)){
-  theme='event';
- }
+ const exact=resolvePrismTrophy(it);
+ if(opts?.exactOnly&&!exact)return null;
+ const resolved=exact||resolveFallbackPrismTrophy(it,{tone,explicitTone,rarity,sourceTag,fxPreset});
 
  return {
   id,
-  name,
-  theme,
-  prismId:'',
-  prismTier:0,
-  prismText:'',
-  prismItem:null,
-  canShine:false,
+  name:resolved.text,
+  theme:'prism',
+  matchKind:resolved.matchKind,
+  category:resolved.category,
+  prismId:resolved.prismId,
+  prismTier:resolved.tier,
+  prismText:resolved.text,
+  prismItem:resolved.item,
+  canShine:resolved.canShine,
   tone,
   rarity,
   sourceTag,
   fxEnabled,
   fxPreset,
   fxClass:dcCollectibleFxClass(it),
-  editionNumber:'',
+  editionNumber:resolved.editionNumber,
   upgradedFromAsset:Boolean(it?.assetUrl)
  };
 }
@@ -1457,101 +1520,19 @@ function renderPrismSiteTrophy(spec,{compact=false,dense=false}={}){
  ].filter(Boolean).join(' ');
 
  const title=hEsc(spec.prismText);
- const ariaLabel=[spec.prismText,spec.editionNumber,spec.prismItem&&spec.prismItem.tiers>1?ranks[spec.prismTier-1]:''].filter(Boolean).join(' ');
+ const ariaLabel=[spec.prismText,spec.editionNumber,spec.matchKind==='exact'&&spec.prismItem&&spec.prismItem.tiers>1?ranks[spec.prismTier-1]:''].filter(Boolean).join(' ');
  const fallback=[spec.editionNumber,spec.prismText].filter(Boolean).join(' ');
  scheduleHydrate();
 
- return `<span class="${classes}" data-trophy-theme="prism" data-prism-id="${hEsc(spec.prismId)}" data-prism-tier="${spec.prismTier}" data-trophy-rarity="${hEsc(spec.rarity)}" data-trophy-source="${spec.upgradedFromAsset?'upgraded-art':'code'}" title="${title}">`+
+ return `<span class="${classes}" data-trophy-theme="prism" data-trophy-match="${hEsc(spec.matchKind)}" data-trophy-category="${hEsc(spec.category)}" data-prism-id="${hEsc(spec.prismId)}" data-prism-tier="${spec.prismTier}" data-trophy-rarity="${hEsc(spec.rarity)}" data-trophy-source="${spec.upgradedFromAsset?'upgraded-art':'code'}" title="${title}">`+
   `<canvas class="dc-st-prism-canvas" width="608" height="72" data-prism-id="${hEsc(spec.prismId)}" data-prism-tier="${spec.prismTier}" data-prism-text="${title}" data-prism-painted="0" role="img" aria-label="${hEsc(ariaLabel)}">${hEsc(fallback)}</canvas>`+
   `</span>`;
-}
-
-// ---------------------------------------------------------------------------
-// Non-Prism Custom Site Trophy Fallback (Crisp Inline SVG Plaques)
-// ---------------------------------------------------------------------------
-function archetypeEmblemSvg(theme){
- const g=nextUid('dcEm');
- if(theme==='course'){
-  return `<svg class="dc-st-emblem" viewBox="0 0 20 20" aria-hidden="true">`+
-   `<defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff9d6"/><stop offset="52%" stop-color="#f5bd38"/><stop offset="100%" stop-color="#b4690e"/></linearGradient></defs>`+
-   `<path d="M3.2 14.2L2.2 6.6L6.4 9.6L10 3.8L13.6 9.6L17.8 6.6L16.8 14.2Z" fill="url(#${g})" stroke="currentColor" stroke-opacity="0.32" stroke-width="0.8" stroke-linejoin="round"/>`+
-   `<rect x="3.5" y="15.2" width="13" height="2" rx="1" fill="url(#${g})"/>`+
-   `<circle cx="10" cy="11.2" r="1.4" fill="#ffffff" opacity="0.9"/>`+
-  `</svg>`;
- }
- if(theme==='easter'){
-  return `<svg class="dc-st-emblem" viewBox="0 0 20 20" aria-hidden="true">`+
-   `<defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="48%" stop-color="#fde047"/><stop offset="100%" stop-color="#f472b6"/></linearGradient></defs>`+
-   `<path d="M9.5 1.8L11.5 7.5L17.2 9.5L11.5 11.5L9.5 17.2L7.5 11.5L1.8 9.5L7.5 7.5Z" fill="url(#${g})" stroke="currentColor" stroke-opacity="0.28" stroke-width="0.7" stroke-linejoin="round"/>`+
-   `<path d="M15.8 2.2L16.5 4.2L18.5 4.9L16.5 5.6L15.8 7.6L15.1 5.6L13.1 4.9L15.1 4.2Z" fill="#ffffff" opacity="0.92"/>`+
-  `</svg>`;
- }
- if(theme==='mastery'){
-  return `<svg class="dc-st-emblem" viewBox="0 0 20 20" aria-hidden="true">`+
-   `<defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#6366f1"/></linearGradient></defs>`+
-   `<polygon points="10,2 17,10 10,18 3,10" fill="url(#${g})" stroke="currentColor" stroke-opacity="0.34" stroke-width="0.9" stroke-linejoin="round"/>`+
-   `<polygon points="10,5.2 13.8,10 10,14.8 6.2,10" fill="#ffffff" opacity="0.58"/>`+
-   `<path d="M10 2V18M3 10H17" stroke="#ffffff" stroke-opacity="0.46" stroke-width="0.7"/>`+
-  `</svg>`;
- }
- if(theme==='event'){
-  return `<svg class="dc-st-emblem" viewBox="0 0 20 20" aria-hidden="true">`+
-   `<defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff8d6"/><stop offset="50%" stop-color="#fb923c"/><stop offset="100%" stop-color="#db2777"/></linearGradient></defs>`+
-   `<circle cx="10" cy="8.8" r="5.6" fill="url(#${g})" stroke="currentColor" stroke-opacity="0.3" stroke-width="0.8"/>`+
-   `<path d="M7.2 13.6L5.8 18.2L10 16.3L14.2 18.2L12.8 13.6" fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`+
-   `<path d="M10 5.3L11.1 7.7L13.5 8.8L11.1 9.9L10 12.3L8.9 9.9L6.5 8.8L8.9 7.7Z" fill="#ffffff"/>`+
-  `</svg>`;
- }
- return `<svg class="dc-st-emblem" viewBox="0 0 20 20" aria-hidden="true">`+
-  `<defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="52%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#818cf8"/></linearGradient></defs>`+
-  `<polygon points="10,2.6 16.4,10 10,17.4 3.6,10" fill="url(#${g})" stroke="currentColor" stroke-opacity="0.3" stroke-width="0.9"/>`+
-  `<polygon points="10,6.2 13.2,10 10,13.8 6.8,10" fill="#ffffff" opacity="0.62"/>`+
- `</svg>`;
-}
-
-function archetypeTailSvg(theme){
- if(theme==='course'){
-  return '<svg class="dc-st-tail" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4L9 9L4 14M10 4L15 9L10 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
- }
- if(theme==='easter'){
-  return '<svg class="dc-st-tail" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5L10.3 7.7L15.5 9L10.3 10.3L9 15.5L7.7 10.3L2.5 9L7.7 7.7Z" fill="currentColor"/></svg>';
- }
- if(theme==='mastery'){
-  return '<svg class="dc-st-tail" viewBox="0 0 18 18" aria-hidden="true"><polygon points="9,3 14.5,9 9,15 3.5,9" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="9" cy="9" r="2" fill="currentColor"/></svg>';
- }
- return '<svg class="dc-st-tail" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 9H13M9 5L13 9L9 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
 
 function renderSiteTrophyHtml(it,{compact=false,dense=false}={}){
  if(!it||!it.name)return '';
  const spec=resolveSiteTrophySpec(it);
- if(spec.theme==='prism')return renderPrismSiteTrophy(spec,{compact,dense});
-
- const classes=[
-  'dc-site-trophy',
-  'is-code',
-  'is-plate',
-  'theme-'+spec.theme,
-  'tone-'+spec.tone,
-  spec.fxClass,
-  'dc-rarity-'+spec.rarity,
-  compact?'is-compact':'',
-  dense?'dc-fx-dense':'',
-  spec.fxEnabled?'':'dc-st-fx-off'
- ].filter(Boolean).join(' ');
-
- const title=hEsc(spec.name);
- return `<span class="${classes}" data-trophy-theme="${hEsc(spec.theme)}" data-trophy-rarity="${hEsc(spec.rarity)}" data-trophy-source="${spec.upgradedFromAsset?'upgraded-art':'plate'}" title="${title}">`+
-  `<span class="dc-st-bezel">`+
-   `<span class="dc-st-stage">`+
-    `<span class="dc-st-facets" aria-hidden="true"></span>`+
-    `<span class="dc-st-emblem-slot" aria-hidden="true">${archetypeEmblemSvg(spec.theme)}</span>`+
-    `<span class="dc-st-title">${title}</span>`+
-    `<span class="dc-st-tail-slot" aria-hidden="true">${archetypeTailSvg(spec.theme)}</span>`+
-    `<span class="dc-st-sheen" aria-hidden="true"></span>`+
-   `</span>`+
-  `</span>`+
- `</span>`;
+ return renderPrismSiteTrophy(spec,{compact,dense});
 }
 
 if(typeof window!=='undefined'){

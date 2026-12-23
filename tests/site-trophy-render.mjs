@@ -74,32 +74,46 @@ for(const [item,expectedId,expectedTier,expectedNum] of prismCases){
  assert.ok(out.includes(`data-prism-text="${item.name}"`),`preserves item name ${item.name}`);
 }
 
-// 4. Non-Prism custom site trophies fall back to crisp inline SVG plaques with unique gradient IDs
-const cases=[
- [{id:'st_img',name:'星耀课题王者',description:'【课题专属】一期完赛奖励',assetUrl:'/api/collectibles/asset/abc',plateTone:null,fxPreset:'foil-sweep',rarity:'legendary',sourceTag:'challenge_exclusive'},'course','rainbow'],
- [{id:'st_egg',name:'隐藏彩蛋大师',description:'【隐藏彩蛋】达成神秘条件',plateTone:'gold',fxPreset:'holo-prism',rarity:'epic',sourceTag:'general'},'easter','gold'],
- [{id:'st_master',name:'理论制霸者',description:'单曲理论达成',plateTone:'platina',fxPreset:'none',rarity:'rare',sourceTag:'general'},'mastery','platina'],
- [{id:'st_ev',name:'周年先行纪念',description:'限定活动',assetUrl:'/api/collectibles/asset/def',plateTone:null,fxPreset:'star-glint',rarity:'limited',sourceTag:'event'},'event','ultima'],
- [{id:'st_custom',name:'管理员自定义上传称号',description:'',assetUrl:'/api/collectibles/asset/xyz',plateTone:null,fxPreset:'gilded-bevel',rarity:'common',sourceTag:'shop'},'standard',null]
+// 4. Non-exact custom site trophies map by category to their matching Prism Canvas design (ZERO SVG plaques, ZERO raster <img>)
+const fallbackCases=[
+ [{id:'st_img',name:'星耀课题王者',description:'【课题专属】一期完赛奖励',assetUrl:'/api/collectibles/asset/abc',plateTone:null,fxPreset:'foil-sweep',rarity:'legendary',sourceTag:'challenge_exclusive'},'course','moon',6,'rainbow'],
+ [{id:'st_course_peak',name:'三曲连打挑战',description:'课题完赛',plateTone:'gold',fxPreset:'course-crest',rarity:'rare',sourceTag:'challenge_exclusive'},'course','peak',4,'gold'],
+ [{id:'st_egg',name:'隐藏彩蛋大师',description:'【隐藏彩蛋】达成神秘条件',plateTone:'gold',fxPreset:'holo-prism',rarity:'epic',sourceTag:'general'},'easter','password',1,'gold'],
+ [{id:'st_master',name:'理论制霸者',description:'单曲理论达成',plateTone:'platina',fxPreset:'none',rarity:'rare',sourceTag:'general'},'mastery','max',1,'platina'],
+ [{id:'st_ev',name:'周年先行纪念',description:'限定活动',assetUrl:'/api/collectibles/asset/def',plateTone:null,fxPreset:'star-glint',rarity:'limited',sourceTag:'event'},'event','cup',1,'ultima'],
+ [{id:'st_custom',name:'管理员自定义上传称号',description:'',assetUrl:'/api/collectibles/asset/xyz',plateTone:null,fxPreset:'gilded-bevel',rarity:'common',sourceTag:'shop'},'standard','dev',1,null],
+ [{id:'st_plain',name:'普通商店自定义称号',description:'',plateTone:null,fxPreset:'none',rarity:'common',sourceTag:'shop'},'standard','beta',1,null]
 ];
-for(const [item,expectedTheme,expectedTone] of cases){
+for(const [item,expectedCat,expectedPrismId,expectedTier,expectedTone] of fallbackCases){
  const spec=win.resolveSiteTrophySpec(item);
- assert.equal(spec.theme,expectedTheme,`theme mismatch for ${item.name}`);
+ assert.equal(spec.theme,'prism',`every site trophy must use prism engine for ${item.name}`);
+ assert.equal(spec.matchKind,'category',`fallback category matchKind for ${item.name}`);
+ assert.equal(spec.category,expectedCat,`category mismatch for ${item.name}`);
+ assert.equal(spec.prismId,expectedPrismId,`prismId mismatch for ${item.name}`);
+ assert.equal(spec.prismTier,expectedTier,`prismTier mismatch for ${item.name}`);
+ assert.equal(spec.prismText,item.name,`preserves custom title name for ${item.name}`);
+ assert.equal(spec.canShine,true,`fallback Prism trophy supports native hover shine for ${item.name}`);
  if(expectedTone)assert.equal(spec.tone,expectedTone,`tone mismatch for ${item.name}`);
+ assert.equal(win.resolveSiteTrophySpec(item,{exactOnly:true}),null,`exactOnly returns null for non-exact ${item.name}`);
  const out=win.renderSiteTrophyHtml(item,{compact:false});
  assert.ok(!/<img\b/i.test(out),`no raster <img> for ${item.name}`);
- assert.ok(out.includes('dc-site-trophy is-code is-plate'),'non-Prism plaque root class');
- assert.ok(out.includes('<svg '),'renders crisp inline SVG emblem');
- assert.ok(out.includes(item.name),`includes name ${item.name}`);
+ assert.ok(!/<svg\b/i.test(out),`no cheap inline <svg> plaque fallback for ${item.name}`);
+ assert.ok(out.includes(`dc-site-trophy is-code is-prism prism-${expectedPrismId}`),`uses Prism classes for ${item.name}`);
+ assert.ok(out.includes('<canvas class="dc-st-prism-canvas"'),`renders Prism <canvas> for ${item.name}`);
+ assert.ok(out.includes(`data-prism-id="${expectedPrismId}"`),`sets data-prism-id for ${item.name}`);
+ assert.ok(out.includes(`data-prism-tier="${expectedTier}"`),`sets data-prism-tier for ${item.name}`);
+ assert.ok(out.includes(`data-prism-text="${item.name}"`),`sets data-prism-text for ${item.name}`);
+ assert.ok(out.includes(`data-trophy-category="${expectedCat}"`),`sets data-trophy-category for ${item.name}`);
+ const compactOut=win.renderSiteTrophyHtml(item,{compact:true,dense:true});
+ assert.ok(compactOut.includes('is-compact')&&compactOut.includes('<canvas class="dc-st-prism-canvas"'),`compact mode uses same Prism canvas for ${item.name}`);
 }
-const nonPrismA=win.renderSiteTrophyHtml(cases[0][0]);
-const nonPrismB=win.renderSiteTrophyHtml(cases[0][0]);
-const idsA=new Set([...nonPrismA.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
-const idsB=new Set([...nonPrismB.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
-assert.ok(idsA.size>=1,'non-Prism SVG defines gradient ID');
-for(const id of idsA)assert.equal(idsB.has(id),false,`SVG gradient ID must not collide across renders: ${id}`);
 
-// 5. XSS safety & empty guard (both Prism and non-Prism)
+// Official game titles must NOT match exactOnly (keeps annual report official plates untouched)
+assert.equal(win.resolveSiteTrophySpec({name:'Legend of X-VERSE-X'},{exactOnly:true}),null);
+assert.equal(win.resolveSiteTrophySpec({name:'NEW COMER'},{exactOnly:true}),null);
+assert.ok(win.resolveSiteTrophySpec({name:'黑胶首发'},{exactOnly:true})?.prismId==='first100');
+
+// 5. XSS safety & empty guard (both exact and fallback Prism paths)
 assert.equal(win.renderSiteTrophyHtml(null),'');
 assert.equal(win.renderSiteTrophyHtml({name:''}),'');
 const xssOut=win.renderSiteTrophyHtml({name:'<img src=x onerror=alert(1)>',plateTone:'gold',fxPreset:'foil-sweep'});
@@ -109,4 +123,4 @@ const xssPrism=win.renderSiteTrophyHtml({id:'prism-first100-1',name:'<img src=x 
 assert.ok(!xssPrism.includes('<img '),`Prism XSS payload must be escaped: ${xssPrism}`);
 assert.ok(xssPrism.includes('&lt;img src=x onerror=alert(1)&gt;'));
 
-console.log('PASS site-trophy-render: Prism canvas engine (all 74 titles), non-Prism SVG plaques, fxEnabled/compact/dense, unique SVG IDs, XSS guard.');
+console.log('PASS site-trophy-render: 100% Prism canvas engine (all 74 exact + all category fallbacks), zero SVG/raster fallbacks, exactOnly guard, fxEnabled/compact/dense, XSS guard.');

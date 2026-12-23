@@ -369,12 +369,7 @@
   border-radius: 4px;
 }
 
-.vault-slice.is-sm .dc-site-trophy.is-code.is-compact {
-  height: 20px;
-  min-width: 112px;
-  font-size: 10px;
-}
-
+.vault-slice.is-sm .dc-site-trophy.is-code.is-compact,
 .vault-slice.is-sm .dc-site-trophy.is-code.is-prism.is-compact {
   width: min(168px, 100%);
   min-width: 118px;

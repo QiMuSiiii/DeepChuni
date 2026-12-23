@@ -93,30 +93,44 @@ try{
  assert.ok((await page.locator('#trophyCatBar226').textContent()).includes('地图与课题'));
  assert.ok(!(await page.locator('#trophyCatBar226').textContent()).includes('站内课题'));
 
- // Verify pure-code site trophy layout (zero raster <img>, Prism <canvas> painted at HiDPI for 「黑胶首发」, crisp <svg> for non-Prism plaques, wide 608:72 proportions, single-line text) across 320 / 375 / 1440
+ // Verify ALL site trophies render via Prism Canvas 2D at HiDPI (zero raster <img>, zero cheap <svg> plaques, exact 608:72 proportions, single-line text) across 320 / 375 / 1440
  for(const [w,h] of [[320,568],[375,812],[1440,900]]){
   await page.setViewportSize({width:w,height:h});
   await page.waitForTimeout(120);
   const geom=await page.evaluate(()=>{
    const row=document.querySelector('#trophyList226 [data-tp-site-pick="st_img"]');
    const vinylRow=document.querySelector('#trophyList226 [data-tp-site-pick="prism-first100-1"]');
-   const badge=row?.querySelector('.dc-site-trophy.is-code');
+   const badge=row?.querySelector('.dc-site-trophy.is-code.is-prism');
+   const cCanvas=badge?.querySelector('canvas.dc-st-prism-canvas');
    const vBadge=vinylRow?.querySelector('.dc-site-trophy.is-code.is-prism');
    const vCanvas=vBadge?.querySelector('canvas.dc-st-prism-canvas');
    const name=row?.querySelector('.tp226-name');
    const dlg=document.getElementById('profileEditor');
    const bb=badge?.getBoundingClientRect(),vb=vBadge?.getBoundingClientRect(),nb=name?.getBoundingClientRect();
-   let nonZeroPixels=0;
+   const allSiteRows=[...document.querySelectorAll('#trophyList226 [data-tp-site-pick]')];
+   const allPaintedPrism=allSiteRows.every(r=>{
+    const cv=r.querySelector('.dc-site-trophy.is-code.is-prism canvas.dc-st-prism-canvas');
+    return cv&&cv.dataset.prismPainted==='1'&&cv.width>=1216&&cv.height>=144;
+   });
+   let nonZeroPixels=0,courseNonZero=0;
    if(vCanvas&&vCanvas.width>0&&vCanvas.height>0){
     const d=vCanvas.getContext('2d').getImageData(0,0,Math.min(120,vCanvas.width),Math.min(40,vCanvas.height)).data;
     for(let i=3;i<d.length;i+=4)if(d[i]>0)nonZeroPixels++;
    }
+   if(cCanvas&&cCanvas.width>0&&cCanvas.height>0){
+    const d=cCanvas.getContext('2d').getImageData(0,0,Math.min(120,cCanvas.width),Math.min(40,cCanvas.height)).data;
+    for(let i=3;i<d.length;i+=4)if(d[i]>0)courseNonZero++;
+   }
    return {
     imgCount:document.querySelectorAll('#trophyList226 .dc-site-trophy img').length,
-    svgCount:badge?.querySelectorAll('svg').length||0,
+    svgCount:document.querySelectorAll('#trophyList226 .dc-site-trophy svg').length,
+    siteRowCount:allSiteRows.length,
+    allPaintedPrism,
     prismPainted:vCanvas?.dataset?.prismPainted==='1',
+    coursePainted:cCanvas?.dataset?.prismPainted==='1',
     prismCw:vCanvas?.width||0,prismCh:vCanvas?.height||0,
-    nonZeroPixels,
+    courseCw:cCanvas?.width||0,courseCh:cCanvas?.height||0,
+    nonZeroPixels,courseNonZero,
     vinylHas100:Boolean(vBadge?.textContent?.includes('100')),
     badgeW:bb?.width||0,badgeH:bb?.height||0,
     vinylW:vb?.width||0,vinylH:vb?.height||0,
@@ -125,15 +139,20 @@ try{
    };
   });
   assert.equal(geom.imgCount,0,`site trophies must render in pure code without raster <img> at ${w}px`);
-  assert.ok(geom.svgCount>=1,`non-Prism site trophy has crisp inline SVG at ${w}px`);
-  assert.equal(geom.prismPainted,true,`Prism canvas must be painted at ${w}px`);
+  assert.equal(geom.svgCount,0,`site trophies must NOT use legacy inline SVG plaques at ${w}px`);
+  assert.equal(geom.siteRowCount,4,`all 4 site trophies rendered at ${w}px`);
+  assert.equal(geom.allPaintedPrism,true,`ALL site trophies must be painted Prism canvases at >=2x HiDPI at ${w}px`);
+  assert.equal(geom.prismPainted,true,`Prism vinyl canvas must be painted at ${w}px`);
+  assert.equal(geom.coursePainted,true,`Fallback course Prism canvas must be painted at ${w}px`);
   assert.ok(geom.prismCw>=1216&&geom.prismCh>=144,`Prism canvas must render at >=2x HiDPI (${geom.prismCw}x${geom.prismCh}) at ${w}px`);
+  assert.ok(geom.courseCw>=1216&&geom.courseCh>=144,`Course Prism canvas must render at >=2x HiDPI (${geom.courseCw}x${geom.courseCh}) at ${w}px`);
   assert.ok(geom.nonZeroPixels>200,`Prism canvas must have painted pixels at ${w}px`);
+  assert.ok(geom.courseNonZero>200,`Course Prism canvas must have painted pixels at ${w}px`);
   assert.ok(geom.vinylHas100,`Prism vinyl trophy retains accessible 100 text at ${w}px`);
   assert.ok(geom.badgeW>=180,`site trophy banner must be wide at ${w}px: ${JSON.stringify(geom)}`);
   const ratio=geom.badgeW/Math.max(1,geom.badgeH);
   const vRatio=geom.vinylW/Math.max(1,geom.vinylH);
-  assert.ok(ratio>5&&ratio<12,`banner preserves wide arcade aspect ratio: got ${ratio.toFixed(2)}`);
+  assert.ok(Math.abs(ratio-608/72)<0.35,`course trophy preserves exact 608:72 aspect ratio at ${w}px: got ${ratio.toFixed(2)}`);
   assert.ok(Math.abs(vRatio-608/72)<0.35,`Prism trophy preserves exact 608:72 aspect ratio at ${w}px: got ${vRatio.toFixed(2)}`);
   assert.ok(geom.nameH<=26,`title text stays single-line, not vertical stacked: ${JSON.stringify(geom)}`);
   assert.ok(geom.dlgOverflow<=2,`no horizontal overflow in editor at ${w}x${h}: ${geom.dlgOverflow}`);
@@ -220,7 +239,7 @@ try{
  });
  assert.equal(shineDataAttr,false,'Prism shine blocked under [data-low-motion="1"]');
 
- // Scenario 2: Equip all 3 distinct site trophies -> save -> home shows 3 pure-code site trophies
+ // Scenario 2: Equip all 3 distinct site trophies -> save -> home shows 3 painted Prism Canvas site trophies (zero SVG/img)
  await page.locator('#editProfile').click();
  await page.waitForSelector('#profileEditor[open]');
  await page.locator('#toggleTrophyPicker238').click();
@@ -231,10 +250,12 @@ try{
  await page.locator('#trophyList226 [data-tp-site-pick="st_egg"]').click();
  await page.locator('#saveProfile').click();
  await page.waitForFunction(()=>!document.getElementById('profileEditor')?.open,{timeout:8000});
- await page.waitForFunction(()=>document.querySelectorAll('#profilePage .trophy-stack297 .dc-site-trophy.is-code').length===3,{timeout:8000});
+ await page.waitForFunction(()=>document.querySelectorAll('#profilePage .trophy-stack297 .dc-site-trophy.is-code.is-prism canvas[data-prism-painted="1"]').length===3,{timeout:8000});
+ assert.equal(await page.locator('#profilePage .trophy-stack297 .dc-site-trophy svg').count(),0,'home page has zero legacy SVG plaques across all 3 slots');
+ assert.equal(await page.locator('#profilePage .trophy-stack297 .dc-site-trophy img').count(),0,'home page has zero raster site-trophy <img> across all 3 slots');
 
  assert.deepEqual(errors,[],'no page errors: '+errors.join('; '));
- console.log('PASS dev-trophy-slots-browser: pure-code site trophies (vinyl + course + easter), zero raster <img>, wide banners at 320/375/1440, mixed 3-slot preview & home save, lowmotion & prefers-reduced-motion.');
+ console.log('PASS dev-trophy-slots-browser: 100% Prism Canvas site trophies (vinyl + course + easter + mastery), zero raster <img>, zero SVG plaques, wide banners at 320/375/1440, mixed 3-slot preview & home save, lowmotion & prefers-reduced-motion.');
 }finally{
  await browser.close();
  await server.close();
