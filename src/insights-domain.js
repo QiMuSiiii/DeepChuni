@@ -51,8 +51,22 @@ function insightTargetLamp(score,lamp){
 }
 function insightStats(row,index){return sampleChartRates(findChunirecChart(index,row));}
 function insightScoreText(score){const n=Math.trunc(Number(score));if(!Number.isFinite(n))return String(score);const s=String(Math.abs(n));let out='';for(let i=s.length;i>0;i-=3)out=(i>3?',':'')+s.slice(Math.max(0,i-3),i)+out;return n<0?'-'+out:out;}
+// The single-chart Rating a player reaches now: the mean of their ten best. Without scores, an easy EXPERT.
+function playerAbility(rows){
+ const best=rows.filter(r=>r.played&&Number.isFinite(r.rating)&&r.rating>0).map(r=>r.rating).sort((a,b)=>b-a).slice(0,10);
+ return best.length?best.reduce((n,v)=>n+v,0)/best.length:7;
+}
+// OP advice starts at constant 10, or lower for a player whose level is not there yet.
+function opAdviceMinConst(rows){return Math.max(1,Math.min(10,Math.floor(playerAbility(insightRegularRows(rows)))-2));}
+// How likely a target is within reach: 1 up to 0.3 above the ability, then falling quickly. A chart whose constant is
+// over 1 above the ability is too hard even for a low score. It weighs recommendations only; lists the player sorts
+// by gain or constant keep every chart.
+function targetReach(targetRating,constant,ability){
+ const over=Math.max(Number(targetRating)-0.3,Number(constant)-1)-ability;
+ return over>0?Math.max(1e-6,Math.exp(-over/0.25)):1;
+}
 function recommendOP(allRows,{limit=12,mode='balanced',levelRange='all',statsIndex=null,minConst=null,maxConst=null,lazyStats=false}={}){
- const all=insightRegularRows(allRows),{earned}=selectPlayerOPCharts(all),unknownPlayedSongs=new Set(all.filter(r=>!r.opLocked&&r.played&&!Number.isFinite(r.score)).map(r=>String(r.id))),candidates=[];
+ const all=insightRegularRows(allRows),{earned}=selectPlayerOPCharts(all),unknownPlayedSongs=new Set(all.filter(r=>!r.opLocked&&r.played&&!Number.isFinite(r.score)).map(r=>String(r.id))),ability=playerAbility(all),candidates=[];
 
  function matchesLevelRange(lvl, range) {
   if (!range || range === 'all') return true;
@@ -99,8 +113,9 @@ function recommendOP(allRows,{limit=12,mode='balanced',levelRange='all',statsInd
    const targetOP=power(row.constant,target.score,target.lamp),gain=Math.round(Math.max(0,targetOP-currentSongOP)*200)/200;
    if(!(gain>0)&&prior>0)continue;
    const scoreGap=target.score-prior,stats=lazyStats?null:insightStats(row,statsIndex),sampleReference=stats&&stats.players>=100?(target.lamp==='alljustice'?stats.aj:stats.sssp):null,referenceFactor=sampleReference==null?1:1+Math.max(0,Math.min(100,sampleReference))/100*.15;
+   const reach=targetReach(rating(row.constant,target.score),row.constant,ability);
    const cost=target.type==='lamp'?(target.lamp==='alljustice'?1.6:1):1+scoreGap/6000;
-   candidates.push({...row,targetScore:target.score,targetLamp:target.lamp,currentOP:currentSongOP,currentWinnerOP:currentSongOP,targetOP,gain,scoreGap,opGap,label:target.label,type:target.type,stats,rankScore:gain/cost*referenceFactor,currentWinnerKey:winner?chartKey(winner):null,representativeChanges:winner?chartKey(winner)!==chartKey(row):true});
+   candidates.push({...row,targetScore:target.score,targetLamp:target.lamp,currentOP:currentSongOP,currentWinnerOP:currentSongOP,targetOP,gain,scoreGap,opGap,label:target.label,type:target.type,stats,reach,rankScore:gain/cost*referenceFactor*reach,currentWinnerKey:winner?chartKey(winner):null,representativeChanges:winner?chartKey(winner)!==chartKey(row):true});
   }
  }
  candidates.sort((a,b)=>(mode==='nearest'?a.scoreGap-b.scoreGap:mode==='gain'?b.gain-a.gain:b.rankScore-a.rankScore)||b.opGap-a.opGap||b.gain-a.gain||a.scoreGap-b.scoreGap||a.id-b.id||a.level_index-b.level_index);
@@ -114,7 +129,7 @@ function ratingAdviceGain(target,floor){return Math.max(0,(Math.floor(Math.max(0
 function opRecommendationWeight99(row){
  const lamp=insightLampRank(row.full_combo),priority=lamp<1?9:lamp<2?3:1;
  const score=Number.isFinite(row.score)?row.score:row.played===false?0:1009000;
- return priority*(1+1.5*Math.max(0,Math.min(1,(1009000-score)/34000)));
+ return priority*(1+1.5*Math.max(0,Math.min(1,(1009000-score)/34000)))*(row.reach??1);
 }
 function ratingTargetReference99(row){
  const target=row.targetScore;
@@ -125,7 +140,7 @@ function ratingTargetReference99(row){
 function ratingRecommendationWeight(row){
  const reference=ratingTargetReference99(row),confidence=reference.players/(reference.players+100);
  const factor=reference.rate==null?1:1+((.6+3.4*reference.rate/100)-1)*confidence;
- return Math.pow(Math.max(1,(row.singleGain||0)*100),0.85)*factor;
+ return Math.pow(Math.max(1,(row.singleGain||0)*100),0.85)*factor*(row.reach??1);
 }
 // Exponential races sample without replacement; a larger weight wins more often.
 function weightedAdviceOrder(items,weight=()=>1,random=Math.random){
@@ -155,7 +170,7 @@ function targetTolerance91(notes,target){
  return result;
 }
 function recommendRating(allRows,{region='cn',version=24527,newVersions,limit=12,statsIndex=null,excludeInTable=false,perChart=false}={}){
- const scope=ratingScope(region,version),all=insightRegularRows(allRows),selected=scope.version,fresh=newVersions||scope.newVersions,freshSet=new Set(fresh),legacy=scope.legacy,selection=bestSelection(all,null,selected,fresh),pools={B30:selection.bests,N20:selection.new_bests},members={B30:new Map(selection.bests.map(r=>[chartKey(r),r])),N20:new Map(selection.new_bests.map(r=>[chartKey(r),r]))},candidates=[];
+ const scope=ratingScope(region,version),all=insightRegularRows(allRows),selected=scope.version,fresh=newVersions||scope.newVersions,freshSet=new Set(fresh),legacy=scope.legacy,selection=bestSelection(all,null,selected,fresh),pools={B30:selection.bests,N20:selection.new_bests},members={B30:new Map(selection.bests.map(r=>[chartKey(r),r])),N20:new Map(selection.new_bests.map(r=>[chartKey(r),r]))},ability=playerAbility(all),candidates=[];
  const capBonus=typeof ratingCapBonus120==='function'?ratingCapBonus120(selected):(selected>0&&selected<20000?2:2.15);
  const capScore=typeof ratingCapScore120==='function'?ratingCapScore120(selected):(selected>0&&selected<20000?1007500:1009000);
  const floorUnitsFn=v=>typeof ratingUnits==='function'?ratingUnits(v):Math.floor(Math.max(0,v)*100+1e-7);
@@ -215,12 +230,12 @@ function recommendRating(allRows,{region='cn',version=24527,newVersions,limit=12
 
   candidates.push({
    ...row,targetScore,targetRating,currentTargetRating,gain,singleGain,group,floor,scoreGap,stats,legacy,
-   r1,r2,rate1,rate2,combinedRate,adjacentLabel,inTable:!!member,
+   r1,r2,rate1,rate2,combinedRate,adjacentLabel,inTable:!!member,reach:targetReach(targetRating,row.constant,ability),
    label:member?('推到 '+insightScoreText(targetScore)+' 分'):(`入榜 ${group} · 需 ${insightScoreText(targetScore)} 分`),
    rankScore:(combinedRate>0?combinedRate:(1/(1+scoreGap/6000)))*(1+gain*2)
   });
  }
- candidates.sort((a,b)=>(b.singleGain-a.singleGain)||(b.gain-a.gain)||(b.rankScore-a.rankScore)||(a.scoreGap-b.scoreGap)||(a.id-b.id)||((b.level_index??0)-(a.level_index??0)));
+ candidates.sort((a,b)=>(b.singleGain*b.reach-a.singleGain*a.reach)||(b.gain-a.gain)||(b.rankScore-a.rankScore)||(a.scoreGap-b.scoreGap)||(a.id-b.id)||((b.level_index??0)-(a.level_index??0)));
  const seen=new Set(),result=[];
  for(const candidate of candidates){
   const dedupeKey=perChart?chartKey(candidate):String(candidate.id);

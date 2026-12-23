@@ -74,6 +74,22 @@ try {
   assert.ok(jpMetrics.delChartCount > 1100, `Expected > 1100 deleted charts, got ${jpMetrics.delChartCount}`);
   assert.ok(jpMetrics.playedDelCount > 900, `Demo player must have scores on deleted songs, got ${jpMetrics.playedDelCount}`);
 
+  // 2b. Tools opened from the home page use the JP charts and constants too, not the CN base catalog.
+  const homeScope = await page.evaluate(() => {
+    goto('profile');
+    const scope = ratingScope(libraryRegion, constantVersion);
+    window.DeepChuni105.openB50Sandbox();
+    const dialog = document.querySelector('#b50SandboxDialog105');
+    const shown = dialog.querySelector('.v105-kpi b').textContent;
+    dialog.close();
+    const own = profileRating(analysisRows(queryCatalog), scope.version, scope.newVersions).value;
+    const hasJpSong = rows.some(r => Number(r.id) === 3075);
+    goto('records');
+    return { shown: Number(shown), own, hasJpSong };
+  });
+  assert.equal(homeScope.hasJpSong, true, 'JP songs must be available to tools on the home page');
+  assert.ok(homeScope.own > 0 && Math.abs(homeScope.shown - homeScope.own) < 0.011, `sandbox ${homeScope.shown} must match the profile's Rating ${homeScope.own}`);
+
   // 3. Check independent '含删除曲' checkbox (#includeDeletedToggle164) on JP -> resolves to 'jp_all'
   await page.locator('#includeDeletedToggle164').check();
   await page.waitForFunction(() => queryCatalog?.meta?.libraryRegion === 'jp_all' && !queryBusy);

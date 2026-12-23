@@ -178,7 +178,9 @@ function activate(a,chosen=true){
  const normalized=preferences();if(a.preferences?.board&&POSSESSION_BOARD_ORDER127.indexOf(normalized.board)<POSSESSION_BOARD_ORDER127.indexOf(a.preferences.board))toast('统计范围已变化，请重新选择可用底板');localPreferences(normalized);save();render();
  if(typeof verifyEarnedBoard259==='function')verifyEarnedBoard259(a);
 }
-function switchCatalogForView(){const desired=['all','b50','records','op','versions'].includes(tab)?queryCatalog||baseCatalog:baseCatalog;if(desired&&desired!==catalog){const old=filterState();catalog=desired;makeCharts();setupFilters();for(const g of ['diff','level','version','genre'])$$(`[data-group="${g}"]`).forEach(i=>i.checked=old[g].includes(i.value));setRows();}}
+// `rows` follows the player's region and constants on every tab: tools opened from any tab read it. The CN default
+// is the exception outside the chart lists: the base catalog already matches, so the home page skips a rebuild.
+function switchCatalogForView(){const listTab=['all','b50','records','op','versions'].includes(tab),isDefault=libraryRegion==='cn'&&constantVersion===defaultConstantVersion('cn'),desired=listTab||!isDefault?queryCatalog||baseCatalog:baseCatalog;if(desired&&desired!==catalog){const old=filterState();catalog=desired;makeCharts();setupFilters();for(const g of ['diff','level','version','genre'])$$(`[data-group="${g}"]`).forEach(i=>i.checked=old[g].includes(i.value));setRows();}}
 function bestRecordsView(){return tab==='b50'||tab==='records'&&recordsView==='b50'}
 function syncPrimaryNavTabs201(requested){
  const activeTab=['all','b50','selection','recents'].includes(requested)?'records':requested==='categories'?'op':requested;
@@ -268,7 +270,7 @@ function renderOPScopeComparison(s,cohort=filteredProgressRows()){
 }
 function allPlayerOPRows(){return rows.filter(isPlayerOPChart);}
 let profileMetricsCache84=null;
-// Every chart in the profile's region, or null while its catalog loads. `rows` belongs to the open tab, which mostly shows CN.
+// Every chart in the profile's region, or null while its catalog loads.
 function profileScopedRows(){
  if(queryCatalog?.meta.queryKey!==libraryRegion+':'+constantVersion)return null;
  return typeof analysisRows==='function'?analysisRows(queryCatalog):rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(current?.scores||[]),preferences(),queryCatalog?.meta?.version);
