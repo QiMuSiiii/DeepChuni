@@ -3755,7 +3755,7 @@ html:root body #communityPage .sample-lamp-desktop > small{
     gap:4px!important;
     min-width:448px!important;
   }
-  html:root body #communityPage #communityResult .sample-grade-rate{
+  html:root body #communityPage #communityResult .sample-grade-rate:not(.community-mobile-extra){
     display:flex!important;
     flex-direction:column!important;
     align-items:flex-start!important;

@@ -3800,7 +3800,7 @@ html:root body #communityPage .local-sample-pagination {
     gap: 4px;
     min-width: 396px;
   }
-  html:root body #communityPage #externalTableWrap .sample-grade-rate {
+  html:root body #communityPage #externalTableWrap .sample-grade-rate:not(.community-mobile-extra) {
     display: flex !important;
     flex-direction: column;
     align-items: flex-start;
