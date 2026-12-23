@@ -9,6 +9,11 @@ await fs.mkdir(path.join(out,'public/_bundled'),{recursive:true});
 let source=await fs.readFile(path.join(root,'worker/index.js'),'utf8');
 const extract=name=>{const re=new RegExp('(^|\\n)const '+name+'=(.*);(?=\\r?\\n)');const m=source.match(re);if(!m)throw Error('Missing '+name);return {re,value:JSON.parse(m[2])};};
 for(const [name,file] of [['HTML','index.html'],['APP','app.js'],['CSS','app.css']]){const {re,value}=extract(name);await fs.writeFile(path.join(out,'public',file),value);source=source.replace(re,(_,prefix)=>prefix+'const '+name+'="";');}
+// Cloudflare serves these files without the Worker (run_worker_first in wrangler.jsonc), so they have to exist here and
+// carry their own cache rule. The names in the two folders are content hashes.
+await fs.copyFile(path.join(root,'src/assets/favicon.ico'),path.join(out,'public/favicon.ico'));
+await fs.writeFile(path.join(out,'public/_headers'),[['/_jackets/*','31536000, immutable'],['/_bundled/*','31536000, immutable'],['/favicon.ico','604800']]
+ .map(([files,age])=>`${files}\n  Cache-Control: public, max-age=${age}\n  X-Content-Type-Options: nosniff\n`).join(''));
 // Served to browsers that accept brotli (server.js).
 await Promise.all(['app.js','app.css'].map(async file=>{
  const text=await fs.readFile(path.join(out,'public',file));
