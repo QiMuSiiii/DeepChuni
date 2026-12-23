@@ -304,8 +304,9 @@ function scoreParticipants(account=current){
  const allowed=all.filter(s=>s!==own&&(!pureCnOnly105||isCnProberSource164(s))),first=own&&(!pureCnOnly105||isCnProberSource164(own))?own:pureCnOnly105?allowed.shift():null;
  return first?[first,...(mergeStrategy105==='single'?[]:allowed)]:[];
 }
-function ensureSecondarySourcesLoaded(){
- for(const s of scoreParticipants()){
+// `more`: sources that are not merged here, but asked for elsewhere.
+function ensureSecondarySourcesLoaded(more=[]){
+ for(const s of new Set([...scoreParticipants(),...more])){
   const id=String(s.id);
   if(id===String(current?.sourceId)||secondaryFetching105.has(id)||secondarySources105.get(id)?.stamp===sourceStamp105(s))continue;
   // Not again with every redraw when it failed.
@@ -315,33 +316,32 @@ function ensureSecondarySourcesLoaded(){
    secondarySources105.set(id,{data,stamp:sourceStamp105(s)});secondaryFailed105.delete(id);
   }).catch(()=>{secondaryFailed105.set(id,Date.now());}).finally(()=>{
    secondaryFetching105.delete(id);
-   if(typeof setRows==='function'){setRows();if(typeof render==='function')render();}
+   if(typeof setRows==='function'&&scoreParticipants().some(s=>String(s.id)===id)){setRows();if(typeof render==='function')render();}
    document.dispatchEvent(new CustomEvent('chuni:profile-data'));
   });
  }
 }
-// For the annual report, which loads on demand.
-window.scoreSources=()=>({strategy:mergeStrategy105,pureCn:pureCnOnly105,list:scoreParticipants().map(source=>{
- const id=String(source.id),own=id===String(current?.sourceId),held=secondarySources105.get(id);
- return {source,name:sourceDisplayShort(source),data:own?current:held?.data,state:own||held?.stamp===sourceStamp105(source)?'ready':secondaryFailed105.has(id)&&!secondaryFetching105.has(id)?'failed':'loading'};
-})});
-// `again`: also the ones that just failed.
-window.loadScoreSources=again=>{if(again)secondaryFailed105.clear();ensureSecondarySourcesLoaded();};
+// What each source holds, with the player's corrections to it. `at(sourceId,scores)` replaces what it holds.
+function scoreEntries(list,account,baseScores,at,strict=false){
+ const entries=[];
+ for(const s of list){
+  const own=String(s.id)===String(account?.sourceId),from=own?account:secondarySources105.get(String(s.id))?.data,scores=own?baseScores:from?.scores;
+  if(!Array.isArray(scores))continue;
+  const held=at?at(s.id,scores):scores;
+  entries.push({sourceId:String(s.id),sourceName:sourceDisplayShort(s),sourceTag:s.sourceTag||'cn_arcade',scores:strict?held:applyScoreOverrides(held,from.scoreOverrides||{})});
+ }
+ return entries;
+}
+// For the annual report, which loads on demand and puts the sources together in its own way.
+window.scoreSources=()=>({strategy:mergeStrategy105,pureCn:pureCnOnly105,merged:scoreParticipants(),held:secondarySources105,failed:secondaryFailed105,fetching:secondaryFetching105,stampOf:sourceStamp105,nameOf:sourceDisplayShort,entries:scoreEntries,load:ensureSecondarySourcesLoaded});
 if(typeof effectiveScores==='function'&&typeof mergeMultiSourceScores==='function'){
  const effectiveBase105=effectiveScores;
  // `at(sourceId,scores)` replaces what each source holds, to work out the profile for another moment.
  effectiveScores=function(baseScores=current?.scores||[],account=current,at=null){
-  const provenance=new Map(),list=scoreParticipants(account),strict=pureCnOnly105&&siteUser&&cloudSources?.length,read=at||((id,scores)=>scores);
+  const provenance=new Map(),list=scoreParticipants(account),strict=pureCnOnly105&&siteUser&&cloudSources?.length;
   if(!at)provenanceMap105=provenance;
   ensureSecondarySourcesLoaded();
-  const entries=[];
-  for(const s of list){
-   const own=String(s.id)===String(account?.sourceId),from=own?account:secondarySources105.get(String(s.id))?.data,scores=own?baseScores:from?.scores;
-   if(!Array.isArray(scores))continue;
-   const held=read(s.id,scores);
-   entries.push({sourceId:String(s.id),sourceName:sourceDisplayShort(s),sourceTag:s.sourceTag||'cn_arcade',scores:strict?held:applyScoreOverrides(held,from.scoreOverrides||{})});
-  }
-  const own=()=>account?.sourceId?read(account.sourceId,baseScores):baseScores;
+  const entries=scoreEntries(list,account,baseScores,at,strict),own=()=>at&&account?.sourceId?at(account.sourceId,baseScores):baseScores;
   if(strict&&entries.length<2)return entries[0]?.scores||own();
   if(entries.length<2)return effectiveBase105(own(),account);
   const merged=mergeMultiSourceScores(entries[0],entries.slice(1),mergeStrategy105);
