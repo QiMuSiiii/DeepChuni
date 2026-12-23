@@ -54,7 +54,7 @@ function parseIdScoreCSV({headers,table}){
  if(id<0||diff<0||score<0)throw Error('缺少列：曲目ID、难度、分数（或 id、level_index、score）');
  const diffMap={basic:0,bas:0,advanced:1,adv:1,expert:2,exp:2,master:3,mas:3,ultima:4,ult:4,worldsend:5,we:5,绿:0,黄:1,红:2,紫:3,黑:4};
  const lamps={fc:'fullcombo',fullcombo:'fullcombo',aj:'alljustice',alljustice:'alljustice',ajc:'alljusticecritical',alljusticecritical:'alljusticecritical'};
- const chains={fc:'fullchain',fullchain:'fullchain',fh:'fullchain2',fullchain2:'fullchain2'};
+ const chains={fc:'fullchain',fullchain:'fullchain',fh:'fullchain2',fullchain2:'fullchain2',fullchainrainbow:'fullchainrainbow'};
  const records=new Map();let skipped=0,merged=0;
  for(const {line:rowNum,cells:r} of table){
   if(r.length<=Math.max(id,diff,score))throw Error('第 '+rowNum+' 行缺少曲目ID、难度或分数');
@@ -162,7 +162,7 @@ function parseChunilibCSV({headers,table},catalogSongs=[]){
   add(byTitle,normChunilibTitle152(song.title),song);
   add(byLoose,looseChunilibTitle152(song.title),song);
  }
- const chains={fc:'fullchain',fullchain:'fullchain',fh:'fullchain2',fullchain2:'fullchain2','1':'fullchain','2':'fullchain2'};
+ const chains={fc:'fullchain',fullchain:'fullchain',fh:'fullchain2',fullchain2:'fullchain2',fullchainrainbow:'fullchainrainbow','1':'fullchain','2':'fullchain2','3':'fullchainrainbow'};
  const records=new Map(),unmatched=[];
  let skipped=0,merged=0;
  const pickSong=(rawTitle,rawIdx,diff,rowConst)=>{
