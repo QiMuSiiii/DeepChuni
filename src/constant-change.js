@@ -114,8 +114,7 @@ function sourceNote(relation,{region,changes,includeDeleted}){
  if(relation.inferred)return '按日服资料推算，不代表国服实际收录';
  if(region==='jp')return includeDeleted?'按各版本当时的曲目比较，不含更早删除的歌':'';
  if(relation.chinese)return '';
- if(!relation.cross)return `只列${region==='cn'?'国服':'国际服'}曲库里的歌，删歌和定数以日服为准`;
- if(relation.order>0&&relation.to==='日服')return '删歌和定数以日服为准，国服换代时可能不同';
+ if(!relation.cross||(relation.order>0&&relation.to==='日服'))return `只列${region==='cn'?'国服':'国际服'}曲库里的歌，删歌和定数以日服为准`;
  return changes.some(r=>oneSided(r)&&inclusionLabel(r,relation).endsWith('未收录'))?'两服更新进度不同，未收录不代表已删除':'';
 }
 

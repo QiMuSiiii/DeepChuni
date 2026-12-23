@@ -183,6 +183,12 @@ try{
   assert.match(r.headline,/国服更高/);assert.deepEqual(r.groups,['国服仍收录']);
   r=await read('23026','25000');
   assert.deepEqual(r.groups,['国服未收录']);
+  // The note under the result says which songs are listed, and when the two sides use different Rating formulas.
+  await read('24527','25500');
+  assert.match(await page.locator('.ccg-panel~.ccg-note').innerText(),/只列国服曲库里的歌/);
+  assert.doesNotMatch(await page.locator('.ccg-summary .ccg-note').innerText(),/算法/);
+  await read('15500','24527');
+  assert.match(await page.locator('.ccg-summary .ccg-note').innerText(),/两边 Rating 算法不同/);
   // 中二节奏2027 opened after the Japanese MATE although its constants are older.
   r=await read('24527','25000');
   assert.match(r.headline,/张定数不同 日服更高/);assert.deepEqual(r.groups,[]);

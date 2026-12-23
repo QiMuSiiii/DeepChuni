@@ -171,6 +171,7 @@ assert.equal([...comparison.changes].find(r=>r.key==='1:3').opDelta,1,'the song 
  assert.deepEqual([...back.changes].map(x=>[x.id,x.fromStatus,x.to]),[[102,'deleted',13.8]]);
  assert.deepEqual(moves(back.allB30),[[102,0,null,3],[130,0,30,null]],'looking back, a removed song returns to the B30');
  assert.equal(back.allB30.to,gone.allB30.from);
+ assert.deepEqual([back.versionB30.to,back.versionB30.rows.length>0],[gone.versionB30.from,true]);
  // A song newer than the first version stays out: after the change it counts as a new song.
  ctx.b30Old=b30(i=>14-i/10);ctx.b30New=b30(i=>14-i/10);ctx.b30New.songs.push(song(200,15,3,25500));
  ctx.newScores=[...ctx.b30Scores,{id:200,level_index:3,score:1000000,full_combo:''}];
@@ -193,6 +194,9 @@ assert.equal([...comparison.changes].find(r=>r.key==='1:3').opDelta,1,'the song 
  const state=(before,after,side)=>[...impact(before,after,{deleted:7,scores:'[]'}).changes].find(r=>r.level_index===4)[side];
  assert.equal(state('withoutUltima','withUltima','fromStatus'),'absent');
  assert.equal(state('withUltima','noSong','toStatus'),'deleted');
+ // It is a chart of an old song, so it counts in the B30 of the later version.
+ ctx.ultimaScore=[{id:7,level_index:4,score:1000000,full_combo:''}];
+ assert.deepEqual([...impact('withoutUltima','withUltima',{scores:'ultimaScore'}).allB30.rows].map(r=>[r.key,r.rankFrom,r.rankTo]),[['7:4',null,1]]);
 }
 // Every version has its first day in arcades. Which version came first follows from it, not from the version number.
 {
