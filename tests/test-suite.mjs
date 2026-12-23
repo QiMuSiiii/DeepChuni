@@ -26,7 +26,7 @@ assert.equal(scope('docs/UI_DESIGN_SYSTEM.md','CHANGELOG.md','tests/domain.mjs')
 // Off-site files that browser tests use select exactly those tests, also through helpers and scripts.
 // A test that opens files under names only known at run time is selected with every helper or tool.
 const picks=f=>planBrowserTests([f]).tests,opaque=picks('.github/dev/seed.mjs').filter(n=>picks('tools/deepchuni-sync/collector.js').includes(n)),chosen=f=>picks(f).filter(n=>!opaque.includes(n));
-for(const n of ['style-golden','v147-filter-drawer-browser','v213-const-range-op-export'])assert.ok(opaque.includes(n),n);
+for(const n of ['style-golden','v147-filter-drawer-browser','export-fitted-range-browser'])assert.ok(opaque.includes(n),n);
 assert.ok(opaque.length<30,'most tests say what they open: '+opaque.length);
 assert.deepEqual(chosen('.github/dev/seed.mjs'),['dev-handoff-browser']);
 assert.deepEqual(chosen('tools/deepchuni-sync/collector.js'),['v225-direct-collector']);
