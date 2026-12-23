@@ -38,7 +38,7 @@ async function ensureCnStandardCatalog107(env){
  const cat=await queryCatalogFor('cn',24500,env),now=Date.now();
  if(cnStandardCatalogRef107===cat&&cnStandardChartsMap107&&now<cnStandardNextRelease108)return {chartMap:cnStandardChartsMap107,maxOp:cnStandardMaxOp107};
  let nextRel=Infinity;
- const order=['none','silver','gold','platina','rainbow'];
+ const order=['none','silver','gold','platina','rainbow','kiwami'];
  const eligible=date=>{
   if(releaseVisible(date,'cn',now))return true;
   const ts=regionReleaseTime(date,'cn');
@@ -152,7 +152,7 @@ async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,p
  const isJpDirect=provider==='direct'&&(rawCat==='jp'||rawCat==='jp_all');
  if((provider==='lxns'||provider==='fish'||(provider==='direct'&&!isJpDirect))&&payload&&typeof payload==='object'){
   const metrics=await computeCnStandardMetrics107(payload.scores||[],preferences,env);
-  const order=['none','silver','gold','platina','rainbow'];
+  const order=['none','silver','gold','platina','rainbow','kiwami'];
   // A partial import or a failed catalog pass (maxOp=0) cannot prove OR revoke a board.
   // Only persist earnedBoard from a complete, internally consistent computation.
   const metricsValid=!payload.partial&&Number.isFinite(metrics.cnOpMax)&&metrics.cnOpMax>0;

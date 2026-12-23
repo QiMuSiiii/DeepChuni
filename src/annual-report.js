@@ -32,8 +32,8 @@ const PLATES={
  normal:['普','#cbd5e1','#ffffff','#f4f7fb'],
  ultima:['ULTIMA','#2b242e','#ffffff','#fffef8','#f7eac0','#ead492']
 };
-// Silver to rainbow (plus manual kiwami); a player without a board has nothing to show.
-const hasBoard=v=>v!=='none'&&(POSSESSION_BOARD_ORDER127.includes(v)||v==='kiwami');
+// Silver to kiwami; a player without a board has nothing to show.
+const hasBoard=v=>v!=='none'&&POSSESSION_BOARD_ORDER127.includes(v);
 const plateStyle=v=>v==='platinum'?'platina':Object.hasOwn(PLATES,v)?v:'normal';
 const SIZES={sheet:[1920,1080],poster:[1080,1920],card:[1080,1350]};
 const LAYOUTS=[['sheet','横版','16:9'],['poster','长图','9:16'],['card','竖版','4:5']];
