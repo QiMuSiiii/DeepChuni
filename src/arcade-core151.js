@@ -754,7 +754,7 @@ function openCommandGuide151(initialTab='qq'){
  let d=document.getElementById('commandGuideDialog151');
  if(!d){
   d=document.createElement('dialog');
-  d.id='commandGuideDialog151';
+  d.id='commandGuideDialog151';d.setAttribute('aria-label','指令速查');
   d.className='arcade-dialog151 cmd-guide-dialog151';
   document.body.append(d);
  }
@@ -1067,9 +1067,9 @@ function renderGamesTab167(payload=null){
    <div class="section-title games-page-head167">
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
      <h2>小游戏</h2>
-     ${mpAllowed?`<div class="games-mode-switch189" role="tablist" aria-label="小游戏模式切换">
-      <button type="button" class="gms-btn189 ${gamesSubMode189==='solo'?'is-active':''}" data-games-submode="solo">单人猜歌</button>
-      <button type="button" class="gms-btn189 ${gamesSubMode189==='mp'?'is-active':''}" data-games-submode="mp">多人房间 <span class="gms-beta189">实验</span></button>
+     ${mpAllowed?`<div class="games-mode-switch189" role="group" aria-label="小游戏模式切换">
+      <button type="button" class="gms-btn189 ${gamesSubMode189==='solo'?'is-active':''}" aria-pressed="${gamesSubMode189==='solo'}" data-games-submode="solo">单人猜歌</button>
+      <button type="button" class="gms-btn189 ${gamesSubMode189==='mp'?'is-active':''}" aria-pressed="${gamesSubMode189==='mp'}" data-games-submode="mp">多人房间 <span class="gms-beta189">实验</span></button>
      </div>`:''}
     </div>
     <div class="games-page-actions167">

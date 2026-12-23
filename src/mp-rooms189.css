@@ -41,7 +41,7 @@
 }
 .games-mode-switch189 .gms-btn189:not(.is-active) .gms-beta189 {
   background: rgba(79, 70, 229, 0.14);
-  color: var(--ds-accent, #4f46e5);
+  color: var(--ds-accent-text);
 }
 
 .mp189-shell {
@@ -281,7 +281,7 @@
 }
 .mp189-pace-pill194:hover {
   border-color: var(--ds-accent, #4f46e5);
-  color: var(--ds-accent, #4f46e5);
+  color: var(--ds-accent-text);
 }
 .mp189-pace-pill194.is-active {
   background: var(--ds-accent, #4f46e5);
@@ -416,7 +416,7 @@
   padding: 1px 7px;
   border-radius: 6px;
   background: rgba(79, 70, 229, 0.13);
-  color: var(--ds-accent, #4f46e5);
+  color: var(--ds-accent-text);
   font-family: Consolas, ui-monospace, monospace;
   font-size: 12px;
   font-weight: 900;
@@ -482,7 +482,7 @@
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   background: rgba(79, 70, 229, 0.12);
-  color: var(--ds-accent, #4f46e5);
+  color: var(--ds-accent-text);
   white-space: nowrap;
 }
 .mp189-timer-pill.is-urgent { background: rgba(220, 38, 38, 0.16); color: #dc2626; }
@@ -530,7 +530,7 @@
   gap: 6px;
   font-size: 11.5px;
   font-weight: 800;
-  color: var(--ds-accent, #4f46e5);
+  color: var(--ds-accent-text);
 }
 .mp189-guess-feedback190 { font-size: 11.5px; font-weight: 800; }
 .mp189-guess-feedback190.is-err { color: #dc2626; }
@@ -695,7 +695,7 @@
   padding: 1px 6px;
   border-radius: 5px;
   background: rgba(79, 70, 229, 0.14);
-  color: var(--ds-accent, #4f46e5);
+  color: var(--ds-accent-text);
   font-size: 10.5px;
   font-weight: 900;
   white-space: nowrap;
@@ -753,7 +753,7 @@
 .mp189-podium-slot.is-1 { border-color: #eab308; background: rgba(250, 204, 21, 0.12); }
 .mp189-podium-ava { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; object-position: center top; border: 2px solid var(--ds-accent, #4f46e5); }
 .mp189-podium-slot b { font-size: 13.5px; font-weight: 900; }
-.mp189-podium-slot strong { font-size: 16px; font-weight: 900; color: var(--ds-accent, #4f46e5); }
+.mp189-podium-slot strong { font-size: 16px; font-weight: 900; color: var(--ds-accent-text); }
 
 /* Right Column: Players (+ Host Kick/Transfer) + Chat */
 .mp189-side { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
@@ -804,7 +804,7 @@
 }
 .mp189-player-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mp189-player-right192 { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
-.mp189-score-val { font-weight: 900; font-variant-numeric: tabular-nums; color: var(--ds-accent, #4f46e5); font-size: 12px; }
+.mp189-score-val { font-weight: 900; font-variant-numeric: tabular-nums; color: var(--ds-accent-text); font-size: 12px; }
 .mp189-mini-act192 {
   height: 21px;
   padding: 0 6px;
@@ -817,7 +817,7 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.mp189-mini-act192:hover { border-color: var(--ds-accent, #4f46e5); color: var(--ds-accent, #4f46e5); }
+.mp189-mini-act192:hover { border-color: var(--ds-accent, #4f46e5); color: var(--ds-accent-text); }
 .mp189-mini-act192.is-danger:hover { border-color: #dc2626; color: #dc2626; background: rgba(220, 38, 38, 0.08); }
 .mp189-offline-tag192 {
   font-size: 10px;
@@ -843,7 +843,7 @@
 }
 .mp189-msg { display: flex; align-items: flex-start; gap: 6px; padding: 4px 7px; border-radius: 7px; line-height: 1.38; word-break: break-word; }
 .mp189-msg-ava { width: 19px; height: 19px; border-radius: 50%; object-fit: cover; object-position: center top; flex-shrink: 0; margin-top: 1px; }
-.mp189-msg.is-sys { background: rgba(79, 70, 229, 0.10); color: var(--ds-accent, #4f46e5); font-weight: 800; }
+.mp189-msg.is-sys { background: rgba(79, 70, 229, 0.10); color: var(--ds-accent-text); font-weight: 800; }
 .mp189-msg.is-hit { background: rgba(16, 185, 129, 0.14); color: #047857; font-weight: 900; }
 
 /* Host Leave Handoff Modal */

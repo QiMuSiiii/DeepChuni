@@ -359,17 +359,6 @@ html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .p
   color: #382f5c !important;
 }
 
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button {
-  border-color: rgba(236, 72, 153, 0.28) !important;
-  background: rgba(255, 252, 255, 0.90) !important;
-}
-
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button.active {
-  border-color: #ec4899 !important;
-  box-shadow: 0 0 0 1px rgba(236, 72, 153, 0.44), 0 2px 8px rgba(236, 72, 153, 0.22) !important;
-  background: #ffffff !important;
-}
-
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .partner-actions .textbtn,
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .accountlink a,
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .accountlink button,

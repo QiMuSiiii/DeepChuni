@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
-import {mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {devConfig} from '../.github/dev/config.mjs';
@@ -24,7 +24,11 @@ async function bundled(name,main){
  execFileSync(command[0],[...command.slice(1),'deploy','--dry-run','--config',config,'--outdir',join(dir,name)],{stdio:'inherit',env:{...process.env,WRANGLER_SEND_METRICS:'false'}});
  return {name,compatibilityDate:runtime.compatibility_date,compatibilityFlags:runtime.compatibility_flags,
   modulesRoot:join(dir,name),modules:[{type:'ESModule',path:join(dir,name,'entry.js')}],
-  d1Databases:{DB:name+'-db'},r2Buckets:{SOCIAL_IMAGES:name+'-images'}};
+  serviceBindings:{ASSETS:asset},d1Databases:{DB:name+'-db'},r2Buckets:{SOCIAL_IMAGES:name+'-images'}};
+}
+async function asset(request){
+ const body=await readFile(join('deploy/cloudflare/public',new URL(request.url).pathname)).catch(()=>null);
+ return new Response(body,{status:body?200:404});
 }
 function cookie(res,name){
  const item=res.headers.getSetCookie().find(s=>s.startsWith(name+'='));
@@ -72,6 +76,12 @@ try {
   if(p.startsWith('/api/leaderboard'))assert.equal((await r.json()).mirrorSource,'prod-public');
   if(p==='/u/runtime-alice')assert.match(r.headers.get('content-security-policy'),/script-src 'none'/);
  }));
+ // Brotli from the build passes both Workers without being compressed twice.
+ for(const origin of [devOrigin,prodOrigin])for(const file of ['/app.js','/app.css'])for(const accept of ['gzip, deflate, br, zstd','gzip']){
+  const r=await dispatch(origin+file,{headers:{'Accept-Encoding':accept}});
+  assert.equal(r.status,200);assert.equal(r.headers.get('vary')||'',accept==='gzip'?'':'Accept-Encoding',origin+file+' '+accept);
+  assert.ok(await r.text()===await readFile('deploy/cloudflare/public'+file,'utf8'),origin+file+' '+accept);
+ }
  const stats='/api/community?format=compact';
  assert.equal((await get(stats)).headers.get('x-community-source'),'dev-mirror-prod');
  assert.equal((await get(stats)).headers.get('x-community-source'),'dev-mirror-edge');

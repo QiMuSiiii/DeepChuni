@@ -237,15 +237,6 @@ html:root body[data-art-theme="paradiselost"] .advice-lamp-badge127:is(.is-none,
 html:root body[data-art-theme="paradiselost"] :is(.cs-dist-card108 h4, .cs-band-table108 th) {
   color: #5eead4 !important;
 }
-html:root body[data-art-theme="paradiselost"] .cs-band-table108 td {
-  color: #e2eef2 !important;
-  border-color: rgba(100, 150, 178, 0.20) !important;
-}
-html:root body[data-art-theme="paradiselost"] .cs-band-table108 tr.is-active108 td,
-html:root body[data-art-theme="paradiselost"] .cs-me108 {
-  background: rgba(45, 212, 191, 0.16) !important;
-  color: #6dfbd0 !important;
-}
 html:root body[data-art-theme="paradiselost"] :is(.pure-cn-btn105, .merge-control105 select, #recordsOptions88 #constantTools > label) {
   color: #e2eef2 !important;
 }
@@ -385,7 +376,7 @@ html:root body .net-chara-story-btn139:hover {
   font-weight: 850;
   background: var(--ds-accent-soft);
   border: 1px solid var(--ds-accent-ring);
-  color: var(--ds-accent);
+  color: var(--ds-accent-text);
 }
 .net-chara-lore-chap139,
 .net-chara-lore-ep139 {

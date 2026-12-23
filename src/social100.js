@@ -391,7 +391,7 @@
    const pinnedItem=items.find(it=>it.pinned);
    const regularItems=pinnedItem?items.filter(it=>it.id!==pinnedItem.id):items;
    if(pinnedItem){
-    html+='<div class="notice-pinned-slot179" aria-label="置顶公告位">'+noticeCard(pinnedItem,category,state)+'</div>';
+    html+='<div class="notice-pinned-slot179" role="group" aria-label="置顶公告位">'+noticeCard(pinnedItem,category,state)+'</div>';
    }
    html+=regularItems.map(item=>noticeCard(item,category,state)).join('');
   }else{

@@ -99,23 +99,48 @@ if(typeof api==='function'){
  const STATIC_PATHS105=new Set(['/api/catalog?fast=1','/api/catalog/base','/api/trophies','/api/profile-trophies','/api/pinyin','/api/courses','/api/maps','/api/deleted-songs','/api/avatars','/api/community/chunirec']);
  const isStaticPath=p=>STATIC_PATHS105.has(p)||/^\/api\/(?:catalog\/query|courses|maps|avatars|community\/chunirec(?:\?|$)|community\/chunisupport\?band=)/.test(p)||/^\/asset\/(?:chunithm-stor|sdvxin-charts151|chartle-slices151)/.test(p);
  const sourceMatch=p=>/^\/api\/sources\/([^/?#]+)$/.exec(p);
+ // Stored data counts as current while its state is the same: app revision and catalog release, plus the day for
+ // community statistics. `/asset/` files carry their own content revision in `v`. When the state changes, one
+ // conditional request asks whether the content did.
+ const STATIC_RECHECK_MS105=86400000;
+ function staticState105(path){
+  const url=new URL(path,location.origin),build=buildRev105(),v=url.searchParams.get('v')||'',asset=url.pathname.startsWith('/asset/');
+  const epoch=asset?v:url.pathname.startsWith('/api/catalog')?releaseEpoch(url.searchParams.get('region')||'cn'):'';
+  url.searchParams.delete('v');url.searchParams.delete('rev');
+  const own=url.pathname.startsWith('/api/community/')&&v.startsWith(build)?v.slice(build.length):'';
+  return {key:url.pathname+url.search,epoch,state:asset&&v?v:[build,epoch,own].join('|')};
+ }
+ async function staticData105(path,fetchOpts,forceFresh){
+  const cache=window.idbCache105,{key,epoch,state}=staticState105(path),hit=forceFresh?null:await cache.readStatic(key);
+  const update=async()=>{
+   const reply={},etag=hit?.meta.etag;
+   const fresh=await apiBase105(path,{...fetchOpts,_reply:reply,...(etag?{headers:{...fetchOpts.headers,'If-None-Match':etag}}:{})});
+   const now=Date.now(),meta={etag:reply.etag||'',state,epoch,checkedAt:now,usedAt:now};
+   if(reply.status===304){cache.confirmStatic(key,{...meta,etag});return hit.data;}
+   cache.writeStatic(key,meta,fresh);
+   return fresh;
+  };
+  // The clean-up goes by the last use, so note it whenever the stored copy is what the page shows.
+  const stored=()=>{const now=Date.now();if(!(now-hit.meta.usedAt<STATIC_RECHECK_MS105))cache.confirmStatic(key,{...hit.meta,usedAt:now});return hit.data;};
+  if(hit?.meta.state===state){
+   // Catalog data in R2 can change without a release: check in the background, at most once a day.
+   if(!(Date.now()-hit.meta.checkedAt<STATIC_RECHECK_MS105))setTimeout(()=>update().catch(()=>{}),3000);
+   return stored();
+  }
+  try{return await update();}
+  catch(e){
+   // The server cannot answer right now: use the stored data of the same catalog release and ask again next time.
+   if(hit&&hit.meta.epoch===epoch&&(e.code==='NETWORK'||e.code==='INVALID_JSON'||e.status===429||e.status>=500)){console.warn('Using the stored copy of '+key,e);return stored();}
+   throw e;
+  }
+ }
 
  api=async function(path,options={}){
   const method=String(options?.method||'GET').toUpperCase();
   const forceFresh=Boolean(options?._fresh);
   const fetchOpts=forceFresh?Object.fromEntries(Object.entries(options).filter(([k])=>k!=='_fresh')):options;
   if(method==='GET'&&window.idbCache105){
-   if(isStaticPath(path)){
-    const schedEpoch180=path.startsWith('/api/catalog')?releaseEpoch('cn'):'';
-    const cacheKey=`static:${buildRev105()}${schedEpoch180?':'+schedEpoch180:''}:${path}`;
-    if(!forceFresh){
-     const hit=await window.idbCache105.get(cacheKey);
-     if(hit?.data)return hit.data;
-    }
-    const fresh=await apiBase105(path,fetchOpts);
-    window.idbCache105.set(cacheKey,{at:Date.now(),data:fresh});
-    return fresh;
-   }
+   if(isStaticPath(path))return staticData105(path,fetchOpts,forceFresh);
    if(!forceFresh){
     const sm=sourceMatch(path);
     if(sm){
@@ -3142,7 +3167,7 @@ async function renderGapRadarPanel105(){
   const fittedVal=effectiveRadarRating106(scopedCat,50);
   extTargetRating=Number(((Number.isFinite(fittedVal)?fittedVal:16.5)+0.1).toFixed(2));
   extBandKey=resolveSupportBandKey126(extTargetRating);
-  const recPromise=chunirecData?Promise.resolve(chunirecData):(typeof ensureChunirec108==='function'?ensureChunirec108():api('/api/community/chunirec').then(d=>chunirecData=d));
+  const recPromise=chunirecData?Promise.resolve(chunirecData):(typeof ensureChunirec108==='function'?ensureChunirec108():chunirecQuery().then(d=>chunirecData=d));
   const localPromise=loadGapRadarLocal106().catch(()=>null);
   const supPromise=(typeof ensureSupportBand108==='function'?ensureSupportBand108(extBandKey):api('/api/community/chunisupport?band='+encodeURIComponent(extBandKey))).catch(()=>null);
   const [recRes,localRes,supRes]=await Promise.all([recPromise.catch(()=>null),localPromise,supPromise]);

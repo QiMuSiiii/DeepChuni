@@ -298,15 +298,6 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .partne
   border-color: rgba(0, 180, 216, 0.30) !important;
   color: #2b4a66 !important;
 }
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button {
-  border-color: rgba(0, 168, 206, 0.34) !important;
-  background: rgba(248, 254, 255, 0.90) !important;
-}
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button.active {
-  border-color: #00b4d8 !important;
-  box-shadow: 0 0 0 1px rgba(0, 180, 216, 0.48), 0 2px 8px rgba(0, 180, 216, 0.22) !important;
-  background: #ffffff !important;
-}
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .partner-actions .textbtn,
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .accountlink a,
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .accountlink button,
@@ -325,7 +316,7 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .footer-identity
   color: #52708a !important;
 }
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .footer-identity .footer-qq96 {
-  color: #0082a0 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn) {
   background: transparent;
@@ -339,7 +330,7 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .footer-actions 
 
 /* Profile Insights, Calculator, Filters & Leaderboard De-Purpling */
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) #calculatorPage :is(.calcresult, #calcSongSelectedInfo) {
-  color: #0082a0 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(#profilePage .insight-home h2, #profilePage .insight-home h3, #calculatorPage h2, #calculatorPage h3, #calculatorPage .fieldtitle, .stat b, .listheader h3, .feature-page h2, .section-title h2, #opModeAnnotation) {
   color: #0c2238 !important;

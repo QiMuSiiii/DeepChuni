@@ -130,6 +130,7 @@
   --board-ink: #10354b;
   --board-muted: #285670;
   --board-accent: #0284c7;
+  --board-accent-text: #055280;
   --board-fill: linear-gradient(128deg, #fafdff 0%, #d2effd 28%, #f4fbff 52%, #a2dcf8 80%, #e4f7ff 100%);
   --cut-dark: rgba(56, 165, 214, 0.08);
   --cut-line: rgba(186, 230, 253, 0.88);
@@ -193,6 +194,7 @@
   --board-ink: #1e293b;
   --board-muted: #52627a;
   --board-accent: #0284c7;
+  --board-accent-text: #036193;
   --board-fill:
     linear-gradient(122deg, rgba(255, 255, 255, 0.85) 0% 34%, transparent 34.5% 68%, rgba(148, 163, 184, 0.08) 68.5% 100%),
     linear-gradient(135deg, #ffffff 0%, #f5f8fd 55%, #ebf1fa 100%);
@@ -241,10 +243,6 @@
   will-change: transform !important;
   transform: translateX(-100%) !important;
 }
-@keyframes net-bar-sheen {
-  0% { transform: translateX(-100%); }
-  65%, 100% { transform: translateX(250%); }
-}
 
 /* Gem Bar Hardware Isolation */
 .gem-bar {
@@ -255,10 +253,6 @@
 .gem-bar > i {
   contain: paint !important;
   transform: translateZ(0);
-}
-@keyframes net-bar-sheen {
-  0% { transform: translateX(-100%); }
-  65%, 100% { transform: translateX(250%); }
 }
 
 /* Card details styling */
@@ -291,7 +285,7 @@
 .player-home.compact-profile:not(.theoretical-profile) .avatar-edit img { border-radius: 4px; }
 .player-home.compact-profile:not(.theoretical-profile) .compact-op { border-color: #ffffffab; gap: 12px; }
 .player-home.compact-profile:not(.theoretical-profile) :is(.player-op-value, .compact-op > span) { color: var(--board-ink) !important; text-shadow: none; font-weight: 700; }
-.player-home.compact-profile:not(.theoretical-profile) .compact-op strong { color: var(--board-accent) !important; text-shadow: none; }
+.player-home.compact-profile:not(.theoretical-profile) .compact-op strong { color: var(--board-accent-text, var(--board-accent)) !important; text-shadow: none; }
 .player-home.compact-profile:not(.theoretical-profile) .profile-actions .btn { background: #ffffffb8; border: 1px solid var(--board-edge); color: var(--board-ink); box-shadow: none; }
 .player-home.compact-profile:not(.theoretical-profile) .profile-actions .btn.gold { background: #ffffffed; }
 .board-preview { padding: 17px 20px !important; min-height: 96px; text-align: left !important; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
@@ -663,40 +657,6 @@ body.lowmotion :is(.player-home.compact-profile, .board-preview).possession-silv
   }
 }
 
-/* =========================================================================
-   3. B50 Partitioned Cohort View (NEW 20 与 OLD 30 彻底分隔不混排展示)
-   ========================================================================= */
-.b50-cohort-container {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-  gap: 16px !important;
-  align-items: start !important;
-  width: 100% !important;
-}
-
-.b50-cohort-section {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
-  background: rgba(255, 255, 255, 0.55) !important;
-  border: 1px solid rgba(220, 214, 235, 0.75) !important;
-  border-radius: 14px !important;
-  padding: 12px !important;
-  -webkit-backdrop-filter:blur(8px) !important;backdrop-filter: blur(8px) !important;
-  box-shadow: 0 4px 16px rgba(45, 25, 75, 0.04) !important;
-  min-width: 0 !important;
-}
-
-.b50-cohort-header {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  padding: 4px 4px 8px 4px !important;
-  border-bottom: 1px solid rgba(215, 208, 230, 0.6) !important;
-  flex-wrap: wrap !important;
-  gap: 6px !important;
-}
-
 .b50-cohort-title {
   display: flex !important;
   align-items: center !important;
@@ -710,105 +670,12 @@ body.lowmotion :is(.player-home.compact-profile, .board-preview).possession-silv
   color: #3b2c4f !important;
 }
 
-.new20-pill {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 2px 7px !important;
-  border-radius: 6px !important;
-  font-size: 11px !important;
-  font-weight: 800 !important;
-  color: #fff !important;
-  background: linear-gradient(135deg, #b646ef, #e24dc5) !important;
-  box-shadow: 0 2px 6px rgba(182, 70, 239, 0.35) !important;
-}
-
-.old30-pill {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 2px 7px !important;
-  border-radius: 6px !important;
-  font-size: 11px !important;
-  font-weight: 800 !important;
-  color: #fff !important;
-  background: linear-gradient(135deg, #3d7ee8, #2ac4d2) !important;
-  box-shadow: 0 2px 6px rgba(45, 130, 235, 0.35) !important;
-}
-
-.cohort-count {
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  color: #7b6e92 !important;
-  background: rgba(235, 230, 245, 0.7) !important;
-  padding: 2px 6px !important;
-  border-radius: 4px !important;
-}
-
-.cohort-avg {
-  font-size: 11.5px !important;
-  color: #635377 !important;
-}
-
-.cohort-avg b {
-  font-size: 13.5px !important;
-  font-weight: 800 !important;
-  color: #4b3268 !important;
-  margin-left: 4px !important;
-  font-variant-numeric: tabular-nums !important;
-}
-
-.b50-cohort-grid {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
-}
-
 @media(max-width: 760px) {
-  .b50-cohort-container {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-    gap: 8px !important;
-  }
-  .b50-cohort-section {
-    padding: 8px 6px !important;
-    gap: 6px !important;
-  }
   .b50-cohort-title h3 {
     font-size: 12.5px !important;
   }
   .b50-cohort-title {
     gap: 4px !important;
-  }
-  .new20-pill, .old30-pill {
-    padding: 1px 5px !important;
-    font-size: 9.5px !important;
-  }
-  .cohort-count {
-    font-size: 9.5px !important;
-    padding: 1px 4px !important;
-  }
-  .cohort-avg {
-    font-size: 10px !important;
-  }
-  .cohort-avg b {
-    font-size: 11.5px !important;
-  }
-  .b50-cohort-grid {
-    gap: 6px !important;
-  }
-  .b50-cohort-grid .scorecard {
-    padding: 6px 6px !important;
-    min-height: auto !important;
-  }
-  .b50-cohort-grid .scorecard h4 {
-    font-size: 11px !important;
-    line-height: 1.25 !important;
-  }
-  .b50-cohort-grid .scorecard .record-score {
-    font-size: 11.5px !important;
-  }
-  .b50-cohort-grid .scorecard .record-rating {
-    font-size: 11.5px !important;
   }
 }
 

@@ -115,7 +115,7 @@ function renderWordle151(panel){
  const cell=(c)=>{
   const arHint=c.hint||(c.ar==='↑'?'目标更高':c.ar==='↓'?'目标更低':'');
   const arCls='wd151-ar'+(c.arKind?' is-'+c.arKind:'');
-  return `<td class="wd151-cell is-${c.st}" title="${esc(c.val)}${arHint?' · '+esc(arHint):''}"><span class="wd151-pill"><em class="wd151-val">${esc(c.val)}</em>${c.ar?`<b class="${arCls}" aria-label="${esc(arHint||c.ar)}">${esc(c.ar)}</b>`:''}</span></td>`;
+  return `<td class="wd151-cell is-${c.st}" title="${esc(c.val)}${arHint?' · '+esc(arHint):''}"><span class="wd151-pill"><em class="wd151-val">${esc(c.val)}</em>${c.ar?`<b class="${arCls}" role="img" aria-label="${esc(arHint||c.ar)}">${esc(c.ar)}</b>`:''}</span></td>`;
  };
 
  const rowsHtml=s.guesses.map(r=>`
@@ -162,7 +162,7 @@ function renderWordle151(panel){
   </div>`:''}
   ${revealHtml}
   <p class="wd151-legend313">版本：<b class="wd151-ar is-early">早·EARLY</b> 猜早了（目标更晚） · <b class="wd151-ar is-late">晚·LATE</b> 猜晚了（目标更早） · 数值 <b>↑↓</b> 目标更高 / 更低</p>
-  <div class="wd151-table-wrap">
+  <div class="wd151-table-wrap" tabindex="0" role="group" aria-label="猜测记录">
    <table class="wd151-table">
     <thead><tr><th>曲目</th><th>版本</th><th>乐曲分类</th><th>曲师</th><th>MAS谱师</th><th>BPM</th><th>MAS定数</th><th>MAS物量</th></tr></thead>
     <tbody>${rowsHtml||'<tr><td colspan="8" class="wd151-empty">绿色=完全一致 · 琥珀色=接近（版本相差≤1代 / BPM ±15 / 定数 ±0.3 / 物量 ±150）· 版本标 早·EARLY（猜早了，目标更晚）/ 晚·LATE（猜晚了，目标更早）</td></tr>'}</tbody>
@@ -486,7 +486,7 @@ function renderLetters151(panel){
     <div class="ac151-list" id="ltGuessList151" hidden role="listbox"></div>
    </div>
   </div>
-  <div class="lt151-kbd" aria-label="快速翻开字母与数字">
+  <div class="lt151-kbd" role="group" aria-label="快速翻开字母与数字">
    ${alpha.map(ch=>{
     const low=ch.toLowerCase(),used=s.revealed.has(low);
     const hit=used&&s.songs.some(x=>x.title.normalize('NFKC').toLowerCase().includes(low));
@@ -691,7 +691,7 @@ function renderHl151(panel){
     <div class="hl169-jacket-wrap"><img src="/jacket/${Number(s.right.jacket||s.right.id)}?v=90" width="120" height="120" alt="">${diffPillHtml(s.right)}</div>
     <h4>${esc(s.right.title)}</h4>
     <small>${esc(s.right.artist)}</small>
-    ${s.over?`<div class="hl151-val is-reveal">${esc(tr.fmt(rv,s.right))}</div>`:`<div class="hl151-val hl172-hidden-val" aria-label="右侧基准数值隐藏">基准曲 · ?</div>`}
+    ${s.over?`<div class="hl151-val is-reveal">${esc(tr.fmt(rv,s.right))}</div>`:`<div class="hl151-val hl172-hidden-val" role="img" aria-label="右侧基准数值隐藏">基准曲 · ?</div>`}
    </article>
   </div>
   ${!s.over&&s.lastCorrect?`<div class="hl172-pass-note">✓ 答对了！${esc(s.lastCorrect)}</div>`:''}
@@ -757,7 +757,7 @@ function renderDailyStrip197(stripHost,onLaunchDaily){
    </div>
    <div class="daily197-meta-row">
     <span class="daily197-countdown" id="dailyCountdown197" title="按北京时间 (UTC+8) 零点全球同步刷新">刷新 <b>${esc(countdown)}</b></span>
-    <div class="daily197-cal" aria-label="近 7 日每日挑战打卡记录">
+    <div class="daily197-cal" role="group" aria-label="近 7 日每日挑战打卡记录">
      ${st.recent7.map(d=>`<span class="daily197-cal-dot${d.allWon?' is-all':d.wonCount>0?' is-part':''}${d.isToday?' is-today':''}" title="${esc(d.dateKey)}：通关 ${d.wonCount}/3">${esc(d.shortLabel.slice(3))}</span>`).join('')}
     </div>
     ${comboShare&&typeof core.renderCopyButton==='function'?`<pre class="sr-only197" id="dailyComboSharePre197">${esc(comboShare)}</pre>${core.renderCopyButton('dailyComboSharePre197','复制战报','gold')}`:''}

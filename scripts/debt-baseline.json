@@ -1,7 +1,7 @@
 {
   "versionedFiles": 242,
-  "cssImportant": 19366,
-  "cssNotIdHack": 11233,
+  "cssImportant": 15587,
+  "cssNotIdHack": 10189,
   "testExclusions": 0,
-  "frontendOverrides": 59
+  "frontendOverrides": 45
 }

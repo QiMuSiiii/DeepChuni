@@ -5,8 +5,8 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import worker from '../worker/index.js';
 
-const files=['domain.js','app.js','features.js','refactor-domain.js','csv-import.js','json-import.js','refactor.js'];
-const [domain,app,features,rules,csv,json,ui]=await Promise.all(files.map(f=>readFile('src/'+f,'utf8')));
+const files=['domain.js','app.js','features.js','refactor-domain.js','csv-import.js','json-import.js','catalog-columns.js','refactor.js'];
+const [domain,app,features,rules,csv,json,columns,ui]=await Promise.all(files.map(f=>readFile('src/'+f,'utf8')));
 const events=[];
 const ctx=vm.createContext({
  console,setTimeout,clearTimeout,events,
@@ -14,7 +14,7 @@ const ctx=vm.createContext({
  document:{querySelector:()=>({close:()=>events.push('closed')}),querySelectorAll:()=>[],addEventListener:()=>{}}
 });
 const run=s=>vm.runInContext(frontendSupport67+'\n'+s,ctx);
-run([domain,pageScripts(['app.js']),features,rules,csv,json,ui.replace('\ninit();','')].join('\n'));
+run([domain,pageScripts(['app.js']),features,rules,csv,json,columns,ui.replace('\ninit();','')].join('\n'));
 const record={musicId:1091,level:3,playCount:7,scoreMax:1009939,missCount:0,maxComboCount:1643,isFullCombo:true,isAllJustice:true,isSuccess:2,fullChain:0,maxChain:0,isLock:false,theoryCount:0,ext1:0,scoreRank:13};
 const parse=(data,raw=false)=>{
  ctx.input=raw?data:JSON.stringify(data);
