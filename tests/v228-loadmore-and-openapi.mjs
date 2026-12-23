@@ -28,7 +28,7 @@ function makeD1(sqlite) {
 async function testOpenApiServer() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(`
-    CREATE TABLE users (id TEXT PRIMARY KEY, username TEXT UNIQUE, display_name TEXT, password_hash TEXT, password_salt TEXT, password_login_enabled INTEGER DEFAULT 1, qq TEXT, qq_verified INTEGER DEFAULT 0, active_source_id TEXT, preferences_json TEXT, created_at INTEGER);
+    CREATE TABLE users (id TEXT PRIMARY KEY, username TEXT UNIQUE, display_name TEXT, password_hash TEXT, password_salt TEXT, password_login_enabled INTEGER DEFAULT 1, qq TEXT, active_source_id TEXT, preferences_json TEXT, created_at INTEGER);
     CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, user_id TEXT, expires_at INTEGER, created_at INTEGER);
     CREATE TABLE identities (user_id TEXT, provider TEXT, provider_user_id TEXT, PRIMARY KEY(user_id, provider));
     CREATE TABLE sources (id TEXT PRIMARY KEY, user_id TEXT, provider TEXT, mode TEXT, friend_code TEXT, encrypted_token TEXT, summary_meta TEXT, source_tag TEXT, sample_eligible INTEGER DEFAULT 1, sample_opted_out INTEGER DEFAULT 0, payload TEXT, preferences TEXT, synced_at INTEGER);
