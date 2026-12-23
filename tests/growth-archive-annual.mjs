@@ -26,7 +26,8 @@ try{
 
  const daily=kind=>({kind,mode:'daily',won:true,dateKey:'2026-12-08'});
  await call('/api/annual/beacon','POST',{pv:1,clk:3,games:[daily('wordle'),daily('chartle'),daily('lens'),{kind:'hl',mode:'endless',won:true,streak:12},{kind:'wordle',mode:'endless',won:false,streak:0}]});
- const {minigames}=(await call('/api/annual/summary')).summary;
- assert.deepEqual([minigames.dailyPlays,minigames.dailyTripleDays,minigames.endlessPlays],[3,1,2]);
+ const {minigames,syncStats}=(await call('/api/annual/summary')).summary;
+ assert.deepEqual([minigames.dailyPlays,minigames.dailyTripleDays,minigames.endlessPlays,minigames.endlessBestStreak],[3,1,2,12]);
+ assert.ok(syncStats.totalSnapshots>=2,'both imports count as snapshots: '+syncStats.totalSnapshots);
 }finally{DB.close();}
 console.log('PASS growth-archive-annual: snapshots of a deleted source are archived; daily, triple and endless plays are counted.');

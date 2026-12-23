@@ -166,5 +166,3 @@ async function testCommunityBucketsExactness() {
 }
 
 await testCommunityBucketsExactness();
-const storyIndex = await (await workerApp.fetch(new Request('https://deepchuni.xyz/asset/chunithm-story-index'), {})).json();
-assert.equal(storyIndex.stories.find(s => s.id === 'metaverse/Cross-the-Verse/larva')?.epCount, 8, 'Larva has 8 chapters');

@@ -30,6 +30,13 @@ try{
   if(mode.startsWith('mixed'))assert.match(await average(),/^均分：\d+\.\d{4}$/);
  }
  assert.match(await average(),/^均分：\d+\.\d{4}（Old \d+\.\d{4} \+ New \d+\.\d{4}）$/);
+ // LUMINOUS and LUMINOUS PLUS rank 30 charts together, so there is one average.
+ const edition=await page.evaluate(()=>constantVersion);
+ for(const version of [22500,22000]){
+  await page.locator('#constantVersion').selectOption(String(version));await page.waitForFunction(v=>constantVersion===v&&!queryBusy&&queryCatalog,version);
+  assert.match(await average(),/^均分：\d+\.\d{4}$/,String(version));
+ }
+ await page.locator('#constantVersion').selectOption(String(edition));await page.waitForFunction(v=>constantVersion===v&&!queryBusy&&queryCatalog,edition);
  // Charts that do not count towards the player's OP come last, whatever the order.
  await page.locator('[data-record-view=all]').click();
  for(const sort of ['score','constant','title']){
