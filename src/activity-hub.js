@@ -350,9 +350,11 @@ function renderVaultView(){
 
 function render(){
  if(!state.host)return;
- const subtabs=[['challenges','挑战课题'],['shop','商店'],['vault','我的收藏']]
+ const subtabs=[['challenges','挑战课题'],['shop','商店'],['vault','我的收藏'],['teams','小队']]
   .map(([k,lbl])=>`<button type="button" class="ah-subtab${state.tab===k?' is-active':''}" data-ah-tab="${k}" aria-pressed="${state.tab===k}">${lbl}</button>`).join('');
- const bodyHtml=state.loading&&!state.challenges.length&&!state.shopListings.length
+ const bodyHtml=state.tab==='teams'
+  ?'<div id="ahTeamsHost" class="ah-teams-host"><div class="ah-empty">正在加载小队模块…</div></div>'
+  :state.loading&&!state.challenges.length&&!state.shopListings.length
   ?'<div class="ah-empty">正在读取活动与商店数据…</div>'
   :state.tab==='shop'?renderShopView():state.tab==='vault'?renderVaultView():renderChallengesView();
 
@@ -369,6 +371,15 @@ function render(){
   ${bodyHtml}
  </div>`;
  bindEvents();
+ if(state.tab==='teams'&&typeof window.ensureTeamsChunk==='function'){
+  window.ensureTeamsChunk().then(()=>{
+   const host=state.host?.querySelector('#ahTeamsHost');
+   if(host&&state.tab==='teams')window.DeepChuniTeams?.mountHubView(host);
+  }).catch(()=>{
+   const host=state.host?.querySelector('#ahTeamsHost');
+   if(host&&state.tab==='teams')host.innerHTML='<div class="ah-empty">小队模块加载失败，请刷新重试。</div>';
+  });
+ }
 }
 
 function openLedgerDialog(){
@@ -602,12 +613,12 @@ async function refresh(){
 window.DeepChuniActivityHub={
  mount(container,subTab){
   state.host=container;
-  if(subTab&&['challenges','shop','vault'].includes(subTab))state.tab=subTab;
+  if(subTab&&['challenges','shop','vault','teams'].includes(subTab))state.tab=subTab;
   render();
   return refresh();
  },
  openTab(subTab){
-  if(['challenges','shop','vault'].includes(subTab))state.tab=subTab;
+  if(['challenges','shop','vault','teams'].includes(subTab))state.tab=subTab;
   render();
  },
  openChallenge(id){
