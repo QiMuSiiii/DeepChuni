@@ -444,17 +444,22 @@
       display: inline;
     }
 
-    #versionImpactDialog .ccg-rating {
+    /* Rating 在左、OP 在右，共用整行，不受上一行「定数」列宽影响。 */
+    #versionImpactDialog :is(.ccg-rating, .ccg-op) {
+      display: flex;
+      grid-area: 2 / 1 / auto / -1;
+      align-items: baseline;
       gap: 6px;
+      white-space: nowrap;
+    }
+
+    #versionImpactDialog .ccg-rating {
+      justify-self: start;
       padding-left: 50px;
     }
 
     #versionImpactDialog .ccg-op {
-      display: flex;
-      align-items: baseline;
-      justify-content: flex-end;
-      gap: 6px;
-      white-space: nowrap;
+      justify-self: end;
     }
 
     #versionImpactDialog :is(.ccg-rating, .ccg-op):empty {
