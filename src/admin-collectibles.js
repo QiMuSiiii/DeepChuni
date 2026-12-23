@@ -6,6 +6,21 @@ const adminVault = (() => {
  const tags = {general:'通用', challenge_exclusive:'课题限定', shop:'商店', event:'活动'};
  const rarities = {common:'普通', rare:'稀有', epic:'史诗', legendary:'传说', limited:'限定'};
  const tones = {normal:'普通', copper:'铜', silver:'银', gold:'金', platina:'白金', rainbow:'虹', ultima:'ULTIMA'};
+ const xmasStyleNames = [
+  ['prism-snow','星穹雪晶'],
+  ['rosegold-bell','瑰金圣钟'],
+  ['mithril-pine','秘银冬松'],
+  ['crimson-holly','绯曜碎晶'],
+  ['aurora-sleigh','极光圣翼']
+ ];
+ const xmasRanks = ['S','SS','SSS','SSS+','2 AJ','全 AJ'];
+ const xmasTones = Object.fromEntries(xmasStyleNames.flatMap(([style,name]) =>
+  xmasRanks.map((rank,i)=>[`xmas-${style}-${i+1}`,`圣诞·${name} T${i+1} (${rank})`])));
+ const xmasToneKey = value => {
+  const m=/^xmas-(prism-snow|rosegold-bell|mithril-pine|crimson-holly|aurora-sleigh)-([1-6])$/.exec(String(value||'').trim().toLowerCase());
+  return m ? `xmas-${m[1]}-${m[2]}` : '';
+ };
+ const plateToneSelect = (label,value) => `<label>${esc(label)}<select name="plateTone">${options(tones,value)}<optgroup label="圣夜课题 · 5 风格 × 6 档">${options(xmasTones,value)}</optgroup></select></label>`;
  const effects = {none:'无', 'foil-sweep':'流光', 'gilded-bevel':'鎏金', 'holo-prism':'棱镜', 'star-glint':'星芒', 'course-crest':'课题纹章'};
  const themes = {xvx:'亮色冰蓝 XVX', luminous:'粉彩 LUMINOUS', lost:'暗夜 PARADISE LOST', star:'鎏金暗夜 STAR', light:'Clean 浅', dark:'Clean 深'};
  const tabs = {collectibles:'收藏品库', shop:'商店货架', currency:'企鹅币管理'};
@@ -162,13 +177,14 @@ const adminVault = (() => {
 
  function editor(root,item,currency,reload) {
   const host=root.querySelector('.vault-edit');
+  const initialTone=xmasToneKey(item.plateTone)||xmasToneKey(item.id)||item.plateTone||'';
   host.innerHTML=`<h3>${item.id?'编辑':'新建'}收藏品</h3><form class="vault-fields">
    ${select('分类','type',types,item.type)}${field('名称','name',item.name,'required maxlength="64"')}
    <label class="vault-wide">说明<textarea name="description" maxlength="600" rows="2">${esc(item.description)}</textarea></label>
    ${select('稀有度','rarity',rarities,item.rarity)}${select('来源','sourceTag',tags,item.sourceTag)}
    ${field('重复返还（'+currency+'）','duplicateRefund',item.duplicateRefund??0,number)}${select('动效','fxPreset',effects,item.fxPreset)}
    ${select('称号样式','mode',{text:'文字底板',image:'上传贴图'},item.assetId?'image':'text')}
-   ${select('底板','plateTone',tones,item.plateTone)}
+   ${plateToneSelect('底板',initialTone)}
    <div class="vault-wide vault-upload"><label>上传贴图（PNG / WebP / GIF）<input type="file" name="asset" accept="image/png,image/webp,image/gif"></label>
     <progress max="1" hidden></progress><small role="status">${item.assetId?'已关联贴图':'最大 2.5 MB · 边长 ≤ 1600 px · GIF ≤ 60 帧'}</small></div>
    ${errorBox}<div class="vault-wide action-strip"><button type="submit" class="primary">保存收藏品</button><button type="button">重置</button></div>
@@ -190,7 +206,7 @@ const adminVault = (() => {
    f.plateTone.parentElement.hidden=!plate();
    fileBox.hidden=plate();
    save.disabled=!!form.dataset.saving||(!plate()&&(uploading||failed));
-   preview(root.querySelector('.vault-scenes'),{...draft(),assetUrl:plate()?null:asset.assetUrl});
+   preview(root.querySelector('.vault-scenes'),{...draft(),id:item.id,assetUrl:plate()?null:asset.assetUrl});
   }
   f.asset.addEventListener('change',async()=>{
    const file=f.asset.files[0];

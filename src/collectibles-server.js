@@ -5,6 +5,7 @@ const DEV_EQUIP_SLOTS=[...DEV_SITE_TROPHY_SLOTS,'avatar','avatar_frame','profile
 const DEV_ITEM_TYPES=['site_trophy','avatar','avatar_frame','profile_badge','profile_card_bg','card_sticker'];
 const DEV_FX=['none','foil-sweep','gilded-bevel','holo-prism','star-glint','course-crest'];
 const DEV_TONES=['normal','copper','silver','gold','platina','rainbow','ultima'];
+const DEV_XMAS_TONE=/^xmas-(prism-snow|rosegold-bell|mithril-pine|crimson-holly|aurora-sleigh)-[1-6]$/;
 const DEV_RARITIES=['common','rare','epic','legendary','limited'];
 const DEV_ITEM_SOURCES=['challenge_exclusive','shop','event','general'];
 
@@ -487,7 +488,7 @@ async function devAdminItem(env,method,id,b){
  const name=challengeCleanText(item.name,64),description=challengeCleanText(item.description,600,true);
  const assetId=item.assetId||null,plateTone=item.plateTone||null,refund=devEconomyInt(item.duplicateRefund);
  if(!name||!DEV_ITEM_TYPES.includes(type)||!DEV_RARITIES.includes(rarity)||!DEV_ITEM_SOURCES.includes(sourceTag)
-  ||!DEV_FX.includes(fxPreset)||plateTone&&!DEV_TONES.includes(plateTone)||!['active','archived'].includes(status))
+  ||!DEV_FX.includes(fxPreset)||plateTone&&!(DEV_TONES.includes(plateTone)||DEV_XMAS_TONE.test(plateTone))||!['active','archived'].includes(status))
   throw new AppError('请检查藏品名称、类型与外观设置');
  if(!assetId&&!['site_trophy','profile_badge'].includes(type))throw new AppError('该类型须上传图片');
  if(assetId&&!await db.prepare('SELECT 1 FROM dev_collectible_assets WHERE id=?').bind(assetId).first())throw new AppError('图片不存在');

@@ -2067,7 +2067,8 @@ function resolveXmasTrophy(it){
  if(!it)return null;
  const rawId=String(it.id||'').trim();
  const rawName=String(it.name||'').trim();
- let hit=parseXmasTrophyId(rawId);
+ let hit=parseXmasTrophyId(it.plateTone);
+ if(!hit)hit=parseXmasTrophyId(rawId);
  if(!hit&&rawName&&!/^prism[-_.:]/i.test(rawId)&&xmasByName.has(rawName)){
   hit=xmasByName.get(rawName);
  }
@@ -2261,6 +2262,7 @@ function hashText(str){
 
 function normalizeExplicitTone(raw){
  const t=String(raw||'').trim().toLowerCase();
+ if(parseXmasTrophyId(t))return '';
  if(!VALID_TONES.has(t))return '';
  if(t==='bronze')return 'copper';
  if(t==='platinum')return 'platina';

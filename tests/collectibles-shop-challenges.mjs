@@ -124,6 +124,7 @@ const { DB, env } = makeMemoryEnv('dev', { DEV_SITE: '1' });
 const adminCookie = await adminLogin(env);
 const alice = await registerUser(env, 'alice_dev');
 const bob = await registerUser(env, 'bob_dev');
+let xmasApiItem = null;
 
 // 2a. Asset upload validation: reject fake PNG, accept real PNG & GIF
 {
@@ -211,6 +212,41 @@ const bob = await registerUser(env, 'bob_dev');
     sourceTag: 'general',
     duplicateRefund: 60
   });
+  xmasApiItem = await mkItem({
+    type: 'site_trophy',
+    name: '管理员自定义六档圣夜称号',
+    description: '新建收藏品直接选择圣夜课题六档底板',
+    plateTone: 'xmas-crimson-holly-6',
+    fxPreset: 'holo-prism',
+    rarity: 'legendary',
+    sourceTag: 'general',
+    duplicateRefund: 0
+  });
+  assert.equal(xmasApiItem.plateTone, 'xmas-crimson-holly-6', 'New collectible preserves xmas plateTone');
+  assert.equal(xmasApiItem.name, '管理员自定义六档圣夜称号', 'New collectible preserves arbitrary custom text');
+  for (const badTone of [
+    'xmas-crimson-holly-0',
+    'xmas-crimson-holly-7',
+    'xmas-crimson-holly-06',
+    'xmas-crimson-holly-6x',
+    'xmas-crimson-holly',
+    'xmas-unknown-style-6',
+    'xmas-crimson-holly-6-extra',
+    'XMAS-CRIMSON-HOLLY-6'
+  ]) {
+    const bad = await req(env, 'POST', '/api/admin/console/collectibles', {
+      cookie: adminCookie,
+      body: {
+        type: 'site_trophy',
+        name: '非法圣夜底板测试',
+        plateTone: badTone,
+        fxPreset: 'none',
+        rarity: 'common',
+        sourceTag: 'general'
+      }
+    });
+    assert.equal(bad.status, 400, `Invalid xmas-like plateTone ${badTone} must be rejected: ${bad.text}`);
+  }
 
   // 2c. Exclusivity Lock check on Shop Listing
   const blockedList = await req(env, 'POST', '/api/admin/console/shop', {
@@ -562,6 +598,24 @@ const bob = await registerUser(env, 'bob_dev');
 // ---------------------------------------------------------------------------
 // 3. Playwright Browser E2E + Multi-Viewport (320px / 390px / 1440px) Layout Check
 // ---------------------------------------------------------------------------
+const existingXmasId = 'xmas-prism-snow-4';
+const existingXmasOldName = '星穹降雪时刻';
+const existingXmasCustomName = '管理员自定义圣夜四档称号';
+await DB.prepare(
+  `INSERT INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
+).bind(
+  existingXmasId,
+  'site_trophy',
+  existingXmasOldName,
+  '圣夜课题旧底板用于改名保留样式测试',
+  'gold',
+  'foil-sweep',
+  'epic',
+  'challenge_exclusive',
+  'active',
+  Date.now(),
+  Date.now(),
+).run();
 const server = http.createServer(async (nodeReq, nodeRes) => {
   try {
     const chunks = [];
@@ -644,7 +698,102 @@ try {
   await aPage.goto(baseUrl + '/admin', { waitUntil: 'networkidle' });
   await aPage.locator('#navCollectiblesBtn:not([hidden])').waitFor({ timeout: 15000 });
   await aPage.locator('#navCollectiblesBtn').click();
-  await aPage.waitForTimeout(350);
+  await aPage.waitForSelector('.vault-grid article[data-item="' + existingXmasId + '"]', { timeout: 15000 });
+
+  // Admin editor: existing xmas-* item with legacy plateTone derives its xmas tone,
+  // keeps xmas-studio Canvas style while renaming and renders the custom text in live preview.
+  await aPage.locator('.vault-grid article[data-item="' + existingXmasId + '"] [data-edit]').click();
+  await aPage.waitForFunction(id => document.querySelector('.vault-edit select[name="plateTone"]')?.value === id, `xmas-prism-snow-4`);
+  const toneSelect = await aPage.evaluate(() => {
+    const sel = document.querySelector('.vault-edit select[name="plateTone"]');
+    const groups = [...sel.querySelectorAll('optgroup')];
+    return {
+      regular: [...sel.querySelectorAll(':scope > option')].map(o => o.value),
+      groupLabels: groups.map(g => g.label),
+      xmas: [...sel.querySelectorAll('optgroup option')].map(o => ({ value: o.value, text: o.textContent })),
+    };
+  });
+  assert.deepEqual(toneSelect.regular, ['normal', 'copper', 'silver', 'gold', 'platina', 'rainbow', 'ultima'], 'Regular plate tones stay first');
+  assert.deepEqual(toneSelect.groupLabels, ['圣夜课题 · 5 风格 × 6 档'], 'Xmas optgroup label matches');
+  assert.equal(toneSelect.xmas.length, 30, 'All 30 Xmas style x tier options exist');
+  assert.deepEqual(toneSelect.xmas[0], { value: 'xmas-prism-snow-1', text: '圣诞·星穹雪晶 T1 (S)' }, 'First Xmas option label');
+  assert.deepEqual(toneSelect.xmas[6], { value: 'xmas-rosegold-bell-1', text: '圣诞·瑰金圣钟 T1 (S)' }, 'Rosegold Xmas style name matches XMAS_STYLES');
+  assert.deepEqual(toneSelect.xmas[12], { value: 'xmas-mithril-pine-1', text: '圣诞·秘银冬松 T1 (S)' }, 'Mithril Xmas style name matches XMAS_STYLES');
+  assert.deepEqual(toneSelect.xmas[18], { value: 'xmas-crimson-holly-1', text: '圣诞·绯曜碎晶 T1 (S)' }, 'Crimson Xmas style name matches XMAS_STYLES');
+  assert.deepEqual(toneSelect.xmas[29], { value: 'xmas-aurora-sleigh-6', text: '圣诞·极光圣翼 T6 (全 AJ)' }, 'Last Xmas option label');
+
+  await aPage.locator('.vault-edit input[name="name"]').fill(existingXmasCustomName);
+  await aPage.waitForFunction(expected => {
+    const canvases = [...document.querySelectorAll('.vault-scenes canvas.dc-st-xmas-canvas')];
+    return canvases.length === 3 && canvases.every(c =>
+      c.dataset.xmasText === expected &&
+      c.dataset.xmasStyle === 'prism-snow' &&
+      c.dataset.xmasTier === '4' &&
+      c.dataset.xmasPainted === '1');
+  }, existingXmasCustomName, { timeout: 10000 });
+  const adminPreview = await aPage.evaluate(() => [...document.querySelectorAll('.vault-scenes .dc-site-trophy')].map(host => ({
+    theme: host.dataset.trophyTheme || '',
+    renderer: host.dataset.trophyRenderer || '',
+    style: host.dataset.xmasStyle || '',
+    tier: Number(host.dataset.xmasTier || 0),
+    hasXmas: host.classList.contains('is-xmas'),
+    hasPrism: host.classList.contains('is-prism'),
+    text: host.querySelector('canvas.dc-st-xmas-canvas')?.dataset.xmasText || '',
+    painted: host.querySelector('canvas.dc-st-xmas-canvas')?.dataset.xmasPainted === '1',
+  })));
+  assert.equal(adminPreview.length, 3, 'Admin live preview renders all 3 scales');
+  for (const preview of adminPreview) {
+    assert.equal(preview.theme, 'xmas', 'Admin preview keeps xmas theme after rename');
+    assert.equal(preview.renderer, 'xmas-studio', 'Admin preview keeps xmas-studio renderer after rename');
+    assert.equal(preview.style, 'prism-snow', 'Admin preview keeps prism-snow style after rename');
+    assert.equal(preview.tier, 4, 'Admin preview keeps tier 4 after rename');
+    assert.equal(preview.text, existingXmasCustomName, 'Admin preview renders custom rename text');
+    assert.equal(preview.hasXmas, true, 'Admin preview keeps is-xmas class after rename');
+    assert.equal(preview.hasPrism, false, 'Admin preview does not fall back to Prism after rename');
+    assert.equal(preview.painted, true, 'Admin preview xmas canvas is painted');
+  }
+
+  await aPage.locator('.vault-edit button[type="submit"]').click();
+  await aPage.waitForFunction(({ id, name }) => {
+    const article = document.querySelector(`.vault-grid article[data-item="${id}"]`);
+    return article && article.textContent.includes(name);
+  }, { id: existingXmasId, name: existingXmasCustomName }, { timeout: 10000 });
+  const savedXmasRow = await DB.prepare('SELECT name,plate_tone FROM dev_collectible_items WHERE id=?').bind(existingXmasId).first();
+  assert.equal(savedXmasRow.name, existingXmasCustomName, 'Admin save persists custom xmas name');
+  assert.equal(savedXmasRow.plate_tone, 'xmas-prism-snow-4', 'Admin save persists derived xmas plate tone');
+
+  // New API-created collectible with xmas-crimson-holly-6 renders crimson-holly Tier 6 Canvas with custom text
+  await aPage.evaluate(item => {
+    const box = document.createElement('div');
+    box.id = 'xmasNewCollectibleCheck';
+    box.innerHTML = window.renderSiteTrophyHtml(item);
+    document.body.appendChild(box);
+  }, xmasApiItem);
+  await aPage.waitForSelector('#xmasNewCollectibleCheck .dc-site-trophy[data-trophy-theme="xmas"][data-trophy-renderer="xmas-studio"][data-xmas-style="crimson-holly"][data-xmas-tier="6"] canvas.dc-st-xmas-canvas[data-xmas-painted="1"]', { timeout: 10000 });
+  const newXmasRender = await aPage.evaluate(() => {
+    const host = document.querySelector('#xmasNewCollectibleCheck .dc-site-trophy');
+    const canvas = host?.querySelector('canvas.dc-st-xmas-canvas');
+    return {
+      theme: host?.dataset?.trophyTheme || '',
+      renderer: host?.dataset?.trophyRenderer || '',
+      style: host?.dataset?.xmasStyle || '',
+      tier: Number(host?.dataset?.xmasTier || 0),
+      text: canvas?.dataset?.xmasText || '',
+      painted: canvas?.dataset?.xmasPainted === '1',
+      hasXmas: Boolean(host?.classList?.contains('is-xmas')),
+      hasPrism: Boolean(host?.classList?.contains('is-prism')),
+    };
+  });
+  assert.equal(newXmasRender.theme, 'xmas', 'New collectible renders xmas theme');
+  assert.equal(newXmasRender.renderer, 'xmas-studio', 'New collectible renders xmas-studio');
+  assert.equal(newXmasRender.style, 'crimson-holly', 'New collectible renders crimson-holly style');
+  assert.equal(newXmasRender.tier, 6, 'New collectible renders Tier 6');
+  assert.equal(newXmasRender.text, '管理员自定义六档圣夜称号', 'New collectible renders arbitrary custom text');
+  assert.equal(newXmasRender.painted, true, 'New collectible canvas is painted');
+  assert.equal(newXmasRender.hasXmas, true, 'New collectible carries is-xmas class');
+  assert.equal(newXmasRender.hasPrism, false, 'New collectible does not fall back to Prism');
+  await aPage.evaluate(() => document.getElementById('xmasNewCollectibleCheck')?.remove());
+
   await aPage.locator('#navChallengesBtn').click();
   await aPage.waitForTimeout(350);
   await aCtx.close();

@@ -197,4 +197,34 @@ const xmasXss=win.renderSiteTrophyHtml({id:'xmas-prism-snow-6',name:'<img src=x 
 assert.ok(!xmasXss.includes('<img '),`Xmas XSS payload must be escaped: ${xmasXss}`);
 assert.ok(xmasXss.includes('&lt;img src=x onerror=alert(1)&gt;'));
 
-console.log('PASS site-trophy-render: 100% Prism + 30 Xmas studio canvas engines, zero SVG/raster fallbacks, exactOnly guard, fxEnabled/compact/dense, XSS guard.');
+// Xmas plateTone support & resolution priority: plateTone -> id -> default name; custom text always wins
+const xmasPlateToneCases=[
+ [{id:'random-uuid-xmas',type:'site_trophy',name:'我的圣夜六档称号',plateTone:'xmas-crimson-holly-6'},'crimson-holly',6,'我的圣夜六档称号'],
+ [{id:'xmas-prism-snow-2',type:'site_trophy',name:'底板优先于 ID',plateTone:'xmas-rosegold-bell-4'},'rosegold-bell',4,'底板优先于 ID'],
+ [{id:'xmas-mithril-pine-3',type:'site_trophy',name:'改名校验仍保留 ID 风格',plateTone:'gold'},'mithril-pine',3,'改名校验仍保留 ID 风格'],
+ [{id:'prism-peak-6',type:'site_trophy',name:'底板优先于棱镜 ID',plateTone:'xmas-aurora-sleigh-5'},'aurora-sleigh',5,'底板优先于棱镜 ID'],
+ [{id:'random-uuid-empty',type:'site_trophy',name:'',plateTone:'xmas-crimson-holly-6'},'crimson-holly',6,'绯曜圣夜·烬火称王']
+];
+for(const [item,expectedStyle,expectedTier,expectedText] of xmasPlateToneCases){
+ const spec=win.resolveSiteTrophySpec(item);
+ assert.equal(spec.theme,'xmas',`${item.id}/${item.plateTone} must resolve to xmas theme`);
+ assert.equal(spec.renderer,'xmas-studio',`${item.id}/${item.plateTone} must use xmas-studio renderer`);
+ assert.equal(spec.xmasStyle,expectedStyle,`${item.id}/${item.plateTone} style mismatch`);
+ assert.equal(spec.xmasTier,expectedTier,`${item.id}/${item.plateTone} tier mismatch`);
+ assert.equal(spec.xmasText,expectedText,`${item.id}/${item.plateTone} text mismatch`);
+ assert.equal(spec.prismId,null,`${item.id}/${item.plateTone} must not resolve as Prism`);
+ const out=win.renderSiteTrophyHtml(item,{compact:false});
+ assert.ok(out.includes('data-trophy-theme="xmas"'),`${item.id}/${item.plateTone} renders xmas theme`);
+ assert.ok(out.includes('data-trophy-renderer="xmas-studio"'),`${item.id}/${item.plateTone} renders xmas-studio`);
+ assert.ok(out.includes(`data-xmas-style="${expectedStyle}"`),`${item.id}/${item.plateTone} renders style`);
+ assert.ok(out.includes(`data-xmas-tier="${expectedTier}"`),`${item.id}/${item.plateTone} renders tier`);
+ assert.ok(out.includes(`data-xmas-text="${expectedText}"`),`${item.id}/${item.plateTone} renders text`);
+ assert.ok(out.includes('<canvas class="dc-st-xmas-canvas"'),`${item.id}/${item.plateTone} renders xmas canvas`);
+ assert.ok(!out.includes('is-prism'),`${item.id}/${item.plateTone} must not carry is-prism`);
+}
+
+// Name fallback keeps the existing Prism-id guard and invalid xmas-like plate tones do not match
+assert.equal(win.resolveSiteTrophySpec({id:'prism-peak-6',name:'初雪降落时',plateTone:'gold'}).theme,'prism','Prism ID must block xmas name fallback');
+assert.equal(win.resolveSiteTrophySpec({id:'random-uuid-invalid-tone',name:'普通称号',plateTone:'xmas-crimson-holly-7'}).theme,'prism','Invalid xmas-like plate tone must not resolve xmas');
+
+console.log('PASS site-trophy-render: 100% Prism + 30 Xmas studio canvas engines, plateTone priority, zero SVG/raster fallbacks, exactOnly guard, fxEnabled/compact/dense, XSS guard.');

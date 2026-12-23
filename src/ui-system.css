@@ -3717,8 +3717,8 @@
   /* Multi-slot trophy stack (.trophy-stack297 .trophy-slot297):
      Primary & sub slots and all trophy types (.ver-trophy-fx108.ver-fx-plate,
      direct .trophy-img, .net-title-plate, .dc-site-trophy) share one exact 608:72 width/height box. */
-  .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code, .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)),
-  #profilePage .player-home.compact-profile .top-trophy.trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code, .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)) {
+  .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code:not(.is-xmas), .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)),
+  #profilePage .player-home.compact-profile .top-trophy.trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code:not(.is-xmas), .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)) {
     width: var(--trophy-fx-w, var(--trophy-slot-w, min(100%, 480px)));
     min-width: 0;
     max-width: 100%;
@@ -3743,8 +3743,8 @@
     line-height: 1.15;
   }
 
-  #profileEditor .pe238-trophy-prev .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code, .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)),
-  .trophy-preview-stage108 .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code, .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)) {
+  #profileEditor .pe238-trophy-prev .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code:not(.is-xmas), .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)),
+  .trophy-preview-stage108 .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code:not(.is-xmas), .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)) {
     width: var(--trophy-fx-w, var(--trophy-slot-w, min(96%, 440px)));
   }
 
@@ -3765,13 +3765,13 @@
       width: var(--trophy-fx-w, min(98%, 340px));
     }
 
-    .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code, .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)),
-    #profilePage .player-home.compact-profile .top-trophy.trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code, .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)) {
+    .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code:not(.is-xmas), .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)),
+    #profilePage .player-home.compact-profile .top-trophy.trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code:not(.is-xmas), .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)) {
       width: var(--trophy-fx-w, var(--trophy-slot-w, min(98%, 360px)));
     }
 
-    #profileEditor .pe238-trophy-prev .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code, .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)),
-    .trophy-preview-stage108 .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code, .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)) {
+    #profileEditor .pe238-trophy-prev .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code:not(.is-xmas), .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)),
+    .trophy-preview-stage108 .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code:not(.is-xmas), .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)) {
       width: var(--trophy-fx-w, var(--trophy-slot-w, min(98%, 340px)));
     }
   }
@@ -3781,10 +3781,10 @@
       width: var(--trophy-fx-w, 98%);
     }
 
-    .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code, .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)),
-    #profilePage .player-home.compact-profile .top-trophy.trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code, .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)),
-    #profileEditor .pe238-trophy-prev .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code, .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)),
-    .trophy-preview-stage108 .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code, .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)) {
+    .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code:not(.is-xmas), .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)),
+    #profilePage .player-home.compact-profile .top-trophy.trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code:not(.is-xmas), .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)),
+    #profileEditor .pe238-trophy-prev .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code:not(.is-xmas), .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)),
+    .trophy-preview-stage108 .trophy-stack297 .trophy-slot297 > :is(.ver-trophy-fx108.ver-fx-plate, .trophy-img, .net-title-plate, .dc-site-trophy.is-code:not(.is-xmas), .dc-site-trophy.is-image, .dc-site-trophy.is-plate:not(.is-code)) {
       width: var(--trophy-fx-w, var(--trophy-slot-w, 98%));
     }
   }
