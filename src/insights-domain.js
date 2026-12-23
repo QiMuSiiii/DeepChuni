@@ -286,26 +286,4 @@ function chartMistakeBudget(notes,used={},targets=[1007500,1009000]){
  });
  return {valid:true,count,loss,score,rows};
 }
-function insightMetrics(rows,version,newVersions){
- const op=calculateOP(rows,true),r=profileRating(rows,version,newVersions),selection=bestSelection(rows,null,version,newVersions),representatives=[...selectPlayerOPCharts(rows).earned.values()].map(row=>({id:row.id,key:chartKey(row),op:row.op}));
- return {op,rating:r,selection,representatives};
-}
-function compareVersionImpact(beforeCatalog,afterCatalog,scores,preferences={},options={}){
- const beforeVersion=Number(options.beforeVersion??beforeCatalog.meta?.version??24500),afterVersion=Number(options.afterVersion??afterCatalog.meta?.version??25000),poolVersion=Number(options.poolVersion??beforeVersion),newVersions=options.newVersions||[poolVersion],beforeCharts=chartsForCatalog(beforeCatalog),afterCharts=chartsForCatalog(afterCatalog),beforeMap=new Map(beforeCharts.map(c=>[chartKey(c),c])),afterMap=new Map(afterCharts.map(c=>[chartKey(c),c]));
- const beforeRows=rowsForCharts(beforeCharts,scores,preferences,beforeVersion),afterRows=rowsForCharts(afterCharts,scores,preferences,afterVersion),beforeRowMap=new Map(beforeRows.map(r=>[chartKey(r),r])),afterRowMap=new Map(afterRows.map(r=>[chartKey(r),r])),commonKeys=[...beforeMap.keys()].filter(k=>afterMap.has(k)&&Number.isFinite(beforeMap.get(k).constant)&&Number.isFinite(afterMap.get(k).constant)),commonSet=new Set(commonKeys);
- const commonBefore=commonKeys.map(k=>beforeMap.get(k)),frozenAfter=commonKeys.map(k=>({...beforeMap.get(k),constant:afterMap.get(k).constant,level:afterMap.get(k).level,maxOp:afterMap.get(k).maxOp})),commonAfter=commonKeys.map(k=>afterMap.get(k));
- const before=insightMetrics(beforeRows,options.beforePoolVersion??beforeVersion,options.beforeNewVersions||[beforeVersion]),after=insightMetrics(afterRows,options.afterPoolVersion??afterVersion,options.afterNewVersions||[afterVersion]),pureA=insightMetrics(rowsForCharts(commonBefore,scores,preferences,poolVersion),poolVersion,newVersions),pureB=insightMetrics(rowsForCharts(frozenAfter,scores,preferences,poolVersion),poolVersion,newVersions),targetB=insightMetrics(rowsForCharts(commonAfter,scores,preferences,afterVersion),options.afterPoolVersion??afterVersion,options.afterNewVersions||[afterVersion]);
- const beforeWinners=new Map(before.representatives.map(r=>[String(r.id),r])),afterWinners=new Map(after.representatives.map(r=>[String(r.id),r])),winnerChanges=[];
- for(const id of new Set([...beforeWinners.keys(),...afterWinners.keys()])){const a=beforeWinners.get(id),b=afterWinners.get(id);if(a?.key!==b?.key)winnerChanges.push({id:Number(id),beforeKey:a?.key??null,afterKey:b?.key??null,beforeOP:a?.op??0,afterOP:b?.op??0});}
- const changedSongs=new Set(winnerChanges.map(x=>String(x.id))),changes=[];
- for(const k of new Set([...beforeMap.keys(),...afterMap.keys()])){
-  const a=beforeRowMap.get(k),b=afterRowMap.get(k),beforeConstant=Number.isFinite(a?.constant)?a.constant:null,afterConstant=Number.isFinite(b?.constant)?b.constant:null;
-  const status=!a?'added':!b?'removed':beforeConstant===null||afterConstant===null?'unknown':afterConstant>beforeConstant?'up':afterConstant<beforeConstant?'down':'same';
-  if(status==='same'&&!changedSongs.has(String((b||a).id)))continue;
-  changes.push({id:(b||a).id,level_index:(b||a).level_index,title:(b||a).title,level:(b||a).level,beforeConstant,afterConstant,delta:beforeConstant!==null&&afterConstant!==null?afterConstant-beforeConstant:null,beforeOP:a?.op??null,afterOP:b?.op??null,opDelta:Number.isFinite(a?.op)&&Number.isFinite(b?.op)?b.op-a.op:null,beforeRating:a?.rating??null,afterRating:b?.rating??null,status,winnerChanged:changedSongs.has(String((b||a).id)),played:!!(a?.played||b?.played)});
- }
- changes.sort((a,b)=>Math.abs(b.delta||0)-Math.abs(a.delta||0)||a.id-b.id||a.level_index-b.level_index);
- const value=r=>r?.value??0;
- return {before,after,opDelta:after.op.op-before.op.op,maxDelta:after.op.max-before.op.max,ratingDelta:value(after.rating)-value(before.rating),pureConstant:{before:pureA,after:pureB,opDelta:pureB.op.op-pureA.op.op,maxDelta:pureB.op.max-pureA.op.max,ratingDelta:value(pureB.rating)-value(pureA.rating),charts:commonKeys.length},targetPool:{before:pureB,after:targetB,ratingDelta:value(targetB.rating)-value(pureB.rating)},availability:{added:[...afterMap.keys()].filter(k=>!beforeMap.has(k)),removed:[...beforeMap.keys()].filter(k=>!afterMap.has(k))},unknown:{before:beforeCharts.filter(c=>!Number.isFinite(c.constant)).length,after:afterCharts.filter(c=>!Number.isFinite(c.constant)).length,excludedKeys:[...new Set([...beforeMap.keys(),...afterMap.keys()])].filter(k=>beforeMap.has(k)&&afterMap.has(k)&&!commonSet.has(k))},changes,winnerChanges};
-}
 

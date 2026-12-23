@@ -254,7 +254,6 @@ body[data-art-theme=mate] .course-track105{background:rgba(255,250,232,.52)}
 .chunirec-subtabs108{margin:6px 0 2px!important}
 .stat-diff-pos108{color:#128061;font-weight:700}
 .stat-diff-neg108{color:#b63e3e;font-weight:700}
-.jp25000-preview-box105{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--soft,rgba(104,102,214,.06))}
 
 @media (max-width:760px){
  .course-grid105{grid-template-columns:minmax(0,1fr)}

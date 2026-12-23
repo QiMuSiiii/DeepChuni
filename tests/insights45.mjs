@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import zlib from 'node:zlib';
 
 const app=fs.readFileSync('src/app.js','utf8'),ctx=vm.createContext({console,localStorage:{getItem:()=>null},document:{querySelector:()=>null,querySelectorAll:()=>[]},setTimeout,clearTimeout});
-vm.runInContext(fs.readFileSync('src/domain.js','utf8')+'\n'+pageScripts(['app.js'])+'\n'+fs.readFileSync('src/refactor-domain.js','utf8')+'\n'+fs.readFileSync('src/insights-domain.js','utf8'),ctx);
+vm.runInContext(fs.readFileSync('src/domain.js','utf8')+'\n'+pageScripts(['app.js'])+'\n'+fs.readFileSync('src/refactor-domain.js','utf8')+'\n'+fs.readFileSync('src/insights-domain.js','utf8')+'\n'+fs.readFileSync('src/constant-change-domain.js','utf8'),ctx);
 const run=s=>vm.runInContext(s,ctx);
 const cn=JSON.parse(fs.readFileSync('src/catalog-24000.json'));
 const archives=JSON.parse(fs.readFileSync('src/history-snapshots.json'));
@@ -125,15 +125,27 @@ ctx.beforeCatalog.songs[0].difficulties.push({difficulty:3,version:23000,level:'
 ctx.afterCatalog=catalog(25000,[song(1,13,2),song(2,null),song(4,14,3,25000)]);
 ctx.afterCatalog.songs[0].difficulties.push({difficulty:3,version:23000,level:'15',level_value:15});
 ctx.comparisonScores=[{id:1,level_index:2,score:1010000,full_combo:'alljusticecritical'},{id:1,level_index:3,score:1000000,full_combo:'alljustice'}];
-const comparison=run('compareVersionImpact(beforeCatalog,afterCatalog,comparisonScores,{}, {poolVersion:24500,newVersions:[24000,24500]})');
-assert.equal(comparison.pureConstant.charts,2);
-assert.equal(comparison.pureConstant.opDelta,1);
-assert.equal(comparison.pureConstant.maxDelta,5);
-assert.equal(comparison.winnerChanges.find(x=>x.id===1).beforeKey,'1:2');
-assert.equal(comparison.winnerChanges.find(x=>x.id===1).afterKey,'1:3');
-assert.ok(comparison.availability.added.includes('4:3'));
-assert.ok(comparison.availability.removed.includes('3:3'));
-assert.ok(comparison.unknown.excludedKeys.includes('2:3'));
-assert.equal(comparison.changes.find(x=>x.id===2).status,'unknown','missing constants are not removals');
-console.log('Passed: all eight deterministic/legal CN and JP demos; actual same-song OP gains; exact B30/N20 gains; note tolerance integer boundaries; safe chunirec mapping; fixed-pool vs version/availability comparisons.');
+const comparison=run('compareVersionImpact(beforeCatalog,afterCatalog,comparisonScores,{}, {before:ratingScope("cn",24527),after:ratingScope("jp",25000)})');
+const comparisonKeys=list=>[...list].map(c=>c.id+':'+(c.level_index??c.difficulty)).sort();
+assert.deepEqual([...comparison.changes].map(c=>[c.key,c.from,c.to,c.delta]),[['1:3',14,15,1]],'only charts with a constant on both sides are compared');
+assert.equal(comparison.opDelta,1);
+assert.equal(comparison.maxDelta,5);
+assert.equal(comparison.from.counted.get('1').key,'1:2');
+assert.equal(comparison.to.counted.get('1').key,'1:3');
+assert.deepEqual(comparisonKeys(comparison.onlyAfter),['4:3']);
+assert.deepEqual(comparisonKeys(comparison.onlyBefore),['2:3','3:3'],'removed charts and missing constants are listed, not counted as losses');
+assert.equal(comparison.changes[0].opDelta,1,'the song gain is credited to the chart that caused it');
+// Real catalogs: the starting point is the player's own Rating / OP, and the rows add up to the total.
+for(const id of ['perfect','high','beginner']){
+ const real=run(`(()=>{const scores=buildDemo(DEMO_PRESETS.find(p=>p.id==="${id}"),cnCharts45,24000).scores,before=ratingScope("cn",24527),after=ratingScope("jp",25000);
+  const r=compareVersionImpact(cn,jp,scores,{},{before,after}),rows=rowsForCharts(cnCharts45,scores,{},24527);
+  return {r,rating:profileRating(rows,before.version,before.newVersions).value,op:calculateOP(rows,true).op,unplayed:r.changes.filter(c=>c.opDelta!==null&&!c.played).length};})()`);
+ assert.equal(real.r.from.rating.value,real.rating,id);
+ assert.equal(real.r.from.op,real.op,id);
+ assert.ok(real.r.changes.length>0);
+ assert.ok(Math.abs([...real.r.changes].reduce((n,c)=>n+(c.opDelta??0),0)-real.r.opDelta)<1e-6,id+': rows add up to the OP change');
+ assert.equal(real.unplayed,0,'an unplayed chart cannot change player OP');
+ assert.equal(real.r.to.rating.newCount,real.r.from.rating.newCount,'the comparison keeps the B30 / N20 split');
+}
+console.log('Passed: all eight deterministic/legal CN and JP demos; actual same-song OP gains; exact B30/N20 gains; note tolerance integer boundaries; safe chunirec mapping; constant-only version comparison.');
 

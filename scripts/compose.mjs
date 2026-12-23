@@ -27,6 +27,7 @@ const cssFiles=[
 const splitCssMap198={
  'annual-report':'annual-report.css',
  'plate-progress':'plate-progress.css',
+ 'constant-change':'constant-change.css',
  luminous:'theme-luminous142.css',
  sun:'theme-sun142.css',
  new:'theme-new142.css',
@@ -146,6 +147,7 @@ app+='\n'+await readSrc('clean-ui174.js');
 const chunkJsDefs198={
  'annual-report':['board-art.js','annual-report.js'],
  'plate-progress':['plate-progress.js'],
+ 'constant-change':['constant-change-domain.js','constant-change.js'],
  pinyin:['vendor/pinyin-pro-3.27.0.js'],
  'creator-search':['creator-search103.js'],
  'qqbot-render':['qqbot-help-commands.js','qqbot-render150.js'],

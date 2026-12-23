@@ -3646,44 +3646,6 @@ function openCustomCourse105(){
 }
 // Course Mode is now opened via Toolbox (openCourseDialog105) rather than inside #versionPage.
 
-// 9. Cross-Region JP latest constant preview inside openVersionImpact
-if(typeof openVersionImpact==='function'){
- const openImpactBase105=openVersionImpact;
- openVersionImpact=async function(){
-  await openImpactBase105();
-  const dlg=$('#versionImpactDialog')||[...document.querySelectorAll('dialog')].at(-1);
-  const body=dlg?.querySelector('.insight-body');
-  if(!body||$('#jp25000PreviewBtn105'))return;
-  const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
-  const jpLbl=typeof gameVersionLabel==='function'?gameVersionLabel(jpVer,'MATE PLUS'):'MATE PLUS';
-  body.insertAdjacentHTML('afterbegin',`<div class="jp25000-preview-box105"><button type="button" class="btn small gold" id="jp25000PreviewBtn105">预演套用日服现行定数 (JP ${esc(jpLbl)} ${jpVer})</button><div id="jp25000PreviewOut105"></div></div>`);
-  $('#jp25000PreviewBtn105').onclick=async()=>{
-   const btn=$('#jp25000PreviewBtn105'),out=$('#jp25000PreviewOut105');
-   btn.disabled=true;out.innerHTML=`<p class="note">正在拉取日服 ${esc(jpLbl)} ${jpVer} 定数…</p>`;
-   try{
-    const jpCat=await api(`/api/catalog/query?region=jp&constantVersion=${jpVer}`);
-    const jpCharts=typeof chartsForCatalog==='function'?chartsForCatalog(jpCat):[];
-    const jpRows=typeof rowsForCharts==='function'?rowsForCharts(jpCharts,effectiveScores(),preferences(),jpVer):[];
-    const cnProf=typeof profileRating==='function'?profileRating(rows,ratingScope(libraryRegion,constantVersion).version,ratingScope(libraryRegion,constantVersion).newVersions):null;
-    const jpScope=ratingScope('jp',jpVer);
-    const jpProf=typeof profileRating==='function'?profileRating(jpRows,jpScope.version,jpScope.newVersions):null;
-    const jpOp=typeof calculateOP==='function'?calculateOP(jpRows,true):null;
-    const cnMap=new Map(rows.map(r=>[r.id+':'+r.level_index,r]));
-    const diffs=[];
-    for(const jr of jpRows){
-     const cr=cnMap.get(jr.id+':'+jr.level_index);
-     if(cr&&cr.played&&Number.isFinite(cr.constant)&&Number.isFinite(jr.constant)){
-      const d=Math.round((jr.constant-cr.constant)*10)/10;
-      if(d!==0)diffs.push({title:jr.title,diff:jr.level_index,from:cr.constant,to:jr.constant,delta:d});
-     }
-    }
-    diffs.sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
-    out.innerHTML=`<p class="note"><b>日服 ${esc(jpLbl)} ${jpVer} 预演：</b>B50 ${fmtRating2(cnProf?.value)} → <b>${fmtRating2(jpProf?.value)}</b> · 玩家 OP ${jpOp?opFixed(jpOp.pct)+'%':'—'}</p><p class="note">已游玩曲目定数变化 ${diffs.length} 张：${diffs.slice(0,8).map(x=>`${esc(x.title)}(${DIFF[x.diff]}) ${x.from.toFixed(1)}→<b>${x.to.toFixed(1)}</b>(${x.delta>0?'+':''}${x.delta.toFixed(1)})`).join(' · ')||'暂无变动'}</p>`;
-   }catch(err){out.textContent='预演失败：'+err.message;}finally{btn.disabled=false;}
-  };
- };
-}
-
 // 10. Inject "+ 待打" into detail(), openRecommendations(), openRandomSet() + provenance badges on cards
 function detailTodoSection105(r){
   const box=$('#detailBody');if(!box||!r)return;
