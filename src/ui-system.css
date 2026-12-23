@@ -5508,7 +5508,7 @@
 
   #profilePage .home-challenge-entry .hce-sub {
     font-size: 12px;
-    color: var(--ds-muted, #64748b);
+    color: var(--ds-ink-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
