@@ -3507,6 +3507,11 @@
     font-weight: 600;
     white-space: nowrap;
   }
+  /* FC green and AJ gold, as in the statistics. */
+  #homeNextGoals .home-goal-tag[data-lamp="fc"] { color: #047857; }
+  #homeNextGoals .home-goal-tag[data-lamp="aj"] { color: #b45309; }
+  :is(body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]), html[data-clean-scheme="dark"] body) #homeNextGoals .home-goal-tag[data-lamp="fc"] { color: #34d399; }
+  :is(body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]), html[data-clean-scheme="dark"] body) #homeNextGoals .home-goal-tag[data-lamp="aj"] { color: #fbbf24; }
   #homeNextGoals .home-goal-scores {
     grid-area: scores;
     display: flex;

@@ -941,7 +941,7 @@ body:is([data-art-theme="star"], [data-art-theme="origin"]) .wd151-cell.is-miss 
 .wd151-ar.is-early,
 .wd151-ar.is-late{height:auto;padding:2px 5px;font-size:10.5px;letter-spacing:.02em;line-height:1.15;white-space:nowrap;}
 .wd151-ar.is-early{background:rgba(14,165,233,.20);color:#075985;}
-.wd151-ar.is-late{background:rgba(244,63,94,.18);color:#be123c;}
+.wd151-ar.is-late{background:rgba(244,63,94,.18);color:#9f1239;}
 .wd151-cell.is-close .wd151-ar.is-early{background:rgba(3,105,161,.18);color:#0c4a6e;}
 .wd151-cell.is-close .wd151-ar.is-late{background:rgba(159,18,57,.18);color:#881337;}
 body[data-art-theme="paradiselost"] .wd151-cell.is-miss .wd151-ar.is-early,
