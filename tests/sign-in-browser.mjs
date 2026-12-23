@@ -29,6 +29,8 @@ try{
  await page.route('**/api/session',route=>route.fulfill({json:{user:null,sources:[],manualScores:[],oauthReady:false,qqReady:false}}));
  await page.goto(preview.url);await page.waitForFunction(()=>!!current&&!!queryCatalog&&!queryBusy);await fill(page,user);await page.waitForFunction(()=>document.querySelector('#siteAuthError')?.textContent.includes('会话未保存'));
  assert.equal(await page.locator('#siteAccountDialog').evaluate(el=>el.open),true);assert.equal(await page.evaluate(()=>siteUser),null);assert.notEqual(await page.locator('#toast').innerText(),'已登录');await context.close();
+ // 好友查分 asks a visitor to sign in: the form must be there even if the account center was never opened.
+ const visitor=await browser.newPage();visitor.on('pageerror',e=>errors.push(e.message));await visitor.goto(preview.url);await visitor.waitForFunction(()=>!!current&&!!queryCatalog&&!queryBusy);await visitor.evaluate(()=>openLookup79());await visitor.locator('#siteAccountDialog[open] #siteUsername').waitFor({state:'visible'});await visitor.close();
  const empty=await setup('sign_in_empty',false),ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await ctx.newPage();await p.goto(preview.url);await p.waitForFunction(()=>!!current&&!!queryCatalog&&!queryBusy);await fill(p,empty);await p.waitForFunction(()=>!!siteUser&&current?.empty&&!document.querySelector('#siteAccountDialog').open);assert.equal(await p.evaluate(()=>isDemo(current)),false);await ctx.close();
  assert.deepEqual(errors,[]);
 }finally{

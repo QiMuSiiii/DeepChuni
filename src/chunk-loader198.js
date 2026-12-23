@@ -8,6 +8,7 @@ const SCRIPT_CHUNKS198=new Set(['export','community','tools','creator-search','i
 const CHUNK_CSS_MAP198={
  'annual-report':'annual-report',
  'plate-progress':'plate-progress',
+ 'constant-change':'constant-change',
  arcade:'arcade',
  mp:'mp',
  encyclopedia:'encyclopedia',
@@ -292,6 +293,9 @@ document.addEventListener('input',maybeWarmPinyin198,{passive:true});
 // Lazy dialog entry points.
 if(typeof window.openAnnualReportDialog!=='function'){
  window.openAnnualReportDialog=makeLazyDialogStub198('annual-report','openAnnualReportDialog');
+}
+if(typeof window.openVersionImpact!=='function'){
+ window.openVersionImpact=makeLazyDialogStub198('constant-change','openVersionImpact');
 }
 function makeLazyDialogStub198(chunkName,globalKey){
  const stub=async function(...args){

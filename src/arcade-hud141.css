@@ -2704,7 +2704,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(
   color: #a8c7d4 !important;
 }
 html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) :is(
-  .insight-summary > article > b,
   .advice-result .insight-gain,
   #calculatorPage .calcresult,
   #correctionScore,
@@ -2743,29 +2742,9 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .source-tag {
   border: 1px solid rgba(46, 242, 184, 0.40) !important;
   color: #7bfce0 !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .badge-invest {
-  background: rgba(120, 53, 15, 0.48) !important;
-  border-color: rgba(251, 191, 36, 0.54) !important;
-  color: #fde68a !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .badge-invest-b30 {
-  background: rgba(10, 74, 58, 0.48) !important;
-  border-color: rgba(46, 242, 184, 0.54) !important;
-  color: #7bfce0 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .badge-nerf {
-  background: rgba(96, 26, 64, 0.48) !important;
-  border-color: rgba(244, 114, 182, 0.52) !important;
-  color: #fbcfe8 !important;
-}
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .detail-score-editor .btn {
   background: rgba(16, 48, 56, 0.92) !important;
   border-color: rgba(46, 242, 184, 0.48) !important;
-  color: #7bfce0 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .bill-filter-bar .btn.active {
-  background: linear-gradient(135deg, rgba(16, 56, 62, 0.94), rgba(44, 28, 76, 0.94)) !important;
-  border-color: rgba(46, 242, 184, 0.54) !important;
   color: #7bfce0 !important;
 }
 
@@ -3605,14 +3584,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .oplock-clear-btn
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .oplock-unplayed-dot108 {
   background: rgba(167, 139, 250, 0.22) !important;
   color: #e9d5ff !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .impact-kpi-box107 .insight-summary b.is-down:not(#___),
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #billTable td.is-down b {
-  color: #fb7185 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .impact-kpi-box107 .insight-summary b.is-up:not(#___),
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #billTable td.is-up b {
-  color: #34f5b5 !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #recommendDialog .advice-pill127:hover:not(:disabled):not(.is-active) {
   background: rgba(36, 50, 70, 0.98) !important;

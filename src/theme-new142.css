@@ -217,7 +217,6 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(.v105-subtab
 /* Active Segmented Tabs & Toggle Pills — Crisp Electric Cyan-Azure (Replaces Legacy Indigo-Violet!) */
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .bill-filter-bar .btn.active,
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .b50-scope-filter .btn.active,
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .metric-switch .btn[aria-pressed="true"],
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) #avatarLibraryFavorites[aria-pressed="true"],

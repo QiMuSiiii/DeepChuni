@@ -8,32 +8,35 @@ function canonicalConstantVersion151(version){
 }
 // ── Game versions & per-server rules: single source of truth (verified 2026-12-10) ──
 // label = short display name; code = compact tag; aliases = lower-case lookup keys.
+// launched = first day in arcades: the Japanese launch, or the Chinese one for entries with baseVersion (their constants
+// come from baseVersion, but 中二节奏2027 opened after the Japanese MATE). Checked on 2026-12-23: SEGA notices from
+// AMAZON on and the official 中二节奏2026 video; ORIGIN–STAR PLUS notices are offline, 中二节奏2027 rests on song dates.
 const CONSTANT_VERSIONS=[
- {version:10000,title:'CHUNITHM',label:'ORIGIN',code:'ORI',aliases:['origin','ori','无印','無印','chunithm','初代','chuni']},
- {version:10500,title:'CHUNITHM PLUS',label:'ORIGIN PLUS',code:'ORI+',aliases:['origin plus','origin+','ori+','chunithm plus','chuni+','无印+','無印+','chunithmplus','plus','originplus','chunithm+','无印plus','無印plus']},
- {version:11000,title:'CHUNITHM AIR',label:'AIR',code:'AIR',aliases:['air']},
- {version:11500,title:'CHUNITHM AIR PLUS',label:'AIR PLUS',code:'AIR+',aliases:['air plus','air+','airplus']},
- {version:12000,title:'CHUNITHM STAR',label:'STAR',code:'STAR',aliases:['star']},
- {version:12500,title:'CHUNITHM STAR PLUS',label:'STAR PLUS',code:'STAR+',aliases:['star plus','star+','starplus']},
- {version:13000,title:'CHUNITHM AMAZON',label:'AMAZON',code:'AMZ',aliases:['amazon','amz','ama']},
- {version:13500,title:'CHUNITHM AMAZON PLUS',label:'AMAZON PLUS',code:'AMZ+',aliases:['amazon plus','amazon+','amz+','ama+','amap','amazonplus']},
- {version:14000,title:'CHUNITHM CRYSTAL',label:'CRYSTAL',code:'CRYS',aliases:['crystal','crys','cry','水晶']},
- {version:14500,title:'CHUNITHM CRYSTAL PLUS',label:'CRYSTAL PLUS',code:'CRYS+',aliases:['crystal plus','crystal+','crys+','cry+','cryp','crystalplus','水晶+']},
- {version:15000,title:'CHUNITHM PARADISE',label:'PARADISE',code:'PARA',aliases:['paradise','para','乐园']},
- {version:15500,title:'CHUNITHM PARADISE LOST',label:'PARADISE LOST',code:'PL',aliases:['paradise lost','paradiselost','paradise+','pl','失乐园']},
- {version:20000,title:'CHUNITHM NEW',label:'NEW',code:'NEW',aliases:['new']},
- {version:20500,title:'CHUNITHM NEW PLUS',label:'NEW PLUS',code:'NEW+',aliases:['new plus','new+','newplus']},
- {version:21000,title:'CHUNITHM SUN',label:'SUN',code:'SUN',aliases:['sun']},
- {version:21500,title:'CHUNITHM SUN PLUS',label:'SUN PLUS',code:'SUN+',aliases:['sun plus','sun+','sunplus']},
- {version:22000,title:'CHUNITHM LUMINOUS',label:'LUMINOUS',code:'LMN',aliases:['luminous','lmn']},
- {version:22500,title:'CHUNITHM LUMINOUS PLUS',label:'LUMINOUS PLUS',code:'LMN+',aliases:['luminous plus','luminous+','luminousplus','lmn+','lmnp']},
- {version:23000,title:'CHUNITHM VERSE',label:'VERSE',code:'VERSE',aliases:['verse','vrs']},
- {version:24000,title:'CHUNITHM X-VERSE',label:'X-VERSE',code:'XV',aliases:['x-verse','xverse','xv']},
- {version:24500,title:'CHUNITHM X-VERSE-X',label:'X-VERSE-X',code:'XVX',aliases:['x-verse-x','xversex','xvx']},
- {version:25000,title:'CHUNITHM MATE',label:'MATE',code:'MATE',aliases:['mate']},
- {version:25500,title:'CHUNITHM MATE PLUS',label:'MATE PLUS',code:'MATE+',aliases:['mate plus','mate+','mateplus']},
- {version:23026,title:'中二节奏2026',label:'中二节奏2026',code:'CN2026',baseVersion:23000,aliases:['中二节奏2026','2026','cn2026']},
- {version:24527,title:'中二节奏2027',label:'中二节奏2027',code:'CN2027',baseVersion:24500,aliases:['中二节奏2027','2027','cn2027']}
+ {version:10000,title:'CHUNITHM',label:'ORIGIN',code:'ORI',launched:'2015-07-16',aliases:['origin','ori','无印','無印','chunithm','初代','chuni']},
+ {version:10500,title:'CHUNITHM PLUS',label:'ORIGIN PLUS',code:'ORI+',launched:'2016-02-04',aliases:['origin plus','origin+','ori+','chunithm plus','chuni+','无印+','無印+','chunithmplus','plus','originplus','chunithm+','无印plus','無印plus']},
+ {version:11000,title:'CHUNITHM AIR',label:'AIR',code:'AIR',launched:'2016-08-25',aliases:['air']},
+ {version:11500,title:'CHUNITHM AIR PLUS',label:'AIR PLUS',code:'AIR+',launched:'2017-02-09',aliases:['air plus','air+','airplus']},
+ {version:12000,title:'CHUNITHM STAR',label:'STAR',code:'STAR',launched:'2017-08-24',aliases:['star']},
+ {version:12500,title:'CHUNITHM STAR PLUS',label:'STAR PLUS',code:'STAR+',launched:'2018-03-08',aliases:['star plus','star+','starplus']},
+ {version:13000,title:'CHUNITHM AMAZON',label:'AMAZON',code:'AMZ',launched:'2018-10-25',aliases:['amazon','amz','ama']},
+ {version:13500,title:'CHUNITHM AMAZON PLUS',label:'AMAZON PLUS',code:'AMZ+',launched:'2019-04-11',aliases:['amazon plus','amazon+','amz+','ama+','amap','amazonplus']},
+ {version:14000,title:'CHUNITHM CRYSTAL',label:'CRYSTAL',code:'CRYS',launched:'2019-10-24',aliases:['crystal','crys','cry','水晶']},
+ {version:14500,title:'CHUNITHM CRYSTAL PLUS',label:'CRYSTAL PLUS',code:'CRYS+',launched:'2020-07-16',aliases:['crystal plus','crystal+','crys+','cry+','cryp','crystalplus','水晶+']},
+ {version:15000,title:'CHUNITHM PARADISE',label:'PARADISE',code:'PARA',launched:'2021-01-21',aliases:['paradise','para','乐园']},
+ {version:15500,title:'CHUNITHM PARADISE LOST',label:'PARADISE LOST',code:'PL',launched:'2021-05-13',aliases:['paradise lost','paradiselost','paradise+','pl','失乐园']},
+ {version:20000,title:'CHUNITHM NEW',label:'NEW',code:'NEW',launched:'2021-11-04',aliases:['new']},
+ {version:20500,title:'CHUNITHM NEW PLUS',label:'NEW PLUS',code:'NEW+',launched:'2022-04-14',aliases:['new plus','new+','newplus']},
+ {version:21000,title:'CHUNITHM SUN',label:'SUN',code:'SUN',launched:'2022-10-13',aliases:['sun']},
+ {version:21500,title:'CHUNITHM SUN PLUS',label:'SUN PLUS',code:'SUN+',launched:'2023-05-11',aliases:['sun plus','sun+','sunplus']},
+ {version:22000,title:'CHUNITHM LUMINOUS',label:'LUMINOUS',code:'LMN',launched:'2023-12-14',aliases:['luminous','lmn']},
+ {version:22500,title:'CHUNITHM LUMINOUS PLUS',label:'LUMINOUS PLUS',code:'LMN+',launched:'2024-06-20',aliases:['luminous plus','luminous+','luminousplus','lmn+','lmnp']},
+ {version:23000,title:'CHUNITHM VERSE',label:'VERSE',code:'VERSE',launched:'2024-12-12',aliases:['verse','vrs']},
+ {version:24000,title:'CHUNITHM X-VERSE',label:'X-VERSE',code:'XV',launched:'2025-07-16',aliases:['x-verse','xverse','xv']},
+ {version:24500,title:'CHUNITHM X-VERSE-X',label:'X-VERSE-X',code:'XVX',launched:'2025-12-11',aliases:['x-verse-x','xversex','xvx']},
+ {version:25000,title:'CHUNITHM MATE',label:'MATE',code:'MATE',launched:'2026-07-02',aliases:['mate']},
+ {version:25500,title:'CHUNITHM MATE PLUS',label:'MATE PLUS',code:'MATE+',launched:'2026-12-10',aliases:['mate plus','mate+','mateplus']},
+ {version:23026,title:'中二节奏2026',label:'中二节奏2026',code:'CN2026',launched:'2025-09-16',baseVersion:23000,aliases:['中二节奏2026','2026','cn2026']},
+ {version:24527,title:'中二节奏2027',label:'中二节奏2027',code:'CN2027',launched:'2026-09-10',baseVersion:24500,aliases:['中二节奏2027','2027','cn2027']}
 ];
 const RESERVED_GAME_VERSIONS=[];
 const GAME_VERSION_BY_NUMBER=new Map(CONSTANT_VERSIONS.map(v=>[v.version,v]));

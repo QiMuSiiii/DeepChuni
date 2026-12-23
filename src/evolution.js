@@ -111,6 +111,9 @@ function setHomeShortcuts(ids){
 function runHomeTool(id){
  return visibleHomeTools().find(t=>t.id===id)?.run();
 }
+function toastToolError(err){
+ toast(friendlyErrorMessage(err,'模块加载失败，请检查网络后重试'));
+}
 function renderHomeQuickBar(){
  const profile=$('#profilePage');
  if(!profile)return;
@@ -139,10 +142,7 @@ function renderHomeQuickBar(){
    const ret=runHomeTool(btn.dataset.homeTool);
    if(ret&&typeof ret.then==='function'){
     btn.disabled=true;btn.setAttribute('aria-busy','true');
-    ret.catch(err=>{
-     const msg=typeof friendlyErrorMessage==='function'?friendlyErrorMessage(err,'模块加载失败，请检查网络后重试'):'模块加载失败，请检查网络后重试';
-     toast(msg);
-    }).finally(()=>{btn.disabled=false;btn.removeAttribute('aria-busy');});
+    ret.catch(toastToolError).finally(()=>{btn.disabled=false;btn.removeAttribute('aria-busy');});
    }
   };
  });
@@ -271,160 +271,13 @@ function renderEvolutionRecordTools(){
  const tools=$('#recordsTools');if(!tools||$('#evolutionRecordTools'))return;
  tools.insertAdjacentHTML('beforeend','<div class="insight-record-tools" id="evolutionRecordTools"><label class="metric-switch">卡片显示 <select id="cardMetric"><option value="rating">Rating</option><option value="op">OVER POWER</option><option value="op_value">OP 数值</option></select></label><details class="insight-tool-menu"><summary>工具箱</summary><div><button type="button" class="tool-menu-item" data-tool="rating">推 Rating</button><button type="button" class="tool-menu-item" data-tool="op">补 OP</button><button type="button" class="tool-menu-item" data-tool="todo">待打清单</button><button type="button" class="tool-menu-item" data-tool="sandbox">B50 模拟沙盒</button><button type="button" class="tool-menu-item" data-tool="versions">定数变化</button><button type="button" class="tool-menu-item" data-tool="draw">随机抽曲</button><button type="button" class="tool-menu-item" data-tool="export">导出分表</button><button type="button" class="tool-menu-item insight-all-tools-btn" data-tool="all-tools">全部工具…</button></div></details></div>');
  $('#cardMetric').value=cardMetric;$('#cardMetric').onchange=e=>{cardMetric=e.target.value;localStorage.setItem('chuni-card-metric',JSON.stringify(cardMetric));renderCards();};
- tools.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const a=b.dataset.tool;b.closest('details').open=false;if(a==='op'||a==='rating')openRecommendations(a);else if(a==='todo')runHomeTool('todo');else if(a==='sandbox')runHomeTool('sandbox');else if(a==='versions')openVersionImpact();else if(a==='draw')openRandomSet(3);else if(a==='feedback')openFeedbackDialog();else if(a==='export')openShareExport('b50');else if(a==='all-tools')openToolboxDialog(false);});
+ tools.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const a=b.dataset.tool;b.closest('details').open=false;if(a==='op'||a==='rating')openRecommendations(a);else if(a==='todo')runHomeTool('todo');else if(a==='sandbox')runHomeTool('sandbox');else if(a==='versions')openVersionImpact().catch(toastToolError);else if(a==='draw')openRandomSet(3);else if(a==='feedback')openFeedbackDialog();else if(a==='export')openShareExport('b50');else if(a==='all-tools')openToolboxDialog(false);});
 }
 
 let feedbackActiveTab='submit';
 // Wish board UI: wishes76.js.
 let randomSetCount=3,randomSetMinConst='',randomSetMaxConst='',randomSetDiffs=new Set(['2','3','4']),randomSetVersions=new Set(),randomFiltersOpen=false;
 
-async function openVersionImpact(){
- const d=insightDialog('versionImpactDialog','定数变化对照'),body=d.querySelector('.insight-body'),context=analysisContextKey();
- d.classList.add('v105-dialog');
- const options=typeof constantVersionOptionsHtml216==='function'?constantVersionOptionsHtml216():CONSTANT_VERSIONS_DESC.map(v=>'<option value="'+v.version+'">'+esc(versionLabel(v))+'</option>').join('');
- const regionTxt=typeof regionDisplayLabel164==='function'?regionDisplayLabel164(libraryRegion)+'曲库':(libraryRegion==='cn'?'国服曲库':libraryRegion==='jp_all'?'日服+删除曲':'日服版本曲库');
- body.innerHTML=`<div class="course-summary-bar107"><span>当前范围：<b>${esc(regionTxt)}</b> · 按个人实得成绩测算</span><span id="impactStatus" role="status"></span></div>
- <div class="insight-controls impact-toolbar107">
-  <label class="impact-sel-wrap107"><span>基准</span><select id="impactBefore">${options}</select></label>
-  <span class="impact-arrow107">→</span>
-  <label class="impact-sel-wrap107"><span>目标</span><select id="impactAfter">${options}</select></label>
-  <button type="button" class="btn gold small" id="calculateImpact">立即对比</button>
- </div>
- <div id="impactResults"></div>`;
- const jpLatestVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
- $('#impactBefore').value=String(constantVersion);$('#impactAfter').value=String(constantVersion===jpLatestVer?24527:jpLatestVer);
- const draw=async()=>{const button=$('#calculateImpact');button.disabled=true;$('#impactStatus').textContent='正在比较定数…';try{
-  const a=Number($('#impactBefore').value),b=Number($('#impactAfter').value),[before,after]=await Promise.all([fetchQueryCatalog(libraryRegion,a),fetchQueryCatalog(libraryRegion,b)]);
-  if(!d.open||context!==analysisContextKey())return;
-  const scores=effectiveScores();
-  const result=compareVersionImpact(before,after,scores,preferences(),{beforeVersion:a,afterVersion:b,poolVersion:ratingScope(libraryRegion,a).version,newVersions:ratingScope(libraryRegion,a).newVersions,beforeNewVersions:ratingScope(libraryRegion,a).newVersions,afterNewVersions:ratingScope(libraryRegion,b).newVersions,beforePoolVersion:ratingScope(libraryRegion,a).version,afterPoolVersion:ratingScope(libraryRegion,b).version});
-  const signed=(n,p=3)=>n==null?'—':(n>0?'+':'')+opFixed(n,p);
-  const toneCls=n=>!Number.isFinite(n)||Math.abs(n)<1e-6?'':n>0?'is-up':'is-down';
-  const p=result.pureConstant;
-  const summary=(label,x)=>`<article><small>${label}</small><b class="${toneCls(x)}">${x!=null?signed(x):'—'}</b></article>`;
-  const upCount=result.changes.filter(r=>r.status==='up').length;
-  const downCount=result.changes.filter(r=>r.status==='down').length;
-  const playedCount=result.changes.filter(r=>r.played).length;
-  const beforeLevelMap143=new Map(chartsForCatalog(before).map(c=>[chartKey(c),String(c.level||'').trim()]));
-  const afterLevelMap143=new Map(chartsForCatalog(after).map(c=>[chartKey(c),String(c.level||'').trim()]));
-  const fallbackLevel143=(c,ver)=>{
-   if(!Number.isFinite(c))return '';
-   const base=Math.floor(c+1e-6),frac=c-base,cut=Number(ver)<20000?0.699:0.499;
-   return base+(frac>=cut?'+':'');
-  };
-  const levelRank143=lv=>{
-   const m=String(lv||'').trim().match(/^(\d+)(\+)?$/);
-   return m?Number(m[1])*2+(m[2]?1:0):-1;
-  };
-  const resolveChangeLevel143=r=>{
-   const k=chartKey(r);
-   return String(r.toLevel||'').trim()||afterLevelMap143.get(k)||String(r.fromLevel||'').trim()||beforeLevelMap143.get(k)||String(r.level||'').trim()||fallbackLevel143(r.afterConstant,b)||fallbackLevel143(r.beforeConstant,a);
-  };
-  const changeLevelMap143=new Map(result.changes.map(r=>[chartKey(r),resolveChangeLevel143(r)]));
-  const levelList143=[...new Set([...changeLevelMap143.values()].filter(Boolean))].sort((x,y)=>(levelRank143(y)-levelRank143(x))||String(y).localeCompare(String(x)));
-  const DIFF_CHIPS143=[[0,'BAS','BASIC'],[1,'ADV','ADVANCED'],[2,'EXP','EXPERT'],[3,'MAS','MASTER'],[4,'ULT','ULTIMA']];
-  $('#impactResults').innerHTML=`<div class="impact-dual-cards107">
-   <section class="impact-kpi-box107">
-    <h4>只比较定数变化（同谱面范围）</h4>
-    <div class="insight-summary">${summary('玩家 OP',p.opDelta)}${summary('理论 OP',p.maxDelta)}${summary('参考 Rating',p.ratingDelta)}</div>
-   </section>
-   <section class="impact-kpi-box107">
-    <h4>按目标版本完整重算（含新旧曲池）</h4>
-    <div class="insight-summary">${summary('玩家 OP',result.opDelta)}${summary('理论 OP',result.maxDelta)}${summary('参考 Rating',result.ratingDelta)}</div>
-   </section>
-  </div>
-  <div class="course-summary-bar107" style="margin-top:8px">
-   <span>新增 <b>${result.availability.added.length}</b> 张 · 移除 <b>${result.availability.removed.length}</b> 张</span>
-   <span>OP 代表谱切换 <b>${result.winnerChanges.length}</b> 首</span>
-   <span>未知定数 <b>${result.unknown.before} → ${result.unknown.after}</b> 张</span>
-  </div>
-  <div class="bill-filter-bar impact-filter-strip107" id="billFilters">
-   <button type="button" class="btn small active" data-bfilter="all">全部变动 (${result.changes.length})</button>
-   <button type="button" class="btn small" data-bfilter="up">升定数 (${upCount})</button>
-   <button type="button" class="btn small" data-bfilter="down">降定数 (${downCount})</button>
-   <button type="button" class="btn small" data-bfilter="played">已游玩 (${playedCount})</button>
-  </div>
-  <div class="impact-extra-filters143" id="billExtraFilters143">
-   <label class="impact-filter-field143"><span>等级</span><select id="billLevelFilter143" aria-label="按等级筛选定数变化"><option value="all">全部等级</option>${levelList143.map(lv=>`<option value="${esc(lv)}">${esc(lv)}</option>`).join('')}</select></label>
-   <div class="impact-diff-group143" id="billDiffFilters143" role="group" aria-label="按难度筛选定数变化">
-    <span class="impact-diff-label143">难度</span>
-    <div class="impact-diff-chips143">${DIFF_CHIPS143.map(([idx,shortName,fullName])=>`<label class="impact-diff-chip143 diff-${idx} is-checked" title="${fullName}"><input type="checkbox" value="${idx}" checked aria-label="${fullName}"><span>${shortName}</span></label>`).join('')}</div>
-    <div class="impact-diff-presets143">
-     <button type="button" class="btn small impact-diff-quick143 active is-active" data-bdiff-preset="all">全选</button>
-     <button type="button" class="btn small impact-diff-quick143" data-bdiff-preset="mas-ult">紫+黑</button>
-    </div>
-   </div>
-  </div>
-  <div class="impact-hit-bar143" id="billHitStatus143" aria-live="polite"></div>
-  <div class="table-scroll impact-table-wrap107"><table id="billTable"><thead><tr><th>曲目</th><th>难度</th><th>定数变动</th><th>单谱 OP 差</th><th>变化说明</th></tr></thead><tbody id="billTableBody"></tbody></table></div>`;
-  let activeFilter='all';
-  const renderBillTable=()=>{
-   const levelSel=$('#billLevelFilter143')?.value||'all';
-   const diffInputs=$$('#billDiffFilters143 input[type="checkbox"]');
-   const activeDiffs=new Set(diffInputs.filter(el=>el.checked).map(el=>Number(el.value)));
-   diffInputs.forEach(el=>el.closest('.impact-diff-chip143')?.classList.toggle('is-checked',el.checked));
-   const isAllDiffs=activeDiffs.size===DIFF_CHIPS143.length;
-   const isMasUlt=activeDiffs.size===2&&activeDiffs.has(3)&&activeDiffs.has(4);
-   const allBtn=$('#billDiffFilters143 [data-bdiff-preset="all"]'),masUltBtn=$('#billDiffFilters143 [data-bdiff-preset="mas-ult"]');
-   if(allBtn){allBtn.classList.toggle('active',isAllDiffs);allBtn.classList.toggle('is-active',isAllDiffs);}
-   if(masUltBtn){masUltBtn.classList.toggle('active',isMasUlt);masUltBtn.classList.toggle('is-active',isMasUlt);}
-   const rows=result.changes.filter(r=>{
-    if(activeFilter==='up'&&r.status!=='up')return false;
-    if(activeFilter==='down'&&r.status!=='down')return false;
-    if(activeFilter==='played'&&!r.played)return false;
-    if(levelSel!=='all'&&(changeLevelMap143.get(chartKey(r))||'')!==levelSel)return false;
-    if(!activeDiffs.has(Number(r.level_index)))return false;
-    return true;
-   });
-   const totalCount=result.changes.length,hitCount=rows.length;
-   const hitBar=$('#billHitStatus143');
-   if(hitBar){
-    hitBar.innerHTML=`<span>筛选命中 <b>${hitCount}</b> / ${totalCount} 条</span>${hitCount>200?'<small>仅展示前 200 条，可叠加等级或难度缩小范围</small>':''}`;
-   }
-   const emptyMsg=activeDiffs.size===0?'未勾选任何难度，请至少勾选 1 个难度或点击「全选」':'当前筛选条件下没有符合的定数变化记录';
-   $('#billTableBody').innerHTML=rows.slice(0,200).map(r=>{
-    let investTag='';
-    if(r.status==='up'){
-     const gain=r.delta?`+${r.delta.toFixed(1)}`:'';
-     investTag=`<span class="badge-invest">升 ${gain}</span>`;
-     if(r.beforeRating!=null&&r.afterRating!=null&&r.afterRating>r.beforeRating){
-      investTag+=`<span class="badge-invest-b30">+${(r.afterRating-r.beforeRating).toFixed(2)} RT</span>`;
-     }
-    }else if(r.status==='down'){
-     investTag=`<span class="badge-nerf">降 ${(r.delta||0).toFixed(1)}</span>`;
-    }
-    const opCls=toneCls(r.opDelta);
-    const lvTag=changeLevelMap143.get(chartKey(r))||'';
-    return `<tr>
-     <td><div class="impact-song-cell107"><img src="/jacket/${r.id}" width="32" height="32" loading="lazy" decoding="async" alt=""><div><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b>${r.played&&r.score!=null?`<small>我的成绩：${r.score.toLocaleString()}</small>`:''}</div></div></td>
-     <td><span class="course-diff-pill107 diff-${r.level_index}">${DIFF[r.level_index]}${lvTag?' '+esc(lvTag):''}</span></td>
-     <td><b>${r.beforeConstant?.toFixed?.(1)??(r.beforeConstant??'—')}</b> → <b>${r.afterConstant?.toFixed?.(1)??(r.afterConstant??'—')}</b></td>
-     <td class="${opCls}"><b>${signed(r.opDelta)}</b></td>
-     <td>${esc(({added:'新增',removed:'移除',unknown:'定数未知',up:'升定数',down:'降定数',same:'定数不变'})[r.status]||r.status)}${r.winnerChanged?' · 代表谱变化':''} ${investTag}</td>
-    </tr>`;
-   }).join('')||`<tr class="impact-empty-row143"><td colspan="5">${esc(emptyMsg)}</td></tr>`;
-  };
-  renderBillTable();
-  $$('#billFilters [data-bfilter]').forEach(b=>b.onclick=()=>{
-   $$('#billFilters [data-bfilter]').forEach(x=>x.classList.remove('active'));
-   b.classList.add('active');
-   activeFilter=b.dataset.bfilter||'all';
-   renderBillTable();
-  });
-  $('#billLevelFilter143')?.addEventListener('change',renderBillTable);
-  $$('#billDiffFilters143 input[type="checkbox"]').forEach(el=>el.addEventListener('change',renderBillTable));
-  $$('#billDiffFilters143 [data-bdiff-preset]').forEach(btn=>btn.onclick=()=>{
-   const preset=btn.dataset.bdiffPreset;
-   $$('#billDiffFilters143 input[type="checkbox"]').forEach(el=>{
-    const idx=Number(el.value);
-    el.checked=preset==='mas-ult'?(idx===3||idx===4):true;
-   });
-   renderBillTable();
-  });
-  $('#impactStatus').textContent='✓ 对比完成'+(a<23000||b<23000?'（旧版仅提供 B30 参考）':'');
- }catch(e){if(d.open)$('#impactStatus').textContent='比较失败：'+e.message;}finally{if(d.open)button.disabled=false;}};
- $('#calculateImpact').onclick=draw;await draw();
-}
 function toleranceMarkup(r){
  const data=chartTolerance(r);
  if(!data.available)return '<p>暂无物量资料，无法计算容错。</p>';
@@ -595,7 +448,7 @@ function applyEvolution(){
  const quickTarget=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
  if($('#homeSync')&&typeof isFileSource==='function'&&isFileSource(current)&&quickTarget?.mode!=='priority'){$('#homeSync').textContent='重新导入';$('#homeSync').onclick=()=>show('bindDialog');}
  if(tab==='calculator'&&!$('#toleranceToolButton'))$('#calculatorPage').insertAdjacentHTML('beforeend','<div class="insight-actions"><button class="btn" id="toleranceToolButton">谱面物量与容错</button><button class="btn" id="calculatorAdvice">补 OP</button><button class="btn" id="calculatorImpact">定数变化</button></div>');
- if($('#toleranceToolButton')){$('#toleranceToolButton').onclick=openTolerancePicker;$('#calculatorAdvice').onclick=()=>openRecommendations('op');$('#calculatorImpact').onclick=openVersionImpact;}
+ if($('#toleranceToolButton')){$('#toleranceToolButton').onclick=openTolerancePicker;$('#calculatorAdvice').onclick=()=>openRecommendations('op');$('#calculatorImpact').onclick=()=>openVersionImpact().catch(toastToolError);}
  if($('#siteFeedbackBtn')&&!$('#siteFeedbackBtn').dataset.bound){$('#siteFeedbackBtn').dataset.bound='1';$('#siteFeedbackBtn').onclick=openFeedbackDialog;}
  const tabsNav=document.querySelector('nav.tabs');
  if(tabsNav){
