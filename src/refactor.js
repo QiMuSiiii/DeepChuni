@@ -1913,9 +1913,9 @@ init();
 // Remote title art degrades to styled net-title-plate; it never leaves a broken badge or bare text.
 document.addEventListener('error',event=>{
   const image=event.target;
-  // Character art comes from upstream; without it the avatar shows the default penguin.
-  if(image instanceof HTMLImageElement&&(image.id==='avatar'||image.classList.contains('avatar-head138'))){
-    const fallback=themeHeadURL('penguin-regeneration');
+  // Character art comes from upstream; without it the avatar and partner show the default penguin.
+  if(image instanceof HTMLImageElement&&(['avatar','partnerArt'].includes(image.id)||image.classList.contains('avatar-head138'))){
+    const fallback=(image.id==='partnerArt'?themeURL:themeHeadURL)('penguin-regeneration');
     if(image.getAttribute('src')!==fallback)image.src=fallback;
     return;
   }
