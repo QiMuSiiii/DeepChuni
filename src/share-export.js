@@ -2313,7 +2313,7 @@ function shareCanvasHeader(ctx,model,images,width,padOverride=null){
    shareCanvasRound(ctx,kx,kpiY,kpiW,kpiH,14);ctx.fill();
    ctx.strokeStyle=bsStroke;ctx.lineWidth=1.5;ctx.stroke();
    shareCanvasText(ctx,item.label,kx+16,kpiY+21,kpiW-32,item.fittedQuality?11.5:12.5,bs.muted,800);
-   const valFill=item.accent&&model.board==='rainbow'?shareCanvasRatingColor(ctx,17,kx+16,kpiY+26,Math.min(kpiW-32,260),!!bs.isDark):(item.accent?bs.accent:bs.ink);
+   const valFill=item.accent&&(model.board==='rainbow'||model.board==='kiwami')?shareCanvasRatingColor(ctx,17,kx+16,kpiY+26,Math.min(kpiW-32,260),!!bs.isDark):(item.accent?bs.accent:bs.ink);
    shareCanvasText(ctx,item.val,kx+16,kpiY+46,kpiW-32,item.fittedQuality?15.5:21,valFill,900);
    if(item.accent){
     // Sleek mini OP progress rail along bottom of pill 1
@@ -2428,10 +2428,11 @@ function shareCanvasSectionBar108(ctx,group,x,y,w,theme,board='none',images=null
   // Accent left bar matching equipped possession board or active theme
   shareCanvasRound(ctx,x,y,w,h,14);ctx.clip();
   const barG=ctx.createLinearGradient(x,y,x,y+h);
-  if(board==='rainbow'){barG.addColorStop(0,'#ec4899');barG.addColorStop(0.5,'#38bdf8');barG.addColorStop(1,'#34d399');}
-  else if(board==='platina'){barG.addColorStop(0,'#e8c47a');barG.addColorStop(0.5,'#fff5d6');barG.addColorStop(1,'#c99c4e');}
-  else if(board==='gold'){barG.addColorStop(0,'#f59e0b');barG.addColorStop(0.5,'#fde047');barG.addColorStop(1,'#d97706');}
-  else if(board==='silver'){barG.addColorStop(0,'#38bdf8');barG.addColorStop(0.5,'#bae6fd');barG.addColorStop(1,'#0284c7');}
+  if(board==='kiwami'){barG.addColorStop(0,'#d862ff');barG.addColorStop(0.28,'#ff5c93');barG.addColorStop(0.55,'#ffeb4d');barG.addColorStop(0.8,'#3cd4ff');barG.addColorStop(1,'#5aa2ff');}
+  else if(board==='rainbow'){barG.addColorStop(0,'#ebb6f8');barG.addColorStop(0.5,'#bce0fc');barG.addColorStop(1,'#8aecce');}
+  else if(board==='platina'){barG.addColorStop(0,'#ecd084');barG.addColorStop(0.5,'#fffef5');barG.addColorStop(1,'#c8a656');}
+  else if(board==='gold'){barG.addColorStop(0,'#d69d00');barG.addColorStop(0.5,'#fff36b');barG.addColorStop(1,'#dfa800');}
+  else if(board==='silver'){barG.addColorStop(0,'#52b2dc');barG.addColorStop(0.5,'#c8f3ff');barG.addColorStop(1,'#3a99c9');}
   else{barG.addColorStop(0,theme.accentBar[0]);barG.addColorStop(0.5,theme.accentBar[2]||theme.accentBar[1]);barG.addColorStop(1,theme.accentBar[theme.accentBar.length-1]);}
   ctx.fillStyle=barG;ctx.fillRect(x,y,8,h);
   ctx.restore();
@@ -3092,7 +3093,7 @@ async function openShareExport(kind='b50',preset={}){
       '<span class="export-multi-caret316" aria-hidden="true">▾</span>'+
      '</button>'+
      '<button type="button" class="export-multi-clr316" id="shareExportGenreClr316" aria-label="清空乐曲分类筛选" hidden>×</button>'+
-     '<div id="shareExportGenrePop316" popover="auto" class="export-multi-pop316 is-genre316" aria-label="选择乐曲分类（可多选）">'+
+     '<div id="shareExportGenrePop316" popover="auto" class="export-multi-pop316 is-genre316" role="group" aria-label="选择乐曲分类（可多选）">'+
       '<div class="export-multi-pop-hd316">'+
        '<strong class="export-multi-pop-title316">乐曲分类 <small id="shareExportGenreCount316">全部</small></strong>'+
        '<div class="export-multi-pop-acts316">'+
@@ -3112,7 +3113,7 @@ async function openShareExport(kind='b50',preset={}){
       '<span class="export-multi-caret316" aria-hidden="true">▾</span>'+
      '</button>'+
      '<button type="button" class="export-multi-clr316" id="shareExportVerClr316" aria-label="清空乐曲版本筛选" hidden>×</button>'+
-     '<div id="shareExportVerPop316" popover="auto" class="export-multi-pop316 is-ver316" aria-label="选择乐曲版本（可多选）">'+
+     '<div id="shareExportVerPop316" popover="auto" class="export-multi-pop316 is-ver316" role="group" aria-label="选择乐曲版本（可多选）">'+
       '<div class="export-multi-pop-hd316">'+
        '<strong class="export-multi-pop-title316">乐曲版本 <small id="shareExportVerCount316">全部</small></strong>'+
        '<div class="export-multi-pop-acts316">'+
@@ -3203,7 +3204,7 @@ async function openShareExport(kind='b50',preset={}){
    // 主题收进弹出层，首屏留给预览图。
    '<div class="export-top-row">'+familyTabs+
     '<button type="button" class="export-theme-trigger" id="shareExportThemeBtn" popovertarget="shareExportThemePop" aria-expanded="false" aria-haspopup="dialog"><span class="export-theme-trigger-k">主题</span><b id="shareExportThemeName">'+esc(themeSwatchShort142[selectedTheme]||selectedTheme)+'</b><span class="export-multi-caret316" aria-hidden="true">▾</span></button>'+
-    '<div id="shareExportThemePop" popover="auto" class="export-multi-pop316 export-theme-pop" aria-label="选择出图主题">'+
+    '<div id="shareExportThemePop" popover="auto" class="export-multi-pop316 export-theme-pop" role="group" aria-label="选择出图主题">'+
      '<div class="export-theme-picker108" id="shareExportThemeGroup108" role="radiogroup" aria-label="主题风格">'+themePickerCards142+'</div>'+
     '</div>'+
    '</div>'+

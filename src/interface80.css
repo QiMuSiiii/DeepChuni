@@ -135,33 +135,6 @@ body[data-art-theme=mate] .profile-bound-item.is-priority {
   box-shadow: 0 0 0 1px rgba(150, 97, 0, .14);
 }
 
-.profile-bound-main {
-  min-width: 0;
-  flex: 1 1 170px;
-}
-
-.profile-bound-main b {
-  display: block;
-  font-size: 13.5px;
-  color: var(--art-deep, #3f315e);
-  overflow-wrap: anywhere;
-}
-
-.profile-bound-main small {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  color: #665b73;
-  overflow-wrap: anywhere;
-}
-
-.profile-bound-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  align-items: center;
-}
-
 .bound-tag {
   display: inline-flex;
   align-items: center;

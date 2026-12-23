@@ -126,7 +126,7 @@
     +(next?`<span class="ch216-span-arrow${next.isEraShift?' is-shift':''}" aria-hidden="true">${next.isEraShift?'⟫':'→'}</span>`:'')
     +`</span>`;
   }).join('');
-  return `<div class="ch216-milestones" aria-label="定数变迁里程碑">`
+  return `<div class="ch216-milestones" role="group" aria-label="定数变迁里程碑">`
    +`<div class="ch216-ms-track">${items}</div>`
    +`</div>`;
  }

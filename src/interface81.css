@@ -127,11 +127,11 @@ body[data-art-theme=mate] .head .brand>span{color:#5a410e}
 .query-controls>#queryLoading,.query-controls>#retryQueryCatalog{order:7}
 .query-controls>#queryLoading:empty{display:none!important}
 .query-controls select,.art-theme-control select{
- min-height:32px!important;
- height:32px;
- padding:2px 8px!important;
- font-size:12.5px!important;
- border-radius:9px!important;
+ min-height:34px;
+ height:34px;
+ padding:2px 8px;
+ font-size:12.5px;
+ border-radius:8px;
  background:var(--glass-pill)!important;
  border:1px solid var(--glass-border-accent)!important;
  color:#312642!important;
@@ -146,7 +146,7 @@ body[data-art-theme=mate] .head .brand>span{color:#5a410e}
  backdrop-filter:blur(16px) saturate(1.28)!important;
  -webkit-backdrop-filter:blur(16px) saturate(1.28)!important;
  border:1px solid var(--glass-border)!important;
- border-radius:16px!important;
+ border-radius:16px;
  box-shadow:var(--glass-shadow)!important;
 }
 .sidebar .partner-bubble,.source79-home-tools .btn,.insight-card,.insight-actions .btn,.insight-home .btn:not(.gold),.filterpanel .chip:not(.active){

@@ -588,8 +588,12 @@ function catalogWithConstants(availability,constants,region,version,introductory
    // Only absent new charts may use XVX; unknown historical values stay unknown.
    if(!value&&(d.version||song.version)>=24000&&introductory){value=introById.get(String(song.id))?.difficulties.find(x=>x.difficulty===d.difficulty);if(Number.isFinite(value?.level_value)){sourceVersion=Number(introductory.meta?.version||24500);introductoryConstants++;}}
    if(!value&&parsedReg.base==='intl'&&version>=24500&&Number.isFinite(d.level_value)){value=d;}
-   if(!Number.isFinite(value?.level_value))unknownConstants++;if(value?.constantEvidenceType==='historical-op-crosscheck')historicalReferenceConstants++;return {...d,level:value?.level||d.level,level_value:Number.isFinite(value?.level_value)?value.level_value:null,constantSourceVersion:sourceVersion,constantEvidenceType:value?.constantEvidenceType||null};})};
+   if(!Number.isFinite(value?.level_value))unknownConstants++;if(value?.constantEvidenceType==='historical-op-crosscheck')historicalReferenceConstants++;return {...d,level:value?.level||d.level,level_value:Number.isFinite(value?.level_value)?value.level_value:null,constantSourceVersion:sourceVersion,constantEvidenceType:value?.constantEvidenceType||(value&&!Number.isFinite(value.level_value)?'missing':null)};})};
  }).filter(s=>s.difficulties.length);
+ // Songs this version had that the current Japanese list no longer has, with the constants of that version.
+ const listed=new Set(songs.map(s=>Number(s.id)));
+ const removedSongs=parsedReg.base!=='jp'?null:constants.songs.filter(s=>Number(s.id)<8000&&!listed.has(Number(s.id))).map(({id,title,artist,genre,version:songVersion,release_date,difficulties})=>({id,title,artist,genre,version:songVersion,release_date,
+  difficulties:difficulties.filter(d=>d.difficulty<5).map(d=>({difficulty:d.difficulty,level:d.level,level_value:d.level_value,version:d.version}))}));
  const delSongs=Array.isArray(regionDelSongs)?regionDelSongs:((typeof DELETED_SONGS_JP!=='undefined'&&Array.isArray(DELETED_SONGS_JP.songs))?DELETED_SONGS_JP.songs:[]);
  if(parsedReg.includeDeleted&&delSongs.length){
   const existingIds=new Set(songs.map(s=>Number(s.id)));
@@ -616,7 +620,7 @@ function catalogWithConstants(availability,constants,region,version,introductory
   ?[...availability.versions,...RESERVED_GAME_VERSIONS.filter(entry=>!availability.versions.some(v=>v.version===entry.version))]
   :availability.versions;
  const intlVerifiedAt=availability.meta?.intlAvailabilityVerifiedAt;
- return {songs, ...(delSongs.length?{deletedSongs:delSongs}:{deletedSongs:[]}), ...cnWorldsEnd, ...jpWorldsEnd, genres:availability.genres,versions,meta:{...constants.meta,version,libraryRegion:region,baseRegion:parsedReg.base,includeDeleted:parsedReg.includeDeleted,region:regionLabel,availabilityVersion:availability.meta?.version,...(intlVerifiedAt?{intlAvailabilityVerifiedAt:intlVerifiedAt}:{}),unavailableCharts:availability.meta?.unavailableCharts||[],...(availability.meta?.cnScheduleEpoch?{cnScheduleEpoch:availability.meta.cnScheduleEpoch,scheduledReleases:availability.meta.scheduledReleases||[]}:{}),unknownConstants,constantVersion:version,introductoryConstants,historicalReferenceConstants}};
+ return {songs, ...(removedSongs?{removedSongs}:{}), ...(delSongs.length?{deletedSongs:delSongs}:{deletedSongs:[]}), ...cnWorldsEnd, ...jpWorldsEnd, genres:availability.genres,versions,meta:{...constants.meta,version,libraryRegion:region,baseRegion:parsedReg.base,includeDeleted:parsedReg.includeDeleted,region:regionLabel,availabilityVersion:availability.meta?.version,...(intlVerifiedAt?{intlAvailabilityVerifiedAt:intlVerifiedAt}:{}),unavailableCharts:availability.meta?.unavailableCharts||[],...(availability.meta?.cnScheduleEpoch?{cnScheduleEpoch:availability.meta.cnScheduleEpoch,scheduledReleases:availability.meta.scheduledReleases||[]}:{}),unknownConstants,constantVersion:version,introductoryConstants,historicalReferenceConstants}};
 }
 const regionalCatalogs=new Map();
 function earlyHistoricalCatalog(archive,region,national,jpRef=null,now=Date.now()){
@@ -1700,9 +1704,6 @@ async function updateLeaderboardPreferences(request,env,user){
  const saved=await env.DB.prepare('SELECT preferences_json FROM users WHERE id=?').bind(user.id).first();
  return json({leaderboard:leaderboardPreferences(JSON.parse(saved.preferences_json))});
 }
-function normalizeBoard108(val){
- return normalizePossessionBoard108(val);
-}
 function resolveLeaderboardBoard108(metaPoss,cnOpPct,cnRating,earnedBoard){
  const order=['none','silver','gold','platina','rainbow'];
  const unlocked=normalizePossessionBoard108(metaPoss);
@@ -1795,13 +1796,15 @@ async function handleLeaderboardAvatar108(request,env,sourceId){
  try{dataUrl=String(JSON.parse(row?.preferences||'{}')?.avatarData||'');}catch{}
  const m=dataUrl.match(/^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)$/);
  if(!m){
-  const def=THEME_ASSETS[DEFAULT_AVATAR_ID]||THEME_ASSETS['mascot-0'];
+  const def=THEME_ASSETS[DEFAULT_AVATAR_ID+'-head']||THEME_ASSETS['mascot-0'];
   if(def)return new Response(Uint8Array.from(atob(def.b64),c=>c.charCodeAt(0)),{headers:{...headers,'Content-Type':def.type}});
   return new Response('Not found',{status:404,headers});
  }
- const bin=atob(m[2]),bytes=new Uint8Array(bin.length);
- for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
- return new Response(bytes,{headers:{...headers,'Content-Type':m[1]}});
+ // The browser asks every time, because the player can leave the public ranking at any time; an unchanged picture is
+ // not sent again.
+ const etag='"'+(await hash(dataUrl)).slice(0,32)+'"',cached={...headers,'Cache-Control':'private, no-cache','ETag':etag};
+ if(etagMatches139(request,etag))return new Response(null,{status:304,headers:cached});
+ return new Response(Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0)),{headers:{...cached,'Content-Type':m[1]}});
 }
 async function getLeaderboardCache136(env,period,section,builder,ctx){
  const cacheKey=leaderboardCacheKey136(period,section);
@@ -3253,7 +3256,7 @@ self.addEventListener('fetch',e=>{
  if(path==='/api/catalog/fish-charts'&&method==='GET')return json(FISH_CHART_INDEX,200,{'Cache-Control':'public,max-age=86400'});
  if(path==='/api/catalog/query'&&method==='GET'){
   const rawReg=u.searchParams.get('region')||'cn',incDel=u.searchParams.get('includeDeleted')==='1'||u.searchParams.get('includeDeleted')==='true';
-  const withWe=u.searchParams.get('withWe')==='1';
+  const withWe=u.searchParams.get('withWe')==='1',cols=u.searchParams.get('cols')==='1';
   const reg=incDel&&!rawReg.endsWith('_all')&&typeof composeLibraryRegion164==='function'?composeLibraryRegion164(rawReg,true):rawReg;
   const cv=Number(u.searchParams.get('constantVersion')||24527);
   const schedEpoch=releaseEpoch(reg,cnNow182);
@@ -3263,9 +3266,10 @@ self.addEventListener('fetch',e=>{
   const rev=[buildRev,regionRev,r2Rev223].filter(Boolean).join('-');
   const cc=releasePreview?'private, no-store':'public, max-age=300, s-maxage=1800, stale-while-revalidate=3600';
   const edgeCache=releasePreview?null:globalThis.caches?.default;
-  const edgeKey=edgeCache?new Request(new URL(`/api/catalog/query?region=${encodeURIComponent(reg)}&constantVersion=${cv}${withWe?'&withWe=1':''}&v=${rev}${schedEpoch?'&e='+encodeURIComponent(schedEpoch):''}`,u.origin).href):null;
+  const edgeKey=edgeCache?new Request(new URL(`/api/catalog/query?region=${encodeURIComponent(reg)}&constantVersion=${cv}${withWe?'&withWe=1':''}${cols?'&cols=1':''}&v=${rev}${schedEpoch?'&e='+encodeURIComponent(schedEpoch):''}`,u.origin).href):null;
   if(edgeCache&&edgeKey){try{const hit=await edgeCache.match(edgeKey);if(hit)return edgeHit139(request,hit);}catch{}}
-  const {text,etag}=await serializedBody139(`qcat-${reg}-${cv}-${withWe}-${schedEpoch}`,await queryCatalogFor(reg,cv,env,cnNow182,withWe));
+  const queried=await queryCatalogFor(reg,cv,env,cnNow182,withWe);
+  const {text,etag}=await serializedBody139(`qcat-${reg}-${cv}-${withWe}-${cols}-${schedEpoch}`,queried,()=>cols?packCatalog(queried):queried);
   const resp=new Response(text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':cc,'ETag':etag}});
   if(edgeCache&&edgeKey&&ctx?.waitUntil)ctx.waitUntil(edgeCache.put(edgeKey,resp.clone()).catch(()=>{}));
   return releasePreview?resp:edgeHit139(request,resp);
@@ -3641,15 +3645,16 @@ self.addEventListener('fetch',e=>{
    else await syncSampleAfterSourceChange(source.id,user,env).catch(()=>{});
    return json({ok:true,sourceTag:tag,sampleEligible:Boolean(elig)});
   }
-  if(action==='preferences'&&method==='PATCH'){const pref=await body(request,150000),payload=JSON.parse(source.payload),boards=['none','silver','gold','platina','rainbow'];const previousPreferences=sourcePreferenceData(source);const syncedBoard=syncedAccountBoard({provider:source.provider,player:payload?.player});let maxBoard=syncedBoard||normalizePossessionBoard108(payload?.player?.rating_possession);if(['lxns','fish','direct','rinnet','shironet','munet'].includes(source.provider)){const boardCheck=await computeUserEarnedBoard259(env,user,source,payload);if(boardCheck.earned){const curIdx=Math.max(0,boards.indexOf(maxBoard)),earnedIdx=Math.max(0,boards.indexOf(boardCheck.earned));maxBoard=syncedBoard?(boards[Math.max(curIdx,earnedIdx)]||'none'):(boards[curIdx<=0?earnedIdx:Math.min(curIdx,earnedIdx)]||'none');}}const max=Math.max(0,boards.indexOf(maxBoard));
+  if(action==='preferences'&&method==='PATCH'){const pref=await body(request,150000),payload=JSON.parse(source.payload),boards=['none','silver','gold','platina','rainbow'],selectableBoards=[...boards,'kiwami'];const previousPreferences=sourcePreferenceData(source);const syncedBoard=syncedAccountBoard({provider:source.provider,player:payload?.player});let maxBoard=syncedBoard||normalizePossessionBoard108(payload?.player?.rating_possession);if(['lxns','fish','direct','rinnet','shironet','munet'].includes(source.provider)){const boardCheck=await computeUserEarnedBoard259(env,user,source,payload);if(boardCheck.earned){const curIdx=Math.max(0,boards.indexOf(maxBoard)),earnedIdx=Math.max(0,boards.indexOf(boardCheck.earned));maxBoard=syncedBoard?(boards[Math.max(curIdx,earnedIdx)]||'none'):(boards[curIdx<=0?earnedIdx:Math.min(curIdx,earnedIdx)]||'none');}}const max=Math.max(0,boards.indexOf(maxBoard));
    // Never block a title/avatar/lock-list save because the client still holds a stale
    // (pre-07:00) catalog and sends a higher board than the data currently proves.
    // Missing board = keep the stored one; a board above the verified cap is clamped down.
+   // kiwami is a manual display-only board (official conditions unpublished) and is whitelisted here.
    const srcPref=previousPreferences;
    const rawBoard=(pref.board==null||pref.board==='')?srcPref.board:pref.board;
-   if(rawBoard!=null&&rawBoard!==''&&!boards.includes(String(rawBoard)))throw new AppError('底板参数无效',400,'INVALID_BOARD');
+   if(rawBoard!=null&&rawBoard!==''&&!selectableBoards.includes(String(rawBoard)))throw new AppError('底板参数无效',400,'INVALID_BOARD');
    let chosenBoard=normalizePossessionBoard108(rawBoard??maxBoard);
-   if(boards.indexOf(chosenBoard)>max)chosenBoard=boards[max];
+   if(chosenBoard!=='kiwami'&&boards.indexOf(chosenBoard)>max)chosenBoard=boards[max];
    const isValidSourceAvatar304=aid=>aid==='custom-penguin-244'||avatarById.has(aid);
    // Partial payloads (trophy-only / board-only / unlock-only saves) must not wipe or
    // invalidate the stored avatar; only an explicitly provided bad avatar is rejected.
@@ -3694,7 +3699,7 @@ self.addEventListener('fetch',e=>{
    const slot1Trophy297=await resolveTrophySlotPref297('trophySub1Id','trophySub1Display');
    const slot2Trophy297=await resolveTrophySlotPref297('trophySub2Id','trophySub2Display');
    const nextTrophyId=slot0Trophy297.id,trophyDisplay=slot0Trophy297.display;
-   const opExclusions=await validateOPExclusions(pref,previousPreferences,env);const rawDisplayName=Object.hasOwn(pref,'displayName')?pref.displayName:previousPreferences.displayName??'';if(typeof rawDisplayName!=='string'||rawDisplayName.trim().length>64||/[\p{Cc}]/u.test(rawDisplayName.trim()))throw new AppError('显示名称须为 64 字以内的单行文字');const displayName=rawDisplayName.trim();const parsePct=raw=>{if(raw==null||raw==='')return null;const tn=Number(raw);if(!Number.isFinite(tn)||tn<=0||tn>100)throw new AppError('目标 OP 百分比须在 0.01～100 之间');return Number(tn.toFixed(2));};const targetOpPct=parsePct(Object.hasOwn(pref,'targetOpPct')?pref.targetOpPct:null);const categoryTargetOpPct=parsePct(Object.hasOwn(pref,'categoryTargetOpPct')?pref.categoryTargetOpPct:null);const rawTitleGoal=Object.hasOwn(pref,'titleGoalId')?pref.titleGoalId:previousPreferences.titleGoalId??null;const titleGoalId=rawTitleGoal==null||rawTitleGoal===''?null:Number(rawTitleGoal);if(titleGoalId!==null&&!PROFILE_TROPHIES.trophies.some(t=>Number(t.id)===titleGoalId))throw new AppError('称号目标无效');const autoSyncAvatar=Object.hasOwn(pref,'autoSyncAvatar')?Boolean(pref.autoSyncAvatar):previousPreferences.autoSyncAvatar!==false;const autoSyncTrophy=Object.hasOwn(pref,'autoSyncTrophy')?Boolean(pref.autoSyncTrophy):previousPreferences.autoSyncTrophy!==false;const cleanClassEmblem=raw=>{if(!raw||typeof raw!=='object')return null;const parseField=v=>{if(v===undefined||v===null||v===''||v==='auto')return null;const n=Number(v);if(!Number.isInteger(n)||n<0||n>6)throw new AppError('段位标识参数无效');return n;};const b=parseField(raw.base),m=parseField(raw.medal);return b===null&&m===null?null:{...(b!==null?{base:b}:{}),...(m!==null?{medal:m}:{})};};const classEmblem=Object.hasOwn(pref,'classEmblem')?cleanClassEmblem(pref.classEmblem):cleanClassEmblem(previousPreferences.classEmblem);const boardManual=boards.indexOf(chosenBoard)<max;const preferences={...displayName?{displayName}:{},...opExclusions,board:chosenBoard,...boardManual?{boardManual:true}:{},avatar:nextAvatar,trophyId:nextTrophyId,...trophyDisplay?{trophyDisplay}:{},...(slot1Trophy297.id!==null?{trophySub1Id:slot1Trophy297.id}:{}),...(slot1Trophy297.display?{trophySub1Display:slot1Trophy297.display}:{}),...(slot2Trophy297.id!==null?{trophySub2Id:slot2Trophy297.id}:{}),...(slot2Trophy297.display?{trophySub2Display:slot2Trophy297.display}:{}),...nextAvatarData?{avatarData:nextAvatarData}:{},hideFriendCode:Boolean(pref.hideFriendCode??previousPreferences.hideFriendCode??true),autoSyncAvatar,...(autoSyncTrophy===false?{autoSyncTrophy:false}:{}),...classEmblem?{classEmblem}:{},...Object.hasOwn(pref,'showCharacterLevel')?{showCharacterLevel:pref.showCharacterLevel===true}:{},...(Object.hasOwn(pref,'showHomePenguin')?{showHomePenguin:pref.showHomePenguin!==false}:(previousPreferences.showHomePenguin===false?{showHomePenguin:false}:{})),...targetOpPct!=null?{targetOpPct}:{},...categoryTargetOpPct!=null?{categoryTargetOpPct}:{},...titleGoalId!=null?{titleGoalId}:{},...previousPreferences.quickSyncPriority?{quickSyncPriority:true}:{}};if(FILE_IMPORT_PROVIDERS.includes(source.provider))assertFileImportRowBudget(source.payload,source.credentials,JSON.stringify(preferences));const savedPreferences=await persistProfilePreferences(source,user,env,preferences);
+   const opExclusions=await validateOPExclusions(pref,previousPreferences,env);const rawDisplayName=Object.hasOwn(pref,'displayName')?pref.displayName:previousPreferences.displayName??'';if(typeof rawDisplayName!=='string'||rawDisplayName.trim().length>64||/[\p{Cc}]/u.test(rawDisplayName.trim()))throw new AppError('显示名称须为 64 字以内的单行文字');const displayName=rawDisplayName.trim();const parsePct=raw=>{if(raw==null||raw==='')return null;const tn=Number(raw);if(!Number.isFinite(tn)||tn<=0||tn>100)throw new AppError('目标 OP 百分比须在 0.01～100 之间');return Number(tn.toFixed(2));};const targetOpPct=parsePct(Object.hasOwn(pref,'targetOpPct')?pref.targetOpPct:null);const categoryTargetOpPct=parsePct(Object.hasOwn(pref,'categoryTargetOpPct')?pref.categoryTargetOpPct:null);const rawTitleGoal=Object.hasOwn(pref,'titleGoalId')?pref.titleGoalId:previousPreferences.titleGoalId??null;const titleGoalId=rawTitleGoal==null||rawTitleGoal===''?null:Number(rawTitleGoal);if(titleGoalId!==null&&!PROFILE_TROPHIES.trophies.some(t=>Number(t.id)===titleGoalId))throw new AppError('称号目标无效');const autoSyncAvatar=Object.hasOwn(pref,'autoSyncAvatar')?Boolean(pref.autoSyncAvatar):previousPreferences.autoSyncAvatar!==false;const autoSyncTrophy=Object.hasOwn(pref,'autoSyncTrophy')?Boolean(pref.autoSyncTrophy):previousPreferences.autoSyncTrophy!==false;const cleanClassEmblem=raw=>{if(!raw||typeof raw!=='object')return null;const parseField=v=>{if(v===undefined||v===null||v===''||v==='auto')return null;const n=Number(v);if(!Number.isInteger(n)||n<0||n>6)throw new AppError('段位标识参数无效');return n;};const b=parseField(raw.base),m=parseField(raw.medal);return b===null&&m===null?null:{...(b!==null?{base:b}:{}),...(m!==null?{medal:m}:{})};};const classEmblem=Object.hasOwn(pref,'classEmblem')?cleanClassEmblem(pref.classEmblem):cleanClassEmblem(previousPreferences.classEmblem);const boardManual=chosenBoard==='kiwami'||boards.indexOf(chosenBoard)<max;const preferences={...displayName?{displayName}:{},...opExclusions,board:chosenBoard,...boardManual?{boardManual:true}:{},avatar:nextAvatar,trophyId:nextTrophyId,...trophyDisplay?{trophyDisplay}:{},...(slot1Trophy297.id!==null?{trophySub1Id:slot1Trophy297.id}:{}),...(slot1Trophy297.display?{trophySub1Display:slot1Trophy297.display}:{}),...(slot2Trophy297.id!==null?{trophySub2Id:slot2Trophy297.id}:{}),...(slot2Trophy297.display?{trophySub2Display:slot2Trophy297.display}:{}),...nextAvatarData?{avatarData:nextAvatarData}:{},hideFriendCode:Boolean(pref.hideFriendCode??previousPreferences.hideFriendCode??true),autoSyncAvatar,...(autoSyncTrophy===false?{autoSyncTrophy:false}:{}),...classEmblem?{classEmblem}:{},...Object.hasOwn(pref,'showCharacterLevel')?{showCharacterLevel:pref.showCharacterLevel===true}:{},...(Object.hasOwn(pref,'showHomePenguin')?{showHomePenguin:pref.showHomePenguin!==false}:(previousPreferences.showHomePenguin===false?{showHomePenguin:false}:{})),...targetOpPct!=null?{targetOpPct}:{},...categoryTargetOpPct!=null?{categoryTargetOpPct}:{},...titleGoalId!=null?{titleGoalId}:{},...previousPreferences.quickSyncPriority?{quickSyncPriority:true}:{}};if(FILE_IMPORT_PROVIDERS.includes(source.provider))assertFileImportRowBudget(source.payload,source.credentials,JSON.stringify(preferences));const savedPreferences=await persistProfilePreferences(source,user,env,preferences);
    let rawStoredPref={};try{rawStoredPref=JSON.parse(source.preferences||'{}');}catch{}
    const hadLegacyLocks=rawStoredPref._opLocksEpoch!==OP_LOCKS_RESET_EPOCH&&Boolean(rawStoredPref.opExcludedSongs?.length||rawStoredPref.opExcludedCharts?.length||rawStoredPref.opUnlockedSongs?.length||rawStoredPref.opUnlockedCharts?.length);
    const prevLocks={opExcludedSongs:previousPreferences.opExcludedSongs||[],opExcludedCharts:previousPreferences.opExcludedCharts||[],...(previousPreferences.opUnlockedSongs?.length?{opUnlockedSongs:previousPreferences.opUnlockedSongs}:{}),...(previousPreferences.opUnlockedCharts?.length?{opUnlockedCharts:previousPreferences.opUnlockedCharts}:{})};
@@ -3781,10 +3786,11 @@ self.addEventListener('fetch',e=>{
  if(path==='/api/community/chunirec'&&method==='GET'){
   const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166';
   const edgeCache=globalThis.caches?.default;
-  const edgeKey=edgeCache?new Request(new URL(`/api/community/chunirec?v=${rev}`,u.origin).href):null;
+  const cols=u.searchParams.get('cols')==='1';
+  const edgeKey=edgeCache?new Request(new URL(`/api/community/chunirec?v=${rev}${cols?'&cols=1':''}`,u.origin).href):null;
   if(edgeCache&&edgeKey){try{const hit=await edgeCache.match(edgeKey);if(hit)return edgeHit139(request,hit);}catch{}}
   const cr=await publicChunirec();
-  const resp=await etagJSON(cr,'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400','chunirec');
+  const resp=await etagJSON(cr,'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',cols?'chunirec-cols':'chunirec',()=>cols?{...cr,charts:packRows(cr.charts)}:cr);
   if(edgeCache&&edgeKey&&resp.status===200&&ctx?.waitUntil)ctx.waitUntil(edgeCache.put(edgeKey,resp.clone()).catch(()=>{}));
   return resp;
  }

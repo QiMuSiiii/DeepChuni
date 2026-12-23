@@ -37,12 +37,12 @@
     display: inline-flex;
     align-items: center;
     flex-wrap: nowrap;
-    gap: 2px;
-    padding: 2px;
-    height: var(--ds-h-md, 34px);
-    min-height: var(--ds-h-md, 34px);
+    gap: 3px;
+    padding: 3px;
+    height: var(--ds-seg-h, 36px);
+    min-height: var(--ds-seg-h, 36px);
     box-sizing: border-box;
-    border-radius: var(--ds-r-sm, 8px);
+    border-radius: 10px;
     background: var(--ds-subrail-bg, var(--ds-l3-bg, rgba(15, 23, 42, 0.05)));
     border: 1px solid var(--ds-border-2, rgba(100, 116, 139, 0.16));
     min-width: 0;
@@ -60,11 +60,11 @@
     justify-content: center;
     flex: none;
     gap: 5px;
-    min-height: var(--ds-h-sm, 28px);
-    height: var(--ds-h-sm, 28px);
+    min-height: var(--ds-seg-btn-h, 28px);
+    height: var(--ds-seg-btn-h, 28px);
     padding: 0 12px;
     border: 1px solid transparent;
-    border-radius: var(--ds-r-xs, 6px);
+    border-radius: 7px;
     background: transparent;
     color: var(--ds-ink-2, #475569);
     font: 600 13px/1 var(--ui-font, sans-serif);
@@ -1362,15 +1362,15 @@
       width: 100%;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      padding: 2px;
-      gap: 2px;
-      height: var(--ds-h-md, 34px);
-      min-height: var(--ds-h-md, 34px);
+      padding: 3px;
+      gap: 3px;
+      height: var(--ds-seg-h, 36px);
+      min-height: var(--ds-seg-h, 36px);
     }
 
     .ah-subtab {
-      min-height: var(--ds-h-sm, 28px);
-      height: var(--ds-h-sm, 28px);
+      min-height: var(--ds-seg-btn-h, 28px);
+      height: var(--ds-seg-btn-h, 28px);
       padding: 0 6px;
       font-size: 12px;
     }

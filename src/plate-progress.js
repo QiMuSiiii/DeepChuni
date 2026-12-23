@@ -164,7 +164,7 @@ function renderPlateProgressSection(host,regionBase='cn',opts={}){
      <span class="plate-check-label">紫黑全谱 ${esc(activeTier.needGrade)}</span>
      <b class="tabular-nums">${activeTier.complete} / ${activeTier.total} <small>（MAS ${activeTier.masComplete}/${activeTier.masTotal} · ULT ${activeTier.ultComplete}/${activeTier.ultTotal}）</small></b>
      <em>${activeTier.chartsMet?'✓ 全部达标':`剩 ${activeTier.missingCount} 谱（未玩 ${activeTier.unplayedCount}）`}</em>
-     <div class="mini-track" aria-label="${esc(activeTier.name)}谱面达标进度 ${activeTier.complete} / ${activeTier.total}"><i style="width:${chartPct}%"></i></div>
+     <div class="mini-track" role="img" aria-label="${esc(activeTier.name)}谱面达标进度 ${activeTier.complete} / ${activeTier.total}"><i style="width:${chartPct}%"></i></div>
     </div>
    </div>
    <div class="plate-toolbar">

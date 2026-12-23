@@ -1,6 +1,5 @@
 /* Keep the original X-VERSE-X scene visible; mirrored edges join without hard cuts. */
 .xvx-scene{position:fixed;inset:0;z-index:-3;pointer-events:none;overflow:hidden}.xvx-panorama{position:absolute;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.xvx-panorama>span{display:block;min-width:0;background:url('/theme/xvx-background?v=xvx52') center/100% 100% no-repeat}.xvx-panorama>span:nth-child(even){transform:scaleX(-1)}
-@keyframes xvx-scene-sway{from{transform:scale(1.025) translate(-.35%,-.2%)}to{transform:scale(1.025) translate(.35%,.2%)}}
 @media(max-width:760px){.xvx-panorama{grid-template-columns:repeat(2,minmax(0,1fr))}.xvx-panorama>span:nth-child(n+3){display:none}}
 @media(prefers-reduced-motion:reduce){.xvx-panorama{animation:none!important}}body.lowmotion .xvx-panorama{animation:none!important}
 .record-end{margin-top:16px}

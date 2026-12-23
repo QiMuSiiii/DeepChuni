@@ -11,9 +11,9 @@ const files=['domain.js','features.js','refactor-domain.js','insights-domain.js'
 const texts=await Promise.all(files.map(f=>readFile('src/'+f,'utf8')));
 vm.runInContext(frontendSupport67+'\n'+texts[0]+'\n'+pageScripts(['app.js'])+'\n'+texts.slice(1).map(s=>s.replace('\ninit();','')).join('\n'),ctx);
 const run=s=>vm.runInContext(s,ctx);
-assert.equal(run('DEMO_SAMPLES.length'),10);
-assert.equal(run('DEMO_PRESETS.length'),22,'retain the eight original demos');
-assert.equal(run('new Set(DEMO_PRESETS.map(p=>p.id)).size'),22);
+assert.equal(run('DEMO_SAMPLES.length'),11);
+assert.equal(run('DEMO_PRESETS.length'),23,'retain the eight original demos plus kiwami sample');
+assert.equal(run('new Set(DEMO_PRESETS.map(p=>p.id)).size'),23);
 const signatures=new Set();
 run('let sampleRows46;');
 for(const region of ['cn','jp']){
@@ -46,7 +46,7 @@ for(const region of ['cn','jp']){
  assert.equal(run('isTheoreticalDemo({...theory,key:"cloud-player"})'),false);
  if(region==='cn')ctx.cn=ctx.scope;
 }
-assert.equal(signatures.size,13,'thirteen distinct player situations');
+assert.equal(signatures.size,14,'fourteen distinct player situations');
 
 ctx.account={key:'demo-perfect',player:{rating_possession:'rainbow'}};
 ctx.legacy={board:'none',avatar:'avatar-blue-whale-reference'};

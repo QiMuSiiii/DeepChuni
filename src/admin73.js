@@ -47,7 +47,7 @@ const state={
 const diff=['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA'];
 const date=value=>value?new Date(Number(value)).toLocaleString('zh-CN',{hour12:false}):'—';
 const lamp=value=>({fullcombo:'FC',alljustice:'AJ',alljusticecritical:'AJC'}[value]||'—');
-const boardLabels115={rainbow:'虹底',platina:'白金底',gold:'金底',silver:'银底',none:'无底板'};
+const boardLabels115={kiwami:'虹极底',rainbow:'虹底',platina:'白金底',gold:'金底',silver:'银底',none:'无底板'};
 const providerBadge107=p=>({
  lxns:'<span class="admin-prov-badge107 prov-lxns">落雪</span>',
  fish:'<span class="admin-prov-badge107 prov-fish">水鱼</span>',
@@ -60,7 +60,7 @@ const providerBadge107=p=>({
  csv:'<span class="admin-prov-badge107 prov-csv">CSV</span>'
 }[p]||'<span class="admin-prov-badge107 prov-none">未绑定</span>');
 const boardBadge115=b=>{
- const k=['rainbow','platina','gold','silver'].includes(b)?b:'none';
+ const k=['kiwami','rainbow','platina','gold','silver'].includes(b)?b:'none';
  return '<span class="admin-board-badge115 board-'+k+'">'+boardLabels115[k]+'</span>';
 };
 const privacyBadges115=(lp,compact=false)=>{
@@ -571,7 +571,7 @@ async function loadAdminProfile87(id,sources,userId){
  try{
   const card=await api('/api/admin/console/profile-card?sourceId='+encodeURIComponent(id));
   if(ticket!==state.profileRequest||state.user?.id!==userId)return;
-  const board=['none','silver','gold','platina','rainbow'].includes(card.board)?card.board:'none',tier=card.rating>=17?'rich':card.rating>=16?'pastel':card.rating>=15.25?'platina':card.rating>=14.5?'gold':'';
+  const board=['none','silver','gold','platina','rainbow','kiwami'].includes(card.board)?card.board:'none',tier=card.rating>=17?'rich':card.rating>=16?'pastel':card.rating>=15.25?'platina':card.rating>=14.5?'gold':'';
   const n=(v,d=2)=>Number.isFinite(v)?(Math.floor(v*10**d+1e-7)/10**d).toFixed(d):'—';
   const ratingLabel=(card.provider==='json'||card.region==='jp')?'日服 MATE B50':'国服 RATING';
   const fittedHtml=Number.isFinite(card.fittedRating)?'<div class="admin-card-fitted108" title="群体样本统一口径：全曲混合 B50（国服 XVX / 日服 MATE）"><span>拟合 B50</span><b>'+n(card.fittedRating)+'</b></div>':'';

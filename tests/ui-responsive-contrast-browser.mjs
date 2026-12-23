@@ -1,6 +1,7 @@
 // Browser regression tests for U-6 (short landscape + scrollable mobile tab hint),
 // U-8 (WCAG AA contrast & >=11px stat captions), and U-9 (dark-theme onboarding & player-home).
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { previewServer } from './preview-server.mjs';
 
@@ -21,6 +22,20 @@ function relLum([r, g, b]) {
 function contrast(c1, c2) {
   const l1 = relLum(c1), l2 = relLum(c2);
   return Number(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2));
+}
+
+// --ds-accent is for fills, borders and progress; as small text it is below 4.5:1 in the light
+// themes, so text must use --ds-accent-text. Only the tab-bar overflow arrow keeps the fill colour.
+{
+  const dir = new URL('../src/', import.meta.url);
+  const misuse = [];
+  for (const file of fs.readdirSync(dir).filter(f => f.endsWith('.css') && !f.startsWith('admin'))) {
+    const css = fs.readFileSync(new URL(file, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const m of css.matchAll(/([^{};]*)\{([^{}]*)\}/g)) {
+      if (/(?:^|[;\s])color\s*:\s*var\(--(?:ds|art|fp|dt|cu)-accent\s*[,)]/.test(m[2]) && !/tabs-shell\[data-overflow/.test(m[1])) misuse.push(`${file}: ${m[1].trim().slice(0, 90)}`);
+    }
+  }
+  assert.deepEqual(misuse, [], 'Small text must use --ds-accent-text, not the fill colour --ds-accent');
 }
 
 try {
@@ -97,7 +112,7 @@ try {
       const cp = document.querySelector('.player-home .compact-player');
       const h2 = document.querySelector('.player-home .compact-name h2');
       const ob = document.getElementById('onboardingCard197');
-      const isColoredBoard = Boolean(ph && /\bpossession-(?:silver|gold|platina|rainbow)\b/.test(ph.className));
+      const isColoredBoard = Boolean(ph && /\bpossession-(?:silver|gold|platina|rainbow|kiwami)\b/.test(ph.className));
       return {
         isColoredBoard,
         phBgImg: ph ? getComputedStyle(ph).backgroundImage : '',
@@ -137,6 +152,32 @@ try {
   await page.waitForTimeout(100);
   const cleanDarkAccent = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--ds-accent').trim().toLowerCase());
   assert.equal(cleanDarkAccent, '#1971c2', `Clean Dark --ds-accent must not bleed paradiselost mint-green, got ${cleanDarkAccent}`);
+
+  // 1b) Accent-coloured small text stays readable on the accent tint in every theme. Real chips sit on
+  // panels that are slightly darker than white, hence 5:1 here instead of the 4.5:1 floor.
+  for (const theme of ['xvx', 'mate', 'luminous', 'sun', 'new', 'crystal', 'amazon', 'air', 'paradiselost', 'star', 'origin', 'clean-light', 'clean-dark']) {
+    const swatch = await page.evaluate(async t => {
+      if (t.startsWith('clean-')) {
+        window.DeepChuniCleanUI174.setStyle('clean');
+        window.DeepChuniCleanUI174.setScheme(t.slice(6));
+      } else {
+        window.DeepChuniCleanUI174.setStyle('classic');
+        document.body.dataset.artTheme = t;
+        await ensureThemeCss198(t);
+      }
+      const el = document.createElement('i');
+      el.style.cssText = 'transition:none;color:var(--ds-accent-text);background-color:var(--ds-accent-soft)';
+      document.body.append(el);
+      const { color, backgroundColor } = getComputedStyle(el);
+      el.remove();
+      return { color, tint: backgroundColor.match(/[\d.]+/g).map(Number) };
+    }, theme);
+    const base = /^(?:paradiselost|star|origin|clean-dark)$/.test(theme) ? [37, 38, 43] : [255, 255, 255];
+    const alpha = swatch.tint[3] ?? 1;
+    const bg = base.map((v, i) => swatch.tint[i] * alpha + v * (1 - alpha));
+    const ratio = contrast(parseRgb(swatch.color), bg);
+    assert.ok(ratio >= 5, `${theme} --ds-accent-text on --ds-accent-soft must be >= 5:1, got ${ratio} (${swatch.color})`);
+  }
 
   // 2) Empty #modeLabel must collapse (display: none) in classic theme so logged-in header has no blank pill
   await page.evaluate(() => {

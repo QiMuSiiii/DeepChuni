@@ -245,7 +245,6 @@ body #bindDialog form{margin:0}body #bindDialog #bindForm>label,body #bindDialog
 #bindDialog .note{font-size:11px;line-height:1.65;color:var(--card-muted93)}#bindDialog .import-options{display:grid;gap:9px;margin:0}#bindDialog #fileImportHelp{margin:0}
 #bindDialog .bind-sites93{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:11px}#bindDialog .bind-sites93 a{color:var(--card-muted93)}
 #recommendDialog{width:min(760px,calc(100% - 24px))}
-#recommendDialog .insight-scope{margin:0 0 10px;font-size:11px;color:var(--card-muted93)}
 .advice-topbar93{display:flex;align-items:center;gap:9px;margin-bottom:10px}
 #recommendDialog .advice-kind-switch{display:flex;gap:7px;min-width:0;flex:1}
 #recommendDialog .advice-kind-switch .btn{flex:1;min-width:0;min-height:34px;padding:6px 12px;font-size:12px}

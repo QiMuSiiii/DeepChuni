@@ -616,7 +616,7 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
    </div>
    <div class="cv151-stage-wrap">
     <div class="cv151-stage-status" id="cvStageStatus151" role="status">正在从本站高速谱面库加载高清谱面…</div>
-    <div class="cv151-viewport" id="cvViewport152" aria-label="独立缩放谱面视口（支持双指缩放与拖拽）">
+    <div class="cv151-viewport" id="cvViewport152" role="group" aria-label="独立缩放谱面视口（支持双指缩放与拖拽）">
      <div class="cv151-transform" id="cvTransform152"></div>
      <div class="cv151-zoom-hud" role="toolbar" aria-label="谱面独立缩放控制">
       <button type="button" id="cvZoomOut152" title="缩小谱面">−</button>

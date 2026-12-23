@@ -149,7 +149,7 @@ try {
       partnerChipBorder: partnerChip ? parseFloat(getComputedStyle(partnerChip).borderTopWidth) : 99,
     };
   });
-  assert.ok(craftChecks.calcPageBorder >= 1 && craftChecks.calcHeadInside, '#calculatorPage must wrap .calc-workbench-head inside the unified Group B outer card');
+  assert.ok(craftChecks.calcPageBorder >= 1 && craftChecks.calcHeadInside, '#calculatorPage must render the unified outer card shell around .calc-workbench-head and .calcpanel cards');
   assert.equal(craftChecks.calcResBorder, 0, '.calcresult hero figure must not be boxed inside a bordered pill');
   assert.equal(craftChecks.sqStatBorder, 0, '.sidebar .sq-stat must be flattened without individual box borders');
   assert.equal(craftChecks.partnerChipBorder, 0, '#partnerMetaChip static hint must not look like a bordered button');
@@ -204,7 +204,7 @@ try {
 
   // Every dialog has a name for screen readers: its heading, also when it changes or is built later.
   for (const [open, name] of [
-    [() => show('appearanceDialog'), '外观设置'], [() => show('bindDialog'), '绑定数据源'], [() => openToolboxDialog(), '工具箱'],
+    [() => show('appearanceDialog'), '外观设置'], [() => show('accountsDialog'), '我的档案'], [() => openToolboxDialog(), '工具箱'],
     [() => manualScoreEditor(), '手动录入成绩'], [() => detail(rows[0]), null]
   ]) {
     await page.evaluate(open);

@@ -30,7 +30,7 @@ function inspect(){
   const need=ctx.measureText(text).width+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+18;
   if(need>rect(el).width)problems.push(['select too narrow',text,need,rect(el).width]);
  }
- for(const el of dialog.querySelectorAll('.ccg-headline span,.ccg-mean,.ccg-note,.ccg-compare h3,.ccg-cell,.ccg-rank,.ccg-cell-song small,.ccg-views button,.ccg-scope button,.ccg-constant,.ccg-rating,.ccg-last,.ccg-diff')){
+ for(const el of dialog.querySelectorAll('.ccg-headline span,.ccg-groups span,.ccg-mean,.ccg-note,.ccg-compare h3,.ccg-cell,.ccg-rank,.ccg-cell-song small,.ccg-views button,.ccg-scope button,.ccg-constant,.ccg-rating,.ccg-last,.ccg-diff')){
   const b=rect(el);
   if(b.width&&(b.right>bounds.right||el.scrollWidth>el.clientWidth+1))problems.push(['clipped',el.className||el.tagName,el.textContent.trim().slice(0,40),el.scrollWidth,el.clientWidth]);
  }
@@ -87,14 +87,14 @@ try{
   assert.ok(await rows()>60);
   while(await page.locator('.ccg-more').isVisible())await page.click('.ccg-more');
   assert.equal(await page.locator('[data-scope="played"]').innerText(),`打过的 ${await rows()}`);
-  await page.selectOption('[data-filter="kind"]','down');
+  await page.selectOption('[data-filter="kind"]','定数降');
   assert.ok(await rows()>0);
   assert.equal(await page.locator('.ccg-constant .is-up').count(),0);
   await page.selectOption('[data-filter="diffs"]','3,4');
   assert.equal(await page.locator('.ccg-diff:not(.diff-3):not(.diff-4)').count(),0);
-  await page.selectOption('[data-filter="kind"]','gone');
+  await page.selectOption('[data-filter="kind"]','日服已删');
   assert.ok(await rows()>0);
-  assert.deepEqual([...new Set(await page.locator('.ccg-constant em').allInnerTexts())],['已删除']);
+  assert.deepEqual([...new Set(await page.locator('.ccg-constant em').allInnerTexts())],['日服已删']);
   await page.selectOption('[data-filter="kind"]','');
   await page.selectOption('[data-filter="diffs"]','0');
   await page.selectOption('[data-filter="level"]',await page.locator('[data-filter="level"] option').nth(1).getAttribute('value'));
@@ -104,7 +104,7 @@ try{
   await settled(page);
   assert.match(await page.locator('.ccg-result').innerText(),/两个版本的曲目和定数完全相同/,'the chosen view stays when the version changes');
   await page.click('.ccg-views [data-view="all"]');
-  assert.match(await page.locator('.ccg-headline').innerText(),/没有谱面改定数/);
+  assert.match(await page.locator('.ccg-headline').innerText(),/定数都相同/);
   assert.equal(await rows(),0);
   assert.equal(await page.locator('.ccg-cell').count(),60);
 
@@ -156,6 +156,52 @@ try{
   assert.ok(await page.locator('.ccg-row').count()>0);
   await page.context().close();
  }
+ {
+  // The wording follows the launch dates and the servers, in both directions.
+  const page=await visit();
+  await page.evaluate(()=>openVersionImpact());
+  await settled(page);
+  const read=async(from,to)=>{
+   await page.evaluate(([from,to])=>{const [a,b]=document.querySelectorAll('.ccg-versions select');a.value=from;b.value=to;b.onchange();},[from,to]);
+   await settled(page);
+   await page.click('.ccg-views [data-view="songs"]');
+   const songs=await page.evaluate(()=>({headline:document.querySelector('.ccg-headline')?.innerText.replace(/\s+/g,' ')||'',groups:[...document.querySelectorAll('.ccg-groups span')].map(e=>e.textContent.split(' ')[0]),filter:[...document.querySelectorAll('[data-filter="kind"] option')].map(o=>o.text)}));
+   assert.deepEqual(songs.groups.length?songs.filter.slice(-songs.groups.length):[],songs.groups,'summary and filter use the same words');
+   for(const name of songs.groups){
+    await page.selectOption('[data-filter="kind"]',name);
+    assert.deepEqual([...new Set(await page.locator('.ccg-constant em').allInnerTexts())],[name]);
+   }
+   await page.click('.ccg-views [data-view="all"]');
+   return {...songs,b30:await page.locator('.ccg-groups span').allTextContents(),marks:await page.evaluate(()=>[...new Set([...document.querySelectorAll('.ccg-rank em[title]')].map(e=>e.textContent+' '+e.title))])};
+  };
+  let r=await read('23026','24527');
+  assert.match(r.headline,/张改了定数：升 \d+ 张，降 \d+ 张/);assert.deepEqual(r.groups,['新增']);assert.deepEqual(r.marks,[]);
+  r=await read('24527','23026');
+  assert.match(r.headline,/张定数不同 旧版更高 \d+ 张，更低 \d+ 张/);assert.deepEqual(r.groups,['旧版尚未收录']);
+  assert.match(r.b30.join(),/^旧版尚未收录 \d+ 张$/);assert.deepEqual(r.marks,['未收 旧版尚未收录']);
+  r=await read('25500','24527');
+  assert.match(r.headline,/国服更高/);assert.deepEqual(r.groups,['国服仍收录']);
+  r=await read('23026','25000');
+  assert.deepEqual(r.groups,['国服未收录']);
+  // The note under the result says which songs are listed, and when the two sides use different Rating formulas.
+  await read('24527','25500');
+  assert.match(await page.locator('.ccg-panel~.ccg-note').innerText(),/只列国服曲库里的歌/);
+  assert.doesNotMatch(await page.locator('.ccg-summary .ccg-note').innerText(),/算法/);
+  await read('15500','24527');
+  assert.match(await page.locator('.ccg-summary .ccg-note').innerText(),/两边 Rating 算法不同/);
+  // 中二节奏2027 opened after the Japanese MATE although its constants are older.
+  r=await read('24527','25000');
+  assert.match(r.headline,/张定数不同 日服更高/);assert.deepEqual(r.groups,[]);
+
+  await page.evaluate(()=>{document.querySelector('#versionImpactDialog').close();const s=document.querySelector('#libraryRegion');s.value='jp';s.dispatchEvent(new Event('change',{bubbles:true}));});
+  await page.waitForFunction(()=>libraryRegion==='jp'&&!!queryCatalog&&!queryBusy);
+  await page.evaluate(()=>openVersionImpact());
+  await settled(page);
+  assert.deepEqual((await read('25000','25500')).groups,['新增','已删除','旧版缺定数']);
+  assert.deepEqual((await read('25500','25000')).groups,['旧版尚未收录','旧版仍收录','旧版缺定数']);
+  assert.deepEqual((await read('24527','23000')).groups,['右侧未收录','左侧未收录'],'the Japanese library does not know what the Chinese versions had');
+  await page.context().close();
+ }
  const failures=[];
  for(const theme of THEMES){
   const page=await visit({},theme.storage);
@@ -167,6 +213,17 @@ try{
     await page.evaluate(v=>{document.querySelector(`.ccg-views [data-view="${v}"]`).click();return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));},view);
     const problems=await page.evaluate(inspect);
     if(problems.length)failures.push([theme.id,id,view,problems.slice(0,4)]);
+   }
+  }
+  // Looking back at an older version has the longest wording.
+  await page.evaluate(()=>{const [a,b]=document.querySelectorAll('.ccg-versions select');a.value='24527';b.value='23026';b.onchange();});
+  await settled(page);
+  for(const {id,width,height} of VIEWPORTS.filter(v=>v.width<500)){
+   await page.setViewportSize({width,height});
+   for(const view of ['all','songs']){
+    await page.evaluate(v=>{document.querySelector(`.ccg-views [data-view="${v}"]`).click();return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));},view);
+    const problems=await page.evaluate(inspect);
+    if(problems.length)failures.push([theme.id,id,view+' backward',problems.slice(0,4)]);
    }
   }
   await page.context().close();

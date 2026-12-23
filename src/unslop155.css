@@ -187,7 +187,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading h1::afte
   border-radius: var(--us-r-tag) !important;
   border: 1px solid var(--ds-border-ctrl) !important;
   background: var(--ds-l2-bg) !important;
-  color: var(--ds-accent) !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading > #modeLabel {
   font-size: 12px !important;
@@ -329,18 +329,18 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.qui
 html:root body:not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.quick-op-inv-btn146.is-active146 {
   background: var(--ds-accent-soft);
   border-color: var(--ds-accent);
-  color: var(--ds-accent);
+  color: var(--ds-accent-text);
   box-shadow: none;
 }
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.quick-op-inv-btn146.is-active146 {
-  color: var(--ds-accent);
+  color: var(--ds-accent-text);
 }
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.is-active146 :is(.op-inv-ico151, .op-inv-label151) {
-  color: var(--ds-accent);
+  color: var(--ds-accent-text);
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.has-hits151:not(.is-active146) .op-inv-count151 {
   background: color-mix(in oklab, var(--ds-accent) 16%, transparent);
-  color: var(--ds-accent);
+  color: var(--ds-accent-text);
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.is-active146 .op-inv-count151 {
   background: var(--ds-accent);
@@ -417,7 +417,7 @@ html:root body .sidebar .partner-act-pill {
 html:root body .sidebar .sq-act-btn.is-accent {
   background: color-mix(in oklab, var(--ds-accent, #3b82f6) 13%, var(--ds-l2-bg, #f0f6ff));
   border-color: color-mix(in oklab, var(--ds-accent, #3b82f6) 42%, var(--ds-border-ctrl, #b6c8f0));
-  color: var(--ds-accent, #1d4ed8);
+  color: var(--ds-accent-text);
 }
 html:root body .sidebar .mascot-panel {
   padding: 13px 12px;
@@ -479,12 +479,6 @@ html:root body .sidebar .partner-actions {
     background: var(--ds-l2-bg);
     border: 1px solid var(--ds-border-ctrl);
     color: var(--ds-ink-2);
-  }
-  html:root body:not(#_):not(#__):not(#___):not(#____) #v105ScopeBar .pure-cn-btn105[aria-pressed="true"] {
-    background: color-mix(in oklab, var(--ds-accent) 14%, var(--ds-l3-bg));
-    border-color: var(--ds-accent);
-    color: var(--ds-accent);
-    font-weight: 700;
   }
 }
 
@@ -611,7 +605,7 @@ html:root body #calculatorPage .calc-scope-pill {
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  background: var(--calc-accent-soft);
+  background: linear-gradient(var(--calc-accent-soft), var(--calc-accent-soft)), var(--calc-card-bg);
   border: 1px solid var(--calc-border);
   color: var(--calc-accent);
   white-space: nowrap;
@@ -1142,7 +1136,7 @@ html:root body #calculatorPage .statue-cap-pill120 {
 html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog.social-dialog100 {
   background: var(--ds-l1-bg) !important;
   border: 1px solid var(--ds-border-1) !important;
-  border-radius: var(--ds-r-lg);
+  border-radius: var(--ds-r-lg, 16px);
   color: var(--ds-ink) !important;
   box-shadow: 0 20px 56px rgba(15, 23, 42, 0.24) !important;
   scrollbar-gutter: stable;
@@ -1150,12 +1144,13 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog.social-dial
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .dialoghead {
   border-bottom: 1px solid var(--ds-border-2);
+  padding-bottom: 6px;
   margin-bottom: 12px;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .dialoghead h2 {
   font-size: 18px;
   font-weight: 700;
-  color: var(--ds-ink);
+  color: var(--ds-ink) !important;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-hero-banner107 {
   background: var(--ds-l2-bg) !important;
@@ -1211,7 +1206,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog :is(textare
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-kind-badge107 {
   background: color-mix(in oklab, var(--ds-accent) 12%, transparent) !important;
-  color: var(--ds-accent) !important;
+  color: var(--ds-accent-text) !important;
   border: 1px solid color-mix(in oklab, var(--ds-accent) 28%, transparent) !important;
   border-radius: var(--us-r-tag) !important;
   font-weight: 700 !important;
@@ -1260,12 +1255,12 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .lb-my-rank-pill107 span {
   color: var(--ds-ink-muted) !important;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .lb-my-rank-pill107 .lb-my-rank-num107 {
-  color: var(--ds-accent) !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .lb-my-tag107 {
   background: color-mix(in oklab, var(--ds-accent) 12%, var(--ds-l2-bg)) !important;
   border: 1px solid color-mix(in oklab, var(--ds-accent) 30%, transparent) !important;
-  color: var(--ds-accent) !important;
+  color: var(--ds-accent-text) !important;
   border-radius: var(--us-r-tag) !important;
   font-weight: 700 !important;
   box-shadow: none !important;
@@ -1645,7 +1640,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-avatar157.is-
   justify-content: center;
   font-size: 15px;
   font-weight: 800;
-  color: var(--ds-accent);
+  color: var(--ds-accent-text);
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-copy157 {
   flex: 1 1 auto;
@@ -1675,7 +1670,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-tag157 {
 html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-tag157.is-ep {
   background: color-mix(in oklab, var(--ds-accent) 14%, transparent);
   border-color: color-mix(in oklab, var(--ds-accent) 34%, transparent);
-  color: var(--ds-accent);
+  color: var(--ds-accent-text);
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-name157 {
   font-size: 14px;
@@ -1722,7 +1717,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-chip157 {
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-chip157:hover {
   border-color: var(--ds-accent);
-  color: var(--ds-accent);
+  color: var(--ds-accent-text);
 }
 @media (max-width: 560px) {
   html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-row157 {
@@ -1749,7 +1744,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .cv157-story-pill {
   border-radius: var(--us-r-tag);
   border: 1px solid color-mix(in oklab, var(--ds-accent) 42%, transparent);
   background: color-mix(in oklab, var(--ds-accent) 14%, var(--ds-l2-bg));
-  color: var(--ds-accent);
+  color: var(--ds-accent-text);
   font: 700 11px/1.3 inherit;
   white-space: nowrap;
   cursor: pointer;

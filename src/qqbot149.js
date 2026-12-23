@@ -49,11 +49,6 @@ function qq153VersionFile(spec){
 const qq150MaxImageBytes=4_500_000;
 const QQ149_TINY_PNG='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==';
 
-function qq149B64Encode(value){
- const bytes=new TextEncoder().encode(String(value));let binary='';
- for(const byte of bytes)binary+=String.fromCharCode(byte);
- return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-}
 function qq149B64Decode(value){
  const text=String(value||'').replace(/-/g,'+').replace(/_/g,'/');
  const binary=atob(text+'='.repeat((4-text.length%4)%4));
@@ -61,11 +56,6 @@ function qq149B64Decode(value){
 }
 async function qq149Key(env){
  return crypto.subtle.importKey('raw',qq132Encoder.encode(String(env.QQ_BOT_SECRET||'')),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
-}
-async function qq149Sign(env,spec){
- const payload=qq149B64Encode(JSON.stringify(spec));
- const signature=qq132Hex(new Uint8Array(await crypto.subtle.sign('HMAC',await qq149Key(env),qq132Encoder.encode(payload))));
- return payload+'.'+signature;
 }
 async function qq149Verify(env,token){
  const [payload,signature]=String(token||'').split('.');

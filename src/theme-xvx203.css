@@ -12,20 +12,6 @@
    Strictly scoped to classic XVX mode — ZERO impact on other 10 themes or Clean Skin.
    ============================================================================ */
 
-@keyframes xvx205-orbit-drift {
-  0% {
-    opacity: 0.44;
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-  }
-  50% {
-    opacity: 0.58;
-    transform: translate3d(8px, -6px, 0) rotate(5deg) scale(1.015);
-  }
-  100% {
-    opacity: 0.44;
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-  }
-}
 
 /* 1. Authoritative X-VERSE-X Design Tokens (100% Unified with Sibling Light Themes) */
 html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___),

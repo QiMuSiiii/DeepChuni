@@ -121,9 +121,6 @@
   margin: 2px 0;
   padding: 2px 0;
 }
-.todo-diff-label164 {
-  display: none;
-}
 .todo-diff-btn164 {
   display: flex;
   flex-direction: column;
@@ -639,7 +636,7 @@ body:not([data-view="profile"]):not([data-view="records"]):not([data-view="op"])
 .score-scope-btn164.is-active {
   background: var(--ds-l3-bg, #ffffff);
   border-color: var(--ds-border-ctrl, rgba(14, 165, 233, 0.42));
-  color: var(--ds-accent, #0284c7);
+  color: var(--ds-accent-text);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
 }
 
@@ -727,7 +724,7 @@ body #shareExportDialog .export-const-clear183 {
   padding: 0 4px;
   margin: 0;
   background: transparent;
-  color: var(--ds-accent, #7c3aed);
+  color: var(--ds-accent-text);
   font-size: 11px;
   font-weight: 800;
   line-height: 1.2;
@@ -1584,11 +1581,11 @@ html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs .tab:nth-child(n+5
   display: none !important;
 }
 #gamesPage .games-page-head167 {
-  margin: 0;
+  margin: 0 0 14px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: flex-start;
+  gap: 8px 14px;
   flex-wrap: wrap;
 }
 #gamesPage .games-page-head167 h2 {
@@ -1598,6 +1595,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs .tab:nth-child(n+5
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  margin-left: auto;
 }
 #gamesPage .games-page-host167 {
   min-width: 0;
@@ -1649,7 +1647,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs .tab:nth-child(n+5
 }
 .games-mode-switch189 .gms-btn189:not(.is-active) .gms-beta189 {
   background: color-mix(in srgb, var(--ds-accent, var(--art-accent, #0284c7)) 14%, transparent);
-  color: var(--ds-accent, var(--art-accent, #0284c7));
+  color: var(--ds-accent-text);
 }
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .games-mode-switch189,
 html[data-ui-style="clean"][data-clean-scheme="dark"] .games-mode-switch189 {
@@ -2083,8 +2081,8 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .trophy-tag158.is-unowned {
   color: var(--ds-ink-muted, #64748b) !important;
 }
 
-/* v172: Rainbow Board OP % Text — Seamless Continuous Jewel-Prism Rainbow Gradient (replaces dull solid blue-violet!) */
-html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.compact-profile.possession-rainbow:not(.theoretical-profile) .compact-op strong {
+/* v172: Rainbow & Kiwami Board OP % Text — Seamless Continuous Jewel-Prism Rainbow Gradient */
+html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.compact-profile:is(.possession-rainbow, .possession-kiwami):not(.theoretical-profile) .compact-op strong {
   display: inline-block;
   background-image: var(--board-rainbow-op-grad, linear-gradient(104deg, #e11d74 0%, #ea580c 24%, #059669 50%, #0284c7 76%, #7c3aed 100%));
   -webkit-background-clip: text !important;
@@ -2093,7 +2091,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.compact-profil
   color: transparent !important;
   text-shadow: none !important;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.compact-profile.possession-rainbow:not(.theoretical-profile) .compact-op strong :is(span, small) {
+html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.compact-profile:is(.possession-rainbow, .possession-kiwami):not(.theoretical-profile) .compact-op strong :is(span, small) {
   background: none !important;
   -webkit-background-clip: border-box !important;
   background-clip: border-box !important;
@@ -2169,7 +2167,7 @@ body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-them
   line-height: 1.25;
   padding: 2px 7px;
   border-radius: 999px;
-  color: var(--art-accent, #0284c7);
+  color: var(--ds-accent-text);
   background: color-mix(in srgb, var(--art-accent, #0ea5e9) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--art-accent, #0ea5e9) 28%, transparent);
   max-width: 120px;
@@ -2295,7 +2293,6 @@ dialog::backdrop {
 
 .onboard197-dismiss {
   font-size: 12px;
-  opacity: 0.72;
   flex-shrink: 0;
 }
 
@@ -2441,7 +2438,7 @@ body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-them
 .rule-help-btn198:hover,
 .rule-help-btn198:focus-visible {
   border-color: var(--art-accent, #0ea5e9);
-  color: var(--art-accent, #0284c7);
+  color: var(--ds-accent-text);
   background: color-mix(in srgb, var(--art-accent, #0ea5e9) 12%, var(--ds-l2-bg, #ffffff));
   transform: translateY(-1px);
 }
@@ -2582,7 +2579,7 @@ body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-them
 .rule-pop-details198 summary {
   cursor: pointer;
   font-weight: 700;
-  color: var(--art-accent, #0284c7);
+  color: var(--ds-accent-text);
 }
 .rule-pop-details198 p {
   margin: 6px 0 0;
@@ -3392,26 +3389,22 @@ nav.tabs .tab.active::after {
   gap: 6px;
   margin-inline-start: auto;
 }
-/* Appearance dialog: one settings row per option (label left, control right) */
+/* Appearance dialog: compact settings rows (label left, control right) */
 #appearanceDialog {
-  width: min(520px, calc(100% - 24px));
-  max-width: 520px;
+  width: min(460px, calc(100% - 24px));
+  max-width: 460px;
 }
 .skin-style-mount200 {
   display: contents;
 }
 #appearanceDialog .appearance-row {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
+  grid-template-columns: 84px minmax(0, 1fr);
   align-items: center;
-  gap: 8px 14px;
+  gap: 4px 12px;
   margin: 0;
-  padding: 12px 0;
-  border-top: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.28));
-}
-#appearanceDialog .dialoghead + .skin-style-mount200 > .appearance-row:first-child {
+  padding: 6px 0;
   border-top: 0;
-  padding-top: 4px;
 }
 #appearanceDialog .appearance-row[hidden] {
   display: none;
@@ -3419,27 +3412,29 @@ nav.tabs .tab.active::after {
 #appearanceDialog .appearance-label {
   margin: 0;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 #appearanceDialog .appearance-field {
   display: grid;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
 }
 #appearanceDialog .appearance-field select {
   width: 100%;
   min-height: 34px;
+  height: 34px;
   margin: 0;
-  padding: 6px 10px;
+  padding: 0 10px;
+  font-size: 13px;
 }
 #appearanceDialog .appearance-field small {
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: 11.5px;
+  line-height: 1.35;
   color: var(--ds-ink-muted, #64748b);
 }
 #appearanceDialog .appearance-range-row {
-  grid-template-columns: 92px minmax(0, 1fr) 44px;
+  grid-template-columns: 84px minmax(0, 1fr) 40px;
 }
 #appearanceDialog .appearance-range-row input[type="range"] {
   width: 100%;
@@ -3452,7 +3447,7 @@ nav.tabs .tab.active::after {
   accent-color: var(--art-accent, #2563eb);
 }
 #appearanceDialog .appearance-range-row output {
-  font-size: 13px;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--ds-ink-muted, #64748b);
@@ -3462,17 +3457,6 @@ nav.tabs .tab.active::after {
 }
 html[data-ui-style="clean"] #appearanceDialog :is(.appearance-theme, .appearance-scene-row) {
   display: none;
-}
-#appearanceDialog .appearance-foot {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 10px;
-  border-top: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.28));
-}
-#appearanceDialog .appearance-foot .textbtn {
-  min-height: 34px;
-  padding: 4px 10px;
-  font-size: 13px;
 }
 .skin-mode-grid200 {
   display: grid;
@@ -3647,14 +3631,14 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .onboard197-input-wrap input::placeholder {
   color: #cbd5e1;
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.compact-profile.possession-none:not(.theoretical-profile), .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow), .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow)) .player-level-stars {
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.compact-profile.possession-none:not(.theoretical-profile), .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami), .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami)) .player-level-stars {
   color: #fffbeb;
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.compact-profile.possession-none:not(.theoretical-profile), .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow), .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow)) .player-level-stars i {
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.compact-profile.possession-none:not(.theoretical-profile), .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami), .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami)) .player-level-stars i {
   background: linear-gradient(147deg, #d97706 18%, #b45309 54%, #78350f 100%);
   filter: drop-shadow(0 0 1px rgba(253, 224, 71, 0.72));
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.compact-profile.possession-none:not(.theoretical-profile), .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow), .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow)) .player-level-star-count {
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.compact-profile.possession-none:not(.theoretical-profile), .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami), .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami)) .player-level-star-count {
   text-shadow: 0 1px 1px rgba(45, 18, 2, 0.8);
 }
 

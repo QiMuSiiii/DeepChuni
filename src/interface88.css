@@ -18,8 +18,8 @@ body[data-view=records] #recordsTools{display:flex!important;flex-wrap:wrap;gap:
 #exportScoreSheet87{white-space:nowrap}
 body[data-view=records] #constantTools{flex-wrap:wrap!important}
 @media(max-width:760px){
- body[data-view=records] #recordsTools{flex-direction:column;align-items:stretch;gap:6px;margin:0 0 6px}
- body[data-view=records] #recordsTools .record-segments{display:flex;gap:2px;width:100%;padding:2px;margin:0;border-radius:8px;order:0}
+ body[data-view=records] #recordsTools{flex-direction:column!important;align-items:stretch!important;gap:6px!important;margin:0 0 6px}
+ body[data-view=records] #recordsTools .record-segments{display:flex;gap:3px;width:100%;padding:3px;margin:0;border-radius:10px;order:0!important}
  body[data-view=records] #recordsTools .record-segments .btn{flex:1;min-width:0;min-height:28px;padding:0 4px;font-size:12px;line-height:1.2;white-space:nowrap}
  body[data-view=records] .records-actions88{width:100%;gap:8px;order:1!important}
  body[data-view=records] .records-scope88{font-size:12px!important;gap:7px}

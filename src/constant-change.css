@@ -122,6 +122,18 @@
     color: var(--ds-ink);
   }
 
+  #versionImpactDialog .ccg-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    margin-top: 2px;
+    color: var(--ds-ink);
+  }
+
+  #versionImpactDialog .ccg-groups i {
+    font-style: normal;
+  }
+
   #versionImpactDialog .ccg-mean {
     display: flex;
     flex-wrap: wrap;
@@ -494,8 +506,21 @@
       flex: 1 1 0;
     }
 
+    #versionImpactDialog .ccg-groups i {
+      display: none;
+    }
+
+    #versionImpactDialog .ccg-filters {
+      gap: 8px 6px;
+    }
+
     #versionImpactDialog .ccg-filters select {
-      flex: 1 1 auto;
+      flex: 1 1 0;
+    }
+
+    /* 「旧版尚未收录」等选项比另外两个筛选框的长。 */
+    #versionImpactDialog .ccg-filters select[data-filter="kind"] {
+      flex-grow: 1.4;
     }
 
     #versionImpactDialog .ccg-head {
@@ -601,8 +626,12 @@
       padding: 0 0 0 4px;
     }
 
-    #versionImpactDialog .ccg-filters select {
-      flex: 1 1 0;
+    #versionImpactDialog .ccg-filters {
+      gap: 6px 4px;
+    }
+
+    #versionImpactDialog .ccg-filters select[data-filter="kind"] {
+      flex-grow: 1;
     }
 
     #versionImpactDialog .ccg-rating small {
