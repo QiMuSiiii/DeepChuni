@@ -252,9 +252,15 @@ async function lxns79Read(input,env){
  }
  const map=new Map(records.map(r=>[r.id+':'+r.level_index,r]));if(input.mode==='developer'&&bests)for(const r of [...bests.bests,...bests.new_bests,...bests.selections||[]])map.set(r.id+':'+r.level_index,r);
  const scores=[...map.values()].filter(r=>Number.isInteger(r.id)&&Number.isInteger(r.level_index)&&r.level_index>=0&&r.level_index<=5).map(r=>enrichLxnsWORLDSEND142({...r,...Number.isInteger(r.score)&&r.score===1010000?{full_combo:'alljusticecritical'}:{}}));
- const recents=Array.isArray(rawRecents)?rawRecents.filter(r=>Number.isInteger(r.id)&&Number.isInteger(r.level_index)&&r.level_index>=0&&r.level_index<=5&&Number.isInteger(r.score)).map(r=>enrichLxnsWORLDSEND142({...r,...r.score===1010000?{full_combo:'alljusticecritical'}:{}})).sort((a,b)=>(Date.parse(b.play_time)||0)-(Date.parse(a.play_time)||0)).slice(0,50):[];
+ const evidence=(rawRecents||[]).slice(0,50).map(r=>{
+  if(!Number.isInteger(r?.id)||r.id<0||!Number.isInteger(r.level_index)||r.level_index<0||r.level_index>5||
+     !Number.isInteger(r.score)||r.score<0||r.score>1010000)return null;
+  return enrichLxnsWORLDSEND142({...r,...r.score===1010000?{full_combo:'alljusticecritical'}:{}});
+ });
+ const recents=evidence.filter(Boolean).sort((a,b)=>(Date.parse(b.play_time)||0)-(Date.parse(a.play_time)||0));
+ const recentsChallengeSeq=evidence.map(r=>r?recents.indexOf(r):null);
  if(Array.isArray(rawRecents))recentsStatus=recents.length?'ready':'empty';
- return {player,scores,bests,recents,partial:input.mode==='developer',meta:{provider:'落雪 LXNS',authMethod:input.mode,region:'国服',version:versionOf(env),readAt:new Date().toISOString(),playerUploadedAt:player.upload_time||null,recentsStatus,recentsReadAt:recentsStatus==='unavailable'||recentsStatus==='third_party_disabled'?null:new Date().toISOString(),known:scores.filter(r=>Number.isInteger(r.score)).length,unknown:scores.filter(r=>!Number.isInteger(r.score)).length,warnings}};
+ return {player,scores,bests,recents,recentsChallengeSeq,partial:input.mode==='developer',meta:{provider:'落雪 LXNS',authMethod:input.mode,region:'国服',version:versionOf(env),readAt:new Date().toISOString(),playerUploadedAt:player.upload_time||null,recentsStatus,recentsReadAt:recentsStatus==='unavailable'||recentsStatus==='third_party_disabled'?null:new Date().toISOString(),known:scores.filter(r=>Number.isInteger(r.score)).length,unknown:scores.filter(r=>!Number.isInteger(r.score)).length,warnings}};
 }
 async function lxns79Refresh(source,credentials,env){
  const pendingStale=Boolean(credentials.refreshPending&&!credentials.needsReauthorize&&Number.isFinite(credentials.refreshPendingAt)&&Date.now()-credentials.refreshPendingAt>60000);
@@ -345,6 +351,8 @@ async function lxns84Registration(request,env,url){
   if(await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first())throw new AppError('用户名已被使用或注册已完成，请更换用户名或使用密码登录',409,'USERNAME_TAKEN');
   throw new AppError('注册未完成，请重试；若落雪账号已关联，请重新使用落雪登录',409,'LXNS_REGISTRATION');
  }
+ if(typeof reconcileChallengesAfterSync==='function')
+  await reconcileChallengesAfterSync(owner,payload.recents,sourceId,env,{source:{provider:'lxns',mode:'oauth'},payload,reusedCachedRecents:payload.meta?.recentsStatus==='stale'});
  try{await source79Success(sourceId,payload,env);}catch{console.warn('lxns84.registration_history_failed');}
  try{await syncSourceLeaderboardCharts107(sourceId,payload.scores,now,env);}catch{}
  try{await syncSampleAfterSourceChange(sourceId,owner,env);}catch{console.warn('lxns84.sample_enroll_failed');}

@@ -149,13 +149,17 @@ function normalizeRinnetPayload(raw,env,serverKey='rinnet',jpCat=null){
  const scores=[...scoreMap.values()];
 
  const rawRecents=Array.isArray(raw.recents)?raw.recents:[];
- const recents=[];
+ const recents=[],recentsChallengeSeq=[];
  for(const item of rawRecents.slice(0,50)){
-  const id=Number(item?.musicId??item?.id);
-  const lv=Number(item?.level??item?.difficultId??item?.level_index);
-  const sc=Number(item?.score);
-  if(!Number.isInteger(id)||!Number.isInteger(lv)||lv<0||lv>5||!Number.isFinite(sc)||sc<0||sc>1010000)continue;
-  const score=Math.round(sc);
+  const fields=[item?.musicId??item?.id,item?.level??item?.difficultId??item?.level_index,item?.score];
+  const [id,lv,score]=fields.map(Number);
+  if(fields.some(v=>typeof v!=='number'&&!(typeof v==='string'&&/^\d+$/.test(v)))||
+     ![id,lv,score].every(Number.isSafeInteger)||id<0||lv<0||lv>5||score<0||score>1010000){
+   recentsChallengeSeq.push(null);
+   continue;
+  }
+  recentsChallengeSeq.push(recents.length);
+  const playTime=item.play_time??item.playTime??item.userPlayDate??item.user_play_date;
   const song=songById.get(id)||null;
   const diffMeta=(song?.difficulties||[]).find(d=>Number(d.difficulty)===lv)||null;
   const rAJC=score===1010000;
@@ -167,6 +171,7 @@ function normalizeRinnetPayload(raw,env,serverKey='rinnet',jpCat=null){
    level:diffMeta?.level||(lv===5?'WE':''),
    level_index:lv,
    score,
+   ...(playTime!=null?{play_time:playTime}:{}),
    rank:rinnetRankOf(score),
    full_combo:rAJC?'alljusticecritical':rAJ?'alljustice':rFC?'fullcombo':null,
    full_chain:rinnetFullChain(item?.fullChain??item?.fullChainKind),
@@ -258,7 +263,7 @@ function normalizeRinnetPayload(raw,env,serverKey='rinnet',jpCat=null){
   player,
   scores,
   bests:null,
-  recents,
+  recents,recentsChallengeSeq,
   characters,
   ...(Object.keys(penguinOutfit).length?{penguin:{outfit:penguinOutfit,source:spec.key,readAt:Date.now()}}:{}),
   _rinnetTrophies:ownedTrophies,
