@@ -42,5 +42,3 @@ body.lowmotion .compact-profile:after,body.lowmotion .profile-rating .rating-ton
 /* v15: compact player card without reducing the earned material finish. */
 .compact-profile:before{inset:8px;border-radius:10px}.compact-profile .top-trophy img{max-width:min(90%,560px);width:min(100%,380px);height:46px;object-fit:contain;margin-left:auto;margin-right:auto}.compact-profile .top-trophy .trophy-art-fallback{padding:3px 10px;font-size:11px}.compact-profile .compact-name h2{line-height:1.15;margin:0 0 4px}.compact-profile .compact-player .profile-rating>b{font-size:32px}.compact-profile .compact-op{margin-top:10px;padding-top:9px}.compact-profile .profile-actions{padding-top:8px;margin-top:5px}.demo-section{max-width:600px;margin-top:14px}
 @media(max-width:760px){.compact-profile .top-trophy{margin-bottom:8px;width:100%;justify-content:center;text-align:center}.compact-profile .friend-code{overflow-wrap:anywhere}}
-
-.constant-source-note{flex-basis:100%;font-size:11px;line-height:1.7;color:#756144;background:#fff8dd;padding:7px 9px;border:1px solid #e1d3a7;border-radius:6px}

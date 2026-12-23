@@ -5,7 +5,6 @@
  body[data-art-theme=mate] #mobileFilterBtn{background:linear-gradient(135deg,#fffdf3,#fff1d8)!important}
  body[data-view=records] .records-actions88.has-filter102{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;align-items:center;justify-content:stretch;margin:10px 0 0}
  body[data-view=records] .records-actions88.has-filter102>#mobileFilterBtn,body[data-view=records] .records-actions88.has-filter102>#exportLevelSheet99{width:100%!important;min-width:0!important;min-height:38px!important;box-sizing:border-box;white-space:nowrap;font-size:13px!important;padding:8px 11px!important}
- .op-filter-toolbar102{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:10px 0 12px}
  html:has(> body.filter-open){overflow:hidden;overscroll-behavior:none}
  body.filter-open{overscroll-behavior:none}
  body.filter-open #mobileFilterBtn{visibility:hidden;pointer-events:none}

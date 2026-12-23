@@ -277,17 +277,6 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .sidebar .par
   color: #2b5443 !important;
 }
 
-html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button {
-  border-color: rgba(16, 185, 129, 0.34) !important;
-  background: rgba(246, 254, 250, 0.90) !important;
-}
-
-html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button.active {
-  border-color: #059669 !important;
-  box-shadow: 0 0 0 1px rgba(5, 150, 105, 0.42), 0 2px 8px rgba(16, 185, 129, 0.22) !important;
-  background: #ffffff !important;
-}
-
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .sidebar .partner-actions .textbtn,
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .sidebar .accountlink a,
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .sidebar .accountlink button,

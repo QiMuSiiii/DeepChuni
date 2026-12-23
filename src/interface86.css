@@ -90,7 +90,6 @@
  #communityPage .local-community-filters label{min-width:0!important;width:100%}
  #communityPage .local-community-filters label:nth-child(4){grid-column:span 2}
  #communityPage .local-community-filters :is(select,input){width:100%;min-width:0!important;max-width:100%;box-sizing:border-box}
- #communityPage .local-sample-summary{font-size:12px;line-height:1.5;padding:6px 8px!important;margin:6px 0}
 }
 @media(max-width:350px){
  body #communityPage #chunirecTable .community-responsive-table .public-rate{grid-column:span 4}
