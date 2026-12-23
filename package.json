@@ -22,8 +22,7 @@
     "dx:ui": "node scripts/dx-ui-audit.mjs",
     "dx:fingerprint": "node scripts/build-fingerprint.mjs",
     "dx:api-golden": "node scripts/api-golden.mjs",
-    "dx:style-golden": "node scripts/dx-style-golden.mjs",
-    "dx:lab": "node tools/player-lab/lab.mjs"
+    "dx:style-golden": "node scripts/dx-style-golden.mjs"
   },
   "version": "385.0.0",
   "devDependencies": {
