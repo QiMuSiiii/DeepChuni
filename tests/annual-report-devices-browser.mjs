@@ -139,13 +139,15 @@ async function signedIn(){
 async function onPhone(){
  // On a phone: searching scrolls the editor column only, and two fingers scale and rotate a sticker.
  const phone=await (await browser.newContext({viewport:{width:375,height:812},hasTouch:true,isMobile:true})).newPage();phone.on('pageerror',e=>errors.push(e.message));
+ const drawn=()=>phone.waitForFunction(()=>document.querySelector('#ar-canvas')?.dataset.ready==='true');
  await phone.goto(server.url+'/');await phone.waitForFunction(()=>typeof current!=='undefined'&&current?.demoScope&&!queryBusy);await phone.evaluate(()=>window.openAnnualReportDialog());
- await phone.waitForFunction(()=>document.querySelector('#ar-canvas')?.dataset.ready==='true');
+ await drawn();
  await phone.locator('[data-ar-slot="1"]').tap();await phone.locator('[data-ar-field="picks.1.caption"]').fill('a');await phone.locator('.ar-song-hit').first().waitFor();
  assert.equal(await phone.locator('#annualReportDialog').evaluate(d=>d.scrollTop),0);await phone.locator('.ar-song-hit').first().tap();
  assert.ok(await phone.evaluate(()=>{const body=document.querySelector('.ar-editor-body').getBoundingClientRect(),next=document.querySelector('[data-ar-step="1"]').getBoundingClientRect();return next.top>=body.top&&next.bottom<=body.bottom&&next.height>=40;}),'The next button is in reach after a song was chosen');
  await phone.locator('[data-ar-tab="decor"]').tap();await phone.locator('[data-ar-part="EX TAP"]').tap();await phone.locator('.ar-grip').first().waitFor();
  const layer=()=>phone.evaluate(()=>JSON.parse(localStorage.getItem('chuni-annual-report-draft:v1')).layers[0]),still=await layer();
+ await drawn();// The redraw replaces the handles.
  const area=await phone.locator('[data-ar-layer="0"]').boundingBox(),px=area.x+area.width/2,py=area.y+area.height/2,cdp=await phone.context().newCDPSession(phone);
  const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))});
  await touch('touchStart',[[px,py]]);await touch('touchStart',[[px,py],[px+60,py]]);for(let i=1;i<=6;i++)await touch('touchMove',[[px,py],[px+60+i*5,py+i*10]]);await touch('touchEnd',[]);

@@ -2215,8 +2215,9 @@
     outline-offset: 1px;
   }
 
+  /* The right column holds the longest name, so it may take room from the left one in wider fonts. */
   #leaderboardSettings .lb-board-modes {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr);
     column-gap: 14px;
   }
 

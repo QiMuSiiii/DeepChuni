@@ -286,7 +286,8 @@ async function stickers(){
  let layers=(await draft()).layers;
  assert.deepEqual(layers.map(l=>l.kind),['character','part','part','part','part','text','image']);
  assert.equal(layers[0].variant,'portrait');assert.equal(layers[1].value,'EX TAP');assert.equal(layers[5].color,'#2970d5');assert.equal(layers[6].aspect,1.6);
- const handle=page.locator('[data-ar-layer="6"]'),centre=async target=>{const box=await target.boundingBox();return [box.x+box.width/2,box.y+box.height/2];},mid=await centre(handle);
+ // Every redraw replaces the handles, so a position is only read once the picture is finished.
+ const handle=page.locator('[data-ar-layer="6"]'),centre=async target=>{await waitRender();const box=await target.boundingBox();return [box.x+box.width/2,box.y+box.height/2];},mid=await centre(handle);
  await page.mouse.move(...mid);await page.mouse.down();await page.mouse.move(mid[0]+95,mid[1]-41,{steps:6});await page.mouse.up();
  await page.waitForFunction(x=>JSON.parse(localStorage.getItem('chuni-annual-report-draft:v1')).layers[6].x>x+.02,layers[6].x);
  const dragged=(await draft()).layers[6];assert.ok(dragged.y<layers[6].y);

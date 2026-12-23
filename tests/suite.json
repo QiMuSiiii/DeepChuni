@@ -21,9 +21,5 @@
     "render-worker-e2e",
     "v255-e2e-perf-trace-artifact"
   ],
-  "exclude": {
-    "legacy-constants119": "Data gap (v276 triage, #60): 23 deleted JP songs in history snapshots 20000-21500 (e.g. 2142 うまぴょい伝説, 2389 新時代) carry release_date values after their version's cutoff, written by the v258 backfill; also in src/deleted-songs-jp.json. Needs verified JP add dates before the test can pass.",
-    "v159-encyclopedia": "Data gap (v276 triage, #60): song 723 'GO' (history snapshot 13500, since v221) has no entry in src/song-intel158.json; needs a sourced encyclopedia entry.",
-    "v145-desktop-profile-centering-browser": "Fails since the v296-v301 title layout changes: at 1920 px the text title plate is 15 px below the card top and 10 px above the player row, a 5 px difference against the 2.5 px limit. Waiting for the owner to say whether that spacing is intended (#56)."
-  }
+  "exclude": {}
 }
