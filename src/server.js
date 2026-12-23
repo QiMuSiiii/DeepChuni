@@ -3079,6 +3079,7 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  }
  if(path==='/sw.js'&&['GET','HEAD'].includes(method)){
   const swRev=typeof BUILD_INFO!=='undefined'?(BUILD_INFO.version+'-'+(BUILD_INFO.appRevision||'0')):'v197';
+  // Requests with If-None-Match pass through: that page keeps its own copy and wants the server's answer.
   const swSource=`const CACHE='dc-static-${swRev}';
 self.addEventListener('install',e=>{self.skipWaiting();});
 self.addEventListener('activate',e=>{
@@ -3086,7 +3087,6 @@ self.addEventListener('activate',e=>{
 });
 self.addEventListener('fetch',e=>{
  const req=e.request;
- // A page that sends an ETag keeps its own copy and wants the server's answer.
  if(req.method!=='GET'||req.headers.has('If-None-Match'))return;
  const url=new URL(req.url);
  if(url.origin!==self.location.origin)return;

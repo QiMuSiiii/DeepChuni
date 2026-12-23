@@ -24,6 +24,7 @@ const ctx = { waitUntil(p) { Promise.resolve(p).catch(() => {}); } };
 
   const swRes = await worker.fetch(new Request('https://deepchuni.xyz/sw.js'), env, ctx);
   assert.equal(swRes.status, 200);
+  assert.match(swText, /headers\.has\('If-None-Match'\)\)return;/, 'the service worker must not answer conditional requests from its cache');
   assert.match(swRes.headers.get('Content-Type') || '', /javascript/);
   const swText = await swRes.text();
   assert.match(swText, /if\(!isStatic\)return;/, 'SW strictly caches allowlisted static assets only (never HTML navigations)');

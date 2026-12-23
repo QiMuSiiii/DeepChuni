@@ -26,6 +26,11 @@ try {
     calls.push([url.pathname + url.search, response.status(), Boolean(etag)]);
     await route.fulfill({ response });
   });
+  // page.waitForFunction does not wait for an async predicate.
+  const until = async (page, check, arg) => {
+    for (let i = 0; i < 200; i++) { if (await page.evaluate(check, arg)) return; await new Promise(r => setTimeout(r, 50)); }
+    assert.fail('timed out: ' + check);
+  };
   const open = async () => {
     const page = await context.newPage();
     await page.goto(server.url);
@@ -47,7 +52,7 @@ try {
   const keys = async page => (await store(page, {})).keys;
   const meta = async (page, path) => (await store(page, { get: 'api-meta:' + path })).value;
   const catalogCalls = path => calls.filter(c => c[0] === path).map(c => c.slice(1));
-  const settled = page => page.waitForFunction(async paths => (await Promise.all(paths.map(p => window.idbCache105.readStatic(p)))).every(Boolean), [CN, '/api/profile-trophies']);
+  const settled = page => until(page, async paths => (await Promise.all(paths.map(p => window.idbCache105.readStatic(p)))).every(Boolean), [CN, '/api/profile-trophies']);
 
   // First visit downloads and stores one entry per path.
   let page = await open();
@@ -69,7 +74,7 @@ try {
     page = await open();
     assert.deepEqual(catalogCalls(CN), [[304, true]], 'an unchanged catalog is confirmed, not downloaded');
     assert.deepEqual(catalogCalls('/api/profile-trophies'), [[304, true]]);
-    await page.waitForFunction(async ([path, release]) => (await window.idbCache105.readStatic(path)).meta.state.startsWith(release), [CN, release]);
+    await until(page, async ([path, release]) => (await window.idbCache105.readStatic(path)).meta.state.startsWith(release), [CN, release]);
     assert.equal((await keys(page)).filter(key => key.startsWith('api:')).length, 2, 'one entry per path');
     if (release[0] === 'b') await page.close();
   }
@@ -78,12 +83,12 @@ try {
   const jp = await page.evaluate(path => api(path).then(d => d.meta.libraryRegion), JP);
   assert.equal(jp, 'jp');
   assert.equal(await page.evaluate(path => api(path).then(d => d.meta.libraryRegion), CN), 'cn');
-  await page.waitForFunction(async path => Boolean(await window.idbCache105.readStatic(path)), JP);
+  await until(page, async path => Boolean(await window.idbCache105.readStatic(path)), JP);
 
   // A tab of the previous release stays usable next to a new one, and both share the entry.
   release = 'd'.repeat(16);
   const newer = await open();
-  await newer.waitForFunction(async ([path, release]) => (await window.idbCache105.readStatic(path)).meta.state.startsWith(release), [CN, release]);
+  await until(newer, async ([path, release]) => (await window.idbCache105.readStatic(path)).meta.state.startsWith(release), [CN, release]);
   assert.ok(await page.evaluate(path => api(path).then(d => d.songs.length), CN) > 1000);
   await page.close();
 
@@ -97,7 +102,7 @@ try {
   // A copy that was just used as the fallback survives the clean-up, even after a long break.
   await store(page, { put: [['api-meta:' + CN, { ...await meta(page, CN), usedAt: Date.now() - 40 * DAY }]] });
   assert.ok(await page.evaluate(path => api(path).then(d => d.songs.length), CN) > 1000);
-  await page.waitForFunction(async path => Date.now() - (await window.idbCache105.readStatic(path)).meta.usedAt < 60000, CN);
+  await until(page, async path => Date.now() - (await window.idbCache105.readStatic(path)).meta.usedAt < 60000, CN);
   await page.evaluate(() => window.idbCache105.pruneStatic());
   assert.ok(await meta(page, CN), 'the fallback copy must stay');
   await page.close();
@@ -123,7 +128,7 @@ try {
   };
   page = await open();
   assert.equal(await page.evaluate(() => queryCatalog.songs[0].title), 'changed title');
-  await page.waitForFunction(async path => (await window.idbCache105.readStatic(path)).meta.etag === '"changed"', CN);
+  await until(page, async path => (await window.idbCache105.readStatic(path)).meta.etag === '"changed"', CN);
   answer = null;
 
   // Data can change without a release: after a day the stored copy is used and checked in the background.
@@ -132,7 +137,7 @@ try {
   await page.reload();
   await page.waitForFunction(() => typeof current !== 'undefined' && current && !document.body.classList.contains('app-loading'));
   assert.equal(await page.evaluate(() => queryCatalog.songs[0].title), 'changed title', 'the stored copy is shown at once');
-  await page.waitForFunction(async path => (await window.idbCache105.readStatic(path)).meta.etag !== '"changed"', CN);
+  await until(page, async path => (await window.idbCache105.readStatic(path)).meta.etag !== '"changed"', CN);
   assert.deepEqual(catalogCalls(CN), [[200, true]]);
 
   // Clean-up: entries of the old format and unused paths go, player snapshots and current data stay.
