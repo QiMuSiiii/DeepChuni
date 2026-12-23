@@ -1996,20 +1996,6 @@ html:root body:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer .comp
   }
 }
 
-/* Narrow Mobile <= 380px Guard (Preserves interface102 2-row header wrap & 0 overflow!) */
-@media (max-width: 380px) {
-  html:root body:not(#_):not(#__) #categoryExplorer .folder-head.has-level-export102 {
-    grid-template-columns: minmax(0, 1fr) max-content !important;
-    gap: 5px 6px !important;
-  }
-  html:root body:not(#_):not(#__) #categoryExplorer .folder-head.has-level-export102 > .level-score-list102 {
-    grid-column: 1 / -1 !important;
-    grid-row: 2 !important;
-    justify-self: start !important;
-    margin: 0 !important;
-  }
-}
-
 /* Ultra-Narrow Mobile <= 360px (320px Zero-Overflow Safeguard with Full Visual Hierarchy!) */
 @media (max-width: 360px) {
   html:root body:not(#_):not(#__) #achievementConsole {
