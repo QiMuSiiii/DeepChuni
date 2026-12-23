@@ -131,7 +131,7 @@ body .feature-panel {
  box-shadow: var(--glass-shadow, 0 12px 34px rgba(34, 66, 122, .11)) !important;
  backdrop-filter: blur(18px) saturate(1.32) !important;
  -webkit-backdrop-filter: blur(18px) saturate(1.32) !important;
- border-radius: 18px !important;
+ border-radius: 16px;
 }
 
 body .feature-page[hidden],
@@ -195,7 +195,7 @@ body #communityPage .community-tabs {
 }
 
 body #communityPage .community-tabs .btn {
- min-height: 36px !important;
+ min-height: 28px;
 }
 
 body #communityPage .community-tabs .btn.gold {
@@ -264,16 +264,16 @@ body .feature-page .empty {
    3. Compact Community Intro + Collapsible Consent + Pill Wrap Fix
    ============================================================ */
 body #communityPage {
- padding: 12px !important;
+ padding: 12px;
 }
 
 #communityPage .section-title {
- margin-bottom: 8px !important;
+ margin-bottom: 8px;
 }
 
 #communityPage .section-title h2 {
- font-size: 19px !important;
- margin: 0 0 2px !important;
+ font-size: 19px;
+ margin: 0 0 2px;
 }
 
 #communityPage .section-title p {
@@ -542,13 +542,13 @@ body #communityPage .public-stat-filters {
 
 @media (max-width: 760px) {
  body #communityPage {
-  padding: 9px !important;
+  padding: 12px;
  }
  #communityPage .section-title {
-  margin-bottom: 6px !important;
+  margin-bottom: 8px;
  }
  #communityPage .community-tabs {
-  margin-bottom: 6px !important;
+  margin-bottom: 8px;
  }
  #communityPage .public-stat-compact {
   padding: 7px 9px !important;

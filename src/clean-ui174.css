@@ -1154,9 +1154,12 @@ body[data-ui-style="clean"] :is(
   #categoryExplorer,
   #comboQueryPanel107,
   .feature-page > .panel,
+  #versionPage,
+  #communityPage,
+  #calculatorPage,
+  #gamesPage,
   .calculator-page .panel,
   .calculator-page .calcpanel,
-  .games-page-head167,
   .arcade-panel151,
   .community-participate-fold,
   .leaderboard-banner107,
@@ -1165,7 +1168,6 @@ body[data-ui-style="clean"] :is(
   .map-card,
   .guest-demo-tools,
   .footer,
-  .section-title,
   .local-community-filters,
   .external-filters108,
   .table-scroll.community-stat-scroll,
@@ -1176,7 +1178,7 @@ body[data-ui-style="clean"] :is(
   background-image: none !important;
   color: var(--cu-ink) !important;
   border: 1px solid var(--cu-border) !important;
-  border-radius: 12px !important;
+  border-radius: 10px;
   box-shadow: var(--cu-shadow-sm) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -2225,7 +2227,7 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
 }
 
 /* v239/v240: LXNS / Mantine Crisp Cards, De-cluttered Utility Strips & Visual Hierarchy */
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____):not(#_____) :is(.panel, #constantTools, #recordsTools, #recordsOptions88, #v105ScopeBar, #filterPanel, #achievementConsole, #categoryExplorer, #comboQueryPanel107, .community-participate-fold, .leaderboard-banner107, .leaderboard-card107, .version-card, .map-card, .guest-demo-tools, .footer, .section-title, .local-community-filters, .external-filters108, .local-sample-pagination, #homeNextGoals) {
+html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____):not(#_____) :is(.panel, #versionPage, #communityPage, #calculatorPage, #gamesPage, #constantTools, #recordsTools, #recordsOptions88, #v105ScopeBar, #filterPanel, #achievementConsole, #categoryExplorer, #comboQueryPanel107, .community-participate-fold, .leaderboard-banner107, .leaderboard-card107, .version-card, .map-card, .guest-demo-tools, .footer, .local-community-filters, .external-filters108, .local-sample-pagination, #homeNextGoals) {
   background: var(--cu-surface) !important;
   background-image: none !important;
   border: 1px solid var(--cu-border) !important;
@@ -2274,7 +2276,7 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
 /* Compact, unified inline utility strips so the Player Card & Data stay the focal point */
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) :is(#constantTools, #v105ScopeBar) {
   padding: 7px 12px !important;
-  margin-bottom: 8px !important;
+  margin-bottom: 10px;
   border-radius: 8px !important;
   background: var(--cu-surface) !important;
   border: 1px solid var(--cu-border) !important;
@@ -2297,20 +2299,17 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
 }
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) #recordsOptions88 {
   padding: 0 !important;
-  margin-bottom: 8px !important;
   border-radius: 8px !important;
 }
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) #recordsOptions88 > summary {
-  display: block !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-  padding: 8px 11px !important;
-  font-size: 12.5px !important;
-  line-height: 1.4 !important;
-  font-weight: 600 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 12.5px;
+  line-height: 1.4;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) #homeQuickBar {
   background: transparent !important;
@@ -2374,9 +2373,9 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
   color: var(--cu-ink) !important;
 }
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) .section-title {
-  background: transparent !important;
-  border: 0 !important;
-  padding: 2px 0 6px !important;
+  background: transparent;
+  border: 0;
+  padding: 0 0 10px;
 }
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) .community-tabs {
   margin-bottom: 8px !important;

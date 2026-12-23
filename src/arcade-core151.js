@@ -1065,13 +1065,11 @@ function renderGamesTab167(payload=null){
  if(!pageEl.querySelector('#gamesPageHost167')){
   pageEl.innerHTML=`
    <div class="section-title games-page-head167">
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-     <h2>小游戏</h2>
-     ${mpAllowed?`<div class="games-mode-switch189" role="group" aria-label="小游戏模式切换">
-      <button type="button" class="gms-btn189 ${gamesSubMode189==='solo'?'is-active':''}" aria-pressed="${gamesSubMode189==='solo'}" data-games-submode="solo">单人猜歌</button>
-      <button type="button" class="gms-btn189 ${gamesSubMode189==='mp'?'is-active':''}" aria-pressed="${gamesSubMode189==='mp'}" data-games-submode="mp">多人房间 <span class="gms-beta189">实验</span></button>
-     </div>`:''}
-    </div>
+    <h2>小游戏</h2>
+    ${mpAllowed?`<div class="games-mode-switch189" role="group" aria-label="小游戏模式切换">
+     <button type="button" class="gms-btn189 ${gamesSubMode189==='solo'?'is-active':''}" aria-pressed="${gamesSubMode189==='solo'}" data-games-submode="solo">单人猜歌</button>
+     <button type="button" class="gms-btn189 ${gamesSubMode189==='mp'?'is-active':''}" aria-pressed="${gamesSubMode189==='mp'}" data-games-submode="mp">多人房间 <span class="gms-beta189">实验</span></button>
+    </div>`:''}
     <div class="games-page-actions167">
      <button type="button" class="btn small" id="gamesOpenTierBtn167">梯度表</button>
      <button type="button" class="btn small" id="gamesOpenBingoBtn167">出勤宾果</button>
