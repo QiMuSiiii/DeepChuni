@@ -166,6 +166,11 @@ if(typeof api==='function'){
    notifyCompletedTodos105(result.completedTodos);
    loadTodos105(true);
   }
+  if(result&&Array.isArray(result.completedChallenges)&&result.completedChallenges.length){
+   const desc=result.completedChallenges.slice(0,2).map(c=>`${c.title}（${c.tierName} · ${c.reward}）`).join('；');
+   if(typeof toast==='function')toast('挑战课题已自动达成：'+desc+(result.completedChallenges.length>2?' 等':''));
+   if(typeof renderHomeChallengeEntry==='function')renderHomeChallengeEntry(true);
+  }
   if(result&&((Array.isArray(result.autoUnlockedSongs)&&result.autoUnlockedSongs.length)||(Array.isArray(result.autoUnlockedCharts)&&result.autoUnlockedCharts.length))){
    const songIds=result.autoUnlockedSongs||[],chartKeys=result.autoUnlockedCharts||[];
    const names=songIds.slice(0,3).map(id=>(typeof catalog==='object'&&catalog?.songs?.find(s=>Number(s.id)===Number(id))?.title)||('#'+id));

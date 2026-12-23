@@ -5197,6 +5197,7 @@ html:root body[data-art-theme="paradiselost"] #recommendDialog .advice-actions12
    belong to their respective components. Chrome around them follows the active theme. */
 html:root body[data-art-theme] :is(#calculatorPage > h2, #versionPage .version-heading > h2,
   #communityPage > .section-title h2, #leaderboardPage .leaderboard-heading h2,
+  #activityPage .ah-topbar > h2,
   #homeNextGoals .insight-heading h3, #categoryExplorer .categorytoolbar > div > b) {
   display: inline-flex;
   align-items: center;
@@ -5210,6 +5211,7 @@ html:root body[data-art-theme] :is(#calculatorPage > h2, #versionPage .version-h
 }
 html:root body[data-art-theme] :is(#calculatorPage > h2, #versionPage .version-heading > h2,
   #communityPage > .section-title h2, #leaderboardPage .leaderboard-heading h2,
+  #activityPage .ah-topbar > h2,
   #homeNextGoals .insight-heading h3, #categoryExplorer .categorytoolbar > div > b)::before {
   content: "";
   flex: none;

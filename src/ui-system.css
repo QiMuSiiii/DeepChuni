@@ -85,6 +85,20 @@
   /* --------------------------------------------------------------------------
      1. Workspace Heading & Primary Navigation Tabs
      -------------------------------------------------------------------------- */
+  .compact-name-line {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .dc-home-site-trophy {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
   .workspace-heading {
     position: relative;
     flex-wrap: nowrap;
@@ -5027,11 +5041,11 @@
   }
 
   /* B-Group: pages without library/constant query row */
-  :is(#versionPage, #communityPage, #calculatorPage, #leaderboardPage, #gamesPage) {
+  :is(#versionPage, #communityPage, #calculatorPage, #leaderboardPage, #gamesPage, #activityPage) {
     margin: var(--ds-page-gap) 0 0;
   }
 
-  html[data-ui-style="clean"] :is(#versionPage, #communityPage, #calculatorPage, #leaderboardPage, #gamesPage) {
+  html[data-ui-style="clean"] :is(#versionPage, #communityPage, #calculatorPage, #leaderboardPage, #gamesPage, #activityPage) {
     margin: 0;
   }
 
@@ -5043,7 +5057,7 @@
     box-shadow: none;
   }
 
-  :is(#versionPage, #communityPage, #calculatorPage, #leaderboardPage > .lb-container107, #gamesPage) {
+  :is(#versionPage, #communityPage, #calculatorPage, #leaderboardPage > .lb-container107, #gamesPage, #activityPage) {
     padding: var(--ds-page-card-pad);
     border-radius: var(--ds-page-card-radius);
     background: var(--ds-l1-bg);
@@ -5058,7 +5072,8 @@
     #communityPage > .section-title,
     #calculatorPage .calc-workbench-head,
     #leaderboardPage .lb-header107,
-    #gamesPage .games-page-head167
+    #gamesPage .games-page-head167,
+    #activityPage .ah-topbar
   ) {
     display: flex;
     align-items: center;
@@ -5080,7 +5095,8 @@
 
   #versionPage .version-heading,
   #leaderboardPage .lb-header107,
-  #gamesPage .games-page-head167 {
+  #gamesPage .games-page-head167,
+  #activityPage .ah-topbar {
     justify-content: flex-start;
   }
 
@@ -5094,7 +5110,8 @@
     #communityPage > .section-title > h2,
     #calculatorPage .calc-workbench-head h2,
     #leaderboardPage .leaderboard-heading > h2,
-    #gamesPage .games-page-head167 > h2
+    #gamesPage .games-page-head167 > h2,
+    #activityPage .ah-topbar > h2
   ) {
     display: inline-flex;
     align-items: center;
@@ -5113,7 +5130,8 @@
     #communityPage > .section-title > h2,
     #calculatorPage .calc-workbench-head h2,
     #leaderboardPage .leaderboard-heading > h2,
-    #gamesPage .games-page-head167 > h2
+    #gamesPage .games-page-head167 > h2,
+    #activityPage .ah-topbar > h2
   )::before {
     content: "";
     flex: none;
@@ -5129,7 +5147,8 @@
     #leaderboardPage .lb-tabs107,
     #communityPage .community-tabs,
     #recordsTools .record-segments,
-    #gamesPage .games-mode-switch189
+    #gamesPage .games-mode-switch189,
+    #activityPage .ah-subtabs
   ) {
     box-sizing: border-box;
     min-height: var(--ds-seg-h);
@@ -5145,7 +5164,8 @@
     #leaderboardPage .lb-tabs107 > .btn,
     #communityPage .community-tabs > .btn,
     #recordsTools .record-segments > .btn,
-    #gamesPage .games-mode-switch189 > .gms-btn189
+    #gamesPage .games-mode-switch189 > .gms-btn189,
+    #activityPage .ah-subtabs > .ah-subtab
   ) {
     box-sizing: border-box;
     min-height: var(--ds-seg-btn-h);
@@ -5200,7 +5220,8 @@
       #communityPage > .section-title,
       #calculatorPage .calc-workbench-head,
       #leaderboardPage .lb-header107,
-      #gamesPage .games-page-head167
+      #gamesPage .games-page-head167,
+      #activityPage .ah-topbar
     ) {
       gap: 6px 8px;
       margin: 0 0 10px;
@@ -5212,7 +5233,8 @@
       #communityPage > .section-title > h2,
       #calculatorPage .calc-workbench-head h2,
       #leaderboardPage .leaderboard-heading > h2,
-      #gamesPage .games-page-head167 > h2
+      #gamesPage .games-page-head167 > h2,
+      #activityPage .ah-topbar > h2
     ) {
       font-size: 17px;
     }
@@ -5351,7 +5373,7 @@
     --ds-page-card-radius: 10px;
   }
 
-  html[data-ui-style="clean"] body[data-ui-style="clean"] :is(#versionPage, #communityPage, #calculatorPage, #leaderboardPage > .lb-container107, #gamesPage) {
+  html[data-ui-style="clean"] body[data-ui-style="clean"] :is(#versionPage, #communityPage, #calculatorPage, #leaderboardPage > .lb-container107, #gamesPage, #activityPage) {
     background: var(--cu-surface);
     background-image: none;
     border: 1px solid var(--cu-border);
@@ -5363,7 +5385,7 @@
     border-radius: 8px;
   }
 
-  body.lowmotion :is(#versionPage, #communityPage, #calculatorPage, #leaderboardPage > .lb-container107, #gamesPage) {
+  body.lowmotion :is(#versionPage, #communityPage, #calculatorPage, #leaderboardPage > .lb-container107, #gamesPage, #activityPage) {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
@@ -5385,6 +5407,161 @@
     --field-placeholder: #909296;
     --field-focus: #74c0fc;
     --field-ring: rgba(116, 192, 252, 0.24);
+  }
+
+  /* Compact single-row Activity & Shop entry bar on Home (#profilePage) */
+  #profilePage .home-challenge-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 10px;
+    width: 100%;
+    min-height: 42px;
+    margin: 0 0 8px;
+    padding: 6px 12px;
+    border-radius: 13px;
+    border: 1px solid color-mix(in srgb, var(--ds-accent, #0284c7) 28%, var(--ds-border-2, rgba(118, 152, 214, 0.28)));
+    background: color-mix(in srgb, var(--ds-l2-bg, #ffffff) 82%, color-mix(in srgb, var(--ds-accent, #0284c7) 8%, transparent));
+    color: var(--ds-ink, #142038);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.10);
+    transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.12s ease;
+  }
+
+  #profilePage .home-challenge-entry:hover {
+    border-color: color-mix(in srgb, var(--ds-accent, #0284c7) 58%, transparent);
+    transform: translateY(-1px);
+  }
+
+  #profilePage .home-challenge-entry:focus-visible {
+    outline: 2px solid var(--ds-accent, #0284c7);
+    outline-offset: 2px;
+  }
+
+  #profilePage .home-challenge-entry .hce-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  #profilePage .home-challenge-entry .hce-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    color: var(--ds-ink, #142038);
+  }
+
+  #profilePage .home-challenge-entry .hce-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 750;
+    line-height: 1;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+    background: color-mix(in srgb, var(--ds-accent, #0284c7) 12%, transparent);
+    color: var(--ds-accent-text, #0284c7);
+  }
+
+  #profilePage .home-challenge-entry .hce-badge[data-state="done"] {
+    background: color-mix(in srgb, #10b981 16%, transparent);
+    color: #047857;
+  }
+
+  #profilePage .home-challenge-entry .hce-badge[data-state="pending"] {
+    background: color-mix(in srgb, #f59e0b 18%, transparent);
+    color: #b45309;
+  }
+
+  #profilePage .home-challenge-entry .hce-sub {
+    font-size: 12px;
+    color: var(--ds-muted, #64748b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  #profilePage .home-challenge-entry .hce-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 750;
+    line-height: 1;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    background: color-mix(in srgb, var(--ds-accent, #0284c7) 12%, transparent);
+    color: var(--ds-accent-text, #0284c7);
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profilePage .home-challenge-entry .hce-badge[data-state="done"],
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #profilePage .home-challenge-entry .hce-badge[data-state="done"] {
+    color: #34d399;
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profilePage .home-challenge-entry .hce-badge[data-state="pending"],
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #profilePage .home-challenge-entry .hce-badge[data-state="pending"] {
+    color: #fbbf24;
+  }
+
+  body.lowmotion #profilePage .home-challenge-entry,
+  [data-low-motion="1"] #profilePage .home-challenge-entry {
+    transition: none;
+  }
+
+  body.lowmotion #profilePage .home-challenge-entry:hover,
+  [data-low-motion="1"] #profilePage .home-challenge-entry:hover {
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #profilePage .home-challenge-entry {
+      transition: none;
+    }
+
+    #profilePage .home-challenge-entry:hover {
+      transform: none;
+    }
+  }
+
+  @media (max-width: 720px) {
+    #profilePage .home-challenge-entry {
+      min-height: 38px;
+      margin: 0 0 6px;
+      padding: 5px 10px;
+      gap: 8px;
+    }
+
+    #profilePage .home-challenge-entry .hce-sub {
+      display: none;
+    }
+
+    #profilePage .home-challenge-entry .hce-title {
+      font-size: 13px;
+    }
+
+    #profilePage .home-challenge-entry .hce-cta {
+      height: 24px;
+      padding: 0 8px;
+      font-size: 11.5px;
+    }
   }
 }
 

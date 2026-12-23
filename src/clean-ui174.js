@@ -18,7 +18,8 @@
   community:{title:'统计数据',sub:'站内与站外谱面达成率对照'},
   calculator:{title:'计算器',sub:'单谱 OP 与单曲 Rating 精确测算'},
   leaderboard:{title:'排行榜',sub:'站内 OP、Rating、单曲与角色排行'},
-  games:{title:'小游戏',sub:'每日挑战、单人猜歌与多人联机房'}
+  games:{title:'小游戏',sub:'每日挑战、单人猜歌与多人联机房'},
+  activity:{title:'活动与商店',sub:'挑战课题、企鹅币商店、我的站内收藏品与每日任务'}
  };
 
  // Tabler-style crisp 18px line icons (exact Mantine / LXNS aesthetic)
@@ -36,6 +37,7 @@
   calculator:svg('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>'),
   leaderboard:svg('<path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3m10-5h3v2a3 3 0 0 1-3 3"/>'),
   games:svg('<rect x="2.5" y="6.5" width="19" height="11" rx="4"/><path d="M7.5 10v4m-2-2h4m5.5-1h.01M17 13h.01"/>'),
+  activity:svg('<path d="M6 3v18"/><path d="M6 4h11l-2.2 4 2.2 4H6"/>'),
   'mixed-b50':svg('<rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="13" width="7" height="7" rx="1.5"/><rect x="14" y="13" width="7" height="7" rx="1.5"/>'),
   rating:svg('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
   'op-advice':svg('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>'),

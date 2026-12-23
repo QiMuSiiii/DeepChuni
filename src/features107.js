@@ -1902,9 +1902,11 @@ function leaderboardCharacterAvatar131(row,size,extra=''){
  return `<span class="${wrapCls}" data-char-tier="${tier}"><span class="avatar-clip138"><img class="${cls}" src="${esc(row.characterAvatar)}"${srcsetAttr} width="${size}" height="${size}" loading="lazy" decoding="async" alt=""></span></span>`;
 }
 
-function leaderboardPlayerAvatar138(url,size,extra=''){
- const headSrc=typeof headAvatarSrc138==='function'?headAvatarSrc138(url):url;
- return `<span class="lb-avatar-wrap138 ${extra}"><span class="avatar-clip138"><img class="lb-avatar107 avatar-head138 ${extra}" src="${esc(headSrc)}" width="${size}" height="${size}" loading="lazy" decoding="async" alt=""></span></span>`;
+function leaderboardPlayerAvatar138(url,size,extra='',eq=null){
+ const src=eq?.avatar?.assetUrl||url;
+ const headSrc=eq?.avatar?.assetUrl?src:(typeof headAvatarSrc138==='function'?headAvatarSrc138(src):src);
+ const inner=`<span class="lb-avatar-wrap138 ${extra}"><span class="avatar-clip138"><img class="lb-avatar107 avatar-head138 ${extra}" src="${esc(headSrc)}" width="${size}" height="${size}" loading="lazy" decoding="async" alt=""></span></span>`;
+ return eq?.avatar_frame&&typeof window.renderAvatarFrameHtml==='function'?window.renderAvatarFrameHtml(inner,eq.avatar_frame,{size:'sm',dense:true}):inner;
 }
 
 const LB_SOURCE_META={
@@ -1978,13 +1980,21 @@ function renderLbRow107(row,type){
  const verTier=typeof versionTrophyTier108==='function'?versionTrophyTier108(row.trophy):'';
  const verCls=verTier?` ver-fx-${verTier}`:'';
  const legendSparks=verTier==='legend'?'<i class="lb-vfx-star108 s1" aria-hidden="true"></i><i class="lb-vfx-star108 s2" aria-hidden="true"></i>':'';
- const trophyTxt=row.trophy?`<span class="lb-trophy-tag107 color-${esc(resolvedColor)}${verCls}" title="${esc(row.trophy)}"><span class="lb-trophy-text108"><span class="net-title-track108"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(row.trophy):''}>${esc(row.trophy)}</span></span>${legendSparks}</span>`:'';
+ const eq=row.equippedCollectibles||null;
+ if(eq&&(eq.site_trophy||eq.avatar_frame||eq.profile_badge)){
+  window.ensureCollectiblesFxCss198?.();
+  if(!window.renderSiteTrophyHtml&&!window.__dcLbEqWarm){window.__dcLbEqWarm=1;window.ensureActivityHubChunk198?.().then(()=>{if(tab==='leaderboard')paintLeaderboardDOM107();}).catch(()=>{window.__dcLbEqWarm=0;});}
+ }
+ const siteTrophy=eq?.site_trophy&&typeof window.renderSiteTrophyHtml==='function'?window.renderSiteTrophyHtml(eq.site_trophy,{compact:true,dense:true}):'';
+ const badgeHtml=eq?.profile_badge&&typeof window.renderProfileBadgeHtml==='function'?window.renderProfileBadgeHtml(eq.profile_badge,{dense:true}):'';
+ const trophyTxt=siteTrophy||(row.trophy?`<span class="lb-trophy-tag107 color-${esc(resolvedColor)}${verCls}" title="${esc(row.trophy)}"><span class="lb-trophy-text108"><span class="net-title-track108"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(row.trophy):''}>${esc(row.trophy)}</span></span>${legendSparks}</span>`:'');
  return `<article class="lb-row107 board-${esc(row.board||'none')} ${row.isMe?'is-me107':''}">
   ${lbRankBadgeMarkup107(row.rank,row.tied)}
-  ${leaderboardPlayerAvatar138(row.avatar,38)}
+  ${leaderboardPlayerAvatar138(row.avatar,38,'',eq)}
   <div class="lb-player-info107">
    <div class="lb-player-name-row107">
     <b title="${esc(row.name)}">${esc(row.name)}</b>
+    ${badgeHtml}
     ${row.isMe?'<span class="lb-me-pill107">我</span>':''}
     ${sourcePill}
     ${level}

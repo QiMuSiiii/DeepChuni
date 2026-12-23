@@ -104,9 +104,22 @@ function defaultPlayerTrophy(){
  if(!trophy?.name?.trim())return {text:'NEW COMER',style:'normal',art:''};
  return {text:trophy.name,style:plateStyle(typeof trophyColor==='function'?trophyColor(trophy):typeof resolveTrophyColor108==='function'?resolveTrophyColor108(trophy):trophy.color),art:resolveAnnualTrophyArt(trophy)};
 }
+function sanitizeSiteTrophyMeta(it){
+ if(!it||typeof it!=='object'||!String(it.name||'').trim())return null;
+ return {
+  id:String(it.id||'').slice(0,120),
+  name:String(it.name||'').trim().slice(0,120),
+  description:String(it.description||'').slice(0,300),
+  plateTone:it.plateTone?String(it.plateTone).slice(0,32):'',
+  fxPreset:it.fxPreset?String(it.fxPreset).slice(0,32):'none',
+  rarity:it.rarity?String(it.rarity).slice(0,32):'common',
+  sourceTag:it.sourceTag?String(it.sourceTag).slice(0,48):'general',
+  fxEnabled:it.fxEnabled!==false
+ };
+}
 function resetTrophy(target){
  const {text,style,art}=defaultPlayerTrophy();
- Object.assign(target,{trophyText:text,trophyStyle:style,trophyArt:art||'',trophyMode:'owned'});
+ Object.assign(target,{trophyText:text,trophyStyle:style,trophyArt:art||'',trophySiteItem:null,trophyMode:'owned'});
 }
 const RATINGS=['ratingNow','ratingStart','rating2026'];
 // Whole numbers about the player, with the largest value that fits.
@@ -119,7 +132,7 @@ function defaults(){
  return {schema:SCHEMA,edited:[],theme:Object.hasOwn(THEMES,art)?art:'xvx',layout:'sheet',title:YEAR+' 中二年度报告',
   bgOpacity:.36,showAvatar:true,showLevel:!hidden.hideLevel,showClass:true,showBoard:!hidden.hideBoard,showRating:true,
   playerName:'',playerMeta:'',level:'',reborn:'',plays:'',emblem:'',board:'',avatarData:'',avatarId:'',avatarUrl:'',
-  trophyMode:'owned',trophyText:'',trophyStyle:'normal',trophyArt:'',
+  trophyMode:'owned',trophyText:'',trophyStyle:'normal',trophyArt:'',trophySiteItem:null,
   ratingStart:'',rating2026:'',ratingNow:'',trend:[],monthsOff:[],
   tiles:[],picks:PICKS.map((_,i)=>pickDefault(i)),off:['plays'],spare:[],sourcesOff:[],owner:'',notes:NOTES.map(title=>({title,text:''})),layers:[]};
 }
@@ -201,9 +214,10 @@ function normalize(input){
  base.layers=Array.isArray(raw.layers)?raw.layers.map(restoreLayer).filter(Boolean):[];
  base.trophyMode=raw.trophyMode==='custom'?'custom':'owned';
  base.trophyStyle=plateStyle(base.trophyStyle);
+ base.trophySiteItem=sanitizeSiteTrophyMeta(raw.trophySiteItem);
  if(!hasBoard(base.board))base.board='';
  // Only local uploads and same-origin assets are allowed, never remote tracking URLs.
- if(!/^\/(theme|game-art\/trophy)\//.test(base.trophyArt))base.trophyArt='';
+ if(!/^\/(theme|game-art\/trophy|api\/collectibles\/asset)\//.test(base.trophyArt))base.trophyArt='';
  if(!localImage(base.avatarData))base.avatarData='';
  if(!validId(base.avatarId))base.avatarId='';
  if(!localImage(base.avatarUrl)&&!/^\/(theme|game-art)\//.test(base.avatarUrl))base.avatarUrl='';
@@ -212,8 +226,8 @@ function normalize(input){
 let draft,dialog,canvas,scene,timer;
 let activeTab='content',renderSerial=0,pendingRender=Promise.resolve(),refreshSerial=0;
 let selected=-1,slotIndex=-1,moreTitles=false,category='notes',drag=null,summary=null,history=null,growth=null,rises=null,found={},profileRating='',profileNumbers={};
-const images=new Map(),missing=new Set(),records=new Map(),asked=new Map(),rowSets=new WeakMap();
-const copyDraft=source=>({...source,...Object.fromEntries(['tiles','picks','notes','layers'].map(key=>[key,source[key].map(item=>({...item}))]))});
+const images=new Map(),missing=new Set(),records=new Map(),asked=new Map(),rowSets=new WeakMap(),siteTrophiesByName=new Map();
+const copyDraft=source=>({...source,trophySiteItem:source.trophySiteItem?{...source.trophySiteItem}:null,...Object.fromEntries(['tiles','picks','notes','layers'].map(key=>[key,source[key].map(item=>({...item}))]))});
 const html=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(message){if(dialog)dialog.querySelector('.ar-status').textContent=message;}
 let stored=true;
@@ -695,6 +709,9 @@ function bindOwnedTrophies(){
   const query=search.value.trim().toLowerCase();
   list.innerHTML=[...choices.values()].filter(t=>t.name.toLowerCase().includes(query)).map(t=>{
    const active=draft.trophyText===t.name&&(t.art?(draft.trophyArt===t.art||!draft.trophyArt):draft.trophyStyle===t.style&&!draft.trophyArt);
+   if(t.siteItem&&typeof window.renderSiteTrophyHtml==='function'){
+    return `<button type="button" class="is-art-trophy is-site-trophy" data-ar-trophy="${html(t.name)}" title="${html(t.name)}" aria-label="${html(t.name)}" aria-pressed="${active}">${window.renderSiteTrophyHtml(t.siteItem,{compact:true,dense:true})}</button>`;
+   }
    if(t.art){
     return `<button type="button" class="is-art-trophy" data-ar-trophy="${html(t.name)}" data-ar-trophy-art="${html(t.art)}" title="${html(t.name)}" aria-label="${html(t.name)}" aria-pressed="${active}"><img class="ar-trophy-sticker" src="${html(t.art)}" alt="${html(t.name)}" loading="lazy" decoding="async"></button>`;
    }
@@ -713,12 +730,34 @@ function bindOwnedTrophies(){
  list.onclick=e=>{
   const button=e.target.closest('[data-ar-trophy]');if(!button)return;
   const t=choices.get(button.dataset.arTrophy);
-  if(button.getAttribute('aria-pressed')==='true'&&draft.trophyArt===(t.art||''))return;
-  draft.trophyText=t.name;draft.trophyStyle=t.style;draft.trophyArt=t.art||'';markEdited('trophyText');
+  if(button.getAttribute('aria-pressed')==='true'&&draft.trophyArt===(t.art||'')&&Boolean(draft.trophySiteItem)===Boolean(t.siteItem))return;
+  draft.trophyText=t.name;draft.trophyStyle=t.style;draft.trophyArt=t.art||'';draft.trophySiteItem=t.siteItem?sanitizeSiteTrophyMeta(t.siteItem):null;markEdited('trophyText');
   list.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
   button.setAttribute('aria-pressed','true');changed();
  };
  add(local);render();
+ if(typeof activityEconomyOn==='function'&&activityEconomyOn()&&siteUser){
+  window.ensureCollectiblesFxCss198?.();
+  if(typeof window.drawPrismSiteTrophy!=='function'){
+   window.ensureActivityHubChunk198?.().then(()=>{if(list.isConnected)render();if(dialog?.open)schedule();}).catch(()=>{});
+  }
+  api('/api/collectibles/me').then(d=>{
+   if(!list.isConnected)return;
+   let added=false;
+   for(const it of (d?.items||[])){
+    if(it.type!=='site_trophy'||!it.name)continue;
+    siteTrophiesByName.set(it.name,it);
+    if(!choices.has(it.name)){
+     choices.set(it.name,{name:it.name,style:plateStyle(it.plateTone||'rainbow'),art:'',siteItem:it});
+     added=true;
+    }else if(!choices.get(it.name).siteItem){
+     choices.get(it.name).siteItem=it;
+     added=true;
+    }
+   }
+   if(added){render();if(dialog?.open)schedule();}
+  }).catch(()=>{});
+ }
  if(!sid)return;
  if(!trophyRequests.has(sid)){
   trophyRequests.set(sid,api('/api/sources/'+encodeURIComponent(sid)+'/trophies').then(titleList109).catch(()=>{trophyRequests.delete(sid);return [];}));
@@ -1119,7 +1158,7 @@ async function onClick(e){
  if(data.arTheme){draft.theme=data.arTheme;markEdited('theme');changed();editor();return;}
  if(data.arTrophyMode){
   if(draft.trophyMode===data.arTrophyMode)return;
-  draft.trophyMode=data.arTrophyMode;draft.trophyArt='';
+  draft.trophyMode=data.arTrophyMode;draft.trophyArt='';draft.trophySiteItem=null;
   if(draft.trophyMode==='custom')markEdited('trophyText');
   else {draft.edited=draft.edited.filter(k=>k!=='trophyText');resetTrophy(draft);}
   changed();editor();return;
@@ -1406,6 +1445,20 @@ window.openAnnualReportDialog=function(){
  if(!isAnnualReportVisible())return;
  if(!dialog)makeDialog();
  if(!draft){try{draft=normalize(JSON.parse(localStorage.getItem(DRAFT_KEY)||'null'));}catch{draft=defaults();}}
+ if(typeof activityEconomyOn==='function'&&activityEconomyOn()){
+  if(typeof window.drawPrismSiteTrophy!=='function'){
+   window.ensureActivityHubChunk198?.().then(()=>{if(dialog?.open)schedule();}).catch(()=>{});
+  }
+  if(siteUser&&!siteTrophiesByName.size){
+   api('/api/collectibles/me').then(d=>{
+    let loaded=false;
+    for(const it of (d?.items||[])){
+     if(it.type==='site_trophy'&&it.name){siteTrophiesByName.set(it.name,it);loaded=true;}
+    }
+    if(loaded&&dialog?.open)schedule();
+   }).catch(()=>{});
+  }
+ }
  // Artwork that failed to load gets another chance each time the report is opened.
  missing.forEach(url=>images.delete(url));missing.clear();
  activeTab='content';selected=slotIndex=-1;editor();dialog.querySelector('.ar-editor-body').scrollTop=0;DialogStack.open(dialog);void refresh();
@@ -1491,11 +1544,48 @@ function glass(c,x,y,w,h,t){
  c.fillStyle=gradient(c,x,y,w*.58,h,[light?'#ffffff91':'#ffffff0d','#ffffff00',t.foil+'06','#ffffff00']);c.fillRect(x,y,w,h);
  c.fillStyle=gradient(c,x,y,w,0,[t.accent+'33','#ffffff',t.third+'44','#ffffff']);c.fillRect(x,y+1,w,1);c.restore();
 }
+function resolveAnnualSiteTrophyItem(s){
+ const label=String(s?.trophyText||'').trim();
+ if(!label)return null;
+ if(s?.trophySiteItem&&String(s.trophySiteItem.name||'').trim()===label)return s.trophySiteItem;
+ if(siteTrophiesByName.has(label))return siteTrophiesByName.get(label);
+ const eq=typeof session79!=='undefined'?session79?.devEconomy?.equipped:null;
+ if(eq){
+  for(const k of ['site_trophy','site_trophy_sub1','site_trophy_sub2']){
+   if(eq[k]&&String(eq[k].name||'').trim()===label)return eq[k];
+  }
+ }
+ if(/^\/api\/collectibles\/asset\//.test(String(s?.trophyArt||''))){
+  return {name:label,plateTone:s.trophyStyle||'rainbow',assetUrl:s.trophyArt};
+ }
+ return null;
+}
+function drawPrismAnnualPlate(c,x,y,w,h,s){
+ if(typeof window==='undefined'||typeof window.resolveSiteTrophySpec!=='function'||typeof window.drawPrismSiteTrophy!=='function')return false;
+ const label=String(s?.trophyText||'').trim();
+ if(!label)return false;
+ const siteItem=resolveAnnualSiteTrophyItem(s);
+ const spec=siteItem
+  ?window.resolveSiteTrophySpec(siteItem)
+  :window.resolveSiteTrophySpec({name:label},{exactOnly:true});
+ if(!spec||spec.theme!=='prism'||!spec.prismId)return false;
+ const off=document.createElement('canvas');
+ window.drawPrismSiteTrophy(off,spec.prismId,{tier:spec.prismTier,text:spec.prismText,width:608,dpr:3,manageStyle:false});
+ c.save();
+ c.shadowColor='rgba(16,8,30,0.22)';c.shadowBlur=8;c.shadowOffsetY=2;
+ contain(c,off,x,y,w,h);
+ c.restore();
+ return true;
+}
 function plate(c,s,x,y,w,h,trophyImg){
- if(trophyImg&&trophyImg.naturalWidth&&trophyImg.naturalHeight){
+ const isCollectibleAsset=/^\/api\/collectibles\/asset\//.test(String(s?.trophyArt||''));
+ if(trophyImg&&trophyImg.naturalWidth&&trophyImg.naturalHeight&&!isCollectibleAsset){
   c.save();c.shadowColor='rgba(20,14,38,0.22)';c.shadowBlur=8;c.shadowOffsetY=2;
   contain(c,trophyImg,x,y,w,h);
   c.restore();
+  return;
+ }
+ if(s.trophyMode!=='custom'&&drawPrismAnnualPlate(c,x,y,w,h,s)){
   return;
  }
  const style=plateStyle(s.trophyStyle),[,edge,...colors]=PLATES[style];
@@ -2056,7 +2146,7 @@ async function paint(s,serial){
  const [assets,slots,[bg,art,logo,avatar,trophy,classBase,classMedal]]=await Promise.all([
   Promise.all(s.layers.map(l=>all(!validLayer(l)?[]:l.kind==='image'?[l.imageData]:l.kind==='character'?[characterURL(l.value)]:cardLayerURLs(l)))),
   all(visibleSlots(s).map(slotURL)),
-  all(['/theme/'+t.bg+(s.layout==='sheet'?'-pc':'-mobile'),'/theme/'+t.art,'/theme/'+t.logo,avatarURL(s),s.trophyMode!=='custom'?s.trophyArt:'',emblemBase?'/theme/class-emblem-base-'+emblemBase:'',emblemMedal?'/theme/class-emblem-medal-'+emblemMedal:''])
+  all(['/theme/'+t.bg+(s.layout==='sheet'?'-pc':'-mobile'),'/theme/'+t.art,'/theme/'+t.logo,avatarURL(s),s.trophyMode!=='custom'&&!/^\/api\/collectibles\/asset\//.test(s.trophyArt)?s.trophyArt:'',emblemBase?'/theme/class-emblem-base-'+emblemBase:'',emblemMedal?'/theme/class-emblem-medal-'+emblemMedal:''])
  ]);
  // Skip the expensive drawing when a newer edit has already replaced this one.
  if(serial!==undefined&&serial!==renderSerial)return null;
