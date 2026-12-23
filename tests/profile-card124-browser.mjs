@@ -219,7 +219,7 @@ try{
  assert.equal(await page.locator('[data-tab=versions]').innerText(),'收藏品进度');
  assert.doesNotMatch(await course.innerText(),/稳过|可冲|扣血风险|短板明显|套段位/);
  assert.equal(await course.locator('[data-mastery-tier]').count(),6);
- assert.ok(await course.locator('.course-track105').count());
+ assert.ok(await course.locator('.course-row').count());
  await page.locator('[data-tab=records]').click();
  await page.locator('[data-record-view=b50]').click();
  await page.locator('#exportScoreSheet87').click();

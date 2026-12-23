@@ -240,12 +240,11 @@ dialog .v105-list{max-height:54vh;overflow-y:auto}
 .course-tracks105{display:flex;flex-direction:column;gap:6px;min-width:0;max-width:100%}
 .course-track105{justify-content:space-between;font-size:.8rem;min-width:0;max-width:100%;box-sizing:border-box}
 body[data-art-theme=mate] .course-track105{background:rgba(255,250,232,.52)}
-.course-track105.is-weak{border-left:3px solid #d17c22}
 .course-track105-title{min-width:0;flex:1 1 0;max-width:100%}
 .course-track105-title b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .course-track105-title small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.course-track105-title small>:first-child{white-space:nowrap}
 .course-track-actions105{flex:0 0 auto;display:flex;gap:4px;align-items:center}
-.course-pool-select105{width:100%;max-width:100%;min-width:0;box-sizing:border-box;font-size:.78rem;margin-top:4px;padding:4px 6px;border-radius:8px;text-overflow:ellipsis}
 .we-badge105{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:.68rem;font-weight:800;letter-spacing:.02em;color:#fff;background:linear-gradient(125deg,#27223a,#6938a8 55%,#cf4792);vertical-align:middle}
 .chunirec-subtabs108{margin:6px 0 2px!important}
 .stat-diff-pos108{color:#128061;font-weight:700}
