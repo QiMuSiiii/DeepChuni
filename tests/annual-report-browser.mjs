@@ -121,7 +121,7 @@ async function filling(){
   await click('#toggleTrophyPicker238');await page.keyboard.press('Escape');
   await click('#openToolboxBtn');await click('[data-toolbox-id="trophyGuide158"]');
   await click('#trophyGuideDialog158 [data-tr-cat="site"]');
-  await page.waitForFunction(()=>/站内称号/.test(document.querySelector('#trophyGrid158 .tp353-site-placeholder')?.textContent||''));
+  await page.waitForFunction(()=>{const t=document.querySelector('#trophyGrid158 .tp353-site-placeholder')?.textContent||'';return /活动与商店|站内专属称号/.test(t)&&!/正在读取/.test(t);});
   assert.match(await page.locator('#trophyGrid158 .tp353-site-placeholder').innerText(),/活动与商店|站内专属称号/);
   assert.equal(await page.locator('#trophyGuideDialog158').evaluate(d=>d.scrollWidth-d.clientWidth),0);
   assert.ok(await page.locator('#trophyGuideDialog158 .dialoghead').evaluate(h=>h.querySelector('button').offsetWidth<90&&h.offsetHeight<70),'The close button of the trophy list keeps its own width');
