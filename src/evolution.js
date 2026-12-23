@@ -37,7 +37,7 @@ function insightDialog(id,title){
 function insightRowButton(r,caption='查看谱面'){return '<button class="btn small" data-insight-chart="'+key(r)+'">'+caption+'</button>';}
 function bindInsightRows(root,all){root.querySelectorAll('[data-insight-chart]').forEach(b=>b.onclick=()=>{const r=all.find(r=>key(r)===b.dataset.insightChart);if(r)detail(r);});}
 function scopeCaption(){return (typeof regionDisplayLabel164==='function'?regionDisplayLabel164(libraryRegion)+'曲库':(libraryRegion==='cn'?'国服曲库':'日服曲库'))+' · '+versionLabel(CONSTANT_VERSIONS.find(v=>v.version===constantVersion));}
-function sampleCaption(stats){if(!stats)return '暂无公开样本';const vals=['sssp','aj','fc'].map(k=>(k==='sssp'?'SSS+':k.toUpperCase())+' '+(Number.isFinite(stats[k])?stats[k].toFixed(1)+'%':'—')).join(' · ');return vals+' · '+stats.players+' 人'+(stats.players<30?' · 小样本，仅供参考':'');}
+function sampleCaption(stats){if(!stats)return '暂无公开样本';const vals=['sssp','aj','fc'].map(k=>(k==='sssp'?'SSS+':k.toUpperCase())+' '+(Number.isFinite(stats[k])?stats[k].toFixed(1)+'%':'—')).join(' · ');return vals+' · '+stats.players+'\u00a0人'+(stats.players<30?' · 小样本，仅供参考':'');}
 function parseAdviceConstBound(val,isMax=false){if(val==null)return isMax?16.0:10.0;const s=String(val).trim().replace(/＋/g,'+');if(!s)return isMax?16.0:10.0;const mPlus=s.match(/^(\d{1,2}(?:\.0)?)\+$/);if(mPlus){const base=parseFloat(mPlus[1]);return isMax?Number((base+0.9).toFixed(1)):Number((base+0.5).toFixed(1));}const mInt=s.match(/^(\d{1,2})$/);if(mInt){const base=parseInt(mInt[1],10);return isMax?Math.min(16,Number((base+0.4).toFixed(1))):Number((base+0.0).toFixed(1));}const num=parseFloat(s);if(Number.isFinite(num))return num;return isMax?16.0:10.0;}
 // Full-library recommendations and paging: tools67.js.
 function chartOPText(n){return opFixed(n,Number.isFinite(n)&&Math.abs(n*100-Math.round(n*100))>.01?3:2);}
@@ -161,7 +161,7 @@ function renderHomeNextGoals(){
  if(evolutionHomeStamp!==stamp){
   evolutionHomeStamp=stamp;
   const ratingItems=recommendRating(all,{region:libraryRegion,version:constantVersion,limit:Infinity,statsIndex:insightStatsIndex,excludeInTable:true}).map(r=>({...r,goalKind:'rating'}));
-  const opItems=recommendOP(all,{limit:Infinity,minConst:10,maxConst:16,statsIndex:insightStatsIndex}).map(r=>({...r,goalKind:'op'}));
+  const opItems=recommendOP(all,{limit:Infinity,minConst:opAdviceMinConst(all),maxConst:16,statsIndex:insightStatsIndex}).map(r=>({...r,goalKind:'op'}));
   const ratingMean=ratingItems.length?ratingItems.reduce((n,r)=>n+ratingRecommendationWeight(r),0)/ratingItems.length:1;
   const opMean=opItems.length?opItems.reduce((n,r)=>n+opRecommendationWeight99(r),0)/opItems.length:1;
   const combined=weightedAdviceOrder([...ratingItems,...opItems],r=>r.goalKind==='rating'?ratingRecommendationWeight(r)/ratingMean:opRecommendationWeight99(r)/opMean);
@@ -203,7 +203,7 @@ function homeGoalRowHtml(r){
  const targetHtml=`<span class="home-goal-target"><b>${homeScoreText(target)}</b><small>${homeRankLabel(target)}${lampTarget&&lampTarget!==lampNow?' '+lampTarget:''}</small></span>`;
  const gap=played&&target>r.score?`<span class="home-goal-gap">差 ${homeScoreText(target-r.score)}</span>`:'';
  const constant=Number.isFinite(r.constant)?` · ${Number(r.constant).toFixed(1)}`:'';
- return `<button class="home-goal" data-home-chart="${key(r)}" data-goal-kind="${r.goalKind}" type="button"><img class="home-goal-jacket jacket" data-src="/jacket/${r.jacket||r.id}?v=90" width="48" height="48" alt="" decoding="async"><span class="home-goal-title"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</span><span class="home-goal-meta"><i class="goal-diff-tag diff-${r.level_index}">${shortDiff} ${esc(r.level)}${constant}</i>${tag}</span><span class="home-goal-scores">${nowHtml}<span class="home-goal-arrow" aria-hidden="true">→</span>${targetHtml}${gap}</span><strong class="home-goal-gain"><small>${isRating?'Rating':'OP'}</small>${gain}</strong></button>`;
+ return `<button class="home-goal" data-home-chart="${key(r)}" data-goal-kind="${r.goalKind}" type="button"><img class="home-goal-jacket jacket" data-src="/jacket/${r.jacket||r.id}?v=90" width="48" height="48" alt="" decoding="async"><span class="home-goal-title"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</span><span class="home-goal-meta"><i class="goal-diff-tag diff-${r.level_index}">${shortDiff} ${esc(r.level)}${constant}</i>${tag}</span><span class="home-goal-scores">${nowHtml}<span class="home-goal-arrow" aria-hidden="true">→</span>${targetHtml}${gap}</span><strong class="home-goal-gain"><small>${isRating?'单谱 RT':'OP'}</small>${gain}</strong></button>`;
 }
 function homeTitleEntryNeed(entry){
  const rankLabel=String(entry.requirement||'').split(' + ').find(x=>RANKS.some(r=>r[2]===x));

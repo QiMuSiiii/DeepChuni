@@ -144,7 +144,9 @@ function updateFilterFoldSummaries223(){
   if(foldEl)foldEl.classList.add('has-active223');
  };
  const hitPill223=$('#filterHeadCount223');
- if(hitPill223&&typeof list!=='undefined'&&Array.isArray(list))hitPill223.textContent=list.length.toLocaleString()+' 谱';
+ // 分类 OP groups its own pool and never fills `list`.
+ const hits223=['op','categories'].includes(tab)?filteredProgressCharts():list;
+ if(hitPill223&&Array.isArray(hits223))hitPill223.textContent=hits223.length.toLocaleString()+' 谱';
  syncGroup('level','foldLevel223','foldSummaryLevel223','全部');
  syncGroup('version','foldVersion223','foldSummaryVersion223','全部');
  syncGroup('genre','foldGenre223','foldSummaryGenre223','全部');

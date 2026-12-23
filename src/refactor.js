@@ -100,14 +100,16 @@ function effectiveUnlockedBoard108(account=current){
  const useQ=libraryRegion!=='cn'&&queryCatalog?.meta?.queryKey===libraryRegion+':'+constantVersion;
  if((libraryRegion!=='cn'&&!useQ)||typeof computeEarnedPossessionBoard108!=='function'||(!useQ&&(!Array.isArray(rows)||!rows.length)))return syncedBoard||upstream;
  const pref=account.preferences||{};
- const cacheKey=[account.key,libraryRegion,constantVersion,account.time,account.scores?.length,account.scoreRevision,manualScores?.length||0,useQ?(queryCatalog.songs?.length||0):rows.length,
-  account.boardVerified259||'',syncedBoard||'',
+ const cacheKey=[account.key,libraryRegion,constantVersion,account.time,account.scores?.length,account.scoreRevision,manualScores?.length||0,useQ?(queryCatalog.songs?.length||0):(baseCatalog||catalog)?.songs?.length||0,
+  account.boardVerified259||'',syncedBoard||'',typeof effectiveScoresStamp105==='function'?effectiveScoresStamp105():'',
   JSON.stringify(pref.opExcludedSongs||[]),JSON.stringify(pref.opExcludedCharts||[]),
   JSON.stringify(pref.opUnlockedSongs||[]),JSON.stringify(pref.opUnlockedCharts||[])].join('|');
  if(boardVerifyCache108.key===cacheKey)return boardVerifyCache108.value;
- const boardRows=useQ?rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(account.scores||[],account),{},queryCatalog?.meta?.version,queryCatalog):rows;
+ // The CN board is about the current game: older constants picked for browsing do not change it.
+ const cnRows=()=>catalog===(baseCatalog||catalog)?rows:rowsForCharts(chartsForCatalog(baseCatalog),effectiveScores(account.scores||[],account),pref,baseCatalog.meta?.version,baseCatalog);
+ const boardRows=useQ?rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(account.scores||[],account),{},queryCatalog?.meta?.version,queryCatalog):cnRows();
  if(!Array.isArray(boardRows)||!boardRows.length)return syncedBoard||upstream;
- const scope=ratingScope(libraryRegion,constantVersion),op=calculateOP(boardRows,true),rt=profileRating(boardRows,scope.version,scope.newVersions)?.value;
+ const scope=ratingScope(libraryRegion,useQ?constantVersion:defaultConstantVersion('cn')),op=calculateOP(boardRows,true),rt=profileRating(boardRows,scope.version,scope.newVersions)?.value;
  const earned=computeEarnedPossessionBoard108(boardRows,op?.pct,rt,libraryRegion);
  const result=syncedBoard
   ?(POSSESSION_BOARD_ORDER127[Math.max(POSSESSION_BOARD_ORDER127.indexOf(syncedBoard),POSSESSION_BOARD_ORDER127.indexOf(earned))]||syncedBoard)
@@ -178,7 +180,9 @@ function activate(a,chosen=true){
  const normalized=preferences();if(a.preferences?.board&&a.preferences.board!=='kiwami'&&normalized.board!=='kiwami'&&POSSESSION_BOARD_ORDER127.indexOf(normalized.board)<POSSESSION_BOARD_ORDER127.indexOf(a.preferences.board))toast('统计范围已变化，请重新选择可用底板');localPreferences(normalized);save();render();
  if(typeof verifyEarnedBoard259==='function')verifyEarnedBoard259(a);
 }
-function switchCatalogForView(){const desired=['all','b50','records','op','versions'].includes(tab)?queryCatalog||baseCatalog:baseCatalog;if(desired&&desired!==catalog){const old=filterState();catalog=desired;makeCharts();setupFilters();for(const g of ['diff','level','version','genre'])$$(`[data-group="${g}"]`).forEach(i=>i.checked=old[g].includes(i.value));setRows();}}
+// `rows` follows the player's region and constants on every tab: tools opened from any tab read it. The CN default
+// is the exception outside the chart lists: the base catalog already matches, so the home page skips a rebuild.
+function switchCatalogForView(){const listTab=['all','b50','records','op','versions'].includes(tab),isDefault=libraryRegion==='cn'&&constantVersion===defaultConstantVersion('cn'),desired=listTab||!isDefault?queryCatalog||baseCatalog:baseCatalog;if(desired&&desired!==catalog){const old=filterState();catalog=desired;makeCharts();setupFilters();for(const g of ['diff','level','version','genre'])$$(`[data-group="${g}"]`).forEach(i=>i.checked=old[g].includes(i.value));setRows();}}
 function bestRecordsView(){return tab==='b50'||tab==='records'&&recordsView==='b50'}
 function syncPrimaryNavTabs201(requested){
  const activeTab=['all','b50','selection','recents'].includes(requested)?'records':requested==='categories'?'op':requested;
@@ -208,7 +212,7 @@ function render(){
  updateSidebarQuickStats();
  if(current.empty&&!['community','calculator','records','leaderboard','games'].includes(requested)){
   for(const id of ['versionPage','communityPage','leaderboardPage','gamesPage','achievementConsole','stats','scopeNote','filterPanel','mobileFilterBtn','categoryExplorer','recordsTools','constantTools','opTools','viewNote','listHeader','searchRow','selectedFilters','cards','pagination','dataHealth','calculatorPage'])if($('#'+id))$('#'+id).hidden=true;
-  $('#profilePage').hidden=false;renderHome();$('#globalSync').textContent='绑定数据源';$('#globalSync').disabled=false;return;
+  $('#profilePage').hidden=false;renderHome();$('#globalSync').textContent='绑定数据源';$('#globalSync').disabled=false;if($('#quickBindTopBtn226'))$('#quickBindTopBtn226').hidden=true;return;
  }
  const mapped={records:recordsView==='all'?'all':recordsView==='recents'?'recents':recordsView==='selection'?'selection':'b50',versions:'profile',op:'categories'}[requested]||requested;
  if(!['profile','versions','community','calculator','op','leaderboard','games'].includes(requested)){tab=mapped;renderBase(true,true,requested==='records'&&recordsView!=='all');tab=requested;syncPrimaryNavTabs201(requested);}
@@ -268,7 +272,7 @@ function renderOPScopeComparison(s,cohort=filteredProgressRows()){
 }
 function allPlayerOPRows(){return rows.filter(isPlayerOPChart);}
 let profileMetricsCache84=null;
-// Every chart in the profile's region, or null while its catalog loads. `rows` belongs to the open tab, which mostly shows CN.
+// Every chart in the profile's region, or null while its catalog loads.
 function profileScopedRows(){
  if(queryCatalog?.meta.queryKey!==libraryRegion+':'+constantVersion)return null;
  return typeof analysisRows==='function'?analysisRows(queryCatalog):rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(current?.scores||[]),preferences(),queryCatalog?.meta?.version);
@@ -751,7 +755,7 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
   <button class="btn${demo?' demo-quiet-action':''}" id="editProfile">编辑资料卡</button>
   <button class="btn${siteUser?'':' gold'}" id="homeSync" ${syncBusy?'disabled':''} title="${esc(syncTitle)}">${homeSyncLabel}</button>
   <p class="sync-status profile-rating-count95" title="${esc(ratingCount+ratingContext)}">${esc(ratingCount)}${ratingContext?`<span class="profile-rating-context">${esc(ratingContext)}</span>`:''}</p>
-  <div class="profile-read-line95">${quickPriorityChip}<p class="sync-status profile-read-time95" role="status" title="${esc(homeReadStatus95)}">${esc(homeReadStatus95)}</p></div>
+  <div class="profile-read-line95${syncMessage?' is-message':''}">${quickPriorityChip}<p class="sync-status profile-read-time95" role="status" title="${esc(homeReadStatus95)}">${esc(homeReadStatus95)}</p></div>
  </div>`;
  const ratingScopeInfo198=ratingScope(libraryRegion,constantVersion);
  const isPlScope198=typeof isParadiseLostRating120==='function'&&isParadiseLostRating120(constantVersion);
@@ -1755,7 +1759,7 @@ function renderGroups(){
    return `<article class="composite-folder is-we-no-op142" data-op-tier="we"><div class="folder-head"><h3>${esc(label)}</h3><button class="btn small" data-open-group="${esc(v)}">查看谱面</button></div><div class="folder-op we-folder-meta142"><span class="we-badge105">WORLD'S END</span><span>WORLD'S END · ${s.n} 谱面 · ${s.played} 已游玩 · 不计入 OP</span></div>${progressPlates(s)}</article>`;
   }
   const cohort=personal?playerOPContributionRows101(g,rows,representatives101):opEligible(g),s=calculateProgress(cohort,personal),opTone=typeof opPctTier128==='function'?opPctTier128(s.pct,s.n):'white';
-  return `<article class="composite-folder" data-op-tier="${opTone}"><div class="folder-head${dimension==='level'?' has-level-export102':''}"><h3>${esc(label)}</h3>${dimension==='level'?`<button type="button" class="btn small level-score-list102" data-export-level102="${esc(v)}" aria-label="导出 LV ${esc(v)} 分数表"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5h8a2 2 0 0 1 2 2v11H4v-11a2 2 0 0 1 2-2Z"/><path d="M7 7h6M7 10h6M7 13h3"/></svg>导出分数表</button>`:''}<button class="btn small" data-open-group="${esc(v)}">查看谱面</button></div><div class="folder-op"><strong class="op-pct-tone128 op-tone-${opTone}" data-op-tier="${opTone}">${s.missing&&!s.unknownConstants?'≥ ':''}${s.unknownConstants&&!s.max?'—':opFixed(s.pct)}%</strong><span>${s.unknownConstants?'仅计已知定数 · ':''}${s.personal?'玩家 OP':'全谱面 OP'} ${opFixed(s.op,4)} / ${opFixed(s.max,4)} · ${s.n} 谱面</span></div>${gemBar(gemSegment(s.op,s.max,opVisualClass(s.pct),'OP'),s.pct,'OP '+opFixed(s.pct)+'%')}${progressPlates(s)}</article>`;
+  return `<article class="composite-folder" data-op-tier="${opTone}"><div class="folder-head${dimension==='level'?' has-level-export102':''}"><h3>${esc(label)}</h3>${dimension==='level'?`<button type="button" class="btn small level-score-list102" data-export-level102="${esc(v)}" aria-label="导出 LV ${esc(v)} 分数表"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5h8a2 2 0 0 1 2 2v11H4v-11a2 2 0 0 1 2-2Z"/><path d="M7 7h6M7 10h6M7 13h3"/></svg>导出分数表</button>`:''}<button class="btn small" data-open-group="${esc(v)}">查看谱面</button></div><div class="folder-op"><strong class="op-pct-tone128 op-tone-${opTone}" data-op-tier="${opTone}">${s.missing&&!s.unknownConstants?'≥ ':''}${!s.n||s.unknownConstants&&!s.max?'—':opFixed(s.pct)+'%'}</strong><span>${s.unknownConstants?'仅计已知定数 · ':''}${s.played?`${s.personal?'玩家 OP':'全谱面 OP'} ${opFixed(s.op,4)} / ${opFixed(s.max,4)} · ${s.n} 谱面`:s.n?`理论 OP ${opFixed(s.max,4)} · ${s.n} 谱面未游玩`:'没有计入玩家 OP 的谱面'}</span></div>${s.played?gemBar(gemSegment(s.op,s.max,opVisualClass(s.pct),'OP'),s.pct,'OP '+opFixed(s.pct)+'%')+progressPlates(s):''}</article>`;
  }).join('')||'<p>没有符合条件的分类</p>';
  host.insertAdjacentHTML('beforeend',`<div class="group-pagination"><button class="btn small" id="groupPrev" ${groupPage===1?'disabled':''}>上一页</button><span>${groupPage} / ${pages}</span><button class="btn small" id="groupNext" ${groupPage===pages?'disabled':''}>下一页</button></div>`);
  host.querySelectorAll('[data-export-level102]').forEach(b=>b.onclick=()=>openLevelScoreList102(b.dataset.exportLevel102));
@@ -1894,7 +1898,7 @@ syncCloud=async function(id){
   accounts=accounts.filter(x=>x.sourceId!==id);accounts.push(a);
   upstreamFallbackState198=null;
   captureSyncDiff198(prevTarget,a,id);
-  const charaNote=data.meta?.characterAvatar?.matched?` · 角色头像已切换为「${data.meta.characterAvatar.avatarName}」`:'';
+  const syncedAvatar=data.meta?.characterAvatar,charaNote=syncedAvatar?.matched&&prevTarget&&prevTarget.preferences?.avatar!==syncedAvatar.avatarId&&data.preferences?.avatar===syncedAvatar.avatarId?` · 角色头像已切换为「${data.meta.characterAvatar.avatarName}」`:'';
   const unlockCount180=(data.autoUnlockedSongs?.length||0)+(data.autoUnlockedCharts?.length||0);
   const unlockNote180=unlockCount180?` · 已自动解禁 ${unlockCount180} 项`:'';
   syncMessage=`同步完成（${data.meta?.provider||'云端'}）· 更新 ${changes} 条 · ${safeDate(data.meta?.readAt||new Date().toISOString())}${charaNote}${unlockNote180}`;
@@ -1911,6 +1915,12 @@ init();
 // Remote title art degrades to styled net-title-plate; it never leaves a broken badge or bare text.
 document.addEventListener('error',event=>{
   const image=event.target;
+  // Character art comes from upstream; without it the avatar and partner show the default penguin.
+  if(image instanceof HTMLImageElement&&(['avatar','partnerArt'].includes(image.id)||image.classList.contains('avatar-head138'))){
+    const fallback=(image.id==='partnerArt'?themeURL:themeHeadURL)('penguin-regeneration');
+    if(image.getAttribute('src')!==fallback)image.src=fallback;
+    return;
+  }
   if(image instanceof HTMLImageElement&&image.getAttribute('src')?.startsWith('/game-art/trophy/')){
     const text=document.createElement('div');
     const name=image.alt||'称号';

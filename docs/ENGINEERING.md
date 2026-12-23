@@ -31,6 +31,23 @@
 5. **删除前查动态引用。** grep 名字之外，还要查字符串拼接（如 `'possession-'+`）、`window[...]`、`typeof X==='function'` 和 `scripts/compose.mjs` 的拼接清单。
 6. **一个 PR 一个主题。** 纯搬移或纯合并的 PR 不夹带行为修改。
 
+### 版本标识与缓存
+
+每个标识只回答一个问题。新增缓存先看这张表，用能准确反映内容变化的那一个；不要用应用版本代替内容版本，也不要把几个标识合并。
+
+| 标识 | 含义 | 用在哪里 |
+|---|---|---|
+| `VERSION.json` 的 `version` | 发布说明的编号 | 界面显示、CHANGELOG、Service Worker 缓存名 |
+| `appRevision`、`cssRevision`、`chunkJsRevs` | 前端产物的内容哈希。只改服务端时不变 | 带 `?v=` 的脚本与样式；`v` 不符时不缓存 |
+| `catalogDataHashes`、`songIntelRevision` 等 | 随包数据文件的内容哈希 | 判断 R2 上的文件是否更新、`/asset/` 的 `v` |
+| R2 `manifest.revision` | 线上曲库热更新的版本。共享缓存键用 `r2CatalogCacheRev223()`，未加载完整时另成一键 | 曲库边缘缓存、出图缓存 |
+| `releaseEpoch(region)` | 定时上线的内容是否已到时间 | 曲库键与 ETag |
+| `constantVersion` 与 `libraryRegion` | 玩家选择的定数版本与区服 | 计算口径、曲库键，与发版无关 |
+| 数据源 ETag | `synced_at`、角色读取时间、成绩修订号、归属与偏好。改写 `payload` 的新入口必须让其中一项变化 | `/api/sources/:id` 的 304 |
+| 响应 ETag | 响应内容的哈希 | 曲库、主题图等的 304 |
+
+Service Worker 只保留服务器允许缓存一周以上的响应；占位图（`no-store`）与 R2 实时数据（几分钟）交给 HTTP 缓存。
+
 ## 4. 验证
 
 本地做快速检查、构建和债务检查，完整回归交给 GitHub CI。按改动范围选择，不必每次全跑：

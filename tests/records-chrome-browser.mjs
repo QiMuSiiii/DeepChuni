@@ -31,8 +31,12 @@ try{
  await page.waitForFunction(()=>document.getElementById('opSummaryRow'));
 
  // Scope controls live inside the query toolbar row.
- const scope=await page.evaluate(()=>{const bar=document.getElementById('v105ScopeBar'),tools=document.getElementById('constantTools');const b=bar.getBoundingClientRect(),t=tools.getBoundingClientRect();return{inside:bar.parentElement===tools,within:b.top>=t.top-1&&b.bottom<=t.bottom+1};});
- assert.deepEqual(scope,{inside:true,within:true},'#v105ScopeBar must sit inside the #constantTools row');
+ const scope=()=>page.evaluate(()=>{const bar=document.getElementById('v105ScopeBar'),tools=document.getElementById('constantTools'),b=bar.getBoundingClientRect(),t=tools.getBoundingClientRect();return{inside:bar.parentElement===tools,shown:bar.getClientRects().length>0,within:b.top>=t.top-1&&b.bottom<=t.bottom+1};});
+ const empty=await scope();assert.deepEqual([empty.inside,empty.shown],[true,false],'without a score source to choose, #v105ScopeBar takes no space in #constantTools');
+ const show=on=>page.evaluate(v=>{document.getElementById('v105ScopeBar').hidden=!v;document.getElementById('mergeControlWrap105').hidden=!v;},on);
+ await show(true); // as for a player with several score sources
+ assert.deepEqual(await scope(),{inside:true,shown:true,within:true},'#v105ScopeBar must sit inside the #constantTools row');
+ await show(false);
 
  // Records: OP console folds to a summary row by default; first score cards reach the first screen.
  assert.equal(await visible('opSummaryRow'),true,'OP summary row visible by default on records');
