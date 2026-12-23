@@ -30,7 +30,7 @@ function inspect(){
   const need=ctx.measureText(text).width+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+18;
   if(need>rect(el).width)problems.push(['select too narrow',text,need,rect(el).width]);
  }
- for(const el of dialog.querySelectorAll('dd,.ccg-note,.ccg-status,.ccg-scope button,.ccg-constant,.ccg-rating,.ccg-op,.ccg-diff')){
+ for(const el of dialog.querySelectorAll('.ccg-headline,.ccg-mean,.ccg-note,.ccg-views button,.ccg-scope button,.ccg-constant,.ccg-rating,.ccg-last,.ccg-diff')){
   const b=rect(el);
   if(b.width&&(b.right>bounds.right||el.scrollWidth>el.clientWidth+1))problems.push(['clipped',el.className||el.tagName,el.textContent.trim().slice(0,40),el.scrollWidth,el.clientWidth]);
  }
@@ -48,10 +48,19 @@ try{
   await page.click('#openToolboxBtn');
   await page.click('[data-toolbox-id="versions"]');
   await settled(page);
-  const home=await page.evaluate(()=>fixed(profileScopedMetrics().rating.value));
-  const stats=await page.locator('.ccg-stats').innerText();
-  assert.ok(stats.includes(home+' →'),'starts from the Rating shown on the home page: '+stats);
-  assert.match(await page.locator('.ccg-note').innerText(),/N20 会清空/);
+  // Both averages start from the lists on the records page.
+  const means=await page.evaluate(()=>{
+   const mean=l=>opFixed(l.reduce((n,r)=>n+ratingUnits(r.rating),0)/(l.length*100),4),scope=ratingScope(libraryRegion,constantVersion);
+   return {all:mean(customBest(rows,30,scope.version)),version:mean(b50Selection.bests)};
+  });
+  assert.notEqual(means.all,means.version);
+  const top=await page.locator('.ccg-views').boundingBox();
+  for(const view of ['version','all']){
+   await page.click(`.ccg-views [data-view="${view}"]`);
+   assert.ok((await page.locator('.ccg-mean').innerText()).includes(means[view]),view+' starts from '+means[view]);
+   assert.match(await page.locator('.ccg-headline').innerText(),/^\d+ 张改了定数：/);
+   assert.equal((await page.locator('.ccg-views').boundingBox()).y,top.y,'the tabs stay in place');
+  }
   assert.match(await page.locator('.ccg-missing summary').innerText(),/只在 中二节奏2027 有定数：\d+ 首，未参与比较/);
   assert.deepEqual((await openDialogs(page)).sort(),['toolboxDialog','versionImpactDialog']);
   await page.locator('.ccg-row').first().click();
@@ -65,6 +74,8 @@ try{
   await page.evaluate(()=>openVersionImpact());
   await settled(page);
   const rows=()=>page.locator('.ccg-row').count();
+  assert.ok(await rows()<=60,'B30 views list only affected charts');
+  await page.click('.ccg-views [data-view="songs"]');
   assert.equal(await rows(),60);
   await page.click('.ccg-more');
   assert.ok(await rows()>60);
@@ -81,7 +92,9 @@ try{
 
   await page.selectOption('[data-version="after"]','24527');
   await settled(page);
-  assert.match(await page.locator('.ccg-result').innerText(),/两个版本的定数完全相同/);
+  assert.match(await page.locator('.ccg-result').innerText(),/两个版本的定数完全相同/,'the chosen view stays when the version changes');
+  await page.click('.ccg-views [data-view="all"]');
+  assert.match(await page.locator('.ccg-headline').innerText(),/没有谱面改定数/);
 
   // A slow answer for an earlier choice must not replace the current one.
   await page.route('**/api/catalog/query?*constantVersion=22000*',async route=>{await new Promise(r=>setTimeout(r,600));await route.continue();});
@@ -126,7 +139,7 @@ try{
   await page.waitForFunction(()=>!!siteUser&&!!current&&!!catalog);
   await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());return openVersionImpact();});
   await settled(page);
-  assert.doesNotMatch(await page.locator('.ccg-stats').innerText(),/Rating|玩家 OP/);
+  assert.equal(await page.locator('.ccg-views,.ccg-mean').count(),0);
   assert.equal(await page.locator('[data-scope="played"]').isDisabled(),true);
   assert.ok(await page.locator('.ccg-row').count()>0);
   await page.context().close();
@@ -138,15 +151,17 @@ try{
   await settled(page);
   for(const {id,width,height} of VIEWPORTS){
    await page.setViewportSize({width,height});
-   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-   const problems=await page.evaluate(inspect);
-   if(problems.length)failures.push([theme.id,id,problems.slice(0,4)]);
+   for(const view of ['all','version','songs']){
+    await page.evaluate(v=>{document.querySelector(`.ccg-views [data-view="${v}"]`).click();return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));},view);
+    const problems=await page.evaluate(inspect);
+    if(problems.length)failures.push([theme.id,id,view,problems.slice(0,4)]);
+   }
   }
   await page.context().close();
  }
  assert.deepEqual(failures,[]);
  assert.deepEqual(errors,[]);
- console.log('PASS constant-change-browser: starting Rating, stacked dialogs, filters, late and failed requests, no-score account, 13 themes x 6 viewports.');
+ console.log('PASS constant-change-browser: B30 averages, stacked dialogs, filters, late and failed requests, no-score account, 13 themes x 6 viewports.');
 }finally{
  await browser.close();
  await server.close();
