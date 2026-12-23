@@ -2441,10 +2441,10 @@ const jacketManifest103=Object.fromEntries(Object.entries(typeof JACKET_THUMBS90
 const serializedEtagCache139=new Map();
 // Serialized body with an ETag taken from its content: after a release that leaves the data unchanged, clients get a
 // 304 instead of downloading it again. `ref` tells whether the entry is still current.
-async function serializedBody139(key,ref,data=ref){
+async function serializedBody139(key,ref,data=()=>ref){
  let body=serializedEtagCache139.get(key);
  if(!body||body.ref!==ref){
-  const text=JSON.stringify(data);
+  const text=JSON.stringify(data());
   body={ref,text,etag:'"'+(await hash(text)).slice(0,32)+'"'};
   if(serializedEtagCache139.size>48)serializedEtagCache139.clear();
   serializedEtagCache139.set(key,body);
@@ -3086,7 +3086,8 @@ self.addEventListener('activate',e=>{
 });
 self.addEventListener('fetch',e=>{
  const req=e.request;
- if(req.method!=='GET')return;
+ // A page that sends an ETag keeps its own copy and wants the server's answer.
+ if(req.method!=='GET'||req.headers.has('If-None-Match'))return;
  const url=new URL(req.url);
  if(url.origin!==self.location.origin)return;
  const p=url.pathname;
@@ -3275,15 +3276,15 @@ self.addEventListener('fetch',e=>{
    const outData=await withNationalAvailabilityAsync180(data,null,cnNow182);
    const schedEpoch=releaseEpoch('cn',cnNow182);
    const fastCatCc=releasePreview?'private, no-store':'public, max-age=60, stale-while-revalidate=3600';
-   const {text,etag}=await serializedBody139(`fastcat-${version}-${outData.meta?.retrievedAt||outData.meta?.packagedAt||'snap'}-${schedEpoch}`,'',outData);
+   const {text,etag}=await serializedBody139(`fastcat-${version}-${outData.meta?.retrievedAt||outData.meta?.packagedAt||'snap'}-${schedEpoch}-${releasePreview}`,'',()=>outData);
    if(!releasePreview&&etagMatches139(request,etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':fastCatCc}});
    return new Response(text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':fastCatCc,'ETag':etag}});
   }
   const data=await catalogFor(version,isEarlyHistoricalConstant(version)||u.searchParams.get('archive')==='1');
   return json(version===versionOf(env)||data.meta?.region==='国服'?await withNationalAvailabilityAsync180(data,null,cnNow182):data);
  }
- const etagJSON=async(data,cacheControl,key)=>{
-  const {text,etag}=await serializedBody139(key,data);
+ const etagJSON=async(ref,cacheControl,key,data)=>{
+  const {text,etag}=await serializedBody139(key,ref,data);
   if(etagMatches139(request,etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':cacheControl}});
   return new Response(text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':cacheControl,'ETag':etag}});
  };
@@ -3291,24 +3292,26 @@ self.addEventListener('fetch',e=>{
   const ov222=typeof loadAliasOverrides222==='function'?await loadAliasOverrides222(env,true):{songs:{},creators:{items:{}},rev:'0-0'};
   if(u.searchParams.get('fast')==='1'&&(!songAliasesCache132||songAliasesCache132.expires<=Date.now())){
    ctx.waitUntil(songAliases132(env).catch(()=>{}));
+   return await etagJSON(BUILTIN_ALIASES,'public, max-age=0, must-revalidate','aliases-builtin-'+ov222.rev,()=>{
    const fastMap=new Map();
    for(const row of (BUILTIN_ALIASES?.aliases||[])){
     const id=String(row.id||row.song_id),names=row.aliases||row.alias;
     if(Array.isArray(names))fastMap.set(id,[...new Set([...(fastMap.get(id)||[]),...names])]);
    }
    if(typeof applySongAliasOverrides222==='function')applySongAliasOverrides222(fastMap,ov222.songs);
-   return etagJSON({aliases:[...fastMap].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators},'public, max-age=0, must-revalidate','aliases-builtin');
+   return {aliases:[...fastMap].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators};
+   });
   }
   const index=await songAliases132(env);
-  return etagJSON({aliases:[...index].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators},'public, max-age=0, must-revalidate','aliases');
+  return await etagJSON(index,'public, max-age=0, must-revalidate','aliases-'+ov222.rev,()=>({aliases:[...index].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators}));
  }
  if(path==='/api/fitted-constants'&&method==='GET')return await publicFittedConstantsApi221(request,env,ctx);
- if(path==='/api/courses')return etagJSON(typeof COURSES_DATA!=='undefined'?COURSES_DATA:{versions:{}},'public, max-age=300, stale-while-revalidate=3600','courses');
- if(path==='/api/maps')return etagJSON(typeof MAPS_DATA!=='undefined'?MAPS_DATA:{maps:[]},'public, max-age=300, stale-while-revalidate=3600','maps');
- if(path==='/api/deleted-songs')return etagJSON(typeof DELETED_SONGS_JP!=='undefined'?DELETED_SONGS_JP:{songs:[]},'public, max-age=300, stale-while-revalidate=3600','deleted-songs');
- if(path==='/api/pinyin')return etagJSON(PINYIN,'public,max-age=86400','pinyin');
- if(path==='/api/avatars')return etagJSON(AVATAR_CATALOG,'public,max-age=3600','avatars');
- if(path==='/api/profile-trophies')return etagJSON(PROFILE_TROPHIES,'public,max-age=86400','trophies');
+ if(path==='/api/courses')return await etagJSON(typeof COURSES_DATA!=='undefined'?COURSES_DATA:{versions:{}},'public, max-age=300, stale-while-revalidate=3600','courses');
+ if(path==='/api/maps')return await etagJSON(typeof MAPS_DATA!=='undefined'?MAPS_DATA:{maps:[]},'public, max-age=300, stale-while-revalidate=3600','maps');
+ if(path==='/api/deleted-songs')return await etagJSON(typeof DELETED_SONGS_JP!=='undefined'?DELETED_SONGS_JP:{songs:[]},'public, max-age=300, stale-while-revalidate=3600','deleted-songs');
+ if(path==='/api/pinyin')return await etagJSON(PINYIN,'public,max-age=86400','pinyin');
+ if(path==='/api/avatars')return await etagJSON(AVATAR_CATALOG,'public,max-age=3600','avatars');
+ if(path==='/api/profile-trophies')return await etagJSON(PROFILE_TROPHIES,'public,max-age=86400','trophies');
  if(path==='/api/oauth/fish/start'||path==='/oauth/fish/callback')return await fishOAuthRoute(request,env,u);
  if(path==='/api/oauth/lxns/start'||path==='/api/oauth/lxns/register'||path==='/oauth/lxns/callback')return await lxns79OAuthRoute(request,env,u,ctx);
  if(path==='/api/public/preview-b50'&&method==='POST')return json(await previewPublicB50_197(request,env));

@@ -10,7 +10,7 @@ const rev = (await (await fetch(server.url)).text()).match(/\/app\.js\?v=([a-f0-
 let release = rev, calls = [], answer = null;
 
 try {
-  const context = await browser.newContext();
+  const context = await browser.newContext({ serviceWorkers: 'block' });
   // A release changes the app revision in the page; the data stays the same unless `answer` says otherwise.
   await context.route(server.url + '/', async route => {
     const response = await route.fetch();
@@ -32,17 +32,20 @@ try {
     await page.waitForFunction(() => typeof current !== 'undefined' && current && !document.body.classList.contains('app-loading'));
     return page;
   };
-  const store = (page, run, arg) => page.evaluate(async ([source, arg]) => {
+  // Reads and writes the store directly: {put: [[key, value]], get: key} returns the value and all keys.
+  const store = (page, ops) => page.evaluate(async ops => {
     const db = await new Promise((resolve, reject) => { const q = indexedDB.open('deepchuni-idb-v1', 1); q.onsuccess = () => resolve(q.result); q.onerror = reject; });
     try {
-      const tx = db.transaction('kv', 'readwrite'), out = {};
-      (0, eval)('(' + source + ')')(tx.objectStore('kv'), out, arg);
+      const tx = db.transaction('kv', 'readwrite'), kv = tx.objectStore('kv'), out = {};
+      for (const [key, value] of ops.put || []) kv.put(value, key);
+      if (ops.get) kv.get(ops.get).onsuccess = e => { out.value = e.target.result; };
+      kv.getAllKeys().onsuccess = e => { out.keys = e.target.result; };
       await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onabort = reject; });
       return out;
     } finally { db.close(); }
-  }, [run.toString(), arg]);
-  const keys = async page => (await store(page, (kv, out) => { kv.getAllKeys().onsuccess = e => { out.keys = e.target.result; }; })).keys;
-  const meta = async (page, path) => (await store(page, (kv, out, key) => { kv.get('api-meta:' + key).onsuccess = e => { out.value = e.target.result; }; }, path)).value;
+  }, ops);
+  const keys = async page => (await store(page, {})).keys;
+  const meta = async (page, path) => (await store(page, { get: 'api-meta:' + path })).value;
   const catalogCalls = path => calls.filter(c => c[0] === path).map(c => c.slice(1));
   const settled = page => page.waitForFunction(async paths => (await Promise.all(paths.map(p => window.idbCache105.readStatic(p)))).every(Boolean), [CN, '/api/profile-trophies']);
 
@@ -91,7 +94,21 @@ try {
   page = await open();
   assert.ok(await page.evaluate(() => rows.length) > 1000, 'a failed check falls back to the stored catalog');
   assert.ok(!(await meta(page, CN)).state.startsWith(release), 'a failed check is not recorded as current');
+  // A copy that was just used as the fallback survives the clean-up, even after a long break.
+  await store(page, { put: [['api-meta:' + CN, { ...await meta(page, CN), usedAt: Date.now() - 40 * DAY }]] });
+  assert.ok(await page.evaluate(path => api(path).then(d => d.songs.length), CN) > 1000);
+  await page.waitForFunction(async path => Date.now() - (await window.idbCache105.readStatic(path)).meta.usedAt < 60000, CN);
+  await page.evaluate(() => window.idbCache105.pruneStatic());
+  assert.ok(await meta(page, CN), 'the fallback copy must stay');
   await page.close();
+  // A file whose content revision changed is never replaced by its old version.
+  const asset = await newer.evaluate(async () => {
+    const path = '/asset/chunithm-story-index', real = window.fetch;
+    await window.idbCache105.writeStatic(path, { etag: '"old"', state: 'old', epoch: 'old', checkedAt: Date.now(), usedAt: Date.now() }, { old: true });
+    window.fetch = async () => new Response('{}', { status: 503 });
+    try { return await api(path + '?v=new').then(() => 'answered', e => e.status); } finally { window.fetch = real; }
+  });
+  assert.equal(asset, 503);
   // Without stored data the failure is reported as before.
   assert.equal(await newer.evaluate(path => window.idbCache105.writeStatic(path, { etag: '', state: '', epoch: 'other', checkedAt: 0, usedAt: Date.now() }, { songs: [] })
     .then(() => api(path)).then(() => 'answered', e => e.status), CN), 503, 'data of another catalog release is never a fallback');
@@ -110,7 +127,7 @@ try {
   answer = null;
 
   // Data can change without a release: after a day the stored copy is used and checked in the background.
-  await store(page, (kv, out, [key, day]) => { kv.get(key).onsuccess = e => kv.put({ ...e.target.result, checkedAt: Date.now() - 2 * day }, key); }, ['api-meta:' + CN, DAY]);
+  await store(page, { put: [['api-meta:' + CN, { ...await meta(page, CN), checkedAt: Date.now() - 2 * DAY }]] });
   calls = [];
   await page.reload();
   await page.waitForFunction(() => typeof current !== 'undefined' && current && !document.body.classList.contains('app-loading'));
@@ -119,11 +136,11 @@ try {
   assert.deepEqual(catalogCalls(CN), [[200, true]]);
 
   // Clean-up: entries of the old format and unused paths go, player snapshots and current data stay.
-  await store(page, (kv, out, day) => {
-    for (let i = 0; i < 5; i++) kv.put({ at: 1, data: { songs: [] } }, 'static:rev' + i + ':cn-2026-12-10:/api/catalog/query?region=cn');
-    kv.put({ songs: [] }, 'api:/api/maps'); kv.put({ etag: '"x"', state: 'x', epoch: '', checkedAt: 0, usedAt: Date.now() - 31 * day }, 'api-meta:/api/maps');
-    kv.put({ at: Date.now(), data: { scores: [1] } }, 'source:s1:100:cn_arcade:0:');
-  }, DAY);
+  await store(page, { put: [
+    ...Array.from({ length: 5 }, (_, i) => ['static:rev' + i + ':cn-2026-12-10:/api/catalog/query?region=cn', { at: 1, data: { songs: [] } }]),
+    ['api:/api/maps', { songs: [] }], ['api-meta:/api/maps', { etag: '"x"', state: 'x', epoch: '', checkedAt: 0, usedAt: Date.now() - 31 * DAY }],
+    ['source:s1:100:cn_arcade:0:', { at: Date.now(), data: { scores: [1] } }]
+  ] });
   await page.evaluate(() => window.idbCache105.pruneStatic());
   const left = await keys(page);
   assert.deepEqual(left.filter(key => key.startsWith('static:') || key.includes('/api/maps')), []);

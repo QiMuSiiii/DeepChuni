@@ -105,7 +105,7 @@ if(typeof api==='function'){
  const STATIC_RECHECK_MS105=86400000;
  function staticState105(path){
   const url=new URL(path,location.origin),build=buildRev105(),v=url.searchParams.get('v')||'',asset=url.pathname.startsWith('/asset/');
-  const epoch=url.pathname.startsWith('/api/catalog')?releaseEpoch(url.searchParams.get('region')||'cn'):'';
+  const epoch=asset?v:url.pathname.startsWith('/api/catalog')?releaseEpoch(url.searchParams.get('region')||'cn'):'';
   url.searchParams.delete('v');url.searchParams.delete('rev');
   const own=url.pathname.startsWith('/api/community/')&&v.startsWith(build)?v.slice(build.length):'';
   return {key:url.pathname+url.search,epoch,state:asset&&v?v:[build,epoch,own].join('|')};
@@ -120,17 +120,17 @@ if(typeof api==='function'){
    cache.writeStatic(key,meta,fresh);
    return fresh;
   };
+  // The clean-up goes by the last use, so note it whenever the stored copy is what the page shows.
+  const stored=()=>{const now=Date.now();if(!(now-hit.meta.usedAt<STATIC_RECHECK_MS105))cache.confirmStatic(key,{...hit.meta,usedAt:now});return hit.data;};
   if(hit?.meta.state===state){
-   const now=Date.now();
    // Catalog data in R2 can change without a release: check in the background, at most once a day.
-   if(!(now-hit.meta.checkedAt<STATIC_RECHECK_MS105))setTimeout(()=>update().catch(()=>{}),3000);
-   else if(!(now-hit.meta.usedAt<STATIC_RECHECK_MS105))cache.confirmStatic(key,{...hit.meta,usedAt:now});
-   return hit.data;
+   if(!(Date.now()-hit.meta.checkedAt<STATIC_RECHECK_MS105))setTimeout(()=>update().catch(()=>{}),3000);
+   return stored();
   }
   try{return await update();}
   catch(e){
    // The server cannot answer right now: use the stored data of the same catalog release and ask again next time.
-   if(hit&&hit.meta.epoch===epoch&&(e.code==='NETWORK'||e.code==='INVALID_JSON'||e.status===429||e.status>=500))return hit.data;
+   if(hit&&hit.meta.epoch===epoch&&(e.code==='NETWORK'||e.code==='INVALID_JSON'||e.status===429||e.status>=500)){console.warn('Using the stored copy of '+key,e);return stored();}
    throw e;
   }
  }

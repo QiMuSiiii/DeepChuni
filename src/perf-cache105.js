@@ -71,10 +71,8 @@
    if(fresh?.scoreRevision!=null)sourceMeta.scoreRevision=fresh.scoreRevision;
    // Snapshots of this source from earlier syncs can never match again.
    const prefix=`source:${sourceMeta.id}:`,syncedAt=Number(sourceMeta.syncedAt||0);
-   await staticTx('readwrite',store=>{
-    store.put({at:Date.now(),data:fresh},storeKey);
-    store.getAllKeys(prefixRange(prefix)).onsuccess=e=>{for(const old of e.target.result)if(Number(old.slice(prefix.length).split(':')[0])<syncedAt)store.delete(old);};
-   });
+   await staticTx('readwrite',store=>{store.getAllKeys(prefixRange(prefix)).onsuccess=e=>{for(const old of e.target.result)if(Number(old.slice(prefix.length).split(':')[0])<syncedAt)store.delete(old);};});
+   await idbSet(storeKey,{at:Date.now(),data:fresh});
    return fresh;
   },
   async invalidateSource(sourceId){
