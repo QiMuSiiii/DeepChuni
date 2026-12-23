@@ -33,7 +33,7 @@ if (!UNLOCK_ON) {
   const full = charts.map(c => ({ id: c.id, level_index: c.level_index, score: 1010000, full_combo: 'alljusticecritical' }));
   const all = await t.computeCnStandardMetrics107(full, {}, env);
   assert.equal(all.cnOpMax, maxOp);
-  assert.equal(all.earnedBoard, 'rainbow');
+  assert.equal(all.earnedBoard, 'kiwami');
   const ult = charts.find(c => c.level_index === 4);
   const noUlt = await t.computeCnStandardMetrics107(full.filter(r => !(r.id === ult.id && r.level_index === 4)), {}, env);
   assert.equal(noUlt.earnedBoard, 'none', 'an unplayed ULTIMA blocks the board while unlock rules are off');
@@ -47,7 +47,7 @@ assert.ok(masters.length > 1000 && masters.every(c => !c.opLocked), 'MASTER of a
 // Every unlocked chart at 1,010,000 AJC: rainbow, and no ULTIMA in the maximum.
 const full = charts.filter(c => !c.opLocked).map(c => ({ id: c.id, level_index: c.level_index, score: 1010000, full_combo: 'alljusticecritical' }));
 const base = await t.computeCnStandardMetrics107(full, {}, env);
-assert.equal(base.earnedBoard, 'rainbow', 'unplayed ULTIMA does not block the board');
+assert.equal(base.earnedBoard, 'kiwami', 'unplayed ULTIMA does not block the board');
 assert.equal(base.cnOpMax, maxOp, 'unplayed ULTIMA adds nothing to the maximum');
 
 // A ULTIMA played above 950,000 is unlocked: it joins OP and the board check.
@@ -55,16 +55,16 @@ const ult = ults.find(c => Number.isFinite(c.constant) && c.maxOp > (chartMap.ge
 assert.ok(ult, 'a ULTIMA whose maximum exceeds its MASTER');
 const withUlt = await t.computeCnStandardMetrics107(full.concat([{ id: ult.id, level_index: 4, score: 1010000, full_combo: 'alljusticecritical' }]), {}, env);
 assert.ok(withUlt.cnOpMax > base.cnOpMax, 'played ULTIMA raises the maximum');
-assert.equal(withUlt.earnedBoard, 'rainbow');
+assert.equal(withUlt.earnedBoard, 'kiwami');
 const weakUlt = await t.computeCnStandardMetrics107(full.concat([{ id: ult.id, level_index: 4, score: 1006000 }]), {}, env);
 assert.notEqual(weakUlt.earnedBoard, 'rainbow', 'an unlocked ULTIMA below SSS blocks rainbow');
 const lowUlt = await t.computeCnStandardMetrics107(full.concat([{ id: ult.id, level_index: 4, score: 900000 }]), {}, env);
 assert.equal(lowUlt.cnOpMax, base.cnOpMax, 'ULTIMA at or below 950,000 stays out (not proven unlocked)');
-assert.equal(lowUlt.earnedBoard, 'rainbow');
+assert.equal(lowUlt.earnedBoard, 'kiwami');
 // Leaderboard metrics ignore per-player manual lock settings, so everyone is ranked by one rule.
 const manual = await t.computeCnStandardMetrics107(full, { opUnlockedCharts: [ult.id + ':4'], opExcludedCharts: [masters[0].id + ':3'] }, env);
 assert.equal(manual.cnOpMax, base.cnOpMax, 'manual lock settings do not change leaderboard metrics');
-assert.equal(manual.earnedBoard, 'rainbow');
+assert.equal(manual.earnedBoard, 'kiwami');
 
 // An unplayed MASTER of an available song blocks the board.
 const missing = full.filter(r => !(r.id === masters[0].id && r.level_index === 3));

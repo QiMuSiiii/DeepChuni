@@ -78,7 +78,7 @@ html[data-ui-style="clean"] body[data-ui-style="clean"] {
     radial-gradient(circle at 22% 46%, rgba(255, 255, 255, 0.22) 0 12px, transparent 28px),
     radial-gradient(circle at 72% 42%, rgba(255, 255, 255, 0.24) 0 14px, transparent 32px),
     linear-gradient(116deg, rgba(132, 34, 196, 0.08) 0%, rgba(132, 34, 196, 0.08) 43%, rgba(255, 255, 255, 0.56) 46.2%, rgba(255, 255, 255, 0.22) 54%, rgba(255, 255, 255, 0.04) 68%, transparent 100%),
-    linear-gradient(126deg, #d862ff 0%, #ff5c93 18%, #ff9b42 36%, #ffeb4d 54%, #6af0a4 72%, #3cd4ff 88%, #5aa2ff 100%);
+    linear-gradient(128deg, #d862ff 0%, #ff5c93 18%, #ff9b42 36%, #ffeb4d 54%, #6af0a4 72%, #3cd4ff 88%, #5aa2ff 100%);
   --cu-board-kiwami-bd: #c248f0;
   --cu-rainbow-op-grad: linear-gradient(96deg, #e64980 0%, #fd7e14 24%, #e67700 46%, #2b8a3e 68%, #1971c2 84%, #7950f2 100%);
 
@@ -200,7 +200,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"
     radial-gradient(circle at 22% 46%, rgba(255, 255, 255, 0.22) 0 12px, transparent 28px),
     radial-gradient(circle at 72% 42%, rgba(255, 255, 255, 0.24) 0 14px, transparent 32px),
     linear-gradient(116deg, rgba(132, 34, 196, 0.08) 0%, rgba(132, 34, 196, 0.08) 43%, rgba(255, 255, 255, 0.56) 46.2%, rgba(255, 255, 255, 0.22) 54%, rgba(255, 255, 255, 0.04) 68%, transparent 100%),
-    linear-gradient(126deg, #d862ff 0%, #ff5c93 18%, #ff9b42 36%, #ffeb4d 54%, #6af0a4 72%, #3cd4ff 88%, #5aa2ff 100%);
+    linear-gradient(128deg, #d862ff 0%, #ff5c93 18%, #ff9b42 36%, #ffeb4d 54%, #6af0a4 72%, #3cd4ff 88%, #5aa2ff 100%);
   --cu-board-kiwami-bd: #c248f0;
   --cu-rainbow-op-grad: linear-gradient(96deg, #e64980 0%, #fd7e14 24%, #e67700 46%, #2b8a3e 68%, #1971c2 84%, #7950f2 100%);
 

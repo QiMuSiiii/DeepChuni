@@ -31,8 +31,8 @@ const t = sb.__b259;
 {
   const mk = (score, extra = {}) => ({ level_index: 3, constant: 15.0, played: true, score, ...extra });
   const base = Array.from({ length: 10 }, () => mk(1010000));
-  // All charts 1010k + OP 100% => rainbow
-  assert.equal(t.computeEarnedPossessionBoard108(base, 100, 17.5, 24527), 'rainbow');
+  // All charts 1010k + OP 100% => kiwami
+  assert.equal(t.computeEarnedPossessionBoard108(base, 100, 17.5, 24527), 'kiwami');
   // Same OP%, but one purple chart only 995k (below SSS 1007.5k) => cannot be rainbow
   const lowOne = base.map((r, i) => i === 0 ? mk(995000) : r);
   assert.notEqual(t.computeEarnedPossessionBoard108(lowOne, 99.9, 17.5, 24527), 'rainbow', 'one low purple chart downgrades rainbow');
@@ -41,7 +41,7 @@ const t = sb.__b259;
   assert.equal(t.computeEarnedPossessionBoard108(unplayed, 99.9, 17.5, 24527), 'none', 'unplayed MAS/ULT chart revokes board');
   // Locked chart is excluded from the requirement
   const lockedExtra = [...base, { level_index: 4, constant: 15.0, played: false, score: null, opLocked: true }];
-  assert.equal(t.computeEarnedPossessionBoard108(lockedExtra, 100, 17.5, 24527), 'rainbow', 'locked chart is ignored');
+  assert.equal(t.computeEarnedPossessionBoard108(lockedExtra, 100, 17.5, 24527), 'kiwami', 'locked chart is ignored');
 }
 
 // 2. The computed fallback uses the verified earned board when there is no synced board.
@@ -65,7 +65,7 @@ const t = sb.__b259;
   const metrics = await t.computeCnStandardMetrics107(scores, {}, env);
   assert.ok(metrics.cnOpMax > 0, 'computeCnStandardMetrics107 cnOpMax > 0');
   assert.ok(metrics.cnOpPct >= 99.5, 'full-score cnOpPct >= 99.5, got ' + metrics.cnOpPct);
-  assert.equal(metrics.earnedBoard, 'rainbow', 'complete 1010k dataset earns rainbow');
+  assert.equal(metrics.earnedBoard, 'kiwami', 'complete 1010k dataset earns kiwami');
   // Deleted songs must be removed from BOTH the numerator and the denominator.
   const withDeleted = scores.concat([{ id: 2823, level_index: 3, score: 1010000, full_combo: 'alljusticecritical' }]);
   const deletedMetrics = await t.computeCnStandardMetrics107(withDeleted, {}, env);

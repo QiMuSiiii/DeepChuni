@@ -3492,7 +3492,7 @@ html:root body dialog#profileEditor[open]{
   color:#241740;
 }
 .pe238-board-chip.is-kiwami{
-  background:linear-gradient(126deg,#d862ff 0%,#ff5c93 20%,#ff9b42 40%,#ffeb4d 56%,#6af0a4 74%,#3cd4ff 90%,#5aa2ff 100%);
+  background:linear-gradient(128deg,#d862ff 0%,#ff5c93 20%,#ff9b42 40%,#ffeb4d 56%,#6af0a4 74%,#3cd4ff 90%,#5aa2ff 100%);
   border-color:#c248f0;
   color:#1c1030;
 }
