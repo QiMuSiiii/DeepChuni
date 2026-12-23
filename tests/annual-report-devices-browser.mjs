@@ -61,6 +61,26 @@ async function signedIn(){
   await layout(size);await theme(look);shown=await inspect('a full year '+size);const from=shown.indexOf('16.02');
   assert.deepEqual(shown.slice(from,from+24),year.flatMap((v,i)=>[v.toFixed(2),i+1+' 月']),size);
  }
+ // The player decides which months the curve shows, and that choice is kept.
+ const month=m=>`[data-ar-month="${m}"]`,pressed=()=>page.locator('[data-ar-month][aria-pressed="true"]').evaluateAll(all=>all.map(b=>Number(b.dataset.arMonth))),onCurve=list=>list.filter(v=>/^(\d+ 月|年初)$/.test(v));
+ await tab('info');assert.equal(await page.locator('[data-ar-month]').count(),12);
+ for(const m of [1,9,10])await click(month(m));
+ assert.equal(await page.evaluate(()=>document.activeElement.dataset.arMonth),'10','The switch keeps its focus');
+ shown=await inspect('three months hidden');assert.deepEqual(onCurve(shown),[2,3,4,5,6,7,8,11,12].map(m=>m+' 月'));assert.ok(!shown.includes('15.10'));
+ assert.ok(shown.includes('年初 16.02  →  中二节奏2026 结算 17.17（+1.15）'),'Only the curve changes');
+ await page.keyboard.press('Escape');await page.evaluate(()=>window.openAnnualReportDialog());await statusIs('和 2026 年记录');await tab('info');
+ assert.deepEqual(await pressed(),[2,3,4,5,6,7,8,11,12]);assert.deepEqual((await draft()).monthsOff,[1,9,10]);
+ for(const m of [2,3,4,5,6,7,8])await click(month(m));assert.deepEqual(onCurve(await inspect('two months')),['11 月','12 月']);
+ await click(month(11));shown=await inspect('one month');assert.deepEqual(onCurve(shown),[]);assert.ok(shown.includes(home));assert.match(await page.locator('.ar-months small').innerText(),/至少选两个月/);
+ await reset();await tab('info');assert.equal((await pressed()).length,12);
+ // Without a January of its own the curve begins with 年初, which can be typed and left out like a month.
+ trendPoints=[{date:'2025-12-20T04:00:00Z',rating:15.9},...trendPoints.slice(3)];await page.keyboard.press('Escape');
+ await page.evaluate(()=>{cloudSources=cloudSources.map(v=>({...v,id:'annual-late-source'}));activate({...window.__annualProfileFixture,key:'cloud-annual-late-source',sourceId:'annual-late-source'});window.openAnnualReportDialog();});
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('chuni-annual-report-draft:v1')).trend.length===9);await tab('info');
+ assert.equal(await page.locator(month(0)).innerText(),'年初 15.90');await fill('ratingStart','15.5');assert.equal(await page.locator(month(0)).innerText(),'年初 15.50');
+ await click(month(0));assert.deepEqual((await draft()).monthsOff,[0],'The click that leaves the field counts');
+ shown=await inspect('no start of the year');assert.deepEqual(onCurve(shown),[4,5,6,7,8,9,10,11,12].map(m=>m+' 月'));assert.ok(shown.some(v=>v.startsWith('年初 15.50  →')));
+ await click(month(0));assert.deepEqual(onCurve(await inspect('start of the year')).slice(0,2),['年初','4 月']);await reset();
  trendPoints=trend;record=played;
  // Other providers keep no Rating history, so nothing is claimed about the end of 中二节奏2026.
  await page.keyboard.press('Escape');trendRequests.length=0;
