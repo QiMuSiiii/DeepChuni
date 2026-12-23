@@ -5,7 +5,7 @@ import { previewServer } from './preview-server.mjs';
 
 const server = await previewServer();
 const browser = await chromium.launch({ channel: process.env.CHROMIUM_CHANNEL || (process.platform === 'win32' ? 'chrome' : undefined) });
-const DAY = 86400000, CN = '/api/catalog/query?region=cn&constantVersion=24527&withWe=1', JP = '/api/catalog/query?region=jp&constantVersion=25500';
+const DAY = 86400000, CN = '/api/catalog/query?region=cn&constantVersion=24527&withWe=1&cols=1', JP = '/api/catalog/query?region=jp&constantVersion=25500';
 const rev = (await (await fetch(server.url)).text()).match(/\/app\.js\?v=([a-f0-9]{16})/)[1];
 let release = rev, calls = [], answer = null;
 
@@ -89,7 +89,7 @@ try {
   release = 'd'.repeat(16);
   const newer = await open();
   await until(newer, async ([path, release]) => (await window.idbCache105.readStatic(path)).meta.state.startsWith(release), [CN, release]);
-  assert.ok(await page.evaluate(path => api(path).then(d => d.songs.length), CN) > 1000);
+  assert.ok(await page.evaluate(path => api(path).then(d => unpackCatalog(d).songs.length), CN) > 1000);
   await page.close();
 
   // The server fails after a release: the stored catalog keeps the site usable, and the next visit asks again.
@@ -101,7 +101,7 @@ try {
   assert.ok(!(await meta(page, CN)).state.startsWith(release), 'a failed check is not recorded as current');
   // A copy that was just used as the fallback survives the clean-up, even after a long break.
   await store(page, { put: [['api-meta:' + CN, { ...await meta(page, CN), usedAt: Date.now() - 40 * DAY }]] });
-  assert.ok(await page.evaluate(path => api(path).then(d => d.songs.length), CN) > 1000);
+  assert.ok(await page.evaluate(path => api(path).then(d => unpackCatalog(d).songs.length), CN) > 1000);
   await until(page, async path => Date.now() - (await window.idbCache105.readStatic(path)).meta.usedAt < 60000, CN);
   await page.evaluate(() => window.idbCache105.pruneStatic());
   assert.ok(await meta(page, CN), 'the fallback copy must stay');
@@ -122,7 +122,7 @@ try {
   answer = async (route, path) => {
     if (path !== CN) return false;
     const response = await route.fetch({ headers: { ...route.request().headers(), 'if-none-match': '' } }), data = await response.json();
-    data.songs[0].title = 'changed title';
+    data.songs.c.title[0] = 'changed title';
     await route.fulfill({ status: 200, headers: { 'content-type': 'application/json', etag: '"changed"' }, body: JSON.stringify(data) });
     return true;
   };
