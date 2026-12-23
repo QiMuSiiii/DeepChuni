@@ -331,7 +331,7 @@ try {
   await userPage.locator('#activityTabBtn').click();
   await userPage.locator('#activityPage:not([hidden]) .ah-card').first().waitFor({ timeout: 15000 });
   const cardDescMetrics = await userPage.evaluate(() => {
-    const card = document.querySelector('#activityPage .ah-card');
+    const card = [...document.querySelectorAll('#activityPage .ah-card')].find(c => (c.querySelector('.ah-card-title')?.textContent || '').includes('第一期 · 正式站连打挑战'));
     const desc = card?.querySelector('.ah-challenge-desc');
     if (!card || !desc) return null;
     const cs = getComputedStyle(desc);
