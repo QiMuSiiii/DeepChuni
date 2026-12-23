@@ -362,11 +362,30 @@
   max-height: 18px;
 }
 
-.vault-slice.is-sm .dc-site-trophy.is-plate.is-compact {
+.vault-slice.is-sm .dc-site-trophy.is-plate.is-compact:not(.is-code) {
   min-height: 18px;
   padding: 0 7px;
   font-size: 10px;
   border-radius: 4px;
+}
+
+.vault-slice.is-sm .dc-site-trophy.is-code.is-compact {
+  height: 20px;
+  min-width: 112px;
+  font-size: 10px;
+}
+
+.vault-slice.is-sm .dc-site-trophy.theme-vinyl.is-compact .dc-st-vinyl-left {
+  width: 40px;
+}
+
+.vault-slice.is-sm .dc-site-trophy.theme-vinyl.is-compact .dc-st-vinyl-right {
+  width: 36px;
+}
+
+.vault-slice.is-sm .dc-site-trophy.theme-vinyl.is-compact .dc-st-vinyl-disc-slot {
+  width: 15px;
+  height: 15px;
 }
 
 .vault-slice.is-sm .dc-profile-badge {

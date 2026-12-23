@@ -614,7 +614,10 @@ async function openTrophyGuide158(){
    if(state.cat==='site'&&typeof isDevSite==='function'&&isDevSite()){
     gridEl.innerHTML='<div class="tp353-site-placeholder" role="status">正在读取已解锁的站内称号…</div>';
     window.ensureCollectiblesFxCss198?.();
-    api('/api/collectibles/me').then(d=>{
+    Promise.all([
+     api('/api/collectibles/me'),
+     typeof window.renderSiteTrophyHtml==='function'?Promise.resolve():window.ensureActivityHubChunk198?.().catch(()=>{})
+    ]).then(([d])=>{
      if(state.cat!=='site'||!gridEl.isConnected)return;
      const items=(d?.items||[]).filter(x=>x.type==='site_trophy');
      if(!items.length){gridEl.innerHTML='<div class="tp353-site-placeholder" role="status"><strong>站内称号</strong>尚未解锁站内称号，前往「活动与商店」参与挑战课题或兑换即可获得。</div>';return;}

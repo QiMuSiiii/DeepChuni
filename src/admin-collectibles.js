@@ -19,6 +19,9 @@ const adminVault = (() => {
  const coinName = data => data.currencyName || '企鹅币';
  const img = (url,cls='') => url ? `<img class="${esc(cls)}" src="${esc(url)}" alt="">` : '';
  function thumb(item) {
+  if(item.type==='site_trophy'&&typeof window.renderSiteTrophyHtml==='function'){
+   return window.renderSiteTrophyHtml({...item,name:item.name||tones[item.plateTone]||'称号'},{compact:true,dense:true});
+  }
   const url = item.thumbUrl || item.assetUrl;
   return url ? img(url,'vault-thumb') :
    `<span class="dc-site-trophy is-plate is-compact tone-${esc(item.plateTone||'normal')}">${esc(tones[item.plateTone]||'文')}</span>`;
@@ -130,7 +133,9 @@ const adminVault = (() => {
    const baseAvatar='<span class="vault-avatar">DC</span>';
    let avatar=baseAvatar, decor='', surface='';
    if(item.type==='site_trophy'){
-    decor=`<span class="dc-site-trophy ${item.plateTone?'is-plate tone-'+esc(item.plateTone):'is-image'} ${compact?'is-compact':''} ${fx}">${item.plateTone?name:image}</span>`;
+    decor=typeof window.renderSiteTrophyHtml==='function'
+     ?window.renderSiteTrophyHtml({...item,name:item.name||'称号预览'},{compact,dense:size==='sm'})
+     :`<span class="dc-site-trophy ${item.plateTone?'is-plate tone-'+esc(item.plateTone):'is-image'} ${compact?'is-compact':''} ${fx}">${item.plateTone?name:image}</span>`;
    }else if(item.type==='avatar_frame'){
     avatar=`<span class="dc-avatar-frame-wrap is-${size} ${fx}">${baseAvatar}${img(item.assetUrl,'dc-avatar-frame-img')}</span>`;
    }else if(item.type==='profile_badge'){
