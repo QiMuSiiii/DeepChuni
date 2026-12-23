@@ -1785,22 +1785,21 @@ async function handleLeaderboardAvatar108(request,env,sourceId){
  requireDB(env);
  if(!/^[a-z0-9_-]{4,80}$/i.test(sourceId))return new Response('Not found',{status:404});
  const row=await env.DB.prepare("SELECT s.preferences FROM sources s JOIN users u ON u.id=s.user_id WHERE s.id=? AND COALESCE(json_extract(u.preferences_json,'$.leaderboard.mode'),'public')='public'").bind(sourceId).first();
- // The browser asks every time, because the player can leave the public ranking at any time; an unchanged picture is
- // not sent again.
- const headers={...security,'Cache-Control':'private, no-store'},image=async(type,source,bytes)=>{
-  const etag='"'+(await hash(source)).slice(0,32)+'"',cached={...headers,'Cache-Control':'private, no-cache','ETag':etag};
-  return etagMatches139(request,etag)?new Response(null,{status:304,headers:cached}):new Response(await bytes(),{headers:{...cached,'Content-Type':type}});
- };
+ const headers={...security,'Cache-Control':'private, no-store'};
  if(!row)return new Response('Not found',{status:404,headers});
  let dataUrl='';
  try{dataUrl=String(JSON.parse(row?.preferences||'{}')?.avatarData||'');}catch{}
  const m=dataUrl.match(/^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)$/);
  if(!m){
   const def=THEME_ASSETS[DEFAULT_AVATAR_ID+'-head']||THEME_ASSETS['mascot-0'];
-  if(def)return image(def.type,def.assetKey||def.b64,async()=>Uint8Array.from(atob(def.b64),c=>c.charCodeAt(0)));
+  if(def)return new Response(Uint8Array.from(atob(def.b64),c=>c.charCodeAt(0)),{headers:{...headers,'Content-Type':def.type}});
   return new Response('Not found',{status:404,headers});
  }
- return image(m[1],dataUrl,()=>Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0)));
+ // The browser asks every time, because the player can leave the public ranking at any time; an unchanged picture is
+ // not sent again.
+ const etag='"'+(await hash(dataUrl)).slice(0,32)+'"',cached={...headers,'Cache-Control':'private, no-cache','ETag':etag};
+ if(etagMatches139(request,etag))return new Response(null,{status:304,headers:cached});
+ return new Response(Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0)),{headers:{...cached,'Content-Type':m[1]}});
 }
 async function getLeaderboardCache136(env,period,section,builder,ctx){
  const cacheKey=leaderboardCacheKey136(period,section);

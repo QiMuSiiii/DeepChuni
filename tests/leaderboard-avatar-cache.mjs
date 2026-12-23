@@ -34,7 +34,7 @@ try {
   const fallback = await get(etag);
   assert.equal(fallback.status, 200);
   assert.ok((await fallback.arrayBuffer()).byteLength < 45 * 1024);
-  assert.equal((await get(fallback.headers.get('etag'))).status, 304);
+  assert.equal(fallback.headers.get('cache-control'), 'private, no-store');
 
   await save(picture('second'));
   for (const mode of ['anonymous', 'private']) {
