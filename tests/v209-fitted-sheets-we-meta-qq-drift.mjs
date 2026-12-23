@@ -133,7 +133,7 @@ try {
     };
   });
   assert.ok(ctDesktopUI.sameFooterRow, 'Constant Table desktop footer toggles + actions stay on ONE single row: ' + JSON.stringify(ctDesktopUI));
-  assert.ok(!ctDesktopUI.overflow && ctDesktopUI.ctrlH <= 170, 'Constant Table desktop controls ultra-compact & 0 overflow: ' + JSON.stringify(ctDesktopUI));
+  assert.ok(!ctDesktopUI.overflow && ctDesktopUI.ctrlH <= 150, 'Constant Table desktop controls ultra-compact & 0 overflow: ' + JSON.stringify(ctDesktopUI));
   assert.ok(ctDesktopUI.pill.includes('拟合'), 'Constant Table fitted toggle is on: ' + ctDesktopUI.pill);
   console.log('3a. Constant Table Desktop UI + PNG PASS:', ctDesktopUI);
   await page.evaluate(() => document.querySelector('#shareExportDialog')?.close());
@@ -164,7 +164,7 @@ try {
       imgH: img?.naturalHeight
     };
   });
-  assert.ok(lvDesktopUI.sameFooterRow && !lvDesktopUI.overflow && lvDesktopUI.diffH <= 46 && lvDesktopUI.ctrlH <= 225, 'Score List desktop controls ultra-compact & single-row footer: ' + JSON.stringify(lvDesktopUI));
+  assert.ok(lvDesktopUI.sameFooterRow && !lvDesktopUI.overflow && lvDesktopUI.diffH <= 46 && lvDesktopUI.ctrlH <= 200, 'Score List desktop controls ultra-compact & single-row footer: ' + JSON.stringify(lvDesktopUI));
   console.log('3b. Score List Desktop UI + PNG PASS:', lvDesktopUI);
   await page.evaluate(() => document.querySelector('#shareExportDialog')?.close());
 

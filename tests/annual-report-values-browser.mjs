@@ -137,7 +137,9 @@ async function player(){
 async function presets(){
  const {ctx,page,start,action,tab,fill,theme,layout,draft,openSlot,waitRender}=await studio();
  await start();
- const button=(slot,act)=>page.locator(`#ar-presets [data-slot="${slot}"][data-ar-preset="${act}"]`),label=slot=>page.locator('.ar-preset').nth(slot-1),said=text=>page.waitForFunction(text=>document.querySelector('#ar-presets .ar-status').textContent.includes(text),text);
+ const button=(slot,act)=>page.locator(`#ar-presets [data-slot="${slot}"][data-ar-preset="${act}"]`),label=slot=>page.locator('.ar-preset').nth(slot-1);
+ // The message comes first; the list is up to date once its buttons work again.
+ const said=text=>page.waitForFunction(text=>document.querySelector('#ar-presets .ar-status').textContent.includes(text)&&!document.querySelector('#ar-presets [data-ar-preset]:disabled'),text);
  const open=async()=>{await waitRender();await action('presets');await page.locator('#ar-presets[open]').waitFor();},closed=()=>page.waitForFunction(()=>!document.querySelector('#ar-presets').open);
  await open();assert.deepEqual(await page.locator('.ar-preset .btn').allInnerTexts(),['保存当前报告','保存当前报告','保存当前报告']);
  await page.keyboard.press('Escape');await closed();assert.equal(await page.evaluate(()=>DialogStack.top().id),'annualReportDialog','Only the presets close');
