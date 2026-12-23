@@ -125,33 +125,58 @@ ctx.beforeCatalog.songs[0].difficulties.push({difficulty:3,version:23000,level:'
 ctx.afterCatalog=catalog(25000,[song(1,13,2),song(2,null),song(4,14,3,25000)]);
 ctx.afterCatalog.songs[0].difficulties.push({difficulty:3,version:23000,level:'15',level_value:15});
 ctx.comparisonScores=[{id:1,level_index:2,score:1010000,full_combo:'alljusticecritical'},{id:1,level_index:3,score:1000000,full_combo:'alljustice'}];
-const comparison=run('compareVersionImpact(beforeCatalog,afterCatalog,comparisonScores,{},ratingScope("cn",24527))');
-const plain=value=>JSON.parse(JSON.stringify(value));
-assert.deepEqual([...comparison.changes].map(c=>[c.key,c.from,c.to,c.delta]),[['1:3',14,15,1]],'only charts with a constant on both sides are compared');
-assert.equal(comparison.changes[0].opDelta,1,'the song gain is credited to the chart that caused it');
-assert.deepEqual(plain(comparison.onlyAfter),[{title:'Song 4',diffs:[3],partial:false}]);
-assert.deepEqual(plain(comparison.onlyBefore),[2,3].map(id=>({title:'Song '+id,diffs:[3],partial:false})),'removed charts and missing constants are listed, not counted as losses');
+ctx.noArchive=[];
+const comparison=run('compareVersionImpact(beforeCatalog,afterCatalog,noArchive,comparisonScores,{},{before:ratingScope("cn",24527),after:ratingScope("jp",25000)})');
+const brief=r=>[r.key,r.from,r.to,r.delta,r.fromStatus,r.toStatus];
+assert.deepEqual([...comparison.changes].map(brief).sort(),[
+ ['1:3',14,15,1,'present','present'],
+ ['2:3',14,null,0,'present','unknown'],
+ ['3:3',14,null,0,'present','absent'],
+ ['4:3',null,14,0,'absent','present']
+],'charts with a constant in only one version are listed with the reason');
+assert.equal([...comparison.changes].find(r=>r.key==='1:3').opDelta,1,'the song gain is credited to the chart that caused it');
 // Two B30 scopes: every song, or only songs outside the NEW 20 versions. A chart can move in or out because another one changed.
 {
- ctx.b30Before=catalog(24500,Array.from({length:32},(_,i)=>song(100+i,14-i/10,3,i===0?24500:23000)));
- ctx.b30After=catalog(25500,Array.from({length:32},(_,i)=>song(100+i,i===31?13.5:14-i/10,3,i===0?24500:23000)));
+ const b30=(change,skip)=>catalog(24500,Array.from({length:32},(_,i)=>song(100+i,change(i),3,i===0?24500:23000)).filter(s=>s.id!==skip));
+ ctx.b30Before=b30(i=>14-i/10);
+ ctx.b30After=b30(i=>i===31?13.5:14-i/10);
  ctx.b30Scores=Array.from({length:32},(_,i)=>({id:100+i,level_index:3,score:1000000,full_combo:''}));
- const r=run('compareVersionImpact(b30Before,b30After,b30Scores,{},ratingScope("cn",24527))');
+ const compare=(after,archive='noArchive',scope='ratingScope("cn",24527)',scores='b30Scores')=>run(`compareVersionImpact(b30Before,${after},${archive},${scores},{},{before:${scope},after:ratingScope("jp",25500)})`);
  const moves=b=>[...b.rows].filter(x=>x.delta||x.rankFrom===null||x.rankTo===null).map(x=>[x.id,x.delta,x.rankFrom,x.rankTo]);
+ const r=compare('b30After');
  assert.deepEqual(moves(r.allB30),[[131,2.6,null,7],[129,0,30,null]]);
  assert.deepEqual(moves(r.versionB30),[[131,2.6,null,6],[130,0,30,null]],'the new song leaves room for one more old song');
- assert.equal(run('compareVersionImpact(b30Before,b30After,b30Scores,{},ratingScope("jp",22000))').versionB30,null,'versions before VERSE have no NEW 20');
- const none=run('compareVersionImpact(b30Before,b30After,[],{},ratingScope("cn",24527))');
+ assert.equal(compare('b30After','noArchive','ratingScope("jp",22000)').versionB30,null,'versions before VERSE have no NEW 20');
+ const none=compare('b30After','noArchive','ratingScope("cn",24527)','[]');
  assert.equal(none.allB30.from,null);
  assert.equal(none.allB30.rows.length,0);
+
+ // A removed song leaves the B30 and the next chart moves up; a chart that only lacks data keeps its place.
+ ctx.b30Removed=b30(i=>i===2?null:14-i/10);
+ ctx.archive=[{...song(102,13.8),deleted:true,lastVersion:25000}];
+ const removed=compare('b30Removed','archive');
+ assert.deepEqual(moves(removed.allB30),[[130,0,null,30],[102,0,3,null]]);
+ assert.equal([...removed.changes].find(x=>x.id===102).toStatus,'deleted');
+ const unknown=compare('b30Removed');
+ assert.deepEqual(moves(unknown.allB30),[]);
+ assert.equal(unknown.allB30.to,unknown.allB30.from);
+ // The Japanese library leaves removed songs out, so they come from the archive for the versions that still had them.
+ ctx.b30Before.meta.baseRegion='jp';
+ ctx.b30Japan=b30(i=>14-i/10,102);ctx.b30Japan.meta.baseRegion='jp';
+ for(const [last,listed] of [[25000,true],[24000,false]]){
+  ctx.archive=[{...song(102,13.8),deleted:true,lastVersion:last}];
+  const jp=run('compareVersionImpact(b30Japan,b30Japan,archive,b30Scores,{},{before:ratingScope("jp",24500),after:ratingScope("jp",25500)})');
+  assert.deepEqual([...jp.changes].map(x=>[x.id,x.toStatus]),listed?[[102,'deleted']]:[],'last version '+last);
+  assert.deepEqual(moves(jp.allB30),listed?[[130,0,null,30],[102,0,3,null]]:[]);
+ }
 }
 // Real catalogs: both averages start from the lists on the records page, and the rows add up to the player OP change.
 for(const id of ['perfect','high','beginner']){
  const real=run(`(()=>{const scores=buildDemo(DEMO_PRESETS.find(p=>p.id==="${id}"),cnCharts45,24000).scores,scope=ratingScope("cn",24527);
   const known=c=>Number.isFinite(c.constant),target=new Map(chartsForCatalog(jp).filter(known).map(c=>[chartKey(c),c]));
-  const moved=cnCharts45.map(c=>{const t=target.get(chartKey(c));return known(c)&&t?{...c,constant:t.constant,level:t.level,maxOp:t.maxOp}:c;});
-  const [from,to]=[cnCharts45,moved].map(charts=>rowsForCharts(charts,scores,{},24527)),mean=l=>l.reduce((n,r)=>n+ratingUnits(r.rating),0)/(l.length*100);
-  return {r:compareVersionImpact(cn,jp,scores,{},scope),all:[from,to].map(l=>mean(customBest(l,30,scope.version))),version:[from,to].map(l=>mean(bestSelection(l,null,scope.version,scope.newVersions).bests)),op:calculateOP(to,true).op-calculateOP(from,true).op};})()`);
+  const start=cnCharts45.filter(known),moved=start.flatMap(c=>{const t=target.get(chartKey(c));return t?[{...c,constant:t.constant,level:t.level,maxOp:t.maxOp}]:[];});
+  const [from,to]=[start,moved].map(charts=>rowsForCharts(charts,scores,{},24527)),mean=l=>l.reduce((n,r)=>n+ratingUnits(r.rating),0)/(l.length*100);
+  return {r:compareVersionImpact(cn,jp,[],scores,{},{before:scope,after:ratingScope("jp",25000)}),all:[from,to].map(l=>mean(customBest(l,30,scope.version))),version:[from,to].map(l=>mean(bestSelection(l,null,scope.version,scope.newVersions).bests)),op:calculateOP(to,true).op-calculateOP(from,true).op};})()`);
  assert.deepEqual([real.r.allB30.from,real.r.allB30.to],[...real.all],id);
  assert.deepEqual([real.r.versionB30.from,real.r.versionB30.to],[...real.version],id);
  for(const b of [real.r.allB30,real.r.versionB30])for(const rank of ['rankFrom','rankTo'])assert.deepEqual([...b.rows].map(x=>x[rank]).filter(Boolean).sort((x,y)=>x-y),Array.from({length:30},(_,i)=>i+1),id+': the rows hold both complete lists');
