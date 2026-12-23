@@ -41,7 +41,7 @@ for(const region of ['cn','jp']){
  assert.equal(theory.demoId,'theory-versex');assert.equal(theory.scores.length,run('sampleRows46.length'));
  assert.ok(theory.scores.every(r=>r.score===1010000&&r.full_combo==='alljusticecritical'));
  assert.ok(Math.abs(theory.demoOP.pct-100)<1e-8);assert.ok(Math.abs(theory.demoOP.op-theory.demoOP.max)<1e-6);
- assert.equal(theory.player.rating_possession,'rainbow');ctx.theory=theory;
+ assert.equal(theory.player.rating_possession,'kiwami');ctx.theory=theory;
  assert.equal(run('isTheoreticalDemo(theory)'),true);
  assert.equal(run('isTheoreticalDemo({...theory,key:"cloud-player"})'),false);
  if(region==='cn')ctx.cn=ctx.scope;
@@ -58,12 +58,12 @@ assert.equal(run('demoBoardPreferences({key:"member",player:{rating_possession:"
 run('current={...account,preferences:legacy};siteUser=null;');
 assert.equal(run('preferences().board'),'rainbow','profile renderer uses migrated preferences');
 run('current=buildDemo(DEMO_PRESETS.find(p=>p.id==="perfect"),chartsForCatalog(cn),24500);');
-assert.equal(run('unlockedBoard(current.player)'),'rainbow','CN XV+XVX pool cannot falsely lock a full-theory board');
+assert.equal(run('unlockedBoard(current.player)'),'kiwami','CN XV+XVX pool cannot falsely lock a full-theory board');
 assert.ok(run('current.player.rating')>=16);
 run('current={key:"demo-perfect",demoId:"perfect",player:{rating_possession:"rainbow"},scores:[],preferences:{board:"gold",demoBoardManual:true}};baseCatalog=cn;catalog=cn;queryCatalog=scope;libraryRegion="jp";constantVersion=25000;setRows=()=>{};syncDemoForScope();');
 assert.equal(run('current.preferences.board'),'gold','scope regeneration preserves manual board choice');
 run('current.preferences={board:"none"};current.demoScope="old";syncDemoForScope();');
-assert.equal(run('current.preferences.board'),'rainbow','scope regeneration repairs old cached none');
+assert.equal(run('current.preferences.board'),'kiwami','scope regeneration repairs old cached none');
 run('siteUser={id:"member"};current={key:"member",player:{rating_possession:"normal"},scores:[]};syncDemoForScope();');
 assert.equal(run('current.key'),'member');
 assert.equal(run('unlockedBoard(current.player)'),'none','member unlock is never fabricated');

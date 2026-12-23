@@ -94,7 +94,7 @@ function renderPlateProgressSection(host,regionBase='cn',opts={}){
  if(!snap){host.innerHTML='<p class="note">曲库数据准备中…</p>';return;}
  const p=snap.progress;
  if(!plateSubTierManual){
-  const nextOrder={none:'silver',silver:'gold',gold:'platina',platina:'rainbow',rainbow:'rainbow'};
+  const nextOrder={none:'silver',silver:'gold',gold:'platina',platina:'rainbow',rainbow:'rainbow',kiwami:'rainbow'};
   plateSubTier=nextOrder[p.earned]||'silver';
  }
  const activeTier=p.tiers.find(t=>t.id===plateSubTier)||p.tiers[0];

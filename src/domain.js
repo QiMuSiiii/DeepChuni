@@ -496,13 +496,13 @@ function normalizePossessionBoard108(val){
 // Possession board (レーティングポゼッション) thresholds. Every tier needs Rating >= 16.00 and every
 // unlocked MASTER/ULTIMA chart played; OP% is truncated to 0.01 before comparison.
 // pre-mate: gold S+ / platina SS / rainbow SSS. mate (Mate onward): each lowered one rank.
-// Mate PLUS adds 虹(極) (kiwami) above rainbow; its official conditions are unpublished, so automatic
-// earning stays on the four published tiers while kiwami is available as a manual display board.
-const POSSESSION_BOARD_ORDER127=['none','silver','gold','platina','rainbow'];
-const MANUAL_DISPLAY_BOARDS=['kiwami'];
+// Mate PLUS adds 虹(極) (kiwami) above rainbow in every region: OP >= 99.75% and all unlocked
+// MASTER/ULTIMA charts >= SSS, with the same Rating and full-play preconditions as the lower tiers.
+const POSSESSION_BOARD_ORDER127=['none','silver','gold','platina','rainbow','kiwami'];
+const MANUAL_DISPLAY_BOARDS=[];
 const POSSESSION_RULES={
- 'pre-mate':{rating:16,silver:975000,gold:[97.5,990000],platina:[99,1000000],rainbow:[99.5,1007500]},
- mate:{rating:16,silver:975000,gold:[97.5,975000],platina:[99,990000],rainbow:[99.5,1000000]}
+ 'pre-mate':{rating:16,silver:975000,gold:[97.5,990000],platina:[99,1000000],rainbow:[99.5,1007500],kiwami:[99.75,1007500]},
+ mate:{rating:16,silver:975000,gold:[97.5,975000],platina:[99,990000],rainbow:[99.5,1000000],kiwami:[99.75,1007500]}
 };
 // rulesFor: a region ('cn' / 'intl' / 'jp' / '*_all') selects that server's current rules;
 // a numeric constant version keeps the legacy behaviour (>= MATE uses the relaxed table).
@@ -517,7 +517,7 @@ function computeEarnedPossessionBoard108(rows,opPct,ratingValue,rulesFor='cn'){
  const rules=possessionRulesFor(rulesFor);
  if(!relevant.length||pct==null||rt==null||rt<rules.rating||relevant.some(r=>!r.played||!Number.isInteger(r.score)))return 'none';
  const min=Math.min(...relevant.map(r=>r.score));
- for(const tier of ['rainbow','platina','gold']){const [needPct,needScore]=rules[tier];if(pct>=needPct&&min>=needScore)return tier;}
+ for(const tier of ['kiwami','rainbow','platina','gold']){const [needPct,needScore]=rules[tier];if(pct>=needPct&&min>=needScore)return tier;}
  if(min>=rules.silver)return 'silver';
  return 'none';
 }
@@ -567,6 +567,10 @@ function evaluatePossessionBoardProgress(rows,opPct,ratingValue,rulesFor='cn',op
  });
  let earned='none';
  for(const tier of tiers)if(tier.achieved)earned=tier.id;
+ // kiwami sits above the four official progression tiers. Report it as the earned board
+ // without adding a fifth card to the 4-tier plate-progress layout.
+ const kiwami=rules.kiwami;
+ if(kiwami&&ratingMet&&relevant.length&&pct!=null&&pct>=kiwami[0]&&relevant.every(r=>r.played&&Number.isInteger(r.score)&&r.score>=kiwami[1]))earned='kiwami';
  return {ruleKey,rules,rating:rt,ratingMet,opPct:pct,op:opCurrent,opMax,total:relevant.length,masTotal,ultTotal,playedCount,unplayedCount,earned,tiers};
 }
 // Synced state: the board and OP exactly as CHUNITHM-NET (direct sync) or LXNS report them,
@@ -640,6 +644,8 @@ function resolveDisplayedBoard(upstream,earned,{partial=false,verified=null}={})
  if(typeof verified==='string'&&POSSESSION_BOARD_ORDER127.includes(verified))return verified;
  const u=normalizePossessionBoard108(upstream),e=normalizePossessionBoard108(earned);
  if(partial&&e==='none')return u;
+ // Upstream providers top out at rainbow, so a score-proven kiwami may exceed the upstream claim.
+ if(e==='kiwami')return 'kiwami';
  if(u==='none')return e;
  return capPossessionBoard(u,e);
 }

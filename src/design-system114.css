@@ -910,8 +910,10 @@ html[data-low-motion="1"] body :is(.player-home.compact-profile, .board-preview)
     radial-gradient(circle at 22% 46%, rgba(255, 255, 255, 0.22) 0 12px, transparent 28px),
     radial-gradient(circle at 72% 42%, rgba(255, 255, 255, 0.24) 0 14px, transparent 32px),
     linear-gradient(116deg, rgba(132, 34, 196, 0.08) 0%, rgba(132, 34, 196, 0.08) 43%, rgba(255, 255, 255, 0.56) 46.2%, rgba(255, 255, 255, 0.22) 54%, rgba(255, 255, 255, 0.04) 68%, transparent 100%),
-    linear-gradient(126deg, #d862ff 0%, #ff5c93 18%, #ff9b42 36%, #ffeb4d 54%, #6af0a4 72%, #3cd4ff 88%, #5aa2ff 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 14px 34px -6px rgba(176, 68, 226, 0.36);
+    linear-gradient(128deg, #d862ff 0%, #ff5c93 18%, #ff9b42 36%, #ffeb4d 54%, #6af0a4 72%, #3cd4ff 88%, #5aa2ff 100%);
+  background: var(--board-fill) !important;
+  border-color: #c248f0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 14px 34px -6px rgba(176, 68, 226, 0.36) !important;
 }
 html:root body.lowmotion :is(.player-home.compact-profile, .board-preview).possession-none:not(.theoretical-profile) {
   --board-edge: #cbd5e1;
@@ -1243,7 +1245,9 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
       radial-gradient(circle at 22% 46%, rgba(255, 255, 255, 0.22) 0 12px, transparent 28px),
       radial-gradient(circle at 72% 42%, rgba(255, 255, 255, 0.24) 0 14px, transparent 32px),
       linear-gradient(116deg, rgba(132, 34, 196, 0.08) 0%, rgba(132, 34, 196, 0.08) 43%, rgba(255, 255, 255, 0.56) 46.2%, rgba(255, 255, 255, 0.22) 54%, rgba(255, 255, 255, 0.04) 68%, transparent 100%),
-      linear-gradient(126deg, #d862ff 0%, #ff5c93 18%, #ff9b42 36%, #ffeb4d 54%, #6af0a4 72%, #3cd4ff 88%, #5aa2ff 100%);
+      linear-gradient(128deg, #d862ff 0%, #ff5c93 18%, #ff9b42 36%, #ffeb4d 54%, #6af0a4 72%, #3cd4ff 88%, #5aa2ff 100%);
+    background: var(--board-fill) !important;
+    border-color: #c248f0 !important;
   }
   html:root body :is(.player-home.compact-profile, .board-preview).possession-none:not(.theoretical-profile) {
     --board-edge: #cbd5e1;
@@ -5559,7 +5563,7 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.lb-row107, .lb-my-banner107.is-ranked).board-gold :is(.lb-row-metric107 small, .lb-my-metric107 small, .lb-character-rank130 small, .lb-my-sub107, .lb-my-meta107) { color: #5c3502 !important; }
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.lb-row107, .lb-my-banner107.is-ranked).board-platina :is(.lb-row-metric107 small, .lb-my-metric107 small, .lb-character-rank130 small, .lb-my-sub107, .lb-my-meta107) { color: #5e4722 !important; }
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.lb-row107, .lb-my-banner107.is-ranked).board-rainbow :is(.lb-row-metric107 small, .lb-my-metric107 small, .lb-character-rank130 small, .lb-my-sub107, .lb-my-meta107) { color: #47366b !important; }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.lb-row107, .lb-my-banner107.is-ranked).board-kiwami :is(.lb-row-metric107 small, .lb-my-metric107 small, .lb-character-rank130 small, .lb-my-sub107, .lb-my-meta107) { color: #3a2158; }
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.lb-row107, .lb-my-banner107.is-ranked).board-kiwami :is(.lb-row-metric107 small, .lb-my-metric107 small, .lb-character-rank130 small, .lb-my-sub107, .lb-my-meta107) { color: #3a2158 !important; }
 
 /* Official CHUNITHM-NET Rank Frame on Character Leaderboard Avatars (.lb-char-wrap138) */
 html:root body .lb-avatar-wrap138 {

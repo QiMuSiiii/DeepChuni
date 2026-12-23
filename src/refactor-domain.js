@@ -11,7 +11,7 @@ function constantVersionOptionsHtml216(selectedVersion=null,labelFn=null){
  ];
  return groups.map(g=>`<optgroup label="${escFn(g.label)}">${g.items.map(v=>`<option value="${v.version}"${sel===v.version?' selected':''}>${escFn(fmt(v))}</option>`).join('')}</optgroup>`).join('');
 }
-const BOARD_ORDER=['none','silver','gold','platina','rainbow'];
+const BOARD_ORDER=['none','silver','gold','platina','rainbow','kiwami'];
 function demoIdentity(a){return !!a&&(a.key==='demo'||String(a.key).startsWith('demo-'))}
 function previewIdentity197(a){return !!a&&(a.previewOnly===true||String(a.key||'').startsWith('preview197-'))}
 function canViewAccount(a,user,sources=[]){if(!a)return false;if(!user)return demoIdentity(a)||previewIdentity197(a);if(demoIdentity(a)||previewIdentity197(a))return false;return a.empty?a.ownerId===user.id:a.sourceId?sources.some(s=>s.id===a.sourceId):a.ownerId===user.id;}
@@ -25,7 +25,7 @@ function sortTitleEntries(entries,direction='desc',purpleFirst=false){return [..
 
 function unlockedBoard(player,earnedBoard='none'){
  const norm=v=>typeof normalizePossessionBoard108==='function'?normalizePossessionBoard108(v):(BOARD_ORDER.includes(String(v||'').trim().toLowerCase())?String(v).trim().toLowerCase():'none');
- const rawA=norm(player?.rating_possession),a=rawA==='kiwami'?'rainbow':rawA,b=norm(earnedBoard);
+ const a=norm(player?.rating_possession),b=norm(earnedBoard);
  return BOARD_ORDER[Math.max(BOARD_ORDER.indexOf(a),BOARD_ORDER.indexOf(b))]||'none';
 }
 function allowedBoards(unlocked){return BOARD_ORDER.slice(0,Math.max(0,BOARD_ORDER.indexOf(unlocked))+1)}
@@ -33,13 +33,13 @@ function validBoardChoice(choice,unlocked){
  const allowed=allowedBoards(unlocked);
  const norm=v=>typeof normalizePossessionBoard108==='function'?normalizePossessionBoard108(v):(BOARD_ORDER.includes(String(v||'').trim().toLowerCase())?String(v).trim().toLowerCase():'none');
  const c=norm(choice);
- if(c==='kiwami'||allowed.includes(c))return c;
+ if(allowed.includes(c))return c;
  // A previously equipped higher board is clamped to what the scores currently prove.
  return unlocked||'none';
 }
 // Old demo preferences could cache `none` before the scoped scores were ready.
 // Equip the computed board by default, but respect an explicit choice in the editor.
-function demoBoardPreferences(account,p={}){if(!demoIdentity(account))return p;const unlocked=unlockedBoard(account.player);const defaultBoard=account?.player?.rating_possession==='kiwami'?'kiwami':unlocked;return {...p,board:p.demoBoardManual===true?validBoardChoice(p.board,unlocked):defaultBoard};}
+function demoBoardPreferences(account,p={}){if(!demoIdentity(account))return p;const unlocked=unlockedBoard(account.player);return {...p,board:p.demoBoardManual===true?validBoardChoice(p.board,unlocked):unlocked};}
 function customBest(all,count,maxVersion=null){
  const floorU=v=>typeof ratingUnits==='function'?ratingUnits(v):(Number.isFinite(v)?Math.floor(Math.max(0,v)*100+1e-7):0);
  const cutoff=maxVersion!=null&&Number.isFinite(Number(maxVersion))?Number(maxVersion):null;
@@ -214,7 +214,7 @@ function buildDemo(preset,all,version,options={}){
  // CN keeps the native XV + XVX new-song pool. A single XVX pool can be empty
  // in the source catalog and wrongly reduce a qualified demo's Rating below 16.
  const demoRating=(jp?profileRating(complete,version).value:options.nationalRating??nationalProfileRating(complete).value)??0;
- const computedBoard=demoBoardFor(complete.filter(r=>Number.isFinite(r.constant)),op,demoRating,version),board=preset.board==='kiwami'?'kiwami':computedBoard,region=jp?'日服':'国服';
+ const board=demoBoardFor(complete.filter(r=>Number.isFinite(r.constant)),op,demoRating,version),region=jp?'日服':'国服';
  const totalLevel=preset.level??(preset.id==='regular'?624:80);
  const demoClassEmblem=preset.class_emblem||(preset.theoretical||board==='rainbow'||board==='kiwami'?{base:6,medal:6}:board==='platina'?{base:6,medal:5}:board==='gold'?{base:5,medal:5}:board==='silver'?{base:4,medal:4}:{base:3,medal:2});
  // v207: Also generate realistic WORLD'S END play records for demo accounts (zero impact on regular OP / official Rating!)

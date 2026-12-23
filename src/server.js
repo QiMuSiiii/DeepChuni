@@ -1705,23 +1705,26 @@ async function updateLeaderboardPreferences(request,env,user){
  return json({leaderboard:leaderboardPreferences(JSON.parse(saved.preferences_json))});
 }
 function resolveLeaderboardBoard108(metaPoss,cnOpPct,cnRating,earnedBoard){
- const order=['none','silver','gold','platina','rainbow'];
+ const order=['none','silver','gold','platina','rainbow','kiwami'];
  const unlocked=normalizePossessionBoard108(metaPoss);
  let idx=order.indexOf(unlocked);
  if(idx<0)idx=0;
  // Verified board from the player's real MAS/ULT chart data (computed on sync/verify).
- // A board may never exceed what the actual scores prove, even when the upstream
+ // Upstream rating_possession tops out at rainbow, so a proven kiwami is promoted above it;
+ // every lower tier is still capped by what the actual scores prove, even when the upstream
  // rating_possession is stale after a catalog/season update.
  const rawEarned=String(earnedBoard??'').trim();
  if(rawEarned){
-  const earnedIdx=order.indexOf(normalizePossessionBoard108(rawEarned));
-  if(earnedIdx>=0)idx=(idx<=0?earnedIdx:Math.min(idx,earnedIdx));
+  const earned=normalizePossessionBoard108(rawEarned),earnedIdx=order.indexOf(earned);
+  if(earned==='kiwami')idx=Math.max(idx,earnedIdx);
+  else if(earnedIdx>=0)idx=(idx<=0?earnedIdx:Math.min(idx,earnedIdx));
  }
  const pct=cnOpPct!=null&&Number.isFinite(Number(cnOpPct))?Math.trunc(Number(cnOpPct)*100+1e-7)/100:null;
  const rt=cnRating!=null&&Number.isFinite(Number(cnRating))?ratingFloor(Number(cnRating)):null;
  // Cap stale upstream rating_possession against current CN OP% & Rating thresholds.
  // Leaderboard metrics are CN-standard, so the CN rule table applies.
  const rules=possessionRulesFor('cn');
+ if(idx>=5&&pct!=null&&pct<rules.kiwami[0])idx=4;
  if(idx>=4&&pct!=null&&pct<rules.rainbow[0])idx=3;
  if(idx>=3&&pct!=null&&pct<rules.platina[0])idx=2;
  if(idx>=2&&pct!=null&&pct<rules.gold[0])idx=1;
@@ -1745,8 +1748,10 @@ function leaderboardDisplay267(provider,meta,computed){
  const syncedOp=Number(synced?.op);
  const useSyncedOp=synced?.op!=null&&synced.op!==''&&Number.isFinite(syncedOp)&&syncedOp>=0;
  const syncedPct=synced?.opPct!=null&&synced.opPct!==''?normalizeSyncedOpPct(synced.opPct):null;
+ const computedBoard=computed?.board;
  return {
-  board:synced?.board?normalizePossessionBoard108(synced.board):computed.board,
+  // Synced upstream boards top out at rainbow; keep a score-verified kiwami from computed instead.
+  board:computedBoard==='kiwami'?'kiwami':(synced?.board?normalizePossessionBoard108(synced.board):computedBoard),
   shownOp:useSyncedOp?syncedOp:computed.cnOp,
   shownOpPct:syncedPct??computed.cnOpPct,
   opSource:useSyncedOp?'synced':'computed',
@@ -3655,16 +3660,15 @@ self.addEventListener('fetch',e=>{
    else await syncSampleAfterSourceChange(source.id,user,env).catch(()=>{});
    return json({ok:true,sourceTag:tag,sampleEligible:Boolean(elig)});
   }
-  if(action==='preferences'&&method==='PATCH'){const pref=await body(request,150000),payload=JSON.parse(source.payload),boards=['none','silver','gold','platina','rainbow'],selectableBoards=[...boards,'kiwami'];const previousPreferences=sourcePreferenceData(source);const syncedBoard=syncedAccountBoard({provider:source.provider,player:payload?.player});let maxBoard=syncedBoard||normalizePossessionBoard108(payload?.player?.rating_possession);if(['lxns','fish','direct','rinnet','shironet','munet'].includes(source.provider)){const boardCheck=await computeUserEarnedBoard259(env,user,source,payload);if(boardCheck.earned){const curIdx=Math.max(0,boards.indexOf(maxBoard)),earnedIdx=Math.max(0,boards.indexOf(boardCheck.earned));maxBoard=syncedBoard?(boards[Math.max(curIdx,earnedIdx)]||'none'):(boards[curIdx<=0?earnedIdx:Math.min(curIdx,earnedIdx)]||'none');}}const max=Math.max(0,boards.indexOf(maxBoard));
+  if(action==='preferences'&&method==='PATCH'){const pref=await body(request,150000),payload=JSON.parse(source.payload),boards=['none','silver','gold','platina','rainbow','kiwami'];const previousPreferences=sourcePreferenceData(source);const syncedBoard=syncedAccountBoard({provider:source.provider,player:payload?.player});let maxBoard=syncedBoard||normalizePossessionBoard108(payload?.player?.rating_possession);if(['lxns','fish','direct','rinnet','shironet','munet'].includes(source.provider)){const boardCheck=await computeUserEarnedBoard259(env,user,source,payload);if(boardCheck.earned){const earned=normalizePossessionBoard108(boardCheck.earned),curBoard=normalizePossessionBoard108(maxBoard);const curIdx=Math.max(0,boards.indexOf(curBoard)),earnedIdx=Math.max(0,boards.indexOf(earned));maxBoard=earned==='kiwami'?earned:(syncedBoard?(boards[Math.max(curIdx,earnedIdx)]||'none'):(boards[curIdx<=0?earnedIdx:Math.min(curIdx,earnedIdx)]||'none'));}}const max=Math.max(0,boards.indexOf(maxBoard));
    // Never block a title/avatar/lock-list save because the client still holds a stale
    // (pre-07:00) catalog and sends a higher board than the data currently proves.
    // Missing board = keep the stored one; a board above the verified cap is clamped down.
-   // kiwami is a manual display-only board (official conditions unpublished) and is whitelisted here.
    const srcPref=previousPreferences;
    const rawBoard=(pref.board==null||pref.board==='')?srcPref.board:pref.board;
-   if(rawBoard!=null&&rawBoard!==''&&!selectableBoards.includes(String(rawBoard)))throw new AppError('底板参数无效',400,'INVALID_BOARD');
+   if(rawBoard!=null&&rawBoard!==''&&!boards.includes(String(rawBoard)))throw new AppError('底板参数无效',400,'INVALID_BOARD');
    let chosenBoard=normalizePossessionBoard108(rawBoard??maxBoard);
-   if(chosenBoard!=='kiwami'&&boards.indexOf(chosenBoard)>max)chosenBoard=boards[max];
+   if(boards.indexOf(chosenBoard)>max)chosenBoard=boards[max];
    const isValidSourceAvatar304=aid=>aid==='custom-penguin-244'||avatarById.has(aid);
    // Partial payloads (trophy-only / board-only / unlock-only saves) must not wipe or
    // invalidate the stored avatar; only an explicitly provided bad avatar is rejected.
@@ -3709,7 +3713,7 @@ self.addEventListener('fetch',e=>{
    const slot1Trophy297=await resolveTrophySlotPref297('trophySub1Id','trophySub1Display');
    const slot2Trophy297=await resolveTrophySlotPref297('trophySub2Id','trophySub2Display');
    const nextTrophyId=slot0Trophy297.id,trophyDisplay=slot0Trophy297.display;
-   const opExclusions=await validateOPExclusions(pref,previousPreferences,env);const rawDisplayName=Object.hasOwn(pref,'displayName')?pref.displayName:previousPreferences.displayName??'';if(typeof rawDisplayName!=='string'||rawDisplayName.trim().length>64||/[\p{Cc}]/u.test(rawDisplayName.trim()))throw new AppError('显示名称须为 64 字以内的单行文字');const displayName=rawDisplayName.trim();const parsePct=raw=>{if(raw==null||raw==='')return null;const tn=Number(raw);if(!Number.isFinite(tn)||tn<=0||tn>100)throw new AppError('目标 OP 百分比须在 0.01～100 之间');return Number(tn.toFixed(2));};const targetOpPct=parsePct(Object.hasOwn(pref,'targetOpPct')?pref.targetOpPct:null);const categoryTargetOpPct=parsePct(Object.hasOwn(pref,'categoryTargetOpPct')?pref.categoryTargetOpPct:null);const rawTitleGoal=Object.hasOwn(pref,'titleGoalId')?pref.titleGoalId:previousPreferences.titleGoalId??null;const titleGoalId=rawTitleGoal==null||rawTitleGoal===''?null:Number(rawTitleGoal);if(titleGoalId!==null&&!PROFILE_TROPHIES.trophies.some(t=>Number(t.id)===titleGoalId))throw new AppError('称号目标无效');const autoSyncAvatar=Object.hasOwn(pref,'autoSyncAvatar')?Boolean(pref.autoSyncAvatar):previousPreferences.autoSyncAvatar!==false;const autoSyncTrophy=Object.hasOwn(pref,'autoSyncTrophy')?Boolean(pref.autoSyncTrophy):previousPreferences.autoSyncTrophy!==false;const cleanClassEmblem=raw=>{if(!raw||typeof raw!=='object')return null;const parseField=v=>{if(v===undefined||v===null||v===''||v==='auto')return null;const n=Number(v);if(!Number.isInteger(n)||n<0||n>6)throw new AppError('段位标识参数无效');return n;};const b=parseField(raw.base),m=parseField(raw.medal);return b===null&&m===null?null:{...(b!==null?{base:b}:{}),...(m!==null?{medal:m}:{})};};const classEmblem=Object.hasOwn(pref,'classEmblem')?cleanClassEmblem(pref.classEmblem):cleanClassEmblem(previousPreferences.classEmblem);const boardManual=chosenBoard==='kiwami'||boards.indexOf(chosenBoard)<max;const preferences={...displayName?{displayName}:{},...opExclusions,board:chosenBoard,...boardManual?{boardManual:true}:{},avatar:nextAvatar,trophyId:nextTrophyId,...trophyDisplay?{trophyDisplay}:{},...(slot1Trophy297.id!==null?{trophySub1Id:slot1Trophy297.id}:{}),...(slot1Trophy297.display?{trophySub1Display:slot1Trophy297.display}:{}),...(slot2Trophy297.id!==null?{trophySub2Id:slot2Trophy297.id}:{}),...(slot2Trophy297.display?{trophySub2Display:slot2Trophy297.display}:{}),...nextAvatarData?{avatarData:nextAvatarData}:{},hideFriendCode:Boolean(pref.hideFriendCode??previousPreferences.hideFriendCode??true),autoSyncAvatar,...(autoSyncTrophy===false?{autoSyncTrophy:false}:{}),...classEmblem?{classEmblem}:{},...Object.hasOwn(pref,'showCharacterLevel')?{showCharacterLevel:pref.showCharacterLevel===true}:{},...(Object.hasOwn(pref,'showHomePenguin')?{showHomePenguin:pref.showHomePenguin!==false}:(previousPreferences.showHomePenguin===false?{showHomePenguin:false}:{})),...targetOpPct!=null?{targetOpPct}:{},...categoryTargetOpPct!=null?{categoryTargetOpPct}:{},...titleGoalId!=null?{titleGoalId}:{},...previousPreferences.quickSyncPriority?{quickSyncPriority:true}:{}};if(FILE_IMPORT_PROVIDERS.includes(source.provider))assertFileImportRowBudget(source.payload,source.credentials,JSON.stringify(preferences));const savedPreferences=await persistProfilePreferences(source,user,env,preferences);
+   const opExclusions=await validateOPExclusions(pref,previousPreferences,env);const rawDisplayName=Object.hasOwn(pref,'displayName')?pref.displayName:previousPreferences.displayName??'';if(typeof rawDisplayName!=='string'||rawDisplayName.trim().length>64||/[\p{Cc}]/u.test(rawDisplayName.trim()))throw new AppError('显示名称须为 64 字以内的单行文字');const displayName=rawDisplayName.trim();const parsePct=raw=>{if(raw==null||raw==='')return null;const tn=Number(raw);if(!Number.isFinite(tn)||tn<=0||tn>100)throw new AppError('目标 OP 百分比须在 0.01～100 之间');return Number(tn.toFixed(2));};const targetOpPct=parsePct(Object.hasOwn(pref,'targetOpPct')?pref.targetOpPct:null);const categoryTargetOpPct=parsePct(Object.hasOwn(pref,'categoryTargetOpPct')?pref.categoryTargetOpPct:null);const rawTitleGoal=Object.hasOwn(pref,'titleGoalId')?pref.titleGoalId:previousPreferences.titleGoalId??null;const titleGoalId=rawTitleGoal==null||rawTitleGoal===''?null:Number(rawTitleGoal);if(titleGoalId!==null&&!PROFILE_TROPHIES.trophies.some(t=>Number(t.id)===titleGoalId))throw new AppError('称号目标无效');const autoSyncAvatar=Object.hasOwn(pref,'autoSyncAvatar')?Boolean(pref.autoSyncAvatar):previousPreferences.autoSyncAvatar!==false;const autoSyncTrophy=Object.hasOwn(pref,'autoSyncTrophy')?Boolean(pref.autoSyncTrophy):previousPreferences.autoSyncTrophy!==false;const cleanClassEmblem=raw=>{if(!raw||typeof raw!=='object')return null;const parseField=v=>{if(v===undefined||v===null||v===''||v==='auto')return null;const n=Number(v);if(!Number.isInteger(n)||n<0||n>6)throw new AppError('段位标识参数无效');return n;};const b=parseField(raw.base),m=parseField(raw.medal);return b===null&&m===null?null:{...(b!==null?{base:b}:{}),...(m!==null?{medal:m}:{})};};const classEmblem=Object.hasOwn(pref,'classEmblem')?cleanClassEmblem(pref.classEmblem):cleanClassEmblem(previousPreferences.classEmblem);const boardManual=boards.indexOf(chosenBoard)<max;const preferences={...displayName?{displayName}:{},...opExclusions,board:chosenBoard,...boardManual?{boardManual:true}:{},avatar:nextAvatar,trophyId:nextTrophyId,...trophyDisplay?{trophyDisplay}:{},...(slot1Trophy297.id!==null?{trophySub1Id:slot1Trophy297.id}:{}),...(slot1Trophy297.display?{trophySub1Display:slot1Trophy297.display}:{}),...(slot2Trophy297.id!==null?{trophySub2Id:slot2Trophy297.id}:{}),...(slot2Trophy297.display?{trophySub2Display:slot2Trophy297.display}:{}),...nextAvatarData?{avatarData:nextAvatarData}:{},hideFriendCode:Boolean(pref.hideFriendCode??previousPreferences.hideFriendCode??true),autoSyncAvatar,...(autoSyncTrophy===false?{autoSyncTrophy:false}:{}),...classEmblem?{classEmblem}:{},...Object.hasOwn(pref,'showCharacterLevel')?{showCharacterLevel:pref.showCharacterLevel===true}:{},...(Object.hasOwn(pref,'showHomePenguin')?{showHomePenguin:pref.showHomePenguin!==false}:(previousPreferences.showHomePenguin===false?{showHomePenguin:false}:{})),...targetOpPct!=null?{targetOpPct}:{},...categoryTargetOpPct!=null?{categoryTargetOpPct}:{},...titleGoalId!=null?{titleGoalId}:{},...previousPreferences.quickSyncPriority?{quickSyncPriority:true}:{}};if(FILE_IMPORT_PROVIDERS.includes(source.provider))assertFileImportRowBudget(source.payload,source.credentials,JSON.stringify(preferences));const savedPreferences=await persistProfilePreferences(source,user,env,preferences);
    let rawStoredPref={};try{rawStoredPref=JSON.parse(source.preferences||'{}');}catch{}
    const hadLegacyLocks=rawStoredPref._opLocksEpoch!==OP_LOCKS_RESET_EPOCH&&Boolean(rawStoredPref.opExcludedSongs?.length||rawStoredPref.opExcludedCharts?.length||rawStoredPref.opUnlockedSongs?.length||rawStoredPref.opUnlockedCharts?.length);
    const prevLocks={opExcludedSongs:previousPreferences.opExcludedSongs||[],opExcludedCharts:previousPreferences.opExcludedCharts||[],...(previousPreferences.opUnlockedSongs?.length?{opUnlockedSongs:previousPreferences.opUnlockedSongs}:{}),...(previousPreferences.opUnlockedCharts?.length?{opUnlockedCharts:previousPreferences.opUnlockedCharts}:{})};
@@ -3728,7 +3732,7 @@ self.addEventListener('fetch',e=>{
    // Leaderboards only change at their scheduled refresh; profile edits show up in the next round.
    return json({preferences:savedPreferences,prefSig:prefSig108(savedPreferences)});}
   if(action==='verify-board'&&method==='POST'){
-    const boards=['none','silver','gold','platina','rainbow'];
+    const boards=['none','silver','gold','platina','rainbow','kiwami'];
     let payload={};
     try{payload=JSON.parse(source.payload||'{}');}catch{}
     const verified=await computeUserEarnedBoard259(env,user,source,payload);
@@ -3737,8 +3741,8 @@ self.addEventListener('fetch',e=>{
     const cur=syncedBoard||normalizePossessionBoard108(payload?.player?.rating_possession);
     let board=cur;
     if(earned){
-     const curIdx=Math.max(0,boards.indexOf(cur)),earnedIdx=Math.max(0,boards.indexOf(earned));
-     board=syncedBoard?(boards[Math.max(curIdx,earnedIdx)]||'none'):(boards[curIdx<=0?earnedIdx:Math.min(curIdx,earnedIdx)]||'none');
+     const earnedBoard=normalizePossessionBoard108(earned),curIdx=Math.max(0,boards.indexOf(normalizePossessionBoard108(cur))),earnedIdx=Math.max(0,boards.indexOf(earnedBoard));
+     board=earnedBoard==='kiwami'?earnedBoard:(syncedBoard?(boards[Math.max(curIdx,earnedIdx)]||'none'):(boards[curIdx<=0?earnedIdx:Math.min(curIdx,earnedIdx)]||'none'));
     }
     let summary={};try{summary=JSON.parse(source.summary_meta||'{}');}catch{}
     // Unknown (partial data) must not overwrite an existing verified board with "none".

@@ -394,7 +394,7 @@ function sanitizeDevHandoffSummaryMeta(rawSummaryStr, cleanPlayer, scoreCount, p
   synced: {
    ...(Number.isFinite(synced.op)?{op:synced.op}:{}),
    ...(Number.isFinite(synced.opPct)?{opPct:synced.opPct}:{}),
-   ...(['none','silver','gold','platina','rainbow'].includes(synced.board)?{board:synced.board}:{})
+   ...(['none','silver','gold','platina','rainbow','kiwami'].includes(synced.board)?{board:synced.board}:{})
   },
   player: {
    name: cleanPlayer.name,
@@ -413,7 +413,7 @@ function sanitizeDevHandoffSummaryMeta(rawSummaryStr, cleanPlayer, scoreCount, p
  for (const k of ['cnOp', 'cnOpMax', 'cnOpMaxBase', 'cnOpPct', 'cnRating', 'mateRating', 'syncedOp', 'syncedOpPct', 'fittedRating', 'cnRatingChecked', 'mateRatingChecked', 'charBackfilled', 'earnedBoard', 'readAt', 'jsonCatalog']) {
   const value = parsed[k];
   if (Number.isFinite(value) || typeof value === 'boolean') out[k] = value;
-  if (k === 'earnedBoard' && ['none','silver','gold','platina','rainbow'].includes(value)) out[k] = value;
+  if (k === 'earnedBoard' && ['none','silver','gold','platina','rainbow','kiwami'].includes(value)) out[k] = value;
   if (k === 'readAt' && typeof value === 'string' && Number.isFinite(Date.parse(value))) out[k] = new Date(value).toISOString();
  }
  return out;
