@@ -123,4 +123,78 @@ const xssPrism=win.renderSiteTrophyHtml({id:'prism-first100-1',name:'<img src=x 
 assert.ok(!xssPrism.includes('<img '),`Prism XSS payload must be escaped: ${xssPrism}`);
 assert.ok(xssPrism.includes('&lt;img src=x onerror=alert(1)&gt;'));
 
-console.log('PASS site-trophy-render: 100% Prism canvas engine (all 74 exact + all category fallbacks), zero SVG/raster fallbacks, exactOnly guard, fxEnabled/compact/dense, XSS guard.');
+// 6. All 30 Xmas studio trophies (5 styles × 6 tiers) + normalized ID forms + default name fallback + fxEnabled:false + XSS safety
+assert.equal(typeof win.drawXmasSiteTrophy,'function','exports window.drawXmasSiteTrophy');
+assert.equal(typeof win.renderXmasSiteTrophy,'function','exports window.renderXmasSiteTrophy');
+
+const xmasCatalog=[
+ ['prism-snow','chamfer',['初雪降落时','橱窗里的雪花球','冰晶折射的圣夜','星穹降雪时刻','琉璃雪殿的回响','圣夜星穹·万晶同辉']],
+ ['rosegold-bell','arch',['晚风里的铃铛','金色丝带系礼盒','烛火映照圣堂','瑰金星盘报佳音','子夜十二声圣钟','伯利恒星·圣颂终章']],
+ ['mithril-pine','slant',['踏雪入冬林','松枝上的银霜','寒夜极渊松影','秘银雪脊行者','冻星划破极夜','冬至秘银·霜刃绝巅']],
+ ['crimson-holly','shard',['炉火边的新乐谱','绯红冬青绕门环','炽夜红绒华尔兹','绯曜碎晶狂想曲','红莲圣夜终幕前','绯曜圣夜·烬火称王']],
+ ['aurora-sleigh','aurora',['极夜初现微光','驯鹿踏过星轨','极光漫过雪原','圣夜流光之翼','全息极夜协奏曲','极光圣翼·圣夜传说']]
+];
+
+for(const [styleId,shape,names] of xmasCatalog){
+ names.forEach((titleName,idx)=>{
+  const tier=idx+1;
+  const item={
+   id:`xmas-${styleId}-${tier}`,
+   type:'site_trophy',
+   name:titleName,
+   description:'三谱各达 1,009,000 分（测试 Prism mirror/suite 回退不应命中）',
+   assetUrl:'/api/collectibles/asset/xmas-dummy',
+   rarity:tier>=6?'legendary':tier>=4?'epic':'rare',
+   sourceTag:'challenge_exclusive',
+   fxEnabled:true
+  };
+  const spec=win.resolveSiteTrophySpec(item);
+  assert.equal(spec.theme,'xmas',`${item.id} must resolve to xmas theme`);
+  assert.equal(spec.renderer,'xmas-studio',`${item.id} must use xmas-studio renderer`);
+  assert.equal(spec.xmasStyle,styleId,`${item.id} style mismatch`);
+  assert.equal(spec.xmasTier,tier,`${item.id} tier mismatch`);
+  assert.equal(spec.xmasFrameShape,shape,`${item.id} frame shape mismatch`);
+  assert.equal(spec.xmasText,titleName,`${item.id} name mismatch`);
+  assert.equal(spec.prismId,null,`${item.id} must NOT resolve as Prism mirror/suite`);
+  assert.equal(win.resolveSiteTrophySpec(item,{exactOnly:true})?.theme,'xmas',`${item.id} exactOnly resolves to xmas`);
+  const html=win.renderSiteTrophyHtml(item,{compact:false});
+  assert.ok(!/<img\b/i.test(html),`${item.id} outputs zero raster <img>`);
+  assert.ok(html.includes(`dc-site-trophy is-code is-xmas xmas-style-${styleId} xmas-shape-${shape} xmas-tier-${tier}`),`${item.id} uses xmas classes`);
+  assert.ok(!html.includes('is-prism'),`${item.id} must NOT carry is-prism class`);
+  assert.ok(html.includes('data-trophy-theme="xmas"'),`${item.id} sets data-trophy-theme="xmas"`);
+  assert.ok(html.includes('data-trophy-renderer="xmas-studio"'),`${item.id} sets data-trophy-renderer="xmas-studio"`);
+  assert.ok(html.includes(`<canvas class="dc-st-xmas-canvas" width="600" height="88" data-xmas-style="${styleId}" data-xmas-tier="${tier}"`),`${item.id} renders 600x88 xmas canvas`);
+  assert.ok(html.includes('dc-xmas-fx-sheen'),`${item.id} includes sheen FX layer`);
+  if(tier>=5)assert.ok(html.includes('dc-xmas-fx-prism'),`${item.id} tier ${tier} includes prism/aurora FX layer`);
+  if(tier>=4)assert.ok(html.includes('dc-xmas-sparkles'),`${item.id} tier ${tier} includes sparkle FX layer`);
+ });
+}
+
+// Normalized ID variants (uppercase, underscores, collectible: prefix, missing name -> default name)
+const xmasVariants=[
+ [{id:'XMAS-PRISM-SNOW-6'},'prism-snow',6,'圣夜星穹·万晶同辉'],
+ [{id:'xmas_rosegold_bell_6',name:''},'rosegold-bell',6,'伯利恒星·圣颂终章'],
+ [{id:'collectible:xmas-mithril-pine-4',name:'自定义秘银名'},'mithril-pine',4,'自定义秘银名'],
+ [{id:'site_trophy:XMAS.CRIMSON_HOLLY.2'},'crimson-holly',2,'绯红冬青绕门环'],
+ [{id:'dev/xmas:aurora-sleigh:5'},'aurora-sleigh',5,'全息极夜协奏曲']
+];
+for(const [item,expectedStyle,expectedTier,expectedText] of xmasVariants){
+ const spec=win.resolveSiteTrophySpec(item);
+ assert.equal(spec.theme,'xmas',`variant ${item.id} must match xmas`);
+ assert.equal(spec.xmasStyle,expectedStyle,`variant ${item.id} style`);
+ assert.equal(spec.xmasTier,expectedTier,`variant ${item.id} tier`);
+ assert.equal(spec.xmasText,expectedText,`variant ${item.id} text`);
+ const out=win.renderSiteTrophyHtml(item,{compact:true,dense:true});
+ assert.ok(out.includes(`data-xmas-style="${expectedStyle}"`),`variant ${item.id} renders xmas html`);
+ assert.ok(out.includes(`data-xmas-text="${expectedText}"`),`variant ${item.id} preserves text`);
+ assert.ok(out.includes('is-compact'),`variant ${item.id} applies compact`);
+}
+
+// Xmas fxEnabled:false & XSS safety
+const xmasFxOff=win.renderSiteTrophyHtml({id:'xmas-aurora-sleigh-6',name:'极光圣翼·圣夜传说',fxEnabled:false});
+assert.ok(xmasFxOff.includes('dc-st-fx-off'),'xmas fxEnabled:false adds dc-st-fx-off');
+const xmasXss=win.renderSiteTrophyHtml({id:'xmas-prism-snow-6',name:'<img src=x onerror=alert(1)>'});
+assert.ok(!xmasXss.includes('<img '),`Xmas XSS payload must be escaped: ${xmasXss}`);
+assert.ok(xmasXss.includes('&lt;img src=x onerror=alert(1)&gt;'));
+
+console.log('PASS site-trophy-render: 100% Prism + 30 Xmas studio canvas engines, zero SVG/raster fallbacks, exactOnly guard, fxEnabled/compact/dense, XSS guard.');
