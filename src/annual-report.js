@@ -227,13 +227,21 @@ function profileRows(){
  if(!rowSets.has(all))rowSets.set(all,all.filter(r=>!r.unmatched));
  return rowSets.get(all);
 }
+// Every source bound to the account, its own first, whatever the home page merges.
+function boundSources(){
+ if(!siteUser||!Array.isArray(cloudSources)||!current?.sourceId)return [];
+ const own=s=>String(s.id)===String(current?.sourceId);
+ return [...cloudSources.filter(own),...cloudSources.filter(s=>!own(s))];
+}
 function scoreSource(){
- const {strategy='single',pureCn=false,list:from=[],all:bound=[]}=typeof window.scoreSources==='function'?window.scoreSources():{};
- const read=({source:s,name,data,state})=>{
+ const {strategy,pureCn,merged,held:copies,failed,fetching,stampOf,nameOf}=window.scoreSources();
+ const read=s=>{
+  const id=String(s.id),own=id===String(current?.sourceId),held=copies.get(id),data=own?current:held?.data,name=nameOf(s);
+  const state=own||held?.stamp===stampOf(s)?'ready':failed.has(id)&&!fetching.has(id)?'failed':'loading';
   const catalog=s.jsonCatalog||data?.jsonCatalog||data?.meta?.jsonCatalog,twin=cloudSources.filter(v=>v.provider===s.provider).length>1&&s.player?.name;
-  return {id:String(s.id),name:name+(twin?`（${twin}）`:''),provider:s.provider,mode:s.mode,state,player:data?.player,scores:data?.scores,
+  return {id,source:s,name:name+(twin?`（${twin}）`:''),provider:s.provider,mode:s.mode,state,player:data?.player,scores:data?.scores,
    region:catalog?parseLibraryRegion164(catalog).base:['rinnet','shironet','munet'].includes(s.provider)?'jp':'cn'};
- },list=from.map(read),all=bound.map(read),on=all.filter(s=>!draft?.sourcesOff.includes(s.id));
+ },list=merged.map(read),all=boundSources().map(read),on=all.filter(s=>!draft?.sourcesOff.includes(s.id));
  // Ratings, levels and records of another region are on another scale, so only those of the same one fill in.
  // `chosen` are the sources of 年度之最: all of them, except those the player left out.
  return {strategy:list.length>1?strategy:'single',pureCn,list,same:list.filter(s=>s.region===list[0].region),all,chosen:on.length?on:all};
@@ -253,13 +261,19 @@ const catalogOf=base=>base==='jp'?allSongs:queryCatalogCache.get(catalogKey(base
 const loadCatalogOf=base=>base==='jp'?loadAllSongs():fetchQueryCatalog(catalogKey(base),defaultConstantVersion(base)).catch(()=>{});
 const awayRegions=()=>[...new Set(scoreSource().chosen.map(s=>s.region))].filter(base=>base!==parseLibraryRegion164(libraryRegion).base);
 const rangeReady=()=>scoreSource().chosen.every(s=>s.state==='ready')&&awayRegions().every(catalogOf);
+// The best of the chosen sources for every chart. `at(sourceId,scores)` replaces what each of them holds.
+function bestScores(chosen,at){
+ const entries=window.scoreSources().entries(chosen.map(s=>s.source),current,current.scores||[],at),merged=entries.length>1?mergeMultiSourceScores(entries[0],entries.slice(1),'best'):entries[0]?.scores||[];
+ const all=manualScores?.length?mergeManualScores(merged,manualScores):merged;
+ return chosen.some(s=>s.id===String(current.sourceId))?applyScoreOverrides(all,scoreOverridesFor(current)):all;
+}
 let lastBest={key:[]};
 const sameKey=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 function bestRows(){
  const home=profileRows(),{chosen}=scoreSource();
  if(!chosen.length||typeof profileScopedRows!=='function'||!profileScopedRows())return home;
- const ids=chosen.map(s=>s.id),key=[home,ids.join(),...chosen.map(s=>s.scores),...awayRegions().map(catalogOf)];
- if(!sameKey(key,lastBest.key))lastBest={key,rows:rangeRows(window.bestScores(ids))};
+ const key=[home,chosen.map(s=>s.id).join(),...chosen.map(s=>s.scores),...awayRegions().map(catalogOf)];
+ if(!sameKey(key,lastBest.key))lastBest={key,rows:rangeRows(bestScores(chosen))};
  return lastBest.rows;
 }
 function rangeRows(scores){
@@ -355,8 +369,8 @@ const lastGrowth={};
 const homeGrowth=saved=>yearGrowth('home',scoreSource().list,typeof profileScopedRows==='function'&&profileScopedRows(),saved,
  at=>rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(current.scores||[],current,at),preferences(),queryCatalog.meta.version,queryCatalog));
 function rangeGrowth(saved){
- const {chosen}=scoreSource(),ids=chosen.map(s=>s.id);
- return rangeReady()?yearGrowth('range',chosen,typeof profileScopedRows==='function'&&profileScopedRows()&&bestRows(),saved,at=>rangeRows(window.bestScores(ids,at))):null;
+ const {chosen}=scoreSource();
+ return rangeReady()?yearGrowth('range',chosen,typeof profileScopedRows==='function'&&profileScopedRows()&&bestRows(),saved,at=>rangeRows(bestScores(chosen,at))):null;
 }
 function yearGrowth(name,list,charts,saved,rowsWith){
  const held=list.map(s=>saved[s.id]),key=[charts,...held];
@@ -469,7 +483,8 @@ function applyProfile(settled,last,saved){
  if(!waits)draft.owner=String(siteUser?.id||'');
 }
 async function refresh(again=false){
- window.loadScoreSources?.(again,scoreSource().chosen.map(s=>s.id));
+ const loader=window.scoreSources();if(again)loader.failed.clear();
+ loader.load(scoreSource().chosen.map(s=>s.source));
  const say=(message,again=false)=>{if(stored)status(message);dialog.querySelector('[data-ar-action="retry"]').hidden=!again;};
  const serial=++refreshSerial,owner=current?.key,user=siteUser?.id,id=user+':'+owner,saved=records.get(id)||{};records.set(id,saved);
  const live=()=>serial===refreshSerial&&current?.key===owner&&siteUser?.id===user;

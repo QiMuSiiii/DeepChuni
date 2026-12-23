@@ -174,8 +174,10 @@ async function range(){
  const hit=page.locator(`.ar-song-results [data-ar-song="${most.id}"][data-ar-level="3"]`);await hit.waitFor();await page.waitForFunction(id=>document.querySelector(`.ar-song-results [data-ar-song="${id}"][data-ar-level="3"]`)?.textContent.includes('1,000,000 · 日服'),String(most.id));
  await hit.click();assert.equal(await page.evaluate(()=>{const v=JSON.parse(localStorage.getItem('chuni-annual-report-draft:v1')).picks[1];return [v.score,v.onlyIn].join();}),'1000000,jp');
  // The order the player arranged stays when the card arrives late on a new page.
- const arranged=(await read()).order;await close();await visit();let release;const gate=new Promise(resolve=>{release=resolve;});
- await page.route('**/api/sources/'+card,async v=>{await gate;await v.continue();});r=await open('正在读取RinNET的成绩');assert.deepEqual(r.order,arranged);assert.ok(['rating','plays'].every(k=>r.picks[k].endsWith('| jp')),'What only the card has stays meanwhile '+JSON.stringify(r.picks));
+ const arranged=(await read()).order;await close();let release;const gate=new Promise(resolve=>{release=resolve;});
+ await page.route('**/api/sources/'+card,async v=>{await gate;await v.continue();});await visit();
+ // The browser keeps a copy of every source; without it the card has to be read again.
+ await page.evaluate(id=>window.idbCache105.invalidateSource(id),card);r=await open('正在读取RinNET的成绩');assert.deepEqual(r.order,arranged);assert.ok(['rating','plays'].every(k=>r.picks[k].endsWith('| jp')),'What only the card has stays meanwhile '+JSON.stringify(r.picks));
  release();await settled();r=await read();assert.deepEqual(r.order,arranged);
  // 管理数据源 opens on top of the report, and the numbers follow what is changed there.
  await page.locator('[data-ar-action="sources"]').click();await page.locator('#siteAccountDialog[open] [data-merge-opt351="best"]').click();await page.keyboard.press('Escape');
