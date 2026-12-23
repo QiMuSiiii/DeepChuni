@@ -16,7 +16,7 @@ export function packFittedTable({m,src,...rest}){
  if(keys.join()!==Object.keys(src).join())throw new Error('Fitted table: m and src must list the same charts in the same order');
  for(const key of keys){
   const [songId,levelIndex]=key.split(':').map(Number),values=m[key];
-  if(!/^\d+:\d$/.test(key)||values?.length!==3||!values.every(Number.isInteger)||!/^\d$/.test(src[key]))throw new Error('Fitted table: unexpected entry '+key);
+  if(!/^(0|[1-9]\d*):\d$/.test(key)||values?.length!==3||!values.every(Number.isInteger)||!Number.isInteger(src[key])||!/^\d$/.test(src[key]))throw new Error('Fitted table: unexpected entry '+key);
   id.push(songId-song);song=songId;level.push(levelIndex);
   hyb.push(values[2]);site.push(values[0]-values[2]);ext.push(values[1]-values[2]);from.push(src[key]);
  }

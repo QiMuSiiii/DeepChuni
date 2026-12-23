@@ -40,7 +40,7 @@ const small = { v: 1, m: { '9:3': [1400, 1410, 1405], '8:0': [100, 100, 100] }, 
 assert.deepEqual(unpackFittedTable(packFittedTable(small)), small, 'ids may go down');
 assert.throws(() => packFittedTable({ m: { '9:3': [1, 2, 3] }, src: {} }), /same charts/);
 assert.throws(() => packFittedTable({ m: { '9:3': [1, 2.5, 3] }, src: { '9:3': 3 } }), /unexpected entry 9:3/);
-assert.throws(() => packFittedTable({ m: { '9:3': [1, 2, 3] }, src: { '9:3': 2.5 } }), /unexpected entry 9:3/);
+for (const [key, from] of [['9:3', 2.5], ['9:3', '3'], ['09:3', 3]]) assert.throws(() => packFittedTable({ m: { [key]: [1, 2, 3] }, src: { [key]: from } }), /unexpected entry/);
 
 // The renderer image runs compose.mjs with src/ but without the other scripts.
 for (const [, from] of fs.readFileSync(new URL('../scripts/compose.mjs', import.meta.url), 'utf8').matchAll(/^import .* from '([^']+)'/gm)) assert.match(from, /^(node:|\.\.\/src\/)/, 'compose.mjs imports ' + from);
