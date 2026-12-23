@@ -3092,7 +3092,7 @@ async function openShareExport(kind='b50',preset={}){
       '<span class="export-multi-caret316" aria-hidden="true">▾</span>'+
      '</button>'+
      '<button type="button" class="export-multi-clr316" id="shareExportGenreClr316" aria-label="清空乐曲分类筛选" hidden>×</button>'+
-     '<div id="shareExportGenrePop316" popover="auto" class="export-multi-pop316 is-genre316" aria-label="选择乐曲分类（可多选）">'+
+     '<div id="shareExportGenrePop316" popover="auto" class="export-multi-pop316 is-genre316" role="group" aria-label="选择乐曲分类（可多选）">'+
       '<div class="export-multi-pop-hd316">'+
        '<strong class="export-multi-pop-title316">乐曲分类 <small id="shareExportGenreCount316">全部</small></strong>'+
        '<div class="export-multi-pop-acts316">'+
@@ -3112,7 +3112,7 @@ async function openShareExport(kind='b50',preset={}){
       '<span class="export-multi-caret316" aria-hidden="true">▾</span>'+
      '</button>'+
      '<button type="button" class="export-multi-clr316" id="shareExportVerClr316" aria-label="清空乐曲版本筛选" hidden>×</button>'+
-     '<div id="shareExportVerPop316" popover="auto" class="export-multi-pop316 is-ver316" aria-label="选择乐曲版本（可多选）">'+
+     '<div id="shareExportVerPop316" popover="auto" class="export-multi-pop316 is-ver316" role="group" aria-label="选择乐曲版本（可多选）">'+
       '<div class="export-multi-pop-hd316">'+
        '<strong class="export-multi-pop-title316">乐曲版本 <small id="shareExportVerCount316">全部</small></strong>'+
        '<div class="export-multi-pop-acts316">'+
@@ -3203,7 +3203,7 @@ async function openShareExport(kind='b50',preset={}){
    // 主题收进弹出层，首屏留给预览图。
    '<div class="export-top-row">'+familyTabs+
     '<button type="button" class="export-theme-trigger" id="shareExportThemeBtn" popovertarget="shareExportThemePop" aria-expanded="false" aria-haspopup="dialog"><span class="export-theme-trigger-k">主题</span><b id="shareExportThemeName">'+esc(themeSwatchShort142[selectedTheme]||selectedTheme)+'</b><span class="export-multi-caret316" aria-hidden="true">▾</span></button>'+
-    '<div id="shareExportThemePop" popover="auto" class="export-multi-pop316 export-theme-pop" aria-label="选择出图主题">'+
+    '<div id="shareExportThemePop" popover="auto" class="export-multi-pop316 export-theme-pop" role="group" aria-label="选择出图主题">'+
      '<div class="export-theme-picker108" id="shareExportThemeGroup108" role="radiogroup" aria-label="主题风格">'+themePickerCards142+'</div>'+
     '</div>'+
    '</div>'+

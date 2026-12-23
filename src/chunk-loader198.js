@@ -646,7 +646,7 @@ function organizeDetailDialog223(box,r){
  if(sumBreakdown>0){
   const denom=totalNotes>0?totalNotes:sumBreakdown;
   noteSec.innerHTML=`<div class="dt223-sec-head"><h3 class="dt223-sec-title">物量分布</h3><b class="dt223-total-notes">总物量 ${denom.toLocaleString()}</b></div>`
-   +`<div class="dt223-note-bar" aria-label="物量构成比例">${noteTypes.filter(n=>n.val>0).map(n=>`<span style="flex:${n.val} 0 0;background:${n.color}" title="${n.label} ${n.val.toLocaleString()} (${(n.val/denom*100).toFixed(1)}%)"></span>`).join('')}</div>`
+   +`<div class="dt223-note-bar" role="img" aria-label="物量构成比例">${noteTypes.filter(n=>n.val>0).map(n=>`<span style="flex:${n.val} 0 0;background:${n.color}" title="${n.label} ${n.val.toLocaleString()} (${(n.val/denom*100).toFixed(1)}%)"></span>`).join('')}</div>`
    +`<div class="dt223-note-list">${noteTypes.map(n=>{
     const pct=denom>0?(n.val/denom*100).toFixed(1):'0.0';
     return `<div class="dt223-note-item"><span class="dt223-note-dot" style="background:${n.color}"></span><span class="dt223-note-k">${n.label}</span><b class="dt223-note-v">${n.val.toLocaleString()}</b><small class="dt223-note-p">${pct}%</small></div>`;

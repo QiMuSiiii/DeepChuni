@@ -1994,7 +1994,7 @@ function renderBingoTab151(host){
      <button type="button" class="btn small bg257-filter-toggle${bingoUi257.filtersOpen?' is-open':''}" id="bgToggleFilters257" aria-expanded="${bingoUi257.filtersOpen?'true':'false'}">筛选条件${activeFilterCount?` <em>${activeFilterCount}</em>`:''}</button>
     </div>
 
-    <div class="bg257-preset-pills" aria-label="快捷专图切换">
+    <div class="bg257-preset-pills" role="group" aria-label="快捷专图切换">
      ${['smart','sss','sssp','aj','ajc','op','rating','cun'].map(pid=>{
       const pm=BINGO_PRESETS257.find(x=>x.id===pid);
       return `<button type="button" class="bg257-preset-pill${st.preset===pid?' is-active':''}" data-bg-preset="${pid}">${esc(pm.short)}</button>`;
