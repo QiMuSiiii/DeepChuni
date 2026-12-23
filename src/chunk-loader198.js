@@ -253,9 +253,9 @@ for(const fn of ['importScoreFile','importScoreCSV','importScoreJSON','reviewFil
 
 // Lazy pinyin-pro, creator-search & /api/pinyin index: load strictly on first search focus/input (zero first-load overhead)
 // What the music search needs besides the catalog: the pinyin index, the pinyin library and the creator aliases.
-// The results refresh once, when all of it is there, instead of changing with every file. Only when that takes
-// long, a refresh in between shows what has arrived.
-let searchDataTask198=null;
+// The results refresh once, when all of it is there, instead of changing with every file.
+const SEARCH_DATA198=[()=>window.ensurePinyinData?.(),()=>ensureChunk198('creator-search'),()=>ensureChunk198('pinyin')],searchDataLoaded198=new Set();
+let searchDataTask198=null,searchDataRetryAt198=0;
 window.searchDataPending198=false;
 function refreshSearch198(){
  if(typeof searchIndex!=='undefined'&&searchIndex instanceof Map)searchIndex.clear();
@@ -267,15 +267,16 @@ function refreshSearch198(){
  if(!searchWaiting104)musicWarmed104().then(()=>{if(!searchWaiting104&&$('#searchInput')?.value?.trim())render();});
 }
 function warmPinyin198(){
- if(searchDataTask198)return;
+ if(searchDataTask198||Date.now()<searchDataRetryAt198)return;
  window.searchDataPending198=true;
- const interim=setTimeout(refreshSearch198,4000);
- searchDataTask198=Promise.allSettled([window.ensurePinyinData?.(),ensureChunk198('creator-search'),ensureChunk198('pinyin')]).then(results=>{
-  clearTimeout(interim);
+ const missing=SEARCH_DATA198.filter(load=>!searchDataLoaded198.has(load));
+ searchDataTask198=Promise.allSettled(missing.map(load=>load())).then(results=>{
   window.searchDataPending198=false;
-  // The next search input tries again.
-  if(results.some(r=>r.status==='rejected'))searchDataTask198=null;
-  refreshSearch198();
+  results.forEach((r,i)=>{if(r.status==='fulfilled')searchDataLoaded198.add(missing[i]);});
+  if(searchDataLoaded198.size<SEARCH_DATA198.length){searchDataTask198=null;searchDataRetryAt198=Date.now()+15000;}
+  // Nothing new means nothing to refresh; only the note about loading has to go.
+  if(results.some(r=>r.status==='fulfilled'))refreshSearch198();
+  else if(!searchWaiting104&&$('#searchInput')?.value?.trim())render();
  });
 }
 window.warmPinyin198=warmPinyin198;

@@ -47,7 +47,30 @@ try {
   const { shown, final } = await search('luyutiti', 2500, page => page.locator('#cards .empty b', { hasText: '正在准备拼音与别名搜索' }).waitFor());
   assert.ok(final);
   assert.deepEqual(shown, ['正在准备拼音与别名搜索', final]);
-  console.log('PASS search-first-query: complete first results, no changes afterwards, honest waiting message.');
+  // With some results already there, a note says that more may follow, and goes away with the only update.
+  const partial = await search('kick', 2500, async page => {
+    await page.locator('#listTitle small', { hasText: '拼音搜索加载中' }).waitFor();
+    await page.locator('#listTitle small').filter({ hasNotText: '拼音搜索加载中' }).waitFor();
+  });
+  assert.ok(partial.shown.length <= 2 && partial.shown.at(-1) === partial.final, JSON.stringify(partial.shown.map(s => s.length)));
+
+  // When the files cannot be loaded, typing neither rebuilds the index nor asks again at every key.
+  const page = await browser.newPage();
+  let requests = 0;
+  await page.route('**/chunks/*.js*', route => /pinyin|creator-search/.test(route.request().url()) ? (requests++, route.abort()) : route.continue());
+  await page.route('**/api/pinyin*', route => route.fulfill({ status: 503, json: { error: 'busy' } }));
+  await page.goto(server.url);
+  await page.waitForFunction(() => typeof current !== 'undefined' && current && !document.body.classList.contains('app-loading'));
+  await page.evaluate(() => goto('records'));
+  await page.locator('#searchInput').focus();
+  await page.waitForFunction(() => !searchDataPending198);
+  const before = await page.evaluate(() => aliasVersion173), first = requests;
+  await page.locator('#searchInput').pressSequentially('kick', { delay: 60 });
+  await page.waitForFunction(() => list.length && list.length < 100);
+  assert.equal(await page.evaluate(() => aliasVersion173), before, 'a failed load must not reset the index');
+  assert.equal(requests, first, 'a failed load is not repeated at every key');
+  await page.close();
+  console.log('PASS search-first-query: complete first results, no changes afterwards, honest notes while loading, quiet failures.');
 } finally {
   await browser.close();
   await server.close();

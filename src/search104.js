@@ -126,32 +126,42 @@ function sortRowsWithSearch104(arr,rawQuery,cmp){
 const musicSearchMatch104=(row,raw)=>scoreMusicSearch104(row,raw).matched;
 // The index is built ahead of the first search, in idle time. While a search waits for it, the work goes on in short
 // slices without waiting for idle time, so that typing stays fluent.
-let musicWarmWaiting104=[],searchWaiting104=false;
+let musicWarmWaiting104=[],searchWaiting104=0;
 const musicWarmDone104=()=>!musicWarm104||musicWarm104.rows!==rows||musicWarm104.position>=musicWarm104.rows.length;
+function musicWarmSchedule104(){
+ const wanted=musicWarmWaiting104.length;
+ musicWarmHandle104=!wanted&&typeof requestIdleCallback==='function'?{idle:requestIdleCallback(musicWarmStep104,{timeout:2000})}:{timer:setTimeout(musicWarmStep104,wanted?0:40)};
+}
+function musicWarmStep104(dl=null){
+ musicWarmHandle104=0;const t=musicWarm104;if(!t||t.rows!==rows||document.hidden)return;
+ const s=performance.now(),limit=musicWarmWaiting104.length||dl&&!dl.didTimeout?20:4;
+ while(t.position<t.rows.length&&performance.now()-s<limit&&(!dl||dl.didTimeout||dl.timeRemaining()>1)){const r=t.rows[t.position++],e=musicRowIndex104(r);if(e.roman===null)ensureMusicRoman104(e);if(typeof creatorSearchTerms103==='function')creatorSearchTerms103(r);}
+ if(t.position<t.rows.length)musicWarmSchedule104();
+ else for(const resolve of musicWarmWaiting104.splice(0))resolve();
+}
 function scheduleSearchWarm104(force=false){
  if(typeof rows==='undefined'||!Array.isArray(rows)||typeof window==='undefined')return;
  if(!force&&musicWarm104?.rows===rows)return;
- musicWarm104={rows,position:0};if(musicWarmHandle104)return;
- const schedule=()=>{musicWarmHandle104=!musicWarmWaiting104.length&&typeof requestIdleCallback==='function'?requestIdleCallback(step,{timeout:2000}):setTimeout(()=>step(null),musicWarmWaiting104.length?0:40);};
- const step=dl=>{musicWarmHandle104=0;const t=musicWarm104;if(!t||t.rows!==rows||document.hidden)return;
-  const s=performance.now(),limit=musicWarmWaiting104.length||dl&&!dl.didTimeout?20:4;
-  while(t.position<t.rows.length&&performance.now()-s<limit&&(!dl||dl.didTimeout||dl.timeRemaining()>1)){const r=t.rows[t.position++],e=musicRowIndex104(r);if(e.roman===null)ensureMusicRoman104(e);if(typeof creatorSearchTerms103==='function')creatorSearchTerms103(r);}
-  if(t.position<t.rows.length)schedule();
-  else for(const resolve of musicWarmWaiting104.splice(0))resolve();
- };schedule();
+ musicWarm104={rows,position:0};if(!musicWarmHandle104)musicWarmSchedule104();
 }
 function musicWarmed104(){
  if(musicWarmDone104())return Promise.resolve();
- return new Promise(resolve=>musicWarmWaiting104.push(resolve));
+ return new Promise(resolve=>{
+  musicWarmWaiting104.push(resolve);
+  // Somebody waits now: do not leave the next slice to idle time.
+  if(musicWarmHandle104?.idle){cancelIdleCallback(musicWarmHandle104.idle);musicWarmHandle104=0;}
+  if(!musicWarmHandle104)musicWarmSchedule104();
+ });
 }
 // Before showing the results of a query: wait for the pinyin and alias data and for the index, so that the first
-// answer is complete. After 0.8 s the results come with what is there, and are refreshed once when the rest arrives.
+// answer is complete. After 0.8 s the results come with what is there and a note, and are refreshed once when the
+// rest has arrived.
 async function searchReady104(){
  const limit=new Promise(resolve=>setTimeout(resolve,800));
- searchWaiting104=true;
+ searchWaiting104++;
  try{
   if(globalThis.searchDataPending198)await Promise.race([searchDataTask198,limit]);
   await Promise.race([musicWarmed104(),limit]);
- }finally{searchWaiting104=false;}
+ }finally{searchWaiting104--;}
 }
 if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleSearchWarm104(true);});
