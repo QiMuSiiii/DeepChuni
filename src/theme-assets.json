@@ -99,6 +99,10 @@
     "file": "avatar-blue-whale-reference.webp",
     "type": "image/webp"
   },
+  "avatar-blue-whale-reference-head": {
+    "file": "avatar-blue-whale-reference-head.webp",
+    "type": "image/webp"
+  },
   "trophy-8754": {
     "file": "trophies/trophy-8754.webp",
     "type": "image/webp"

@@ -44,6 +44,14 @@ const DialogStack = (() => {
   const prev = stack.length ? stack[stack.length - 1] : null;
   const idx = stack.indexOf(dlg);
   if (idx !== -1) stack.splice(idx, 1);
+  // Screen readers announce a dialog by its heading. Dialogs that rebuild their content lose the link, so check every time.
+  if (typeof dlg.getAttribute === 'function' && typeof document !== 'undefined' && !dlg.getAttribute('aria-label') && !document.getElementById?.(dlg.getAttribute('aria-labelledby') || '')) {
+   const heading = dlg.querySelector('.dialoghead h2, h2');
+   if (heading) {
+    if (!heading.id) heading.id = (dlg.id || 'dialog') + '-title';
+    dlg.setAttribute('aria-labelledby', heading.id);
+   }
+  }
   if (typeof dlg.showModal === 'function') dlg.showModal();
   // Native showModal focuses the first control, which is usually 「关闭」 in the
   // head; start on the dialog itself instead so Enter/Space cannot dismiss it.

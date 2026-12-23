@@ -2460,6 +2460,23 @@ async function jacketResponse(request,id,ctx,env={}){
 }
 const jacketManifest103=Object.fromEntries(Object.entries(typeof JACKET_THUMBS90==='object'?JACKET_THUMBS90.files||{}:{}).filter(([,v])=>/^[a-f0-9]{64}$/.test(v.asset)).map(([id,v])=>[id,'/_jackets/'+v.asset+'.webp']));
 const serializedEtagCache139=new Map();
+// Serialized body with an ETag taken from its content: after a release that leaves the data unchanged, clients get a
+// 304 instead of downloading it again. `ref` tells whether the entry is still current.
+async function serializedBody139(key,ref,data=()=>ref){
+ let body=serializedEtagCache139.get(key);
+ if(!body||body.ref!==ref){
+  const text=JSON.stringify(data());
+  body={ref,text,etag:'"'+(await hash(text)).slice(0,32)+'"'};
+  if(serializedEtagCache139.size>48)serializedEtagCache139.clear();
+  serializedEtagCache139.set(key,body);
+ }
+ return body;
+}
+function etagMatches139(request,etag){return Boolean(etag)&&(request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag.replace(/^W\//,''));}
+function edgeHit139(request,hit){
+ const etag=hit.headers.get('ETag')||'';
+ return etagMatches139(request,etag)?new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':hit.headers.get('Cache-Control')||'no-cache'}}):hit;
+}
 // ============================================================================
 // v199: Rival 1v1 Head-to-Head Compare + Opt-In Public Showcase (/u/{handle})
 // ============================================================================
@@ -2936,7 +2953,7 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
   // The page itself uses none of this data: load it in the background for the API calls that follow.
   ctx?.waitUntil?.(ensureLiveFittedConstants188(env));
   liveCatalog();
- }else if(path==='/api/aliases'||path.startsWith('/api/chart/')||path.startsWith('/asset/')||path.startsWith('/jacket/')||path.startsWith('/api/internal/render-assets/')){
+ }else if(['/api/aliases','/api/courses','/api/maps','/api/deleted-songs','/api/pinyin','/api/profile-trophies'].includes(path)||path.startsWith('/api/chart/')||path.startsWith('/asset/')||path.startsWith('/jacket/')||path.startsWith('/api/internal/render-assets/')){
   await liveCatalog();
  }
  if(path.startsWith('/api/internal/render-')&&typeof handleRenderInternalRoutes==='function'){
@@ -3087,6 +3104,7 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  }
  if(path==='/sw.js'&&['GET','HEAD'].includes(method)){
   const swRev=typeof BUILD_INFO!=='undefined'?(BUILD_INFO.version+'-'+(BUILD_INFO.appRevision||'0')):'v197';
+  // Requests with If-None-Match pass through: that page keeps its own copy and wants the server's answer.
   const swSource=`const CACHE='dc-static-${swRev}';
 self.addEventListener('install',e=>{self.skipWaiting();});
 self.addEventListener('activate',e=>{
@@ -3094,7 +3112,7 @@ self.addEventListener('activate',e=>{
 });
 self.addEventListener('fetch',e=>{
  const req=e.request;
- if(req.method!=='GET')return;
+ if(req.method!=='GET'||req.headers.has('If-None-Match'))return;
  const url=new URL(req.url);
  if(url.origin!==self.location.origin)return;
  const p=url.pathname;
@@ -3238,26 +3256,19 @@ self.addEventListener('fetch',e=>{
   const withWe=u.searchParams.get('withWe')==='1';
   const reg=incDel&&!rawReg.endsWith('_all')&&typeof composeLibraryRegion164==='function'?composeLibraryRegion164(rawReg,true):rawReg;
   const cv=Number(u.searchParams.get('constantVersion')||24527);
-  const schedEpoch=reg.startsWith('cn')?releaseEpoch('cn',cnNow182):'';
+  const schedEpoch=releaseEpoch(reg,cnNow182);
   const r2Rev223=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
   const buildRev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166';
   const regionRev=typeof BUILD_INFO!=='undefined'&&reg.startsWith('intl')?BUILD_INFO.catalogDataHashes?.['region-availability164']:'';
-  const rev=[buildRev,regionRev,r2Rev223].filter(Boolean).join('-'),etag=`"${rev}-qcat-${reg}-${cv}${withWe?'-we':''}${schedEpoch?'-'+schedEpoch:''}"`;
+  const rev=[buildRev,regionRev,r2Rev223].filter(Boolean).join('-');
   const cc=releasePreview?'private, no-store':'public, max-age=300, s-maxage=1800, stale-while-revalidate=3600';
-  if(!releasePreview&&(request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':cc}});
   const edgeCache=releasePreview?null:globalThis.caches?.default;
   const edgeKey=edgeCache?new Request(new URL(`/api/catalog/query?region=${encodeURIComponent(reg)}&constantVersion=${cv}${withWe?'&withWe=1':''}&v=${rev}${schedEpoch?'&e='+encodeURIComponent(schedEpoch):''}`,u.origin).href):null;
-  if(edgeCache&&edgeKey){try{const hit=await edgeCache.match(edgeKey);if(hit)return hit;}catch{}}
-  let cachedBody=serializedEtagCache139.get(etag);
-  if(!cachedBody){
-   const qData=await queryCatalogFor(reg,cv,env,cnNow182,withWe);
-   cachedBody={ref:qData,text:JSON.stringify(qData)};
-   if(serializedEtagCache139.size>96)serializedEtagCache139.clear();
-   serializedEtagCache139.set(etag,cachedBody);
-  }
-  const resp=new Response(cachedBody.text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':cc,'ETag':etag}});
+  if(edgeCache&&edgeKey){try{const hit=await edgeCache.match(edgeKey);if(hit)return edgeHit139(request,hit);}catch{}}
+  const {text,etag}=await serializedBody139(`qcat-${reg}-${cv}-${withWe}-${schedEpoch}`,await queryCatalogFor(reg,cv,env,cnNow182,withWe));
+  const resp=new Response(text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':cc,'ETag':etag}});
   if(edgeCache&&edgeKey&&ctx?.waitUntil)ctx.waitUntil(edgeCache.put(edgeKey,resp.clone()).catch(()=>{}));
-  return resp;
+  return releasePreview?resp:edgeHit139(request,resp);
  }
  const status93=path.match(/^\/api\/sources\/([a-f0-9-]{36})\/sync-status$/);
  if(status93&&method==='GET'){
@@ -3289,45 +3300,43 @@ self.addEventListener('fetch',e=>{
    const data=cached?{...cached.value,meta:{...cached.value.meta,source:'memory'}}:version===CURRENT_VERSION?{...CATALOG,meta:{provider:'内置国服曲库快照',region:'国服',version:CURRENT_VERSION,requestedVersion:version,source:'snapshot',retrievedAt:null,packagedAt:'2026-12-09',theme:'X-VERSE-X'}}:await archivedCatalog(version);
    const outData=await withNationalAvailabilityAsync180(data,null,cnNow182);
    const schedEpoch=releaseEpoch('cn',cnNow182);
-   const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v139',etag=`"${rev}-fastcat-${version}-${outData.meta?.retrievedAt||outData.meta?.packagedAt||'snap'}${schedEpoch?'-'+schedEpoch:''}"`;
    const fastCatCc=releasePreview?'private, no-store':'public, max-age=60, stale-while-revalidate=3600';
-   if(!releasePreview&&(request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':fastCatCc}});
-   let cachedBody=serializedEtagCache139.get(etag);
-   if(!cachedBody){cachedBody={ref:null,text:JSON.stringify(outData)};if(serializedEtagCache139.size>48)serializedEtagCache139.clear();serializedEtagCache139.set(etag,cachedBody);}
-   return new Response(cachedBody.text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':fastCatCc,'ETag':etag}});
+   const {text,etag}=await serializedBody139(`fastcat-${version}-${outData.meta?.retrievedAt||outData.meta?.packagedAt||'snap'}-${schedEpoch}-${releasePreview}`,'',()=>outData);
+   if(!releasePreview&&etagMatches139(request,etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':fastCatCc}});
+   return new Response(text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':fastCatCc,'ETag':etag}});
   }
   const data=await catalogFor(version,isEarlyHistoricalConstant(version)||u.searchParams.get('archive')==='1');
   return json(version===versionOf(env)||data.meta?.region==='国服'?await withNationalAvailabilityAsync180(data,null,cnNow182):data);
  }
- const etagJSON=(data,cacheControl,tag)=>{
-  const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v105',etag=`"${rev}-${tag}"`;
-  if((request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':cacheControl}});
-  let cachedBody=serializedEtagCache139.get(etag);
-  if(!cachedBody||cachedBody.ref!==data){cachedBody={ref:data,text:JSON.stringify(data)};if(serializedEtagCache139.size>48)serializedEtagCache139.clear();serializedEtagCache139.set(etag,cachedBody);}
-  return new Response(cachedBody.text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':cacheControl,'ETag':etag}});
+ const etagJSON=async(ref,cacheControl,key,data)=>{
+  const {text,etag}=await serializedBody139(key,ref,data);
+  if(etagMatches139(request,etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':cacheControl}});
+  return new Response(text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':cacheControl,'ETag':etag}});
  };
  if(path==='/api/aliases'){
   const ov222=typeof loadAliasOverrides222==='function'?await loadAliasOverrides222(env,true):{songs:{},creators:{items:{}},rev:'0-0'};
   if(u.searchParams.get('fast')==='1'&&(!songAliasesCache132||songAliasesCache132.expires<=Date.now())){
    ctx.waitUntil(songAliases132(env).catch(()=>{}));
+   return await etagJSON(BUILTIN_ALIASES,'public, max-age=0, must-revalidate','aliases-builtin-'+ov222.rev,()=>{
    const fastMap=new Map();
    for(const row of (BUILTIN_ALIASES?.aliases||[])){
     const id=String(row.id||row.song_id),names=row.aliases||row.alias;
     if(Array.isArray(names))fastMap.set(id,[...new Set([...(fastMap.get(id)||[]),...names])]);
    }
    if(typeof applySongAliasOverrides222==='function')applySongAliasOverrides222(fastMap,ov222.songs);
-   return etagJSON({aliases:[...fastMap].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators},'public, max-age=0, must-revalidate','aliases-builtin-'+ov222.rev);
+   return {aliases:[...fastMap].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators};
+   });
   }
   const index=await songAliases132(env);
-  return etagJSON({aliases:[...index].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators},'public, max-age=0, must-revalidate','aliases-'+ov222.rev);
+  return await etagJSON(index,'public, max-age=0, must-revalidate','aliases-'+ov222.rev,()=>({aliases:[...index].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators}));
  }
  if(path==='/api/fitted-constants'&&method==='GET')return await publicFittedConstantsApi221(request,env,ctx);
- if(path==='/api/courses')return etagJSON(typeof COURSES_DATA!=='undefined'?COURSES_DATA:{versions:{}},'public, max-age=300, stale-while-revalidate=3600','courses-'+(typeof BUILD_INFO==='object'&&BUILD_INFO?.appRevision||'107'));
- if(path==='/api/maps')return etagJSON(typeof MAPS_DATA!=='undefined'?MAPS_DATA:{maps:[]},'public, max-age=300, stale-while-revalidate=3600','maps-'+(typeof BUILD_INFO==='object'&&BUILD_INFO?.appRevision||'107'));
- if(path==='/api/deleted-songs')return etagJSON(typeof DELETED_SONGS_JP!=='undefined'?DELETED_SONGS_JP:{songs:[]},'public, max-age=300, stale-while-revalidate=3600','deleted-songs-'+(typeof BUILD_INFO==='object'&&BUILD_INFO?.appRevision||'107'));
- if(path==='/api/pinyin')return etagJSON(PINYIN,'public,max-age=86400','pinyin');
- if(path==='/api/avatars')return etagJSON(AVATAR_CATALOG,'public,max-age=3600','avatars');
- if(path==='/api/profile-trophies')return etagJSON(PROFILE_TROPHIES,'public,max-age=86400','trophies');
+ if(path==='/api/courses')return await etagJSON(typeof COURSES_DATA!=='undefined'?COURSES_DATA:{versions:{}},'public, max-age=300, stale-while-revalidate=3600','courses');
+ if(path==='/api/maps')return await etagJSON(typeof MAPS_DATA!=='undefined'?MAPS_DATA:{maps:[]},'public, max-age=300, stale-while-revalidate=3600','maps');
+ if(path==='/api/deleted-songs')return await etagJSON(typeof DELETED_SONGS_JP!=='undefined'?DELETED_SONGS_JP:{songs:[]},'public, max-age=300, stale-while-revalidate=3600','deleted-songs');
+ if(path==='/api/pinyin')return await etagJSON(PINYIN,'public,max-age=86400','pinyin');
+ if(path==='/api/avatars')return await etagJSON(AVATAR_CATALOG,'public,max-age=3600','avatars');
+ if(path==='/api/profile-trophies')return await etagJSON(PROFILE_TROPHIES,'public,max-age=86400','trophies');
  if(path==='/api/oauth/fish/start'||path==='/oauth/fish/callback')return await fishOAuthRoute(request,env,u);
  if(path==='/api/oauth/lxns/start'||path==='/api/oauth/lxns/register'||path==='/oauth/lxns/callback')return await lxns79OAuthRoute(request,env,u,ctx);
  if(path==='/api/public/preview-b50'&&method==='POST')return json(await previewPublicB50_197(request,env));
@@ -3761,9 +3770,9 @@ self.addEventListener('fetch',e=>{
    const edgeCache=globalThis.caches?.default;
    const edgeKey=edgeCache?new Request(new URL(`/api/community/chunisupport?band=${encodeURIComponent(band)}&v=${rev}`,u.origin).href):null;
    const bypassEdge=/no-cache|no-store/i.test(request.headers.get('Cache-Control')||'');
-   if(edgeCache&&edgeKey&&!bypassEdge){try{const hit=await edgeCache.match(edgeKey);if(hit)return hit;}catch{}}
+   if(edgeCache&&edgeKey&&!bypassEdge){try{const hit=await edgeCache.match(edgeKey);if(hit)return edgeHit139(request,hit);}catch{}}
    const bd=await chunisupportBand107(band,env);
-   const resp=etagJSON(bd,'public, max-age=300, s-maxage=900, stale-while-revalidate=3600',`csband-${bd.band}-${bd.updatedAt||0}-${bd.charts.length}-${rev}`);
+   const resp=await etagJSON(bd,'public, max-age=300, s-maxage=900, stale-while-revalidate=3600','csband-'+bd.band);
    if(edgeCache&&edgeKey&&resp.status===200&&ctx?.waitUntil)ctx.waitUntil(edgeCache.put(edgeKey,resp.clone()).catch(()=>{}));
    return resp;
   }
@@ -3773,9 +3782,9 @@ self.addEventListener('fetch',e=>{
   const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166';
   const edgeCache=globalThis.caches?.default;
   const edgeKey=edgeCache?new Request(new URL(`/api/community/chunirec?v=${rev}`,u.origin).href):null;
-  if(edgeCache&&edgeKey){try{const hit=await edgeCache.match(edgeKey);if(hit)return hit;}catch{}}
+  if(edgeCache&&edgeKey){try{const hit=await edgeCache.match(edgeKey);if(hit)return edgeHit139(request,hit);}catch{}}
   const cr=await publicChunirec();
-  const resp=etagJSON(cr,'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',`chunirec-${cr?.retrievedAt||'snap'}`);
+  const resp=await etagJSON(cr,'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400','chunirec');
   if(edgeCache&&edgeKey&&resp.status===200&&ctx?.waitUntil)ctx.waitUntil(edgeCache.put(edgeKey,resp.clone()).catch(()=>{}));
   return resp;
  }
@@ -3839,8 +3848,17 @@ self.addEventListener('fetch',e=>{
   const rows=await env.DB.prepare("SELECT f.*,u.id AS real_user_id,u.username AS real_username,u.display_name AS real_display_name FROM feedbacks f LEFT JOIN users u ON u.id=f.user_id WHERE COALESCE(f.kind,'wish')='wish' ORDER BY f.id DESC LIMIT 300").all();
   return json({feedbacks:rows.results||[]});
  }
- if(path==='/app.css'){const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.cssRevision:'';const cacheHeader=rev&&u.searchParams.get('v')===rev?'public, max-age=31536000, immutable':'no-store, no-cache, must-revalidate';return new Response(CSS,{headers:{...security,'Content-Type':'text/css; charset=utf-8','Cache-Control':cacheHeader}});}
- if(path==='/app.js'){const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'';const cacheHeader=rev&&u.searchParams.get('v')===rev?'public, max-age=31536000, immutable':'no-store, no-cache, must-revalidate';return new Response(APP,{headers:{...security,'Content-Type':'text/javascript; charset=utf-8','Cache-Control':cacheHeader}});}
+ if(path==='/app.css'||path==='/app.js'){
+  const js=path==='/app.js',rev=typeof BUILD_INFO==='undefined'?'':js?BUILD_INFO.appRevision:BUILD_INFO.cssRevision;
+  const headers={...security,'Content-Type':(js?'text/javascript':'text/css')+'; charset=utf-8','Cache-Control':rev&&u.searchParams.get('v')===rev?'public, max-age=31536000, immutable':'no-store, no-cache, must-revalidate'};
+  // Cloudflare compresses quickly rather than well. The build stores both files as brotli 11 (prepare-cloudflare.mjs),
+  // about a quarter smaller. Such a response must not be cloned: only encodeBody marks its body as already compressed.
+  if(env?.ASSETS&&/\bbr\b/.test(request.cf?.clientAcceptEncoding||'')){
+   const packed=await env.ASSETS.fetch(new Request(new URL(path+'.br',request.url)));
+   if(packed.ok)return new Response(packed.body,{encodeBody:'manual',headers:{...headers,'Content-Encoding':'br','Vary':'Accept-Encoding'}});
+  }
+  return js?new Response(APP,{headers}):new Response(CSS,{headers});
+ }
  if(path==='/theme-boot.js'){
   const a=ASSETS['theme-boot181'];
   if(a){
@@ -3953,7 +3971,7 @@ self.addEventListener('fetch',e=>{
   return new Response(html,{status:baseRes.status,headers:respHeaders198});
  }
  if(path==='/favicon.ico'||path==='/favicon.png'||path==='/favicon-192.png'||path==='/favicon-512.png'){
-  const key=path==='/favicon-512.png'?'favicon-512':path==='/favicon-192.png'?'favicon-192':'avatar-blue-whale-reference';
+  const key=path==='/favicon-512.png'?'favicon-512':'favicon-192';
   const def=THEME_ASSETS[key]||THEME_ASSETS['avatar-blue-whale-reference'];
   if(def)return new Response(Uint8Array.from(atob(def.b64),c=>c.charCodeAt(0)),{headers:{...security,'Content-Type':path.endsWith('.ico')?'image/x-icon':def.type||'image/png','Cache-Control':'public,max-age=604800'}});
  }
@@ -3972,6 +3990,9 @@ self.addEventListener('fetch',e=>{
   const a=THEME_ASSETS[id],download=u.searchParams.get('download')==='1',wantHead=u.searchParams.get('head')==='1'&&!download,wantMid=u.searchParams.get('mid')==='1'&&!download&&!wantHead;
   const avMeta244=typeof avatarById!=='undefined'?avatarById.get(id):null;
   if(wantHead){
+   // Avatars without a head shot in R2 can bring a small version of their own.
+   const def=THEME_ASSETS[id+'-head'];
+   if(def)return new Response(Uint8Array.from(atob(def.b64),c=>c.charCodeAt(0)),{headers:{...security,'Content-Type':def.type,'Cache-Control':'public,max-age=604800'}});
    const headImage=await avatarImageResponse(request,id,ctx,security,env,{head:true});
    if(headImage)return headImage;
   }

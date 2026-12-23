@@ -352,9 +352,10 @@ export class LocalAssetServer {
       const aliases = { 'irodori-sd-02': 'irodori-sd-04', 'irodori-sd-01': 'irodori-sd-03' };
       if (aliases[id]) id = aliases[id];
       const wantHead = u.searchParams.get('head') === '1';
-      const item = this.staticManifest.theme?.[id];
+      const headItem = wantHead && this.staticManifest.theme?.[id + '-head'];
+      const item = headItem || this.staticManifest.theme?.[id];
       // For bundled theme art / fonts / mascots without dynamic remote headshot override, serve locally!
-      if (item && !wantHead) {
+      if (item && (!wantHead || headItem)) {
         const buf = await this.readStaticBlob(item.file);
         res.writeHead(200, { 'Content-Type': item.type, 'Content-Length': String(buf.byteLength), 'Cache-Control': 'public, max-age=31536000, immutable' });
         res.end(req.method === 'HEAD' ? undefined : buf);

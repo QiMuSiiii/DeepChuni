@@ -202,13 +202,6 @@ const themeBootRevision=createHash('sha256').update(themeBootRaw181).digest('hex
 let penguinWardrobeRaw244='{"v":244,"count":0,"items":[]}';
 try{penguinWardrobeRaw244=await readSrc('penguin-wardrobe244.json');}catch{}
 const penguinWardrobeRevision=createHash('sha256').update(penguinWardrobeRaw244).digest('hex').slice(0,16);
-app='const CLIENT_ASSET_REVS141='+JSON.stringify({story:storyRevision,sdvxin:sdvxinRevision,chartle:chartleRevision,chartleCrops:chartleCropsRevision,trophyGuide:trophyGuideRevision,songIntel:songIntelRevision,themeBoot:themeBootRevision,penguinWardrobe:penguinWardrobeRevision,themeCss:themeCssRevs,chunks:chunkJsRevs})+';\n'+dropCommentLines(app);
-const appRevision=createHash('sha256').update(app).digest('hex').slice(0,16);
-const cssRevision=createHash('sha256').update(css).digest('hex').slice(0,16);
-page=page.replace(/\/app\.js\?v=[^"\s]+/,'/app.js?v='+appRevision);
-page=page.replace(/\/app\.css\?v=[^"\s]+/,'/app.css?v='+cssRevision);
-page=page.replace(/\/theme-boot\.js\?v=[^"\s]+/,'/theme-boot.js?v='+themeBootRevision);
-const release=JSON.parse(await readFile(new URL('VERSION.json',root),'utf8'));
 const hashRaw223=s=>createHash('sha256').update(s).digest('hex').slice(0,16);
 const catalogRaw223=await readSrc('catalog-24000.json');
 const deletedSongsJpRaw223=await readSrc('deleted-songs-jp.json');
@@ -240,6 +233,14 @@ const catalogDataHashes={
  'jacket-index':hashRaw223(jacketIndexRaw223),
  'penguin-wardrobe244':penguinWardrobeRevision
 };
+// `data` changes the app revision with the bundled data, so that clients check their stored copies.
+app='const CLIENT_ASSET_REVS141='+JSON.stringify({data:hashRaw223(JSON.stringify(catalogDataHashes)),story:storyRevision,sdvxin:sdvxinRevision,chartle:chartleRevision,chartleCrops:chartleCropsRevision,trophyGuide:trophyGuideRevision,songIntel:songIntelRevision,themeBoot:themeBootRevision,penguinWardrobe:penguinWardrobeRevision,themeCss:themeCssRevs,chunks:chunkJsRevs})+';\n'+dropCommentLines(app);
+const appRevision=createHash('sha256').update(app).digest('hex').slice(0,16);
+const cssRevision=createHash('sha256').update(css).digest('hex').slice(0,16);
+page=page.replace(/\/app\.js\?v=[^"\s]+/,'/app.js?v='+appRevision);
+page=page.replace(/\/app\.css\?v=[^"\s]+/,'/app.css?v='+cssRevision);
+page=page.replace(/\/theme-boot\.js\?v=[^"\s]+/,'/theme-boot.js?v='+themeBootRevision);
+const release=JSON.parse(await readFile(new URL('VERSION.json',root),'utf8'));
 const buildInfo={...release,appRevision,cssRevision,themeBootRevision,themeCssRevs,chunkJsRevs,storyRevision,sdvxinRevision,chartleRevision,chartleCropsRevision,trophyGuideRevision,songIntelRevision,penguinWardrobeRevision,catalogDataHashes,interfaceRevision:createHash('sha256').update(page).digest('hex').slice(0,16)};
 const jacketThumbs90=JSON.parse(await readSrc('jacket-thumbs90.json'));
 const themeManifest=JSON.parse(await readSrc('theme-assets.json'));

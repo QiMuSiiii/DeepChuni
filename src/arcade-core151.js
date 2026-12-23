@@ -758,7 +758,7 @@ function openCommandGuide151(initialTab='qq'){
  let d=document.getElementById('commandGuideDialog151');
  if(!d){
   d=document.createElement('dialog');
-  d.id='commandGuideDialog151';
+  d.id='commandGuideDialog151';d.setAttribute('aria-label','指令速查');
   d.className='arcade-dialog151 cmd-guide-dialog151';
   document.body.append(d);
  }

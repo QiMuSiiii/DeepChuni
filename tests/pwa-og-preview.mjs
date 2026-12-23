@@ -29,6 +29,7 @@ const ctx = { waitUntil(p) { Promise.resolve(p).catch(() => {}); } };
   assert.match(swText, /if\(!isStatic\)return;/, 'SW strictly caches allowlisted static assets only (never HTML navigations)');
   assert.match(swText, /\/api\//, 'SW must exclude /api/ endpoints');
   assert.match(swText, /\/_jackets\//, 'SW caches static jackets');
+  assert.match(swText, /headers\.has\('If-None-Match'\)\)return;/, 'the service worker must not answer conditional requests from its cache');
 }
 
 // 2. Dynamic OG Meta Tags for / and ?room=CODE (Public vs Private leak protection)
