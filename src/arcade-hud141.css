@@ -3041,10 +3041,10 @@ html:root body:not(#_):not(#__) #versionPage #trophySongProgress .title-song-hea
   }
 }
 
-/* Widescreen (>= 900px) Single-Row Esports Leaderboard Topbar */
+/* Widescreen (>= 900px) Leaderboard Topbar keeps wrapping so five tabs stay on-canvas */
 @media (min-width: 900px) {
   html:root body:not(#_):not(#__) #leaderboardPage .lb-header107 {
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap;
   }
 }
 

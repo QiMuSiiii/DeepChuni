@@ -27,9 +27,12 @@ function inspect(dialog){
  line(all('.dialoghead > *'));
  line(all('.leaderboard-mode-options label'));
  const boards=all('.lb-board-modes label');
+ if(boards.length!==5)problems.push(['board count',boards.length]);
  line(boards.slice(0,2));
- line(boards.slice(2));
+ line(boards.slice(2,4));
+ if(boards[4])line([boards[4]]);
  if(rect(boards[2]).top<rect(boards[0]).bottom)problems.push('board rows');
+ if(boards[4]&&rect(boards[4]).top<rect(boards[2]).bottom)problems.push('challenge board row');
  for(const b of boards)line([...b.children]);
  line(all('.lb-show-fields label'));
  line(all('.lb-best-source > *'));
@@ -90,6 +93,7 @@ try{
     await toggle.check();
     await dialog.locator('select[name=board-rating]').selectOption('off');
     await dialog.locator('select[name=board-song]').selectOption('anonymous');
+    await dialog.locator('select[name=board-challenge]').selectOption('anonymous');
     await page.evaluate(()=>document.fonts.ready);
    }
    for(const {width,height,id} of VIEWPORTS){
@@ -116,6 +120,7 @@ try{
     await open.click();
     assert.equal(await toggle.isChecked(),enabled);
     assert.equal(await dialog.locator('[name=board-song]').inputValue(),'anonymous');
+    assert.equal(await dialog.locator('[name=board-challenge]').inputValue(),'anonymous');
    }
    await page.close();
   }
