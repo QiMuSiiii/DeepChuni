@@ -581,7 +581,7 @@ function setupCalculatorSongAutocomplete(){
   results.innerHTML=matched.map(r=>{
    const al=aliasIndex.get(Number(r.id))||[];
    const chip=typeof bestMatchedAlias173==='function'?bestMatchedAlias173(al,raw,pinyinData[r.id]):(al[0]||'');
-   return `<div class="calc-song-item" data-chart-key="${key(r)}" tabindex="0" role="button"><div><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b> <span class="calc-diff-tag139 diff-${r.level_index}">[${DIFF[r.level_index]} ${r.level}]</span>${chip?` <em class="calc-alias-pill173">${esc(chip)}</em>`:''}</div><span>定数 ${r.constant?.toFixed(1)??'—'} · 个人成绩: ${r.score!=null?r.score.toLocaleString()+' ('+r.rank+')':'未游玩'}</span></div>`;
+   return `<div class="calc-song-item" data-chart-key="${key(r)}" tabindex="0" role="button"><div><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b> <span class="calc-diff-tag139 diff-${r.level_index}">[${DIFF[r.level_index]} ${r.level}]</span>${chip?` <em class="calc-alias-pill173">${esc(chip)}</em>`:''}</div><span>定数 ${r.constant?.toFixed(1)??'—'} · ${r.score!=null?r.score.toLocaleString()+' '+(RANKS.find(x=>r.score>=x[1])?.[2]||''):'未游玩'}</span></div>`;
   }).join('');
   results.classList.add('open');
   results.querySelectorAll('.calc-song-item').forEach(el=>{
