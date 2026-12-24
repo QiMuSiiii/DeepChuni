@@ -644,6 +644,37 @@ async function hydrateChallengeRewards(env,challenges,vault=null){
  for(const tier of tiers)tier.collectibles=tier.collectibleIds.map(id=>byId.get(id)).filter(Boolean);
 }
 
+async function challengeWallPlayerAvatars(env,userIds){
+ const avatars=new Map();
+ if(!userIds.length)return avatars;
+ const sourcesRes=await env.DB.prepare(`SELECT s.id,s.user_id,s.synced_at,u.active_source_id,
+  json_object('avatar',json_extract(s.preferences,'$.avatar'),'quickSyncPriority',json_extract(s.preferences,'$.quickSyncPriority')) preferences,
+  CASE WHEN json_extract(s.preferences,'$.avatarData') LIKE 'data:image/%;base64,%' THEN 1 ELSE 0 END custom_avatar,
+  COALESCE(json_extract(s.summary_meta,'$.player.characterId'),json_extract(s.payload,'$.player.character.id'),json_extract(s.payload,'$.player.characterId')) AS equipped_character_id,
+  COALESCE(json_extract(s.summary_meta,'$.player.characterName'),json_extract(s.payload,'$.player.character.name')) AS character_name,
+  s.summary_meta
+  FROM sources s JOIN users u ON u.id=s.user_id
+  WHERE s.user_id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(userIds)).all();
+ const byUser=new Map();
+ for(const s of sourcesRes.results||[]){
+  let meta={},pref={};
+  try{meta=JSON.parse(s.summary_meta||'{}');}catch{}
+  try{pref=JSON.parse(s.preferences||'{}');}catch{}
+  const item={...s,meta,pref,priority:pref?.quickSyncPriority?1:0,syncedAt:Number(s.synced_at)||0};
+  if(!byUser.has(s.user_id))byUser.set(s.user_id,[]);
+  byUser.get(s.user_id).push(item);
+ }
+ for(const userId of userIds){
+  const list=byUser.get(userId)||[];
+  if(!list.length)continue;
+  const activeId=list[0].active_source_id;
+  list.sort((a,b)=>(a.id===activeId?-1:b.id===activeId?1:0)||(b.priority-a.priority)||(b.syncedAt-a.syncedAt)||String(a.id).localeCompare(String(b.id)));
+  const s=list[0];
+  avatars.set(userId,resolveLeaderboardSourceAvatarUrl(s,s.pref,s.meta));
+ }
+ return avatars;
+}
+
 async function challengeClearWall(env,challengeId,currentUser=null){
  const {settings:privacy}=await leaderboardPrivacy(env);
  const mode=id=>leaderboardBoardMode(privacy.get(id),'challenge');
@@ -651,15 +682,21 @@ async function challengeClearWall(env,challengeId,currentUser=null){
  const rows=await env.DB.prepare(`SELECT c.*,u.display_name,u.username FROM dev_challenge_completions c
   JOIN users u ON u.id=c.user_id WHERE c.challenge_id=? AND c.user_id NOT IN (SELECT value FROM json_each(?))
   ORDER BY c.best_score DESC,c.first_clear_at ASC,c.id LIMIT 100`).bind(challengeId,JSON.stringify(excluded)).all();
- const equipment=await hydrateEquippedCollectibles(rows.results.filter(r=>mode(r.user_id)==='public').map(r=>r.user_id),env);
+ const publicUserIds=rows.results.filter(r=>mode(r.user_id)==='public').map(r=>r.user_id);
+ const [equipment,playerAvatars]=await Promise.all([
+  hydrateEquippedCollectibles(publicUserIds,env),
+  challengeWallPlayerAvatars(env,publicUserIds.filter(id=>privacy.get(id)?.hideAvatar!==true))
+ ]);
  const entries=rows.results.map((r,i)=>{
   const settings=privacy.get(r.user_id),anonymous=mode(r.user_id)==='anonymous';
   const equipped=publicCollectibleSlots(equipment.get(r.user_id),settings,mode(r.user_id));
   const character=avatarById.get(settings?.avatarId)||avatarById.get(DEFAULT_AVATAR_ID);
   const displayName=anonymous||settings?.hideName?(character?.name||'大肥鹅')+'【匿名】':r.display_name||r.username;
-  const fallback=anonymous||settings?.hideAvatar?character?.id:DEFAULT_AVATAR_ID;
+  const hideAvatar=anonymous||settings?.hideAvatar;
+  const fallback=hideAvatar?(character?.id||DEFAULT_AVATAR_ID):null;
+  const playerAvatar=hideAvatar?'/theme/'+encodeURIComponent(fallback)+'?head=1':(playerAvatars.get(r.user_id)||'/theme/'+encodeURIComponent(DEFAULT_AVATAR_ID)+'?head=1');
   const isMe=Boolean(currentUser?.id&&r.user_id===currentUser.id);
-  return {rank:i+1,isMe,displayName,avatarUrl:equipped?.avatar?.assetUrl||'/theme/'+encodeURIComponent(fallback||DEFAULT_AVATAR_ID)+'?head=1',
+  return {rank:i+1,isMe,displayName,avatarUrl:equipped?.avatar?.assetUrl||playerAvatar,
    bestScore:r.best_score,firstClearAt:r.first_clear_at,bestUpdatedAt:r.best_updated_at,clearedTierCount:r.cleared_tier_count,
    highestTierName:r.tier_name,equipped};
  });

@@ -16,7 +16,7 @@ async function registerPlayer(ctx, baseUrl, username, displayName) {
   return body.user;
 }
 
-async function seedSource(db, user, { id, name, op, rating, score, board = 'rainbow', trophyName = '官方虹称号 · LEGEND', trophyColor = 'rainbow', charName = '明坂 芹菜', charLevel = 120 }) {
+async function seedSource(db, user, { id, name, op, rating, score, board = 'rainbow', trophyName = '官方虹称号 · LEGEND', trophyColor = 'rainbow', charName = '明坂 芹菜', charLevel = 120, avatar = 'character-480' }) {
   const now = Date.now();
   const player = {
     name,
@@ -34,7 +34,7 @@ async function seedSource(db, user, { id, name, op, rating, score, board = 'rain
   await db.prepare(
     `INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,summary_meta,synced_at)
      VALUES(?,?,'lxns','oauth',?,'',?,?,?,?)`
-  ).bind(id, user.id, user.username, JSON.stringify(record), JSON.stringify({ board }), JSON.stringify(summary), now).run();
+  ).bind(id, user.id, user.username, JSON.stringify(record), JSON.stringify({ board, avatar }), JSON.stringify(summary), now).run();
   await db.prepare('UPDATE users SET active_source_id=? WHERE id=?').bind(id, user.id).run();
   await db.prepare(
     `INSERT INTO leaderboard_charts107(source_id,song_id,difficulty,score,lamp) VALUES(?,2652,3,?,'alljustice')`
@@ -205,11 +205,11 @@ const errors = [];
     const p4 = await registerPlayer(c4, server.url, 'ch_lb_anon', '隐身玩家');
     const p5 = await registerPlayer(c5, server.url, 'ch_lb_off', '不参榜玩家');
 
-    await seedSource(db, p1, { id: 'src-p1', name: '雪夜凛', op: 118800, rating: 17.32, score: 1009950, board: 'kiwami', charLevel: 200 });
-    await seedSource(db, p2, { id: 'src-p2', name: '星穹月', op: 117500, rating: 17.15, score: 1009500, board: 'rainbow', charLevel: 155 });
-    await seedSource(db, p3, { id: 'src-p3', name: '街机老手', op: 116200, rating: 16.95, score: 1008900, board: 'gold', trophyName: '全正义【ULT】· 官方称号', trophyColor: 'gold', charLevel: 110 });
-    await seedSource(db, p4, { id: 'src-p4', name: '隐身玩家', op: 115000, rating: 16.8, score: 1008100, board: 'silver', charLevel: 80 });
-    await seedSource(db, p5, { id: 'src-p5', name: '不参榜玩家', op: 119500, rating: 17.4, score: 1010000, board: 'kiwami', charLevel: 250 });
+    await seedSource(db, p1, { id: 'src-p1', name: '雪夜凛', op: 118800, rating: 17.32, score: 1009950, board: 'kiwami', charLevel: 200, avatar: 'character-10' });
+    await seedSource(db, p2, { id: 'src-p2', name: '星穹月', op: 117500, rating: 17.15, score: 1009500, board: 'rainbow', charLevel: 155, avatar: 'character-20' });
+    await seedSource(db, p3, { id: 'src-p3', name: '街机老手', op: 116200, rating: 16.95, score: 1008900, board: 'gold', trophyName: '全正义【ULT】· 官方称号', trophyColor: 'gold', charLevel: 110, avatar: 'character-30' });
+    await seedSource(db, p4, { id: 'src-p4', name: '隐身玩家', op: 115000, rating: 16.8, score: 1008100, board: 'silver', charLevel: 80, avatar: 'character-40' });
+    await seedSource(db, p5, { id: 'src-p5', name: '不参榜玩家', op: 119500, rating: 17.4, score: 1010000, board: 'kiwami', charLevel: 250, avatar: 'character-50' });
 
     // Privacy settings: p4 anonymous, p5 off
     await c4.request.patch(server.url + '/api/leaderboard/preferences', {
@@ -350,6 +350,20 @@ const errors = [];
     assert.ok(desktopCharXmas.rowH <= desktopCharNormal.rowH + 2, `Desktop Character Xmas rowH ${desktopCharXmas.rowH} vs normal ${desktopCharNormal.rowH}`);
     assert.ok(desktopCharPrism.rowH <= desktopCharNormal.rowH + 2, `Desktop Character Prism rowH ${desktopCharPrism.rowH} vs normal ${desktopCharNormal.rowH}`);
 
+    const opAvatars = await guestCtx.request.get(server.url + '/api/leaderboard?type=op');
+    assert.equal(opAvatars.status(), 200);
+    const opAvatarByName = Object.fromEntries(((await opAvatars.json()).rows || []).map(row => [row.name, row.avatar]));
+    const wallAvatars = await guestCtx.request.get(server.url + '/api/challenges/ch-open-1/clear-wall');
+    assert.equal(wallAvatars.status(), 200);
+    const wallByName = Object.fromEntries(((await wallAvatars.json()).entries || []).map(row => [row.displayName, row.avatarUrl]));
+    assert.equal(wallByName['雪夜凛'], '/theme/character-10?head=1', 'challenge wall API must publish p1 avatar');
+    assert.equal(wallByName['星穹月'], '/theme/character-20?head=1', 'challenge wall API must publish p2 avatar');
+    assert.equal(wallByName['街机老手'], '/theme/character-30?head=1', 'challenge wall API must publish p3 avatar');
+    assert.equal(wallByName['雪夜凛'], opAvatarByName['雪夜凛'], 'challenge wall avatar must match the OP leaderboard');
+    assert.equal(wallByName['星穹月'], opAvatarByName['星穹月'], 'challenge wall avatar must match the OP leaderboard');
+    assert.equal(wallByName['街机老手'], opAvatarByName['街机老手'], 'challenge wall avatar must match the OP leaderboard');
+    assert.doesNotMatch(wallByName['雪夜凛'] || '', /avatar-blue-whale-reference/, 'public challenge rows must not fall back to 大肥鹅');
+
     // Click 【当期课题】 tab
     await page.locator('#leaderboardPage [data-lb-type="challenge"]').click();
     await page.locator('#leaderboardPage .lb-challenge-submenu').waitFor();
@@ -377,7 +391,8 @@ const errors = [];
         time: el.querySelector('.lb-ch-clear-time')?.textContent?.trim(),
         hasXmas: Boolean(el.querySelector('canvas.dc-st-xmas-canvas[data-xmas-painted="1"]')),
         hasPrism: Boolean(el.querySelector('canvas.dc-st-prism-canvas[data-prism-painted="1"]')),
-        hasBadge: Boolean(el.querySelector('.dc-profile-badge'))
+        hasBadge: Boolean(el.querySelector('.dc-profile-badge')),
+        avatar: el.querySelector('img.lb-avatar107')?.getAttribute('src') || ''
       }))
     );
     assert.equal(chRows.length, 4, 'ch-open-1 should have 4 visible rows (p5 off excluded)');
@@ -387,12 +402,16 @@ const errors = [];
     assert.equal(chRows[0].metric, '3,029,400');
     assert.equal(chRows[0].hasXmas, true);
     assert.equal(chRows[0].hasBadge, true);
+    assert.doesNotMatch(chRows[0].avatar, /avatar-blue-whale-reference/, 'p1 challenge row must not fall back to 大肥鹅');
     assert.equal(chRows[1].name, '星穹月');
     assert.equal(chRows[1].hasPrism, true);
+    assert.doesNotMatch(chRows[1].avatar, /avatar-blue-whale-reference/, 'p2 challenge row must not fall back to 大肥鹅');
     assert.match(chRows[2].name, /【匿名】$/, 'p4 anonymous masked');
     assert.equal(chRows[2].hasXmas, false, 'anonymous player must NOT leak site trophy');
+    assert.doesNotMatch(chRows[2].avatar, /character-40/, 'anonymous challenge row must not leak the real avatar');
     assert.equal(chRows[3].name, '街机老手');
     assert.equal(chRows[3].metric, '人工认证', 'manual completion without score shows 人工认证');
+    assert.doesNotMatch(chRows[3].avatar, /avatar-blue-whale-reference/, 'p3 challenge row must not fall back to 大肥鹅');
     assert.ok(chRows.every(r => /^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}$/.test(r.time)), 'firstClearAt formatted cleanly');
 
     const chXmas = await verifyCanvasPainted(page, '#leaderboardPage .lb-challenge-row canvas.dc-st-xmas-canvas');
