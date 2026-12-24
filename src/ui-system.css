@@ -2675,6 +2675,42 @@
      at 260px, and put the chart constant under the level, so AJ以上 / FC以上
      stay in view at 1440 in every theme. Narrower screens keep the scroller.
      -------------------------------------------------------------------------- */
+  /* Statistics cards on phones and tablets: every grade takes one line, the
+     percentage stays and the head count moves to the tooltip and the desktop table. */
+  @media (max-width: 1023px) {
+    /* Height reserved for rows that are still off screen, without their padding. */
+    #communityPage .community-local-table tbody tr {
+      contain-intrinsic-size: auto 164px;
+    }
+
+    #communityPage .community-local-table .sample-grade-count {
+      display: none;
+    }
+
+    #communityPage .community-local-table .sample-rank-grid > .sample-grade-rate {
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 4px;
+      line-height: 1.2;
+    }
+
+    #communityPage .community-local-table .sample-grade-rate > b > small {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--ds-ink);
+    }
+
+    #communityPage .community-local-table .sample-value > .community-cell-label {
+      margin-bottom: 0;
+      line-height: 1.2;
+    }
+
+    #communityPage .community-local-table .sample-value > .community-value {
+      line-height: 1.25;
+    }
+  }
+
   @media (min-width: 761px) {
     #communityPage .community-local-table {
       width: 100%;

@@ -418,7 +418,7 @@ function sampleGradeMarkup(label,count,played,extraClass='',slugOverride=''){
  const pct=rate===null?0:Math.max(0,Math.min(100,rate));
  const slug=slugOverride||String(label||'').toLowerCase().replace(/\+/g,'p');
  const cls='sample-rank-item sample-grade-rate'+(extraClass?' '+extraClass:'');
- return `<span class="${cls}" data-grade="${esc(slug)}" style="--grade-pct:${pct.toFixed(1)}%"><span>${label}</span><b>${valid?num.toLocaleString():'—'}<small>${rate===null?'—':fixed(rate)+'%'}</small></b></span>`;
+ return `<span class="${cls}" data-grade="${esc(slug)}" style="--grade-pct:${pct.toFixed(1)}%"${valid?` title="${num.toLocaleString()} 人"`:''}><span>${label}</span><b><span class="sample-grade-count">${valid?num.toLocaleString():'—'}</span><small>${rate===null?'—':fixed(rate)+'%'}</small></b></span>`;
 }
 function updateCommunitySourceStatus(){
   const box=$('#communityDataSourceNote'),hint=$('#communityFoldHint'),leaveBtn=$('#leaveCommunity'),restoreBtn=$('#restoreCommunity');
