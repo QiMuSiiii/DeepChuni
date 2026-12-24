@@ -663,7 +663,7 @@ async function renderAttendanceCanvas198(model,themeId=null){
   ctx.strokeStyle=th.cardBorder;ctx.lineWidth=1.5;ctx.stroke();
   ctx.fillStyle=th.inkSub||'#475569';
   ctx.font='700 22px "Segoe UI","PingFang SC",sans-serif';
-  ctx.fillText(model.mode==='snapshot'?(model.baseline?'首次基线记录，不计作新增进步。':'本次同步没有新增或变更谱面。'):'暂无推新曲目，去机厅打几首再回来同步吧！',heroX+28,cursorY+60);
+  ctx.fillText(model.mode==='snapshot'?(model.baseline?'这是第一次记录，之后的进步从这里算起。':'本次同步没有新增或变更谱面。'):'暂无推新曲目，去机厅打几首再回来同步吧！',heroX+28,cursorY+60);
   cursorY+=124;
  }else{
   for(const it of topItems){
@@ -799,7 +799,7 @@ async function openAttendanceReport198(opts={}){
   const noticeTxt=model.mode==='live'
    ?`已捕获 ${formatDateUTC8_198(model.capturedAt)} 同步变动（${esc198(model.provider)}）`
    :model.mode==='snapshot'
-   ?(model.noSnapshot?'暂无本站同步记录，先同步一次成绩':model.baseline?`首次基线记录（${formatDateUTC8_198(model.capturedAt)}）· 不计作新增进步`:`${model.isHistorical?`历史成长记录（Rating ${model.afterRating!=null?fixed198(model.afterRating,2):'—'}）`:'最近一次本站同步记录'}（${formatDateUTC8_198(model.capturedAt)}）· ${model.snapshotTotal||0} 张谱面${model.partial?' · 部分成绩':''}`)
+   ?(model.noSnapshot?'暂无本站同步记录，先同步一次成绩':model.baseline?`第一次记录（${formatDateUTC8_198(model.capturedAt)}）· 之后的进步从这里算起`:`${model.isHistorical?`历史成长记录（Rating ${model.afterRating!=null?fixed198(model.afterRating,2):'—'}）`:'最近一次本站同步记录'}（${formatDateUTC8_198(model.capturedAt)}）· ${model.snapshotTotal||0} 张谱面${model.partial?' · 部分成绩':''}`)
    :model.mode==='simulated'
    ?'模拟成长战报预览：展示 11 套官方游戏主题 1080px 战报长图效果'
    :'当前档案暂无本站同步记录，先同步一次成绩再生成战报';
@@ -839,7 +839,7 @@ async function openAttendanceReport198(opts={}){
          <b>${Number(it.newScore||0).toLocaleString()}</b>
          <small class="${it.scoreDelta>0?'is-up':''}">${it.scoreDelta>0?`+${it.scoreDelta.toLocaleString()}`:(it.newLamp&&LAMP_LABEL198[it.newLamp]?LAMP_LABEL198[it.newLamp]:'—')}</small>
         </span>
-       </button>`).join(''):`<p class="insight198-empty">${model.mode==='snapshot'?(model.noSnapshot?'暂无本站同步记录，先同步一次成绩。':model.baseline?'首次基线记录不计作新增。':'本次同步没有新增或变更谱面。'):'暂无推新记录，同步最新成绩后自动生成。'}</p>`}
+       </button>`).join(''):`<p class="insight198-empty">${model.mode==='snapshot'?(model.noSnapshot?'暂无本站同步记录，先同步一次成绩。':model.baseline?'这是第一次记录，之后的进步从这里算起。':'本次同步没有新增或变更谱面。'):'暂无推新记录，同步最新成绩后自动生成。'}</p>`}
      </div>
     </div>
     <div class="att198-preview-col">

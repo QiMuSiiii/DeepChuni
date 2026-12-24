@@ -119,12 +119,12 @@ async function openGrowth79(sourceId){
   const curRt=typeof profileRating==='function'&&Array.isArray(rows)?profileRating(rows,curScope.version,curScope.newVersions):null;
   body.innerHTML=`<div class="v105-kpis growth-kpis107">
    <article class="v105-kpi"><small>当前档案</small><b>${esc(profilePlayerName())}</b><span>${isDemo(current)?'演示档案预览':'本地未绑定云端源'}</span></article>
-   <article class="v105-kpi"><small>当前重算 Rating</small><b>${curRt?.value!=null?fixed(curRt.value):'—'}</b><span>B30 ${curRt?.oldCount||0}/30 · N20 ${curRt?.newCount||0}/20</span></article>
+   <article class="v105-kpi"><small>当前 Rating</small><b>${curRt?.value!=null?fixed(curRt.value):'—'}</b><span>B30 ${curRt?.oldCount||0}/30 · N20 ${curRt?.newCount||0}/20</span></article>
    <article class="v105-kpi"><small>当前玩家 OP</small><b>${curOp?opFixed(curOp.op):'—'}</b><span>完成度 ${curOp?opFixed(curOp.pct)+'%':'—'}</span></article>
   </div>
   <div class="source79-empty growth-empty-card107">
    <b>绑定数据源后自动开启成长轨迹记录与历次战报生成</b>
-   <p class="note" style="margin:6px 0 12px">登录账号并绑定落雪、水鱼或导入成绩文件后，每次同步有新成绩变化时都会自动保存成长快照、绘制可缩放时间轴 Rating/OP 曲线，并支持为任意一次成长一键生成游戏主题战报图。</p>
+   <p class="note" style="margin:6px 0 12px">登录账号并绑定落雪、水鱼或导入成绩文件后，每次同步有新成绩变化时都会自动保存一次记录、画出 Rating 和 OP 曲线，也能为任意一次生成战报图。</p>
    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
     <button type="button" class="btn gold small" id="growthGoBind107">去登录 / 绑定数据源</button>
     <button type="button" class="btn small" id="growthDemoReport222">预览战报图效果</button>
@@ -149,13 +149,13 @@ async function openGrowth79(sourceId){
     // Snapshots kept under another region's constants are listed, but not compared or drawn with this source's.
     const regionOf=p=>p?.region||'cn',region=regionOf(data.points.find(p=>p.provider===source.provider)||data.points[0]);
     const points=data.points.filter(p=>regionOf(p)===region).reverse();
-    const latest=points.at(-1),earliest=points[0];
+    const latest=points.at(-1),earliest=points.length>1?points[0]:null;
     const opGain=(latest&&earliest&&!latest.partial&&!earliest.partial&&Number.isFinite(latest.op)&&Number.isFinite(earliest.op))?(latest.op-earliest.op):null;
     const rtGain=(latest&&earliest&&Number.isFinite(latest.rating)&&Number.isFinite(earliest.rating))?(latest.rating-earliest.rating):null;
     const kpiHtml=points.length?`<div class="v105-kpis growth-kpis107">
-     <article class="v105-kpi"><small>最新重算 Rating</small><b>${latest?.rating!=null?fixed(latest.rating):'—'}</b><span class="${rtGain>0?'is-up':rtGain<0?'is-down':''}">${rtGain!=null?`累计变化 ${rtGain>=0?'+':''}${fixed(rtGain)}`:'基准快照'}</span></article>
-     <article class="v105-kpi"><small>最新玩家 OP</small><b>${latest?.op!=null?opFixed(latest.op):'—'}</b><span class="${opGain>0?'is-up':opGain<0?'is-down':''}">${opGain!=null?`累计变化 ${opGain>=0?'+':''}${opFixed(opGain)}`:'基准快照'}</span></article>
-     <article class="v105-kpi"><small>已保存成长快照</small><b>${data.points.length} 次</b><span>每次成长均可查看明细并生成专属战报图</span></article>
+     <article class="v105-kpi"><small>最新 Rating</small><b>${latest?.rating!=null?fixed(latest.rating):'—'}</b><span class="${rtGain>0?'is-up':rtGain<0?'is-down':''}">${rtGain!=null?`累计变化 ${rtGain>=0?'+':''}${fixed(rtGain)}`:'第一次记录'}</span></article>
+     <article class="v105-kpi"><small>最新玩家 OP</small><b>${latest?.op!=null?opFixed(latest.op):'—'}</b><span class="${opGain>0?'is-up':opGain<0?'is-down':''}">${opGain!=null?`累计变化 ${opGain>=0?'+':''}${opFixed(opGain)}`:'第一次记录'}</span></article>
+     <article class="v105-kpi"><small>已保存的记录</small><b>${data.points.length} 次</b><span>每次都能查看明细、生成战报图</span></article>
     </div>`:'';
     const historyHtml='<div class="source79-history growth-history-list107">'+data.points.map((p,idx)=>{
      const next=data.points[idx+1],prev=next&&regionOf(next)===regionOf(p)?next:null;
@@ -164,15 +164,15 @@ async function openGrowth79(sourceId){
      const dStr=[dRt!=null&&Math.abs(dRt)>=0.005?`RT ${dRt>=0?'+':''}${fixed(dRt)}`:'',dOp!=null&&Math.abs(dOp)>=0.005?`OP ${dOp>=0?'+':''}${opFixed(dOp)}`:''].filter(Boolean).join(' · ');
      const provMap238={lxns:'落雪',fish:'水鱼',direct:'直连',json:'JSON',csv:'CSV'};
      const provBadge238=p.provider&&provMap238[p.provider]?'<span class="v105-chip is-prov238">'+provMap238[p.provider]+'</span>':'';
-     return '<article class="growth-snap-row222" data-snap-item222="'+p.id+'"><div class="growth-snap-top238"><b>'+new Date(p.time).toLocaleString('zh-CN',{hour12:false})+'</b><div class="growth-snap-tags238">'+provBadge238+(p.baseline?'<span class="v105-chip">首次基线</span>':'<span class="v105-chip ok">'+p.changeCount+' 谱更新</span>')+(dStr?'<span class="growth-snap-delta238">'+esc(dStr)+'</span>':'')+'</div></div><div class="growth-snap-bot238"><div class="growth-snap-metrics107"><b>'+(p.partial?'≥ ':'')+'OP '+opFixed(p.op)+'</b><span>RT <b>'+fixed(p.rating)+'</b></span></div><div class="growth-snap-actions222"><button type="button" class="btn small" data-snapshot79="'+p.id+'">查看明细</button><button type="button" class="btn small gold" data-snap-report222="'+p.id+'">生成战报图</button></div></div></article>';
+     return '<article class="growth-snap-row222" data-snap-item222="'+p.id+'"><div class="growth-snap-top238"><b>'+new Date(p.time).toLocaleString('zh-CN',{hour12:false})+'</b><div class="growth-snap-tags238">'+provBadge238+(p.baseline?'<span class="v105-chip">第一次记录</span>':'<span class="v105-chip ok">'+p.changeCount+' 谱更新</span>')+(dStr?'<span class="growth-snap-delta238">'+esc(dStr)+'</span>':'')+'</div></div><div class="growth-snap-bot238"><div class="growth-snap-metrics107"><b>'+(p.partial?'≥ ':'')+'OP '+opFixed(p.op)+'</b><span>RT <b>'+fixed(p.rating)+'</b></span></div><div class="growth-snap-actions222"><button type="button" class="btn small" data-snapshot79="'+p.id+'">查看明细</button><button type="button" class="btn small gold" data-snap-report222="'+p.id+'">生成战报图</button></div></div></article>';
     }).join('')+'</div>';
-    result.innerHTML=`<div class="course-summary-bar107"><span>${esc(latest?.scope||'国服 · X-VERSE-X 定数 · NEW 20 为 XV＋XVX')}，保留最近 60 次不同快照</span>${latest?`<button type="button" class="btn small gold" id="growthLatestReport222">生成最新战报图</button>`:''}</div>`+kpiHtml+(points.length?`<div class="growth-zoom-toolbar222" id="growthZoomBar222"><div class="growth-zoom-group222" role="group" aria-label="时间跨度"><button type="button" class="btn small" data-gz-preset="7">7天</button><button type="button" class="btn small" data-gz-preset="30">30天</button><button type="button" class="btn small" data-gz-preset="90">90天</button><button type="button" class="btn small gold" data-gz-preset="all">全部</button></div><div class="growth-zoom-group222"><button type="button" class="btn small" id="gzAxisMode222" title="切换横轴按真实时间比例或等距排布">横轴：时间比例</button><button type="button" class="btn small" id="gzZoomIn222" aria-label="放大时间轴">＋ 放大</button><button type="button" class="btn small" id="gzZoomOut222" aria-label="缩小时间轴">－ 缩小</button><button type="button" class="btn small" id="gzReset222">重置</button></div><span class="growth-zoom-hint222" id="gzSpanLabel222">支持滚轮缩放与左右拖动</span></div><div class="growth-charts-grid107" id="growthChartsHost222"></div>`:'<div class="source79-empty">下一次成功同步后，开始记录你的成长。旧成绩不会被当作今天的新进步。</div>')+historyHtml+(data.nextBefore?'<button type="button" class="btn small" id="olderGrowth79" style="margin-top:8px">加载更早记录</button>':'');
+    result.innerHTML=`<div class="course-summary-bar107"><span>${esc(latest?.scope||'国服 · X-VERSE-X 定数 · NEW 20 为 XV＋XVX')}，保留最近 60 次有变化的记录</span>${latest?`<button type="button" class="btn small gold" id="growthLatestReport222">生成最新战报图</button>`:''}</div>`+kpiHtml+(points.length===1?'<div class="source79-empty">再同步到一次新成绩后，这里会画出 OP 和 Rating 的变化曲线。</div>':points.length?`<div class="growth-zoom-toolbar222" id="growthZoomBar222"><div class="growth-zoom-group222" role="group" aria-label="时间跨度"><button type="button" class="btn small" data-gz-preset="7">7天</button><button type="button" class="btn small" data-gz-preset="30">30天</button><button type="button" class="btn small" data-gz-preset="90">90天</button><button type="button" class="btn small gold" data-gz-preset="all">全部</button></div><div class="growth-zoom-group222"><button type="button" class="btn small" id="gzAxisMode222" title="切换横轴按真实时间比例或等距排布">横轴：时间比例</button><button type="button" class="btn small" id="gzZoomIn222" aria-label="放大时间轴">＋ 放大</button><button type="button" class="btn small" id="gzZoomOut222" aria-label="缩小时间轴">－ 缩小</button><button type="button" class="btn small" id="gzReset222">重置</button></div><span class="growth-zoom-hint222" id="gzSpanLabel222">支持滚轮缩放与左右拖动</span></div><div class="growth-charts-grid107" id="growthChartsHost222"></div>`:'<div class="source79-empty">下一次成功同步后，开始记录你的成长。旧成绩不会被当作今天的新进步。</div>')+historyHtml+(data.nextBefore?'<button type="button" class="btn small" id="olderGrowth79" style="margin-top:8px">加载更早记录</button>':'');
     result.querySelector('#olderGrowth79')?.addEventListener('click',()=>load('snapshots',data.nextBefore));
     result.querySelector('#growthLatestReport222')?.addEventListener('click',()=>{if(latest&&typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({sourceId,snapshotId:latest.id});});
     result.querySelectorAll('[data-snapshot79]').forEach(b=>b.onclick=()=>openSnapshot79(sourceId,b.dataset.snapshot79));
     result.querySelectorAll('[data-snap-report222]').forEach(b=>b.onclick=()=>{if(typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({sourceId,snapshotId:Number(b.dataset.snapReport222)});});
 
-    if(points.length){
+    if(points.length>1){
      const times=points.map(p=>Number(p.time)||0);
      const minAll=Math.min(...times),maxAll=Math.max(...times);
      const fullSpan=Math.max(3600_000,maxAll-minAll);
@@ -198,7 +198,7 @@ async function openGrowth79(sourceId){
       const pct=Math.min(100,Math.max(1,Math.round((curSpan/fullSpan)*100)));
       if(spanLabel){
        spanLabel.textContent=zState.axisMode==='index'
-        ?`等距模式 · 共 ${points.length} 个快照`
+        ?`等距排列 · 共 ${points.length} 次记录`
         :`${growthFmtAxisTime222(zState.minT,curSpan)} ～ ${growthFmtAxisTime222(zState.maxT,curSpan)} · ${days>=1?days.toFixed(1)+' 天':Math.max(1,Math.round(curSpan/3600_000))+' 小时'} (${pct}%)`;
       }
       result.querySelectorAll('[data-gz-preset]').forEach(btn=>btn.classList.toggle('gold',btn.dataset.gzPreset===zState.preset));
@@ -280,7 +280,7 @@ async function openSnapshot79(sourceId,id,page=1){
    const delta=(Number.isInteger(r.before)&&Number.isInteger(r.after))?(r.after-r.before):null;
    const deltaTxt=delta!=null?` (${delta>=0?'+':''}${delta.toLocaleString()})`:'';
    return '<article class="course-track105"><img class="course-track-jacket107" src="/jacket/'+r.id+'" width="40" height="40" loading="lazy" decoding="async" alt=""><div class="course-track105-title"><b>'+esc(source79ChartName(r.id))+'</b><small><span class="course-diff-pill107 diff-'+diffIdx+'">'+(DIFF[diffIdx]||'MAS')+'</span> '+({added:'新增记录',removed:'移除 / 不可见',changed:'成绩更新'}[r.kind]||r.kind)+' · <b>'+(r.before==null?'—':r.before.toLocaleString())+' → '+(r.after==null?'—':r.after.toLocaleString())+esc(deltaTxt)+'</b></small></div><div class="course-track-actions105"><span class="v105-chip '+(r.afterMark?'ok':'')+'">'+esc(r.beforeMark||'无')+' → '+esc(r.afterMark||'无')+'</span></div></article>';
-  }).join('')+'</div>'+(data.baseline?'<p class="note">这是首次基线记录，不计作新增进步。</p>':'')+'<div class="group-pagination"><button type="button" class="btn small" id="snapshotPrev79" '+(page===1?'disabled':'')+'>上一页</button><span>第 '+page+' / '+Math.max(1,Math.ceil(data.total/20))+' 页</span><button type="button" class="btn small" id="snapshotNext79" '+(page*20>=data.total?'disabled':'')+'>下一页</button></div>';
+  }).join('')+'</div>'+(data.baseline?'<p class="note">这是第一次记录，之后的进步从这里算起。</p>':'')+'<div class="group-pagination"><button type="button" class="btn small" id="snapshotPrev79" '+(page===1?'disabled':'')+'>上一页</button><span>第 '+page+' / '+Math.max(1,Math.ceil(data.total/20))+' 页</span><button type="button" class="btn small" id="snapshotNext79" '+(page*20>=data.total?'disabled':'')+'>下一页</button></div>';
   body.querySelector('#snapGenReport222')?.addEventListener('click',()=>{if(typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({sourceId,snapshotId:Number(id)});});
   body.querySelector('#snapshotPrev79').onclick=()=>openSnapshot79(sourceId,id,page-1);
   body.querySelector('#snapshotNext79').onclick=()=>openSnapshot79(sourceId,id,page+1);
