@@ -80,6 +80,20 @@ try {
   // A later message keeps the original position.
   assert.match(await send(a.qq, '打卡'), /已经签到过啦[\s\S]*今日全站第 1 位/);
 
+  // Seventh day in a row: the bonus is listed separately and does not change the position.
+  assert.match(first, /连续签到：1 天（再签 6 天多领 6 枚喵）/);
+  const d = await player('signdave', '10000004', 'SGNDDD55');
+  for (let back = 1; back <= 6; back++) {
+    const day = new Date(Date.now() + 28800000 - back * 86400000).toISOString().slice(0, 10);
+    await server.DB.prepare("INSERT INTO dev_currency_ledger(user_id,delta,reason,ref_id,idem_key,created_at) VALUES(?,2,'daily_checkin',?,?,?)")
+      .bind(d.id, day, 'daily:' + d.id + ':' + day + ':daily_checkin', Date.now() - back * 86400000).run();
+  }
+  const seventh = await send(d.qq, '签到');
+  const paid = (await siteStatus(d)).reward;
+  assert.ok(seventh.includes('第 4 位') && seventh.includes('连续签到：7 天，达成喵！'), seventh);
+  assert.ok(seventh.includes(`获得企鹅币：+${paid + 6}（签到 ${paid} + 连签 6）`) && seventh.includes(`当前企鹅币：${12 + paid + 6}\n`), seventh);
+  assert.ok((await send(d.qq, '签到')).includes(`今天的 ${paid + 6} 枚已经领过了`));
+
   // Only the whole message counts.
   for (const text of ['签到了吗', '今天打卡', '打卡 机厅', '签到怎么用']) assert.equal(await send(a.qq, text), '', text);
 

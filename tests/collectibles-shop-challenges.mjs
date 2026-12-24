@@ -669,6 +669,27 @@ const bob = await registerUser(env, 'bob_dev');
     assert.equal(adminCur.json.checkinStats.totalAwarded, day1 + day2);
     assert.ok(adminCur.json.recentLedger.some(l => l.reason === 'daily_checkin' && l.userId === carol.user.id));
     assert.ok(adminCur.json.recentCheckins.some(c => c.dayKey === '2026-06-16' && c.userId === carol.user.id));
+
+    // Streak: every 7th consecutive day adds 6 once; a missed day starts again from 1.
+    let balance = day2Claim.json.balance;
+    const signIn = async (day, streak, bonus) => {
+      Date.now = () => Date.parse(day + 'T12:00:00+08:00');
+      const before = (await req(env, 'GET', '/api/collectibles/me', { cookie: carol.cookie })).json.dailyCheckin;
+      assert.equal(before.streak, streak - 1, day + ': streak shown before checking in');
+      const both = await Promise.all([1, 2].map(() => req(env, 'POST', '/api/collectibles/daily-checkin', { cookie: carol.cookie, body: {} })));
+      const r = both.find((x) => x.json.claimed).json;
+      balance += r.awarded + bonus;
+      assert.deepEqual([r.streak, r.bonus], [streak, bonus], day);
+      const after = (await req(env, 'GET', '/api/collectibles/me', { cookie: carol.cookie })).json;
+      assert.deepEqual([after.balance, after.dailyCheckin.streak, after.dailyCheckin.bonus], [balance, streak, bonus], day);
+    };
+    assert.equal(day2Claim.json.streak, 2);
+    for (let i = 3; i <= 14; i++) await signIn('2026-06-' + (14 + i), i, i % 7 ? 0 : 6);
+    await signIn('2026-06-29', 15, 0);
+    Date.now = () => Date.parse('2026-07-01T12:00:00+08:00');
+    const missed = await req(env, 'POST', '/api/collectibles/daily-checkin', { cookie: carol.cookie, body: {} });
+    assert.deepEqual([missed.json.streak, missed.json.bonus], [1, 0], 'A missed day restarts the streak');
+    await signIn('2026-07-02', 2, 0);
   } finally {
     Date.now = realNow;
   }

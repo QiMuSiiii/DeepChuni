@@ -574,13 +574,13 @@ try {
   assert.equal(await userPage.locator('.ah-coin-pill b').innerText(), '0');
   if (SHOT_DIR) await userPage.screenshot({ path: path.join(SHOT_DIR, '04-prod-activity-daily-before.png') });
 
-  assert.match(await userPage.locator('.ah-daily-card').innerText(), /\+2～6 企鹅币[\s\S]*随机获得 2～6 企鹅币[\s\S]*签到领企鹅币/);
+  assert.match(await userPage.locator('.ah-daily-card').innerText(), /\+2～6 企鹅币[\s\S]*随机获得 2～6 企鹅币[\s\S]*每连续签到 7 天，额外获得 6 企鹅币[\s\S]*签到领企鹅币/);
   await userPage.locator('[data-ah-daily-checkin]').click();
   await userPage.locator('[data-ah-daily-checkin-done]').waitFor();
   const got = Number(await userPage.locator('.ah-coin-pill b').innerText());
   assert.ok(got >= 2 && got <= 6, 'Coin balance pill must update immediately, got ' + got);
   const doneText = await userPage.locator('.ah-daily-card').innerText();
-  assert.match(doneText, /今日已签到/);
+  assert.match(doneText, /已连续签到 1 天，再签 6 天额外获得 6 企鹅币[\s\S]*今日已签到/);
   assert.ok(doneText.includes(`+${got} 企鹅币`) && doneText.includes(`获得 ${got} 企鹅币`), 'Card must show the received amount: ' + doneText);
   if (SHOT_DIR) await userPage.screenshot({ path: path.join(SHOT_DIR, '05-prod-activity-daily-after.png') });
 

@@ -937,7 +937,10 @@ async function qqSignInHandle(env,event){
  return [
   result.claimed?'✨ 签到成功喵！':'今天已经签到过啦喵～',
   '签到位次：今日全站第 '+rank+' 位',
-  '获得'+coin+'：'+(result.claimed?'+'+result.awarded+'（'+result.luck+'喵！）':'+0（今天的 '+result.reward+' 枚已经领过了喵）'),
+  '连续签到：'+result.streak+' 天'+(result.bonus?'，达成喵！🎉':'（再签 '+(result.streakDays-result.streak%result.streakDays)+' 天多领 '+result.streakBonus+' 枚喵）'),
+  '获得'+coin+'：'+(!result.claimed?'+0（今天的 '+(result.reward+result.bonus)+' 枚已经领过了喵）'
+   :result.bonus?'+'+(result.awarded+result.bonus)+'（签到 '+result.awarded+' + 连签 '+result.bonus+'）'
+   :'+'+result.awarded+'（'+result.luck+'喵！）'),
   '当前'+coin+'：'+result.balance,
   result.claimed?'明天也要来找我玩喵～':'过了零点再来找我喵～'
  ].join('\n');

@@ -370,7 +370,7 @@ const adminVault = (() => {
  function currencyPage(root,data,reload) {
   const currency=coinName(data);
   const who=r=>`<b>${esc(r.displayName||r.username||r.userId)}</b><small>${esc(r.userId)}</small>`;
-  const reasonLabels={daily_checkin:'每日签到 (daily_checkin)',daily_sync:'每日同步 (daily_sync)',daily_chartle:'每日猜歌 (daily_chartle)',shop:'商店兑换 (shop)',challenge:'挑战课题 (challenge)',duplicate_refund:'重复藏品返还 (duplicate_refund)'};
+  const reasonLabels={daily_checkin:'每日签到 (daily_checkin)',daily_streak:'连续签到奖励 (daily_streak)',daily_sync:'每日同步 (daily_sync)',daily_chartle:'每日猜歌 (daily_chartle)',shop:'商店兑换 (shop)',challenge:'挑战课题 (challenge)',duplicate_refund:'重复藏品返还 (duplicate_refund)'};
   const fmtReason=v=>reasonLabels[v]||v||'—';
   const cs=data.checkinStats||{todayDayKey:'',todayCount:0,todayAwarded:0,totalCount:0,uniqueUsers:0,totalAwarded:0,rewardMin:0,rewardMax:0};
   const checkins=data.recentCheckins||[];

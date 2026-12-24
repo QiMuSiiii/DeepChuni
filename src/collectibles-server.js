@@ -11,6 +11,8 @@ const DEV_RARITIES=['common','rare','epic','legendary','limited'];
 const DEV_ITEM_SOURCES=['challenge_exclusive','shop','event','general'];
 // Coins for one check-in: a random whole number in this range, with the line shown for each amount.
 const DAILY_CHECKIN_MIN=2,DAILY_CHECKIN_MAX=6;
+// Every CHECKIN_STREAK_DAYS consecutive days add a fixed bonus; missing a day starts again from one.
+const CHECKIN_STREAK_DAYS=7,CHECKIN_STREAK_BONUS=6;
 const DAILY_CHECKIN_LUCK={2:'手气一般',3:'小有收获',4:'手气不错',5:'手气很好',6:'手气爆棚，抽到最多啦'};
 const PRESET_XMAS_TIERS=[
  {fx:'foil-sweep',rarity:'common',label:'1档 · S 浅色霜华'},
@@ -199,14 +201,23 @@ function rollDailyCheckinReward(){
  return DAILY_CHECKIN_MIN+Math.floor(roll*(DAILY_CHECKIN_MAX-DAILY_CHECKIN_MIN+1));
 }
 
+// Number of consecutive check-in days ending on a given day. Takes (user id, day); walks back one unique-key lookup per day.
+const CHECKIN_STREAK_SQL=`(WITH RECURSIVE p(uid,day) AS (SELECT ?,?),run(day) AS (
+  SELECT day FROM p WHERE EXISTS(SELECT 1 FROM dev_currency_ledger WHERE idem_key='daily:'||p.uid||':'||p.day||':daily_checkin')
+  UNION ALL SELECT date(run.day,'-1 day') FROM run,p WHERE EXISTS(SELECT 1 FROM dev_currency_ledger
+   WHERE idem_key='daily:'||p.uid||':'||date(run.day,'-1 day')||':daily_checkin')) SELECT COUNT(*) FROM run)`;
+
 // reward is what this player received today (null before checking in); rewardMin and rewardMax are the possible range.
+// bonus is today's streak bonus (0 if none); streak still counts up to yesterday until today's check-in.
 async function getDailyCheckinStatus(env,userId,now=Date.now()){
- const dayKey=devEconomyDay(now),range={rewardMin:DAILY_CHECKIN_MIN,rewardMax:DAILY_CHECKIN_MAX};
- if(!isActivityEconomyEnabled(env)||!userId)return {dayKey,checkedIn:false,reward:null,...range,checkedInAt:null};
+ const dayKey=devEconomyDay(now),rules={rewardMin:DAILY_CHECKIN_MIN,rewardMax:DAILY_CHECKIN_MAX,streakDays:CHECKIN_STREAK_DAYS,streakBonus:CHECKIN_STREAK_BONUS};
+ if(!isActivityEconomyEnabled(env)||!userId)return {dayKey,checkedIn:false,reward:null,bonus:0,streak:0,...rules,checkedInAt:null};
  await ensureCollectiblesSchema(env);
  const idemKey='daily:'+userId+':'+dayKey+':daily_checkin';
  const row=await env.DB.prepare('SELECT delta,created_at FROM dev_currency_ledger WHERE idem_key=? LIMIT 1').bind(idemKey).first();
- return {dayKey,checkedIn:Boolean(row),reward:row?.delta??null,...range,checkedInAt:row?.created_at??null};
+ const run=await env.DB.prepare(`SELECT ${CHECKIN_STREAK_SQL} AS streak,(SELECT delta FROM dev_currency_ledger WHERE idem_key=?) AS bonus`)
+  .bind(userId,row?dayKey:devEconomyDay(now-86400000),'daily:'+userId+':'+dayKey+':daily_streak').first();
+ return {dayKey,checkedIn:Boolean(row),reward:row?.delta??null,bonus:run.bonus??0,streak:run.streak,...rules,checkedInAt:row?.created_at??null};
 }
 
 async function claimDailyCheckin(env,userId,now=Date.now()){
@@ -215,9 +226,14 @@ async function claimDailyCheckin(env,userId,now=Date.now()){
  await ensureCollectiblesSchema(env);
  const dayKey=devEconomyDay(now);
  const idemKey='daily:'+userId+':'+dayKey+':daily_checkin';
- const res=await env.DB.prepare(`INSERT INTO dev_currency_ledger(user_id,delta,reason,ref_id,idem_key,created_at)
-  VALUES(?,?,'daily_checkin',?,?,?) ON CONFLICT(idem_key) DO NOTHING`)
-  .bind(userId,rollDailyCheckinReward(),dayKey,idemKey,now).run();
+ const [res]=await env.DB.batch([
+  env.DB.prepare(`INSERT INTO dev_currency_ledger(user_id,delta,reason,ref_id,idem_key,created_at)
+   VALUES(?,?,'daily_checkin',?,?,?) ON CONFLICT(idem_key) DO NOTHING`)
+   .bind(userId,rollDailyCheckinReward(),dayKey,idemKey,now),
+  env.DB.prepare(`INSERT INTO dev_currency_ledger(user_id,delta,reason,ref_id,idem_key,created_at)
+   SELECT ?,?,'daily_streak',?,?,? WHERE ${CHECKIN_STREAK_SQL}%?=0 ON CONFLICT(idem_key) DO NOTHING`)
+   .bind(userId,CHECKIN_STREAK_BONUS,dayKey,'daily:'+userId+':'+dayKey+':daily_streak',now,userId,dayKey,CHECKIN_STREAK_DAYS)
+ ]);
  const claimed=Boolean(res.meta.changes);
  const [{currencyName,balance},status]=await Promise.all([
   getUserDevEconomy(userId,env),
