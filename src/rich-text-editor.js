@@ -16,7 +16,7 @@
  function btn(cmd,label,title){
   return '<button type="button" class="rte-btn" data-rte="'+cmd+'" title="'+title+'" aria-label="'+title+'">'+RT().escapeHtml(label)+'</button>';
  }
- function toolbarHtml(compact){
+ function toolbarHtml(){
   return '<div class="rte-toolbar" role="toolbar" aria-label="排版工具">'+
    btn('undo','↶','撤销')+btn('redo','↷','重做')+btn('clear','⌫','清除格式')+
    '<span class="rte-sep" aria-hidden="true"></span>'+
@@ -29,20 +29,19 @@
    '<span class="rte-sep" aria-hidden="true"></span>'+
    '<button type="button" class="rte-btn rte-color-btn" data-rte="color" title="文字颜色" aria-label="文字颜色">A</button>'+
    '<button type="button" class="rte-btn rte-mark-btn" data-rte="mark" title="文字高亮" aria-label="文字高亮">▇</button>'+
-   (compact?'':'<span class="rte-sep" aria-hidden="true"></span>'+
-    btn('ul','•','无序列表')+btn('ol','1.','有序列表')+btn('todo','☑','待办清单')+
-    btn('left','左','左对齐')+btn('center','中','居中')+btn('right','右','右对齐')+
-    btn('quote','“','引用')+btn('code','码','行内代码')+btn('pre','{}','代码块')+
-    btn('hr','―','分隔线')+btn('link','链','插入链接'))+
-   (compact?'<button type="button" class="rte-btn rte-more" data-rte="more" aria-expanded="false" title="更多排版" aria-label="更多排版">更多</button>':'')+
+   '<span class="rte-sep" aria-hidden="true"></span>'+
+   btn('ul','•','无序列表')+btn('ol','1.','有序列表')+btn('todo','☑','待办清单')+
+   btn('left','左','左对齐')+btn('center','中','居中')+btn('right','右','右对齐')+
+   btn('quote','“','引用')+btn('code','码','行内代码')+btn('pre','{}','代码块')+
+   btn('hr','―','分隔线')+btn('link','链','插入链接')+
    '</div>'+
-   (compact?'<div class="rte-toolbar rte-toolbar-more" hidden>'+
-    btn('ul','•','无序列表')+btn('ol','1.','有序列表')+btn('todo','☑','待办清单')+
-    btn('left','左','左对齐')+btn('center','中','居中')+btn('right','右','右对齐')+
-    btn('quote','“','引用')+btn('code','码','行内代码')+btn('pre','{}','代码块')+
-    btn('hr','―','分隔线')+btn('link','链','插入链接')+
-    '</div>':'')+
    '<div class="rte-pop" hidden></div>';
+ }
+ // Players write a few lines: the buttons stay behind 「排版」 and say in words what they do.
+ function simpleToolbarHtml(){
+  return '<div class="rte-toolbar" role="toolbar" aria-label="排版" hidden>'+
+   [['bold','加粗'],['heading','标题'],['ul','列表'],['quote','引用'],['color','文字颜色'],['link','链接'],['clear','清除排版']].map(([cmd,label])=>'<button type="button" class="rte-btn" data-rte="'+cmd+'">'+label+'</button>').join('')+
+   '</div><div class="rte-pop" hidden></div>';
  }
  function closestSurface(node){
   while(node){
@@ -163,14 +162,15 @@
   const source=typeof target==='string'?document.querySelector(target):target;
   if(!source)return null;
   if(mounted.has(source))return mounted.get(source);
-  const compact=!!opts.compact;
+  const simple=!!opts.simple;
   const id=opts.id||source.id||'';
   const max=Number(opts.max||source.getAttribute('maxlength')||0)||0;
   const placeholder=opts.placeholder||source.getAttribute('placeholder')||'';
   const initial=opts.value!=null?opts.value:(source.value||'');
   const wrap=document.createElement('div');
-  wrap.className='rte'+(compact?' rte-compact':'');
-  wrap.innerHTML=toolbarHtml(compact)+'<div class="rte-surface" contenteditable="true" role="textbox" aria-multiline="true"></div><div class="rte-meta"><span class="rte-count" hidden></span></div>';
+  wrap.className='rte'+(simple?' rte-simple':'');
+  const area='<div class="rte-surface" contenteditable="true" role="textbox" aria-multiline="true"></div>',count='<span class="rte-count" hidden></span>';
+  wrap.innerHTML=simple?area+'<div class="rte-meta"><button type="button" class="rte-btn" data-rte="more" aria-expanded="false">排版</button>'+count+'</div>'+simpleToolbarHtml():toolbarHtml()+area+'<div class="rte-meta">'+count+'</div>';
   const surface=wrap.querySelector('.rte-surface');
   if(id)surface.id=id;
   if(placeholder)surface.dataset.placeholder=placeholder;
@@ -216,6 +216,7 @@
    else if(cmd==='left')exec('justifyLeft');
    else if(cmd==='center')exec('justifyCenter');
    else if(cmd==='right')exec('justifyRight');
+   else if(cmd==='heading')exec('formatBlock',document.queryCommandValue('formatBlock')==='h2'?'p':'h2');
    else if(cmd==='quote')exec('formatBlock','blockquote');
    else if(cmd==='code'){
     const sel=root.getSelection();
@@ -254,9 +255,10 @@
     return;
    }
    else if(cmd==='more'){
-    const extra=wrap.querySelector('.rte-toolbar-more');
+    const extra=wrap.querySelector('.rte-toolbar');
     const open=extra.hidden;
     extra.hidden=!open;
+    if(!open)pop.hidden=true;
     wrap.querySelector('[data-rte="more"]').setAttribute('aria-expanded',String(open));
     return;
    }

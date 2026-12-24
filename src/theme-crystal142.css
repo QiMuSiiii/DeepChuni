@@ -392,14 +392,14 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(#feedbac
   border-bottom-color: rgba(56, 189, 248, 0.34) !important;
   color: #102340 !important;
 }
-html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.social-hero-banner107, .social-highlights105) {
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.social-highlights105) {
   background: linear-gradient(135deg, rgba(246, 253, 255, 0.96) 0%, rgba(230, 251, 252, 0.92) 56%, rgba(242, 240, 255, 0.94) 100%) !important;
   border-color: rgba(56, 189, 248, 0.40) !important;
 }
-html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.social-hero-copy107 strong, .social-highlights-head107 strong, .social-post-title107, .social-post-head100 b, .social-form-card107 .fieldtitle, .social-form-setting-block107 b, .social-empty100 b) {
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.social-highlights-head107 strong, .social-post-title107, .social-post-head100 b, .social-form-card107 .fieldtitle, .social-empty100 b) {
   color: #102340 !important;
 }
-html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.social-hero-copy107 span, .social-highlights-head107 span, .social-post-head100 small, .social-form-setting-block107 small, .social-empty100 small, .social-empty-comments101, .social-comment-compose-title101, .social-upload-note100, .social-pagination101 > .social-page-number101, .wish-identity-preview96 small) {
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.social-highlights-head107 span, .social-post-head100 small, .social-empty100 small, .social-empty-comments101, .social-comment-compose-title101, .social-upload-note100, .social-pagination101 > .social-page-number101, .wish-identity-preview96 small) {
   color: #4d6e96 !important;
 }
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .social-text100 {

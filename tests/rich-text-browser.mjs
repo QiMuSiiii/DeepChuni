@@ -44,7 +44,7 @@ try{
   await slow.locator('#fbTabSubmit').click();
   await slow.locator('textarea#fbContent').press('End');
   release();
-  await slow.locator('#wishForm .rte-toolbar').waitFor();
+  await slow.locator('#wishForm .rte-surface').waitFor();
   await slow.keyboard.type('接着打');
   assert.equal((await slow.locator('#fbContent').innerText()).trim(),'先打的字接着打');
   await slow.close();
@@ -52,9 +52,9 @@ try{
 
  await page.locator('#siteFeedbackBtn').click();
  await page.locator('#fbTabSubmit').click();
- await page.locator('#wishForm .rte-toolbar').waitFor();
+ await page.locator('#wishForm .rte-surface').waitFor();
  await page.locator('#fbContent').waitFor();
- assert.equal(await page.locator('#wishForm .rte-toolbar').count(),1);
+ assert.equal(await page.locator('#wishForm .rte-toolbar').isVisible(),false,'the formatting buttons wait behind 排版');
  await shot(page,'1440-wish-toolbar.png');
  await page.locator('#fbContent').fill('希望支持加粗显示');
  await page.locator('#fbContent').evaluate(el=>{
@@ -64,6 +64,8 @@ try{
   sel.removeAllRanges();
   sel.addRange(range);
  });
+ await page.locator('#wishForm [data-rte=more]').click();
+ assert.deepEqual(await page.locator('#wishForm .rte-toolbar .rte-btn').allInnerTexts(),['加粗','标题','列表','引用','文字颜色','链接','清除排版']);
  await page.locator('#wishForm [data-rte=bold]').click();
  await page.locator('#fbIsPublic').check();
  const posted=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/feedback'&&r.request().method()==='POST');
@@ -77,7 +79,7 @@ try{
 
  await page.setViewportSize({width:375,height:812});
  await page.locator('#fbTabSubmit').click();
- await page.locator('#wishForm .rte-toolbar').waitFor();
+ await page.locator('#wishForm .rte-surface').waitFor();
  const wishOverflow=await page.locator('#feedbackDialog').evaluate(d=>d.scrollWidth-d.clientWidth);
  assert.ok(wishOverflow<=1,'wish dialog overflow '+wishOverflow);
  await shot(page,'375-wish-toolbar.png');

@@ -9,7 +9,9 @@
 .rte-sep{width:1px;height:18px;background:var(--ds-border-2, #d9cee6);margin:0 2px;flex:none}
 .rte-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .rte-surface{box-sizing:border-box;min-height:140px;max-width:100%;padding:12px;border:1px solid var(--ds-border-ctrl, #c9bfdb);border-radius:var(--ds-r-md, 12px);background:var(--ds-l2-bg, #ffffffb8);color:var(--ds-ink, inherit);font:14px/1.7 var(--ui-font, inherit);overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap}
-.rte-compact .rte-surface{min-height:72px}
+.rte-meta .rte-btn{margin-right:auto;padding-inline:12px}
+.rte-simple .rte-toolbar .rte-btn{padding-inline:10px}
+.social-comment-form100 .rte-surface{min-height:72px}
 .rte-surface.is-empty:before{content:attr(data-placeholder);color:var(--ds-ink-muted, #8b7c95);pointer-events:none}
 .rte-surface h1,.rte-body h1{font-size:22px;line-height:1.35;margin:.4em 0}
 .rte-surface h2,.rte-body h2{font-size:18px;line-height:1.4;margin:.4em 0}
@@ -27,11 +29,11 @@
 .rte-todo-item[data-checked="1"]{text-decoration:line-through;color:var(--ds-ink-muted, #8b7c95)}
 .rte-todo-item[data-checked="1"]:before{content:'☑'}
 .rte-pop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border:1px solid var(--ds-border-ctrl, #c9bfdb);border-radius:8px;background:var(--ds-l1-bg, #fff);max-width:100%}
-.rte-pop[hidden],.rte-toolbar-more[hidden],.rte-count[hidden]{display:none}
+.rte-pop[hidden],.rte-toolbar[hidden],.rte-count[hidden]{display:none}
 .rte-pop input{flex:1 1 160px;min-width:0;min-height:28px;padding:4px 8px;border:1px solid var(--ds-border-ctrl, #c9bfdb);border-radius:6px;background:var(--ds-l2-bg, #fff);color:inherit}
 .rte-swatches{display:flex;flex-wrap:wrap;gap:6px}
 .rte-swatch{width:22px;height:22px;border-radius:999px;border:1px solid var(--ds-border-ctrl, #c9bfdb);background:var(--rte-swatch, #ccc);padding:0}
-.rte-meta{display:flex;justify-content:flex-end}
+.rte-meta{display:flex;align-items:center;justify-content:flex-end}
 .rte-count{font-size:12px;color:var(--ds-ink-muted, #8b7c95)}
 .rte-count.is-over{color:#b42318}
 .rte-color-btn{text-decoration:underline;text-underline-offset:2px}

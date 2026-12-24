@@ -503,16 +503,16 @@ html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(#feedba
   color: #171633 !important;
 }
 
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.social-hero-banner107, .social-highlights105) {
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.social-highlights105) {
   background: linear-gradient(135deg, rgba(240, 251, 255, 0.96) 0%, rgba(255, 241, 250, 0.94) 100%) !important;
   border-color: rgba(236, 72, 153, 0.36) !important;
 }
 
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.social-hero-copy107 strong, .social-highlights-head107 strong, .social-post-title107, .social-post-head100 b, .social-form-card107 .fieldtitle, .social-form-setting-block107 b, .social-empty100 b) {
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.social-highlights-head107 strong, .social-post-title107, .social-post-head100 b, .social-form-card107 .fieldtitle, .social-empty100 b) {
   color: #171633 !important;
 }
 
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.social-hero-copy107 span, .social-highlights-head107 span, .social-post-head100 small, .social-form-setting-block107 small, .social-empty100 small, .social-empty-comments101, .social-comment-compose-title101, .social-upload-note100, .social-pagination101 > .social-page-number101, .wish-identity-preview96 small) {
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.social-highlights-head107 span, .social-post-head100 small, .social-empty100 small, .social-empty-comments101, .social-comment-compose-title101, .social-upload-note100, .social-pagination101 > .social-page-number101, .wish-identity-preview96 small) {
   color: #5b4e7d !important;
 }
 

@@ -216,11 +216,11 @@
   const active=()=>dialog.open&&(user()?.id||'guest')===owner;
   async function render(){
    remember();for(const c of boardControllers)c.dispose();boardControllers=[];const current=++ticket,tab=feedbackActiveTab;
-   body.innerHTML='<div class="social-hero-banner107"><div class="social-hero-copy107"><strong>功能许愿 · 问题反馈 · 玩家交流</strong></div></div><nav class="social-tabs100 feedback-tabs" aria-label="许愿箱栏目">'+[['board','fbTabBoard','大家的心愿'],['submit','fbTabSubmit','写个心愿'],['mine','fbTabMine96','我的心愿']].map(([key,id,label])=>'<button type="button" class="btn" role="tab" aria-selected="'+(tab===key)+'" id="'+id+'">'+label+'</button>').join('')+'</nav><div class="social-board-body100"></div>';
+   body.innerHTML='<nav class="social-tabs100 feedback-tabs" aria-label="许愿箱栏目">'+[['board','fbTabBoard','大家的心愿'],['submit','fbTabSubmit','写个心愿'],['mine','fbTabMine96','我的心愿']].map(([key,id,label])=>'<button type="button" class="btn" role="tab" aria-selected="'+(tab===key)+'" id="'+id+'">'+label+'</button>').join('')+'</nav><div class="social-board-body100"></div>';
    for(const [id,next]of [['fbTabBoard','board'],['fbTabSubmit','submit'],['fbTabMine96','mine']])body.querySelector('#'+id).onclick=()=>{feedbackActiveTab=next;render();};const panel=body.querySelector('.social-board-body100');
    if((tab==='submit'||tab==='mine')&&!user()){panel.innerHTML=loginMarkup();bindLogin(panel);return;}
    if(tab==='submit'){
-    if(!form){form=document.createElement('form');form.id='wishForm';form.className='social-wish-form100';form.innerHTML='<div class="social-form-card107"><label for="fbContent" class="fieldtitle">想让 DeepChuni 增加或改进什么？</label><textarea id="fbContent" rows="5" maxlength="2000" placeholder="写下新功能想法、曲库/定数修正建议或使用中遇到的问题（支持上传截图）…"></textarea><div class="social-wish-media100"></div></div><div class="social-form-settings107"><div class="social-form-setting-block107"><label class="social-form-option100"><input id="fbIsPublic" type="checkbox"><span><b>公开到「大家的心愿」</b></span></label></div><div class="social-wish-identity100"></div></div><div class="social-form-submit100"><p class="social-error100" role="alert"></p><button type="button" id="fbPreviewBtn282" class="btn small">预览</button><button type="submit" id="fbSubmitBtn" class="btn gold">送出心愿</button></div>';form.querySelector('textarea').value=wishDraft.content;form.querySelector('#fbIsPublic').checked=wishDraft.public;}
+    if(!form){form=document.createElement('form');form.id='wishForm';form.className='social-wish-form100';form.innerHTML='<div class="social-form-card107"><label for="fbContent" class="fieldtitle">想让 DeepChuni 增加或改进什么？</label><textarea id="fbContent" rows="5" maxlength="2000" placeholder="想要的功能、定数或曲目的错误、用着不顺手的地方，都可以写"></textarea><div class="social-wish-media100"></div></div><div class="social-form-settings107"><label class="ui-switch-row"><span><b>公开到「大家的心愿」</b><small>关闭时只有你和管理员能看到</small></span><input id="fbIsPublic" type="checkbox" role="switch" class="ui-switch"></label><div class="social-wish-identity100"></div></div><div class="social-form-submit100"><p class="social-error100" role="alert"></p><button type="button" id="fbPreviewBtn282" class="btn small">预览</button><button type="submit" id="fbSubmitBtn" class="btn gold">送出心愿</button></div>';form.querySelector('textarea').value=wishDraft.content;form.querySelector('#fbIsPublic').checked=wishDraft.public;}
     panel.append(form);
     if(!identity){
      identity=S.identity(form.querySelector('.social-wish-identity100'),{selected:wishDraft.avatar,anonymous:wishDraft.anonymous,owner});
@@ -252,7 +252,7 @@
       }catch(ex){error.textContent=ex.message;}
       finally{submit.disabled=preview.disabled=false;}
      };
-     S.richField(form.querySelector('#fbContent'),{max:2000,label:'心愿内容'});
+     S.richField(form.querySelector('#fbContent'),{simple:true,max:2000,label:'心愿内容'});
     }
     return;
    }

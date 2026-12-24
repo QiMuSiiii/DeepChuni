@@ -2897,6 +2897,57 @@
     white-space: nowrap;
   }
 
+  .social-form-card107,
+  .social-form-settings107 {
+    padding: 14px;
+  }
+
+  .social-form-card107 .fieldtitle {
+    margin: 0 0 8px;
+  }
+
+  .social-upload100 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin: 10px 0 0;
+  }
+
+  .social-upload100 > .btn {
+    flex: none;
+    align-items: center;
+    width: auto;
+    min-height: 34px;
+    margin: 0;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .social-upload100 > :is(.social-upload-previews100, .social-error100) {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .social-upload100 > :is(.social-upload-previews100, .social-error100):empty {
+    display: none;
+  }
+
+  .wish-identity-buttons96 > .btn {
+    margin: 0;
+  }
+
+  .social-tabs100 > .btn {
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+
+  /* 写心愿, 发言身份: the switches sit in a card of their own. */
+  :is(.social-form-settings107, .social-identity-details100) .ui-switch-row {
+    padding: 4px 0;
+    border-top: 0;
+  }
+
   input.ui-switch {
     position: relative;
     flex: none;

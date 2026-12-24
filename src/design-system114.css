@@ -2362,7 +2362,6 @@ html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #tool
   .map-card107,
   .map-area-row107,
   .social-post100,
-  .social-hero-banner107,
   .social-highlights105,
   .social-highlight-chip105,
   .social-form-card107,
@@ -2427,7 +2426,6 @@ html:root body[data-art-theme="paradiselost"] .course-card105 :is(h4, b, strong)
 html:root body[data-art-theme="paradiselost"] .course-card105 :is(.course-rule-line107, .course-score-meta107, small) {
   color: #9cb8c4 !important;
 }
-html:root body[data-art-theme="paradiselost"] .social-hero-banner107,
 html:root body[data-art-theme="paradiselost"] .social-highlights105,
 html:root body[data-art-theme="paradiselost"] .social-highlight-chip105,
 html:root body[data-art-theme="paradiselost"] .social-form-card107,

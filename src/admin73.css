@@ -2010,3 +2010,13 @@ footer { text-align: center; color: var(--ad-muted); font-size: 11.5px; padding:
     gap: 5px 8px;
   }
 }
+/* The identity switch shared with the site's comment form. */
+.ui-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ui-switch-row :is(b, small) {
+  display: block;
+}
