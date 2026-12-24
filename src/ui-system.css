@@ -118,9 +118,10 @@
 
   .map-item > summary {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 6px 12px;
     padding: 10px 2px;
     list-style: none;
     cursor: pointer;
@@ -164,6 +165,33 @@
     color: var(--ds-ink-2);
     font-size: 12px;
     line-height: 1.5;
+  }
+
+  .map-item > summary > .map-pictures {
+    display: grid;
+    flex: 1 0 100%;
+    order: 1;
+    grid-template-columns: repeat(10, minmax(0, 36px));
+    gap: 4px;
+  }
+
+  .map-pictures > img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 5px;
+    background: var(--ds-l3-bg);
+    object-fit: cover;
+  }
+
+  .map-pictures > small {
+    align-self: center;
+    text-align: center;
+  }
+
+  /* Open, the same pictures stand beside their names below. */
+  .map-item[open] .map-pictures {
+    display: none;
   }
 
   .map-item-songs {

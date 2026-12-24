@@ -13,6 +13,8 @@ try {
   const items = page.locator('#mapExplorerDialog107 .map-item'), open = page.locator('#mapExplorerDialog107 .map-item[open]');
   await items.first().waitFor();
   assert.equal(await open.count(), 0);
+  const pictures = await items.evaluateAll((els) => els.map((el) => [...el.querySelectorAll('.map-pictures > *')].filter((n) => n.offsetWidth > 24).length));
+  assert.ok(pictures[0] > 1 && pictures.every((n) => n <= 20), 'a folded map shows its jackets and characters: ' + pictures);
   await items.first().locator('summary').click();
   const id = await items.first().getAttribute('data-map-id');
   assert.ok(await open.locator('.course-row').count() > 1);

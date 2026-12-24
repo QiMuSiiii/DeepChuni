@@ -1402,17 +1402,24 @@ function findRowForTaskSong107(taskSong){
 // Maps the player has unfolded stay open while filtering, paging and adding to 待打.
 const openMaps=new Set();
 const mapRow=(image,main,action='')=>`<article class="course-row"><img class="course-track-jacket107" src="${esc(image)}" width="38" height="38" loading="lazy" decoding="async" alt=""><div class="course-row-main">${main}</div>${action}</article>`;
+const mapSongImage=(song,r=findRowForTaskSong107(song))=>{const id=r?.jacket??r?.id??song.id;return id!=null?'/jacket/'+id:'/theme/xvx-logo';};
+const mapCharacterImage=ch=>ch.id?themeHeadURL(ch.id):ch.gameId!=null?'/game-art/character/'+ch.gameId:'/asset/penguin';
+// The folded row shows what a map gives, so one can be found by its pictures. Two lines at most.
+function mapPictures(areas){
+ const all=[...areas.filter(a=>a.taskSong).map(a=>[mapSongImage(a.taskSong),a.taskSong.title]),...areas.filter(a=>a.character).map(a=>[mapCharacterImage(a.character),a.character.name])],shown=all.length>20?all.slice(0,19):all;
+ return all.length?`<span class="map-pictures">${shown.map(([src,name])=>`<img src="${esc(src)}" width="32" height="32" loading="lazy" decoding="async" alt="" title="${esc(name)}">`).join('')}${all.length>shown.length?`<small>+${all.length-shown.length}</small>`:''}</span>`:'';
+}
 function mapSongRow(song){
  if(!song)return '';
- const r=findRowForTaskSong107(song),k=r&&`${r.id}:${r.level_index}`,title=esc(r?.title||song.title),added=Boolean(r&&window.DeepChuni105?.isInTodo?.(r.id,r.level_index)),id=r?.jacket??r?.id??song.id;
+ const r=findRowForTaskSong107(song),k=r&&`${r.id}:${r.level_index}`,title=esc(r?.title||song.title),added=Boolean(r&&window.DeepChuni105?.isInTodo?.(r.id,r.level_index));
  const chart=r?`${DIFF[r.level_index]} ${r.level}${r.constant!=null?' · '+r.constant.toFixed(1):''}`:song.masLevel?`MASTER ${song.masLevel}${song.masConst!=null?' · '+Number(song.masConst).toFixed(1):''}`:'';
  const notes=[r?.played&&r.score!=null?r.score.toLocaleString()+(r.full_combo?' '+(HOME_LAMP_LABEL[r.full_combo]||r.full_combo.toUpperCase()):''):'未打过',song.unlockUltima?'解禁 ULTIMA':'',r?.deleted||song.deleted?'删除曲':''].filter(Boolean).join(' · ');
- return mapRow(id!=null?'/jacket/'+id:'/theme/xvx-logo',`<b>${r?`<button type="button" class="course-row-open" data-map-detail="${k}"${songTitleLangAttr200(r.title)}>${title}</button>`:`<span>${title}</span>`}</b><small>${chart?`<span class="course-diff-pill107 diff-${r?.level_index??3}">${esc(chart)}</span>`:''}<span>${esc(notes)}</span></small>`,
+ return mapRow(mapSongImage(song,r),`<b>${r?`<button type="button" class="course-row-open" data-map-detail="${k}"${songTitleLangAttr200(r.title)}>${title}</button>`:`<span>${title}</span>`}</b><small>${chart?`<span class="course-diff-pill107 diff-${r?.level_index??3}">${esc(chart)}</span>`:''}<span>${esc(notes)}</span></small>`,
   r?`<button type="button" class="btn small todo-btn105 course-row-todo${added?' is-added':''}" data-map-todo="${k}" data-quick-todo105="${k}" aria-pressed="${added}">${added?'已待打':'+ 待打'}</button>`:'');
 }
 function mapCharacterRow(ch){
  if(!ch)return '';
- return mapRow(ch.id?themeHeadURL(ch.id):ch.gameId!=null?'/game-art/character/'+ch.gameId:'/asset/penguin',`<b>${ch.id?`<button type="button" class="course-row-open" data-map-chara="${esc(ch.id)}" data-map-chara-name="${esc(ch.name)}">${esc(ch.name)}</button>`:`<span>${esc(ch.name)}</span>`}</b><small>解禁角色</small>`);
+ return mapRow(mapCharacterImage(ch),`<b>${ch.id?`<button type="button" class="course-row-open" data-map-chara="${esc(ch.id)}" data-map-chara-name="${esc(ch.name)}">${esc(ch.name)}</button>`:`<span>${esc(ch.name)}</span>`}</b><small>解禁角色</small>`);
 }
 function mapRewardRow({reward,taskSong,character}){
  if(!reward||(taskSong&&reward.includes('ULTIMA'))||(character&&reward.includes('メイト')))return '';
@@ -1506,7 +1513,7 @@ function renderMapExplorerInto107(container,opts={}){
   const songs=m.areas.filter(a=>a.taskSong).map(a=>findRowForTaskSong107(a.taskSong)),unplayed=songs.filter(r=>!r?.played).length;
   const category={main:'主线',collab:'联动'}[m.category]||'特殊';
   return `<details class="map-item" data-map-id="${esc(m.id)}"${openMaps.has(m.id)||searching?' open':''}>
-   <summary><span><b>${esc(m.name)}</b><small>${esc(m.versionLabel.replace(/^CHUNITHM /,''))} · ${category} · ${m.areaCount} 区${m.totalSteps?` · 共 ${m.totalSteps.toLocaleString()} 格`:''}</small></span>${songs.length?`<small class="map-item-songs">课题曲 ${songs.length} 首<br>${unplayed?unplayed+' 首未打过':'全部打过'}</small>`:''}</summary>
+   <summary><span><b>${esc(m.name)}</b><small>${esc(m.versionLabel.replace(/^CHUNITHM /,''))} · ${category} · ${m.areaCount} 区${m.totalSteps?` · 共 ${m.totalSteps.toLocaleString()} 格`:''}</small></span>${songs.length?`<small class="map-item-songs">课题曲 ${songs.length} 首<br>${unplayed?unplayed+' 首未打过':'全部打过'}</small>`:''}${mapPictures(m.areas)}</summary>
    ${listed.map(a=>`<h5>第 ${a.area} 区<small>${a.steps?`${a.steps} 格${a.totalSteps&&a.totalSteps!==a.steps?`，累计 ${a.totalSteps.toLocaleString()} 格`:''}`:'特殊条件'}</small></h5><div class="course-rows">${mapSongRow(a.taskSong)}${mapCharacterRow(a.character)}${mapRewardRow(a)}</div>`).join('')}
    ${omitted>0?`<p class="note">另有 ${omitted} 个区只给游戏内货币或道具，没有列出。</p>`:''}
   </details>`;
