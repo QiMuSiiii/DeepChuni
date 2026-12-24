@@ -2064,15 +2064,16 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
  const sections=sheet.sections.map(section=>{
   const cells=[],lines=[];
   let y=HEAD+(section.strip?STRIP:0),used=0,tipLines=0;
-  const endLine=()=>{const h=98+tipLines*27;y+=h;used=0;tipLines=0;};
+  let words=false;
+  const endLine=()=>{y+=words?50:98+tipLines*27;used=0;tipLines=0;words=false;};
   for(const row of section.rows){
-   const cols=row.wide?1:row.third?3:section.cols||2,w=(bodyW-GAPX*(cols-1))/cols;
+   const cols=row.wide?1:row.word?3:section.cols||2,w=(bodyW-GAPX*(cols-1))/cols;
    if(used+1/cols>1.001)endLine();
    if(!used)lines.push(y);
    const goalW=widthOf(row.goal,GOAL,700),inline=Boolean(row.tip)&&goalW+12+widthOf(row.tip,TIP,500)<=w;
    const tips=row.tip&&!inline?wrap(row.tip,TIP,w):[];
    cells.push({...row,goalW,inline,tips,x:Math.round(used*cols)*(w+GAPX),y,w});
-   tipLines=Math.max(tipLines,tips.length);
+   tipLines=Math.max(tipLines,tips.length);words=Boolean(row.word);
    used+=1/cols;
   }
   if(used)endLine();
@@ -2123,8 +2124,18 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
    text(cell.goal,cx,top+31,GOAL,ink,700);
    if(cell.inline)text(cell.tip,cx+cell.goalW+12,top+30,TIP,sub);
    cell.tips.forEach((tip,n)=>text(tip,cx,top+59+n*27,TIP,sub));
+   if(cell.word)continue;
    let bx=cx;
    cell.cmds.forEach((cmd,n)=>{bx+=bubble(cmd,bx,top+42+cell.tips.length*27,{also:n?[]:cell.also,suffix:section.suffix||cell.suffix})+10;});
+   // Parameters this command accepts, in the free space right of it; the last section explains each of them.
+   if(cell.params){
+    const labels=cell.params.map((key,n)=>(n?'':'可加 ')+QQ_HELP_PARAMS[key].label+(n<cell.params.length-1?'、':'')),lines=[''];
+    for(const label of labels){
+     if(lines.at(-1)&&widthOf((lines.at(-1)+label).replace(/、$/,''),18,500)>cx+cell.w-bx)lines.push(label);else lines[lines.length-1]+=label;
+    }
+    if(lines.length>2)console.warn('help sheet parameters do not fit: '+cell.goal);
+    lines.forEach((value,n)=>text(value,bx,top+42+cell.tips.length*27+(lines.length>1?18+n*22:28),18,sub));
+   }
    if(bx-10>cx+cell.w+1||cell.goalW>cell.w)console.warn('help sheet cell too wide: '+cell.goal);
   }
   y+=section.h+gap;

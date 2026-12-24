@@ -11,12 +11,12 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 
 export async function helpSheetCharacters(){
  const source=await readFile(new URL('../src/qqbot-help-commands.js',import.meta.url),'utf8');
- const sheet=new Function(source+';return QQ_HELP_SHEET;')();
+ const [sheet,params]=new Function(source+';return [QQ_HELP_SHEET,QQ_HELP_PARAMS];')();
  const ascii=Array.from({length:95},(_,i)=>String.fromCharCode(32+i)).join('');
- const texts=[],webOnly=new Set(['id','words','info','ex','mention']);
+ const texts=[],webOnly=new Set(['id','words','info','ex','mention','more','build','slots','params']);
  (function collect(value){if(typeof value==='string')texts.push(value);else if(value&&typeof value==='object')for(const [key,item] of Object.entries(value))if(!webOnly.has(key))collect(item);})(sheet);
- // 「或」 is drawn between synonyms by the renderer.
- return [...new Set(ascii+'或'+texts.join(''))].filter(c=>!'‹›'.includes(c)).join('');
+ // The renderer adds 「或」 between synonyms and 「可加」 before parameter names.
+ return [...new Set(ascii+'或可加、'+texts.join('')+Object.values(params).map(p=>p.label).join(''))].filter(c=>!'‹›'.includes(c)).join('');
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
