@@ -850,11 +850,11 @@ async function qq154IssueWebBindCode(db,userId,now=Date.now()){
  }
 }
 // 「调参数」面板在浏览器里按这份数据生成，展开时才建。
-const QQ_HELP_CLIENT_DATA=JSON.stringify({params:QQ_HELP_PARAMS,slots:QQ_HELP_SLOTS,
+const qqHelpClientData=()=>JSON.stringify({params:QQ_HELP_PARAMS,slots:QQ_HELP_SLOTS,
  rows:Object.fromEntries(QQ_HELP_SHEET.sections.flatMap(section=>section.rows.map((row,i)=>[section.id+'-'+i,row])
   .filter(([,row])=>row.params||row.more||row.slots)
   .map(([id,row])=>[id,{cmds:row.build||[row.cmds[0]],opts:[...(row.params||[]),...(row.more||[])],slots:row.slots||[]}])))});
-const QQ154_CLIENT_JS=`(()=>{
+const qq154ClientJs=()=>`(()=>{
  const copyText=async text=>{
   if(navigator.clipboard&&navigator.clipboard.writeText){
    try{await navigator.clipboard.writeText(text);return true;}catch{}
@@ -867,7 +867,7 @@ const QQ154_CLIENT_JS=`(()=>{
   ta.remove();return ok;
  };
  const toast=document.getElementById('qbToast');let toastTimer=0;
- const help=${QQ_HELP_CLIENT_DATA};
+ const help=${qqHelpClientData()};
  const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text)node.textContent=text;return node;};
  const buildPanel=(box,spec)=>{
   const state={cmd:0,slots:[],opts:{}},out=el('code'),copy=el('button','qb-build-copy','复制');
@@ -954,7 +954,7 @@ const QQ154_CLIENT_JS=`(()=>{
  });
 })();`;
 function qq154BindingClientJs(method='GET'){
- return new Response(method==='HEAD'?null:QQ154_CLIENT_JS,{
+ return new Response(method==='HEAD'?null:qq154ClientJs(),{
   headers:{...security,'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'public, max-age=3600'}
  });
 }

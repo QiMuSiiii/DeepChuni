@@ -36,8 +36,12 @@ for (const [text, expectedName, expectedInput] of [
   assert.equal(parsed.name, expectedName, 'command name: ' + text);
   assert.equal(parsed.input, expectedInput, 'command input: ' + text);
 }
-const helpSource = fs.readFileSync('src/qqbot-help-commands.js', 'utf8');
-assert.ok(helpSource.includes('传分 / 同步 / 切源'), 'help text lists sync');
+const helpSheet = new Function(fs.readFileSync('src/qqbot-help-commands.js', 'utf8') + ';return QQ_HELP_SHEET;')();
+const helpRows = helpSheet.sections.flatMap(section => section.rows);
+for (const word of ['同步', '数据源', '传分']) {
+  assert.ok(helpRows.some(row => row.cmds.some(cmd => cmd.split(' ')[0] === word)), 'help image lists ' + word);
+}
+assert.ok(helpRows.some(row => row.ex?.some(cmd => cmd.startsWith('切源 '))), 'command page lists 切源');
 const helpKey = sb.__qq221.qq152HelpKey('xvx-g.jpg');
 const helpCacheVersion = helpKey.match(/^qqbot-help\/v(\d+)[a-z]*\/xvx-g\.jpg$/);
 assert.ok(helpCacheVersion && Number(helpCacheVersion[1]) >= 221, 'sync help uses a versioned image cache');
