@@ -1,3 +1,16 @@
+# v401 · 新增 60 枚典藏纯代码称号与后台藏品包批量导入
+
+2026-12-25，基于 v400。
+
+- 变更：
+  - **新增 60 枚纯 Canvas 2D 典藏站内称号引擎**：`src/collectibles-server.js` 的 `isValidPlateTone` 白名单、`src/site-trophy-render.js` 与 `src/admin-collectibles.js` 新增 `shop-cg-01`～`shop-cg-30`（Prism 底座 + 专属纯矢量纹饰）与 `shop-gm-01`～`shop-gm-30`（10 套 CHUNITHM 主题建筑框架与珐琅/全息折面绘制器），复用 `608×72` 比例与低动效/扫光机制，零位图回落、零首屏增重。
+  - **后台收藏品库新增「批量导入藏品包 (JSON)」**：在 `/admin` → 收藏品与商店 → 收藏品库增加一键选择 JSON 藏品包弹窗，自动按底板/类型+名称跳过库内已有条目、自动上传 WebP/PNG/GIF 贴图至 R2 并批量入库，支持进度条与失败项重试；默认仅写入收藏品库，不自动上架商店货架。
+- 验证：
+  - `tests/site-trophy-render.mjs` 全量覆盖 60 枚新称号（`shop-cg-01..30` 与 `shop-gm-01..30`）解析、纯 Canvas 输出与零位图断言；`tests/collectibles-shop-challenges.mjs` 覆盖服务端 `plateTone` 白名单/越界拒绝与后台 Playwright 批量导入去重、贴图上传、零货架新增闭环。
+  - 合并 `v400` 后重新通过三端构建、`verify-release`、`dx:doctor`、`debt-check`、`first-load-budget` 与全套 CI 浏览器/渲染/Node 测试；完整 140 件离线导入包（60 称号 + 80 WebP 贴图）在本地 D1/R2 实测 140/140 入库且 0 上架。未做独立审查。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站，并同步推送 `dev` 部署测试站。无数据库迁移。
+- 已知限制：140 件离线导入包需由管理员在正式站与测试站 `/admin` 收藏品库分别点击导入，暂不上架商店货架。
+
 # v400 · 账号隐私一处管理，劲敌、展柜、抽曲与梯度表重做
 
 2026-12-25，基于 v399。

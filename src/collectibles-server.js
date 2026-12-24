@@ -6,7 +6,8 @@ const DEV_ITEM_TYPES=['site_trophy','avatar','avatar_frame','profile_badge','pro
 const DEV_FX=['none','foil-sweep','gilded-bevel','holo-prism','star-glint','course-crest'];
 const DEV_TONES=['normal','copper','silver','gold','platina','rainbow','ultima'];
 const XMAS_PLATE_TONE_RE=/^xmas-(prism-snow|rosegold-bell|mithril-pine|crimson-holly|aurora-sleigh)-[1-6]$/;
-const isValidPlateTone=tone=>typeof tone==='string'&&(DEV_TONES.includes(tone)||XMAS_PLATE_TONE_RE.test(tone));
+const SHOP_PLATE_TONE_RE=/^shop-(?:cg|gm)-(?:0[1-9]|[12][0-9]|30)$/;
+const isValidPlateTone=tone=>typeof tone==='string'&&(DEV_TONES.includes(tone)||XMAS_PLATE_TONE_RE.test(tone)||SHOP_PLATE_TONE_RE.test(tone));
 const DEV_RARITIES=['common','rare','epic','legendary','limited'];
 const DEV_ITEM_SOURCES=['challenge_exclusive','shop','event','general'];
 // Coins for one check-in: a random whole number in this range, with the line shown for each amount.

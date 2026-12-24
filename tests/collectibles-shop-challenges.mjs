@@ -780,7 +780,23 @@ try {
     }
   }
 
-  // Verify Admin Console loads both 收藏品与商店 (with 3-scale preview sandbox + check-in stats) and 挑战课题 in prod mode
+  // Verify Admin Console loads both 收藏品与商店 (with 3-scale preview sandbox, batch import + check-in stats) and 挑战课题 in prod mode
+  for (const tone of ['shop-cg-01', 'shop-cg-30', 'shop-gm-01', 'shop-gm-30']) {
+    const okTone = await req(env, 'POST', '/api/admin/console/collectibles', {
+      cookie: adminCookie,
+      body: { type: 'site_trophy', name: '校验_' + tone, plateTone: tone, rarity: 'rare', sourceTag: 'shop', fxPreset: 'foil-sweep' }
+    });
+    assert.equal(okTone.status, 201, `${tone} must be accepted by isValidPlateTone: ${okTone.text}`);
+  }
+  for (const badTone of ['shop-cg-00', 'shop-cg-31', 'shop-gm-00', 'shop-gm-31']) {
+    const badRes = await req(env, 'POST', '/api/admin/console/collectibles', {
+      cookie: adminCookie,
+      body: { type: 'site_trophy', name: '非法_' + badTone, plateTone: badTone, rarity: 'common', sourceTag: 'shop', fxPreset: 'none' }
+    });
+    assert.equal(badRes.status, 400, `${badTone} must be rejected by isValidPlateTone`);
+  }
+
+  const listingsBeforeBatch = (await req(env, 'GET', '/api/admin/console/shop', { cookie: adminCookie })).json.listings.length;
   const aCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const [acName, acVal] = adminCookie.split('=');
   await aCtx.addCookies([{ name: acName, value: acVal, url: baseUrl }]);
@@ -790,7 +806,39 @@ try {
   await aPage.locator('#navCollectiblesBtn:not([hidden])').waitFor({ timeout: 15000 });
   assert.doesNotMatch(await aPage.locator('.environment').innerText(), /测试站/, 'Prod admin must not show dev-site banner');
   await aPage.locator('#navCollectiblesBtn').click();
-  await aPage.waitForTimeout(350);
+  await aPage.locator('[data-batch-import]').waitFor({ timeout: 10000 });
+
+  // E2E batch import: 3 new items (1 shop-cg title + 1 shop-gm title + 1 PNG avatar) + 1 duplicate (shop-cg-01) -> skips duplicate, imports 3 into vault only (0 new shop listings)
+  const batchPackJson = JSON.stringify({
+    format: 'DeepChuni.CollectiblePack.1',
+    packName: '批量导入测试包',
+    items: [
+      { type: 'site_trophy', name: '校验_shop-cg-01', plateTone: 'shop-cg-01', rarity: 'rare', sourceTag: 'shop', fxPreset: 'foil-sweep', description: '应自动跳过' },
+      { type: 'site_trophy', name: '至尊無上·神話再臨', plateTone: 'shop-cg-27', rarity: 'legendary', sourceTag: 'shop', fxPreset: 'holo-prism', description: '金龙白虎' },
+      { type: 'site_trophy', name: '苍穹晶界 · 跨世代巡礼', plateTone: 'shop-gm-24', rarity: 'legendary', sourceTag: 'shop', fxPreset: 'holo-prism', description: '五色棱镜' },
+      { type: 'avatar', name: '批量导入测试头像', rarity: 'common', sourceTag: 'shop', fxPreset: 'none', description: '测试贴图上传', dataUrl: TINY_PNG_DATAURL }
+    ]
+  });
+  await aPage.locator('[data-batch-file]').setInputFiles({
+    name: 'test-pack.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(batchPackJson, 'utf8')
+  });
+  await aPage.locator('.vault-batch-note').waitFor({ timeout: 10000 });
+  const batchNote = await aPage.locator('.vault-batch-note').innerText();
+  assert.match(batchNote, /待入库\s*3\s*件/, 'batch modal must show 3 pending items: ' + batchNote);
+  assert.match(batchNote, /跳过\s*1\s*件/, 'batch modal must skip 1 existing duplicate: ' + batchNote);
+  await aPage.locator('[data-batch-start]').click();
+  await aPage.waitForFunction(() => (document.querySelector('.vault-batch-status')?.textContent || '').includes('入库完成：成功 3 件'), { timeout: 15000 });
+  await aPage.locator('.vault-dialog .dialog-heading button').click();
+
+  const afterVault = (await req(env, 'GET', '/api/admin/console/collectibles', { cookie: adminCookie })).json.items;
+  assert.ok(afterVault.some(i => i.plateTone === 'shop-cg-27' && i.name === '至尊無上·神話再臨'), 'shop-cg-27 imported into vault');
+  assert.ok(afterVault.some(i => i.plateTone === 'shop-gm-24' && i.name === '苍穹晶界 · 跨世代巡礼'), 'shop-gm-24 imported into vault');
+  assert.ok(afterVault.some(i => i.type === 'avatar' && i.name === '批量导入测试头像' && i.assetId), 'avatar image uploaded & imported into vault');
+  const listingsAfterBatch = (await req(env, 'GET', '/api/admin/console/shop', { cookie: adminCookie })).json.listings.length;
+  assert.equal(listingsAfterBatch, listingsBeforeBatch, 'Batch import must NEVER auto-publish to shop listings');
+
   await aPage.locator('[data-vault-tab="currency"]').click();
   await aPage.locator('#adminCheckinSummaryPanel').waitFor({ timeout: 10000 });
   await aPage.locator('#navChallengesBtn').click();

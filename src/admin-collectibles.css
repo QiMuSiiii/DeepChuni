@@ -489,6 +489,62 @@
 /* --------------------------------------------------------------------------
    2. Vault Catalog Grid, Picker Modal & Shop Drawer
    -------------------------------------------------------------------------- */
+.vault-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.vault-head-row h3 {
+  margin: 0;
+}
+
+.vault-batch {
+  display: grid;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.vault-batch p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.vault-batch-note {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(240, 246, 255, 0.9);
+  border: 1px solid var(--ad-border-soft);
+  color: var(--ad-ink);
+}
+
+.vault-batch progress {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  accent-color: var(--ad-accent);
+}
+
+.vault-batch-status {
+  color: var(--ad-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.vault-batch-errors {
+  margin: 0;
+  padding: 8px 12px 8px 26px;
+  max-height: 160px;
+  overflow: auto;
+  border-radius: 10px;
+  background: rgba(254, 242, 242, 0.9);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #b91c1c;
+  font-size: 12px;
+}
+
 .vault-filters {
   grid-template-columns: 1fr 1fr 2fr;
   margin-block: 12px;
