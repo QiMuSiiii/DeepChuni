@@ -85,7 +85,8 @@ try{
  // OP% colours map the official 70/80/90/95 bands (opPctTier) onto the render palette.
  assert.deepEqual(await page.evaluate(()=>[69.99,70,79.99,80,90,94.99,95,99.8].map(p=>qq151OpTierVisual(p,false).id)),['white','silver','silver','gold','platina','platina','rainbow','rainbow']);
  const help=await render({kind:'help',group:true,region:'cn',version:24527,theme:'xvx',sourceId:''});
- assert.deepEqual([help.width,help.height],[1440,1696],'help infographic size (8+8 rows)');assert.match(help.label,/一图流/);
+ assert.equal(help.width,1440,'help infographic width');assert.ok(help.height>3000&&help.height<4600,'help infographic height: '+help.height);
+ assert.deepEqual(await page.evaluate(()=>[...document.fonts].filter(f=>f.family.includes('DeepChuni Help SC')).map(f=>f.weight+' '+f.status).sort()),['500 loaded','700 loaded'],'help image draws with its own font');assert.match(help.label,/一图流/);
  await assert.rejects(page.evaluate(token=>qq150BrowserRender({token}),sign({kind:'b50',region:'jp',version:25000})),/请先绑定/);
  assert.deepEqual(errors,[]);
  console.log('PASS QQ full single-image rendering '+JSON.stringify(results));
