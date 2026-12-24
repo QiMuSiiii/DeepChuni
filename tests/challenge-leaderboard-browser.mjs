@@ -564,6 +564,104 @@ const errors = [];
   }
 }
 
+// ---------------------------------------------------------------------------
+// Case 3: five tabs paint immediately, settings sit on the right, challenge privacy persists
+// ---------------------------------------------------------------------------
+{
+  const server = await previewServer();
+  try {
+    const db = server.DB;
+    await fetch(server.url + '/api/challenges');
+    const now = Date.now();
+    await db.prepare(`INSERT INTO dev_challenges(id,title,description,songs_json,tiers_json,status,starts_at,ends_at,sort_order,created_at,updated_at)
+      VALUES('ch-fast-1','即时课题','fast tab fixture','[]','[]','active',?,?,1,?,?)`).bind(now - 86400000, now + 86400000, now, now).run();
+
+    const owner = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const guest = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const user = await registerPlayer(owner, server.url, 'ch_lb_fast', '即时玩家');
+    await db.prepare(`INSERT INTO dev_challenge_completions(id,challenge_id,user_id,tier_id,tier_name,reward,verified_by,total_score,best_score,first_clear_at,best_updated_at,cleared_tier_count,achieved_at,updated_at)
+      VALUES('cc-fast-1','ch-fast-1',?,'t1','达成','+1','sync',3010000,3010000,?,?,1,?,?)`).bind(user.id, now, now, now, now).run();
+
+    const page = await owner.newPage();
+    page.on('pageerror', e => errors.push('case3: ' + e.message));
+    await page.goto(server.url);
+    await page.waitForFunction(() => typeof current !== 'undefined' && !queryBusy);
+    let releaseChallenges;
+    const holdChallenges = new Promise(resolve => { releaseChallenges = resolve; });
+    await page.route(url => new URL(url).pathname === '/api/challenges', async route => {
+      await holdChallenges;
+      await route.continue();
+    });
+    await page.locator('[data-tab="leaderboard"]').click();
+    await page.locator('#leaderboardPage .lb-tabs107').waitFor();
+    const earlyTabs = await page.locator('#leaderboardPage .lb-tabs107 > button').evaluateAll(els => els.map(el => el.dataset.lbType));
+    assert.deepEqual(earlyTabs, ['challenge', 'op', 'rating', 'song', 'character'], 'five tabs must render before /api/challenges returns');
+    assert.equal(await page.locator('#leaderboardPage .lb-tabs107').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, 'desktop five-tab bar must not overflow');
+
+    const settingsBox = await page.locator('#openLeaderboardSettings').boundingBox();
+    const headingBox = await page.locator('#leaderboardPage .leaderboard-heading').boundingBox();
+    const headerBox = await page.locator('#leaderboardPage .lb-header107').boundingBox();
+    assert.ok(settingsBox && headingBox && headerBox, 'logged-in desktop header must include 上榜设置');
+    assert.ok(settingsBox.x > headingBox.x + headingBox.width, '上榜设置 must sit to the right of the title');
+    assert.ok(Math.abs((settingsBox.x + settingsBox.width) - (headerBox.x + headerBox.width)) <= 2, 'desktop 上榜设置 must be right-aligned');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'desktop leaderboard must not overflow');
+
+    releaseChallenges();
+    await page.locator('#leaderboardPage .lb-list-head107').waitFor();
+    await page.locator('#openLeaderboardSettings').click();
+    const dialog = page.locator('#leaderboardSettings[open]');
+    await dialog.waitFor();
+    const challengeSelect = dialog.locator('select[name=board-challenge]');
+    assert.equal(await challengeSelect.count(), 1, '上榜设置 must include 当期课题');
+    assert.deepEqual(await challengeSelect.locator('option').evaluateAll(opts => opts.map(o => o.value)), ['', 'public', 'anonymous', 'off']);
+    await dialog.locator('label:has(input[value=public])').click();
+    await challengeSelect.selectOption('anonymous');
+    const saved = page.waitForResponse(r => r.url().endsWith('/api/leaderboard/preferences') && r.request().method() === 'PATCH');
+    await dialog.locator('button[type=submit]').click();
+    const savedBody = await (await saved).json();
+    assert.equal(savedBody.leaderboard.boards.challenge, 'anonymous');
+    await dialog.waitFor({ state: 'hidden' });
+    await page.locator('#openLeaderboardSettings').click();
+    await dialog.waitFor();
+    assert.equal(await dialog.locator('select[name=board-challenge]').inputValue(), 'anonymous', '当期课题 anonymous choice must persist');
+    await dialog.locator('.leaderboard-settings-close').click();
+
+    const anonWall = await owner.request.get(server.url + '/api/challenges/ch-fast-1/clear-wall');
+    assert.equal(anonWall.status(), 200);
+    const anonJson = await anonWall.json();
+    assert.equal(anonJson.entries.length, 1);
+    assert.match(anonJson.entries[0].displayName, /【匿名】$/);
+    assert.doesNotMatch(JSON.stringify(anonJson), /character-480|即时玩家/);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await settle(page);
+    const mobileSettings = await page.locator('#openLeaderboardSettings').boundingBox();
+    const mobileHeading = await page.locator('#leaderboardPage .leaderboard-heading').boundingBox();
+    const mobileHeader = await page.locator('#leaderboardPage .lb-header107').boundingBox();
+    assert.ok(mobileSettings.x > mobileHeading.x + mobileHeading.width, 'mobile 上榜设置 must sit to the right of the title');
+    assert.ok(Math.abs((mobileSettings.x + mobileSettings.width) - (mobileHeader.x + mobileHeader.width)) <= 2, 'mobile 上榜设置 must be right-aligned');
+    assert.equal(await page.locator('#leaderboardPage .lb-tabs107 > button').count(), 5);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'mobile leaderboard must not overflow');
+    assert.equal(await page.locator('#leaderboardPage .lb-tabs107').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, 'mobile five-tab bar must not overflow');
+
+    const guestPage = await guest.newPage();
+    guestPage.on('pageerror', e => errors.push('case3-guest: ' + e.message));
+    await guestPage.goto(server.url);
+    await guestPage.waitForFunction(() => typeof current !== 'undefined' && !queryBusy);
+    await guestPage.locator('[data-tab="leaderboard"]').click();
+    await guestPage.locator('#leaderboardPage .lb-tabs107 [data-lb-type="challenge"]').waitFor();
+    assert.equal(await guestPage.locator('#openLeaderboardSettings').count(), 0, 'guests must not see 上榜设置');
+    assert.equal(await guestPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'guest mobile leaderboard must not overflow');
+
+    await page.close();
+    await guestPage.close();
+    await owner.close();
+    await guest.close();
+  } finally {
+    await server.close();
+  }
+}
+
 await browser.close();
 assert.deepEqual(errors, [], 'Zero page errors expected: ' + errors.join('; '));
-console.log('PASS challenge-leaderboard-browser: 0-challenge hide, ACTIVITY_ECONOMY=0 hide, leftmost tab, open-only submenu, switching, privacy, fallback to OP, Prism & Xmas Canvas site trophies across challenge/regular boards, Clean/Arcade/mobile & lowmotion verified.');
+console.log('PASS challenge-leaderboard-browser: 0-challenge hide, ACTIVITY_ECONOMY=0 hide, immediate five tabs, right-aligned settings, challenge privacy, leftmost tab, open-only submenu, switching, privacy, fallback to OP, Prism & Xmas Canvas site trophies across challenge/regular boards, Clean/Arcade/mobile & lowmotion verified.');

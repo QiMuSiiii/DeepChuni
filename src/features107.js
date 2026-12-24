@@ -1758,6 +1758,17 @@ function activeOpenChallenges107(now=Date.now()){
  return (lbState107.openChallenges||[]).filter(ch=>isChallengeOpenNow107(ch,now));
 }
 
+function challengeLeaderboardEnabled107(){
+ return typeof activityEconomyOn!=='function'||activityEconomyOn();
+}
+
+function showChallengeLeaderboardTab107(){
+ if(!challengeLeaderboardEnabled107())return false;
+ // Paint the fifth tab immediately; hide it only after we know there is no open challenge.
+ if(!lbState107.challengesLoaded)return true;
+ return activeOpenChallenges107().length>0;
+}
+
 function fetchOpenChallenges107(forceNetwork=false){
  if(typeof activityEconomyOn==='function'&&!activityEconomyOn()){
   const hadOpen=(lbState107.openChallenges||[]).length>0;
@@ -1821,6 +1832,10 @@ function fetchOpenChallenges107(forceNetwork=false){
 
 async function fetchChallengeLeaderboard107(forceNetwork=false){
  if(!$('#leaderboardPage')||tab!=='leaderboard')return;
+ if(!lbState107.challengesLoaded){
+  lbState107.challengesLoading=true;
+  paintLeaderboardDOM107();
+ }
  const open=await fetchOpenChallenges107(forceNetwork);
  if(lbState107.type!=='challenge')return;
  if(!open.length){
@@ -2215,13 +2230,13 @@ function paintLeaderboardDOM107(){
  const root=$('#leaderboardPage');
  if(!root)return;
  const openChallenges=activeOpenChallenges107();
- const showChallengeTab=openChallenges.length>0;
+ const showChallengeTab=showChallengeLeaderboardTab107();
  if(lbState107.type==='challenge'&&!showChallengeTab&&lbState107.challengesLoaded){
   lbState107.type='op';
   queueMicrotask(()=>{if(tab==='leaderboard')fetchAndRenderLeaderboard107(true);});
  }
  const t=lbState107.type,d=lbState107.data;
- const selectedCh=showChallengeTab?(openChallenges.find(c=>c.id===lbState107.challengeId)||openChallenges[0]):null;
+ const selectedCh=openChallenges.length?(openChallenges.find(c=>c.id===lbState107.challengeId)||openChallenges[0]):null;
  if(selectedCh&&lbState107.challengeId!==selectedCh.id)lbState107.challengeId=selectedCh.id;
  const songMeta=d?.song||getAllSearchableSongs107().find(s=>s.id===lbState107.songId)||{id:lbState107.songId,title:'曲目 #'+lbState107.songId,artist:'',difficulties:[{difficulty:3,level:'15+',constant:15.7}]};
  const diffs=songMeta.difficulties||[{difficulty:3,level:'?',constant:null}];
@@ -2273,7 +2288,7 @@ function paintLeaderboardDOM107(){
  if(t==='challenge'){
   const cd=lbState107.challengeData&&selectedCh&&lbState107.challengeData.challengeId===selectedCh.id?lbState107.challengeData:null;
   const entries=cd?.entries||[];
-  bodyHTML=lbState107.challengeLoading||lbState107.challengesLoading
+  bodyHTML=lbState107.challengeLoading||lbState107.challengesLoading||!lbState107.challengesLoaded
    ?`<div class="lb-loading107">正在读取课题排行数据…</div>`
    :lbState107.challengeError
    ?`<div class="lb-empty107"><p class="err">${esc(lbState107.challengeError)}</p><button type="button" class="btn small" id="lbRetryBtn107">重试</button></div>`
@@ -2334,6 +2349,7 @@ function paintLeaderboardDOM107(){
    if(nextType==='challenge'){
     if(lbState107.type==='challenge'&&lbState107.challengeData)return;
     lbState107.type='challenge';
+    paintLeaderboardDOM107();
     fetchChallengeLeaderboard107();
     return;
    }

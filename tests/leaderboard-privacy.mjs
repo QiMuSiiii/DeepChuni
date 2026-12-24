@@ -91,8 +91,13 @@ try {
  // Other boards follow the default without errors.
  for (const type of ['op', 'rating', 'character']) assert.equal((await call('/api/leaderboard?type=' + type, 'GET', undefined, alice)).status, 200);
 
+ const challengePref = await settings(alice, {boards: {challenge: 'anonymous'}});
+ assert.equal(challengePref.boards.challenge, 'anonymous', 'challenge board mode persists independently');
+ const challengeReset = await settings(alice, {boards: {challenge: null}});
+ assert.equal(challengeReset.boards.challenge, undefined, 'null restores challenge to the default mode');
+
  // Validation.
- for (const bad of [{boards: {foo: 'public'}}, {boards: {song: 'hidden'}}, {boards: []}, {boards: null}, {hideAvatar: 'yes'}]) {
+ for (const bad of [{boards: {foo: 'public'}}, {boards: {song: 'hidden'}}, {boards: {challenge: 'hidden'}}, {boards: []}, {boards: null}, {hideAvatar: 'yes'}]) {
   assert.equal((await call('/api/account/leaderboard', 'PATCH', bad, alice)).status, 400, JSON.stringify(bad));
  }
  console.log('PASS leaderboard privacy: per-board modes, per-field visibility, defaults and validation');

@@ -682,7 +682,7 @@ function resolveTrophyColor108(t){
  return 'normal';
 }
 const LEADERBOARD_MODES=['public','anonymous','off'];
-const LEADERBOARD_BOARD_TYPES=['op','rating','song','character'];
+const LEADERBOARD_BOARD_TYPES=['op','rating','song','character','challenge'];
 // 公开上榜时可单独隐藏的个人信息；匿名上榜等于全部隐藏（底板除外）。
 const LEADERBOARD_HIDE_FIELDS=['hideName','hideAvatar','hideTrophy','hideLevel','hideBoard'];
 function leaderboardPreferences(preferences){

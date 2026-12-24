@@ -13,7 +13,7 @@ function openLeaderboardSettings(){
  draft.boards={...draft.boards};
  const choices=[['public','公开上榜'],['anonymous','匿名上榜'],['off','不参与排名']];
  const modeShort={public:'公开',anonymous:'匿名',off:'不上榜'};
- const boardLabels=[['op','OP 榜'],['rating','Rating 榜'],['song','单曲榜'],['character','角色榜']];
+ const boardLabels=[['op','OP 榜'],['rating','Rating 榜'],['song','单曲榜'],['character','角色榜'],['challenge','当期课题']];
  const fieldLabels=[['hideName','名字'],['hideAvatar','头像'],['hideTrophy','称号'],['hideLevel','等级'],['hideBoard','底板']];
  dialog.innerHTML=`<form method="dialog" class="dialoghead"><h2 id="leaderboardSettingsTitle">上榜设置</h2><button class="textbtn leaderboard-settings-close">关闭</button></form>
  <form class="leaderboard-settings-form">

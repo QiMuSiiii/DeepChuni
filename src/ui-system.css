@@ -5144,10 +5144,32 @@
   }
 
   #versionPage .version-heading,
-  #leaderboardPage .lb-header107,
   #gamesPage .games-page-head167,
   #activityPage .ah-topbar {
     justify-content: flex-start;
+  }
+
+  #leaderboardPage .lb-header107 {
+    justify-content: flex-start;
+    align-items: center;
+  }
+
+  #leaderboardPage .lb-header107 > .leaderboard-heading {
+    order: 1;
+    min-width: 0;
+  }
+
+  #leaderboardPage .lb-header107 > #openLeaderboardSettings,
+  #leaderboardPage .lb-header107 > .leaderboard-settings-button {
+    order: 2;
+    margin-left: auto;
+    flex: 0 0 auto;
+  }
+
+  #leaderboardPage .lb-header107 > .lb-tabs107 {
+    order: 3;
+    flex: 1 0 100%;
+    margin-left: 0;
   }
 
   #versionPage .version-heading > .version-trophy-controls120,
@@ -5300,6 +5322,12 @@
       height: 32px;
       padding: 0 10px;
       font-size: 12px;
+      margin-left: auto;
+    }
+
+    #leaderboardPage .lb-header107 > .lb-tabs107 {
+      flex: 1 0 100%;
+      width: 100%;
     }
 
     #gamesPage .games-page-head167 > h2 {
