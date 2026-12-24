@@ -3869,6 +3869,12 @@
     }
   }
 
+  #siteAccountBody .source79-card-acts226 .source-export-toggle {
+    height: 33px;
+    border-radius: 9px;
+    font-size: 13px;
+  }
+
   .source-export-menu[open] > .source-export-toggle {
     border-color: var(--ds-accent);
     background: var(--ds-accent-soft);
