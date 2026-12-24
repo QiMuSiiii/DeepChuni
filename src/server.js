@@ -1915,6 +1915,21 @@ function bestLeaderboardEntries(entries,metric){
  }
  return [...winners.values()];
 }
+function leaderboardPlayerDetails(pref,player){
+ if(typeof reconcileTrophyWithCatalog299==='function'){
+  if(pref?.trophyDisplay)pref={...pref,trophyDisplay:reconcileTrophyWithCatalog299(pref.trophyDisplay)};
+  if(player?.trophy)player={...player,trophy:reconcileTrophyWithCatalog299(player.trophy)};
+ }
+ const catalog=typeof ownedTrophyCatalog109==='function'?ownedTrophyCatalog109():PROFILE_TROPHIES.trophies;
+ const trophyObj=selectedTrophy109(catalog,pref,player);
+ return {
+  trophy:trophyObj?.name||null,
+  trophyColor:trophyGroup109(trophyObj)==='aj-ult'?'ultima':resolveTrophyColor108(trophyObj),
+  level:player?.level??null,
+  rebornCount:player?.reborn_count??null
+ };
+}
+
 async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
  const res=await getLeaderboardCache136(env,period,'roster',async()=>{
   scheduleLeaderboardBackfill108(env,ctx,needSongIndex);
@@ -1946,12 +1961,6 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    const equippedAvatar=(equippedId!=null&&avatarByGameId.get(Number(equippedId)))||(typeof matchAvatarByCharacterName==='function'?matchAvatarByCharacterName(s.character_name||meta?.player?.characterName):null)||null;
    const equippedName=(typeof s.character_name==='string'&&s.character_name.trim().slice(0,100))||equippedAvatar?.name||null;
    const avatarUrl=resolveLeaderboardSourceAvatarUrl(s,pref,meta);
-   if(typeof reconcileTrophyWithCatalog299==='function'){
-    if(pref?.trophyDisplay)pref.trophyDisplay=reconcileTrophyWithCatalog299(pref.trophyDisplay);
-    if(meta?.player?.trophy)meta.player.trophy=reconcileTrophyWithCatalog299(meta.player.trophy);
-   }
-   const fullLbTrophyCat=typeof ownedTrophyCatalog109==='function'?ownedTrophyCatalog109():PROFILE_TROPHIES.trophies;
-   const trophyObj=selectedTrophy109(fullLbTrophyCat,pref,meta?.player);
    const pickMetric=(...vals)=>{for(const value of vals){if(value===null||value===undefined||value==='')continue;const n=Number(value);if(Number.isFinite(n))return n;}return null;};
    const cnOp=pickMetric(meta?.cnOp,s.payload_cn_op);
    const rawOpMax=pickMetric(meta?.cnOpMax,s.payload_cn_op_max);
@@ -1977,10 +1986,7 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
     playerName:pref?.displayName||meta?.player?.name||null,
     avatar:avatarUrl,
     board,
-    trophy:trophyObj?.name||null,
-    trophyColor:trophyGroup109(trophyObj)==='aj-ult'?'ultima':resolveTrophyColor108(trophyObj),
-    level:meta?.player?.level??null,
-    rebornCount:meta?.player?.reborn_count??null,
+    ...leaderboardPlayerDetails(pref,meta?.player),
     characterName:equippedName,
     characterLevel:equippedCharacterLevel({character:{level:s.character_level}}),
     characterAvatar:equippedAvatar?('/theme/'+encodeURIComponent(equippedAvatar.id)+'?head=1'):null,
@@ -2037,6 +2043,14 @@ function publicCollectibleSlots(raw,settings,mode){
  };
 }
 
+function publicLeaderboardDetails(entry,settings,mode){
+ if(mode!=='public'||!entry)return {};
+ return {
+  ...(settings?.hideTrophy?{}:{trophy:entry.trophy,trophyColor:entry.trophyColor}),
+  ...(settings?.hideLevel?{}:{level:entry.level,rebornCount:entry.rebornCount})
+ };
+}
+
 function publishedLeaderboard(snap,type,user,privacy,equippedMap=null){
  const modeOf=userId=>leaderboardBoardMode(privacy.get(userId),type);
  const entries=snap.entries.filter(entry=>modeOf(entry.userId)!=='off');
@@ -2064,8 +2078,7 @@ function publishedLeaderboard(snap,type,user,privacy,equippedMap=null){
    continue;
   }
   row.avatar=hidden('hideAvatar')?'/theme/'+encodeURIComponent(character?.id||DEFAULT_AVATAR_ID)+'?head=1':entry.avatar;
-  if(!hidden('hideTrophy')){row.trophy=entry.trophy;row.trophyColor=entry.trophyColor;}
-  if(!hidden('hideLevel')){row.level=entry.level;row.rebornCount=entry.rebornCount;}
+  Object.assign(row,publicLeaderboardDetails(entry,settings,modeOf(entry.userId)));
   if(type==='song')row.score=entry.score;
   else if(type==='rating')row.rating=entry.rating;
   else{

@@ -29,7 +29,7 @@ async function player(username, displayName, avatar) {
     scores: [{ id: 2652, level_index: 3, score: 1009000, full_combo: 'alljustice' }],
     meta: { version: 24500 }
   };
-  const summary = { player: payload.player, cnOp: 110000, cnOpMax: 117483, cnOpPct: 93.6, cnRating: 16.8, partial: false, scoreCount: 1 };
+  const summary = { player: {...payload.player, reborn_count: 3}, cnOp: 110000, cnOpMax: 117483, cnOpPct: 93.6, cnRating: 16.8, partial: false, scoreCount: 1 };
   await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,summary_meta,synced_at,sample_eligible,source_tag) VALUES(?,?,'lxns','oauth',?,'',?,?,?,?,1,'cn_arcade')")
     .bind(id, reg.data.user.id, String(300000000000 + seq), JSON.stringify(payload), JSON.stringify({ avatar, board: 'gold' }), JSON.stringify(summary), now).run();
   await DB.prepare('UPDATE users SET active_source_id=? WHERE id=?').bind(id, reg.data.user.id).run();
@@ -60,6 +60,21 @@ try {
   assert.equal(baseline.status, 200, baseline.text);
   assert.deepEqual(baseline.data.entries.map(row => row.displayName), ['爱丽丝', '鲍勃', '卡萝']);
   assert.equal(baseline.data.entries[0].avatarUrl, '/theme/character-10?head=1', 'public challenge rows keep the resolved player avatar');
+  const first = baseline.data.entries[0];
+  assert.deepEqual([first.level, first.rebornCount, first.trophy, first.trophyColor], [70, 3, 'PRIVACY_TROPHY', 'gold']);
+  assert.ok(baseline.data.entries.every(row => !('sourceOrigin' in row) && !('provider' in row)));
+
+  await DB.prepare("UPDATE sources SET preferences=json_patch(preferences,?) WHERE user_id=?")
+    .bind(JSON.stringify({trophyId: 99999991, trophyDisplay: {id: 99999991, name: '选中的称号', color: 'gold'}}), alice.user.id).run();
+  await save(alice.cookie, {hideLevel: true});
+  const noLevel = (await call('/api/challenges/ch-priv-1/clear-wall')).data.entries[0];
+  assert.equal(noLevel.trophy, '选中的称号');
+  assert.ok(!('level' in noLevel) && !('rebornCount' in noLevel));
+  await save(alice.cookie, {hideLevel: false, hideTrophy: true});
+  const noTrophy = (await call('/api/challenges/ch-priv-1/clear-wall')).data.entries[0];
+  assert.deepEqual([noTrophy.level, noTrophy.rebornCount], [70, 3]);
+  assert.ok(!('trophy' in noTrophy) && !('trophyColor' in noTrophy));
+  await save(alice.cookie, {hideTrophy: false});
 
   const stored = await save(alice.cookie, { boards: { challenge: 'anonymous' } });
   assert.equal(stored.boards.challenge, 'anonymous');
@@ -73,6 +88,8 @@ try {
   assert.match(anonAlice.displayName, /【匿名】$/);
   assert.doesNotMatch(anonAlice.displayName, /爱丽丝/);
   assert.equal(anonAlice.avatarUrl, DEFAULT_AVATAR, 'anonymous challenge rows use the anonymous avatar');
+  for (const key of ['level','rebornCount','trophy','trophyColor']) assert.ok(!(key in anonAlice), key);
+  assert.equal(anonAlice.highestTierName, '达成');
   assert.doesNotMatch(anonAlice.avatarUrl, /character-10/, 'anonymous challenge rows must not leak the real avatar');
   assert.equal(anonWall.data.entries.find(row => row.displayName === '鲍勃').avatarUrl, '/theme/character-20?head=1');
   assert.ok(!anonWall.text.includes(alice.user.id), 'anonymous challenge rows must not leak user id');

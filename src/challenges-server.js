@@ -777,12 +777,13 @@ function challengeWallBoardFromSource(s,liveMaxOp){
 }
 
 async function challengeWallPlayerSources(env,userIds){
- const avatars=new Map(),boards=new Map();
- if(!userIds.length)return {avatars,boards};
+ const players=new Map();
+ if(!userIds.length)return players;
  const [{maxOp:liveMaxOp},sourcesRes]=await Promise.all([
   typeof ensureCnStandardCatalog107==='function'?ensureCnStandardCatalog107(env).catch(()=>({maxOp:0})):Promise.resolve({maxOp:0}),
   env.DB.prepare(`SELECT s.id,s.user_id,s.provider,s.synced_at,u.active_source_id,
-  json_object('avatar',json_extract(s.preferences,'$.avatar'),'quickSyncPriority',json_extract(s.preferences,'$.quickSyncPriority')) preferences,
+  json_object('avatar',json_extract(s.preferences,'$.avatar'),'quickSyncPriority',json_extract(s.preferences,'$.quickSyncPriority'),
+   'trophyId',json_extract(s.preferences,'$.trophyId'),'trophyDisplay',json_extract(s.preferences,'$.trophyDisplay')) preferences,
   CASE WHEN json_extract(s.preferences,'$.avatarData') LIKE 'data:image/%;base64,%' THEN 1 ELSE 0 END custom_avatar,
   COALESCE(json_extract(s.summary_meta,'$.player.characterId'),json_extract(s.payload,'$.player.character.id'),json_extract(s.payload,'$.player.characterId')) AS equipped_character_id,
   COALESCE(json_extract(s.summary_meta,'$.player.characterName'),json_extract(s.payload,'$.player.character.name')) AS character_name,
@@ -809,10 +810,13 @@ async function challengeWallPlayerSources(env,userIds){
   const activeId=list[0].active_source_id;
   list.sort((a,b)=>(a.id===activeId?-1:b.id===activeId?1:0)||(b.priority-a.priority)||(b.syncedAt-a.syncedAt)||String(a.id).localeCompare(String(b.id)));
   const s=list[0];
-  avatars.set(userId,resolveLeaderboardSourceAvatarUrl(s,s.pref,s.meta));
-  boards.set(userId,challengeWallBoardFromSource(s,Number(liveMaxOp)||0));
+  players.set(userId,{
+   avatar:resolveLeaderboardSourceAvatarUrl(s,s.pref,s.meta),
+   board:challengeWallBoardFromSource(s,Number(liveMaxOp)||0),
+   ...leaderboardPlayerDetails(s.pref,s.meta?.player)
+  });
  }
- return {avatars,boards};
+ return players;
 }
 
 async function challengeClearWall(env,challengeId,currentUser=null){
@@ -828,19 +832,20 @@ async function challengeClearWall(env,challengeId,currentUser=null){
   hydrateEquippedCollectibles(publicUserIds,env),
   challengeWallPlayerSources(env,wallUserIds)
  ]);
- const playerAvatars=playerSources.avatars,playerBoards=playerSources.boards;
  const entries=rows.results.map((r,i)=>{
-  const settings=privacy.get(r.user_id),anonymous=mode(r.user_id)==='anonymous';
-  const equipped=publicCollectibleSlots(equipment.get(r.user_id),settings,mode(r.user_id));
+  const player=playerSources.get(r.user_id),visibility=mode(r.user_id);
+  const settings=privacy.get(r.user_id),anonymous=visibility==='anonymous';
+  const equipped=publicCollectibleSlots(equipment.get(r.user_id),settings,visibility);
   const character=avatarById.get(settings?.avatarId)||avatarById.get(DEFAULT_AVATAR_ID);
   const displayName=anonymous||settings?.hideName?(character?.name||'大肥鹅')+'【匿名】':r.display_name||r.username;
   const hideAvatar=anonymous||settings?.hideAvatar;
   const fallback=hideAvatar?(character?.id||DEFAULT_AVATAR_ID):null;
-  const playerAvatar=hideAvatar?'/theme/'+encodeURIComponent(fallback)+'?head=1':(playerAvatars.get(r.user_id)||'/theme/'+encodeURIComponent(DEFAULT_AVATAR_ID)+'?head=1');
+  const playerAvatar=hideAvatar?'/theme/'+encodeURIComponent(fallback)+'?head=1':(player?.avatar||'/theme/'+encodeURIComponent(DEFAULT_AVATAR_ID)+'?head=1');
   const isMe=Boolean(currentUser?.id&&r.user_id===currentUser.id);
   // 匿名上榜仍显示底板；隐藏底板时按无底板发布。
-  const board=settings?.hideBoard?'none':(playerBoards.get(r.user_id)||'none');
+  const board=settings?.hideBoard?'none':(player?.board||'none');
   return {rank:i+1,isMe,displayName,avatarUrl:equipped?.avatar?.assetUrl||playerAvatar,board,
+   ...publicLeaderboardDetails(player,settings,visibility),
    bestScore:r.best_score,firstClearAt:r.first_clear_at,bestUpdatedAt:r.best_updated_at,clearedTierCount:r.cleared_tier_count,
    highestTierName:r.tier_name,equipped};
  });

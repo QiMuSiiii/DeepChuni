@@ -2115,6 +2115,25 @@ function ensureLbCollectiblesReady107(eq){
  }
 }
 
+function lbPlayerInfoMarkup(row,name,badgeHtml,pill,siteTrophy){
+ const level=playerLevelMarkup({level:row.level,reborn_count:row.rebornCount},'lb-lv-tag107');
+ const resolvedColor=typeof resolveTrophyColor108==='function'?resolveTrophyColor108({name:row.trophy,color:row.trophyColor}):(row.trophyColor||'normal');
+ const verTier=typeof versionTrophyTier108==='function'?versionTrophyTier108(row.trophy):'';
+ const verCls=verTier?` ver-fx-${verTier}`:'';
+ const legendSparks=verTier==='legend'?'<i class="lb-vfx-star108 s1" aria-hidden="true"></i><i class="lb-vfx-star108 s2" aria-hidden="true"></i>':'';
+ const trophyTxt=siteTrophy||(row.trophy?`<span class="lb-trophy-tag107 color-${esc(resolvedColor)}${verCls}" title="${esc(row.trophy)}"><span class="lb-trophy-text108"><span class="net-title-track108"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(row.trophy):''}>${esc(row.trophy)}</span></span>${legendSparks}</span>`:'');
+ return `<div class="lb-player-info107">
+   <div class="lb-player-name-row107">
+    <b title="${esc(name)}">${esc(name)}</b>
+    ${badgeHtml}
+    ${row.isMe?'<span class="lb-me-pill107">我</span>':''}
+    ${pill}
+    ${level}
+   </div>
+   ${trophyTxt?`<div class="lb-player-sub-row107">${trophyTxt}</div>`:''}
+  </div>`;
+}
+
 function renderChallengeLbRow107(row){
  const eq=row.equipped||null;
  ensureLbCollectiblesReady107(eq);
@@ -2123,7 +2142,7 @@ function renderChallengeLbRow107(row){
  const badgeHtml=eq?.profile_badge&&typeof window.renderProfileBadgeHtml==='function'
   ?window.renderProfileBadgeHtml(eq.profile_badge,{dense:true}):'';
  const tierPill=row.highestTierName
-  ?`<span class="lb-ch-tier-pill" title="最高达成档位">${esc(row.highestTierName)}</span>`:'';
+  ?`<span class="lb-ch-tier-pill" title="最高达成档位 · ${esc(row.highestTierName)}">${esc(row.highestTierName)}</span>`:'';
  const hasScore=row.bestScore!=null&&Number.isFinite(Number(row.bestScore));
  const scoreHtml=hasScore
   ?`<strong class="lb-main-val107 scorevalue">${Number(row.bestScore).toLocaleString('en-US')}</strong>`
@@ -2133,18 +2152,10 @@ function renderChallengeLbRow107(row){
  return `<article class="lb-row107 lb-challenge-row board-${board} ${row.isMe?'is-me107':''}">
   ${lbRankBadgeMarkup107(Number(row.rank)||1,false)}
   ${leaderboardPlayerAvatar138(row.avatarUrl,38,'',eq)}
-  <div class="lb-player-info107">
-   <div class="lb-player-name-row107">
-    <b title="${esc(row.displayName||'玩家')}">${esc(row.displayName||'玩家')}</b>
-    ${badgeHtml}
-    ${row.isMe?'<span class="lb-me-pill107">我</span>':''}
-    ${tierPill}
-   </div>
-   ${siteTrophy?`<div class="lb-player-sub-row107">${siteTrophy}</div>`:''}
-  </div>
+  ${lbPlayerInfoMarkup(row,row.displayName||'玩家',badgeHtml,tierPill,siteTrophy)}
   <div class="lb-row-metric107 lb-ch-metric">
    ${scoreHtml}
-   <small class="lb-ch-clear-time" title="首次通关时间">${esc(clearTime)}</small>
+   <small class="lb-ch-clear-time" title="首次通关时间"><span>${esc(clearTime)}</span></small>
   </div>
  </article>`;
 }
@@ -2204,25 +2215,10 @@ function renderLbRow107(row,type){
    ${leaderboardMetric(row,type,false)}
   </article>`;
  }
- const level=playerLevelMarkup({level:row.level,reborn_count:row.rebornCount},'lb-lv-tag107');
- const resolvedColor=typeof resolveTrophyColor108==='function'?resolveTrophyColor108({name:row.trophy,color:row.trophyColor}):(row.trophyColor||'normal');
- const verTier=typeof versionTrophyTier108==='function'?versionTrophyTier108(row.trophy):'';
- const verCls=verTier?` ver-fx-${verTier}`:'';
- const legendSparks=verTier==='legend'?'<i class="lb-vfx-star108 s1" aria-hidden="true"></i><i class="lb-vfx-star108 s2" aria-hidden="true"></i>':'';
- const trophyTxt=siteTrophy||(row.trophy?`<span class="lb-trophy-tag107 color-${esc(resolvedColor)}${verCls}" title="${esc(row.trophy)}"><span class="lb-trophy-text108"><span class="net-title-track108"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(row.trophy):''}>${esc(row.trophy)}</span></span>${legendSparks}</span>`:'');
  return `<article class="lb-row107 board-${esc(row.board||'none')} ${row.isMe?'is-me107':''}">
   ${lbRankBadgeMarkup107(row.rank,row.tied)}
   ${leaderboardPlayerAvatar138(row.avatar,38,'',eq)}
-  <div class="lb-player-info107">
-   <div class="lb-player-name-row107">
-    <b title="${esc(row.name)}">${esc(row.name)}</b>
-    ${badgeHtml}
-    ${row.isMe?'<span class="lb-me-pill107">我</span>':''}
-    ${sourcePill}
-    ${level}
-   </div>
-   ${trophyTxt?`<div class="lb-player-sub-row107">${trophyTxt}</div>`:''}
-  </div>
+  ${lbPlayerInfoMarkup(row,row.name,badgeHtml,sourcePill,siteTrophy)}
   ${leaderboardMetric(row,type,false)}
  </article>`;
 }

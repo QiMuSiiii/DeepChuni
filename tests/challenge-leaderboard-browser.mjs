@@ -6,6 +6,28 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODUL
 
 const settle = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 
+async function checkChallengeProfiles(page, persona) {
+  for (const [width, height] of [[320,568],[375,812],[812,375],[768,1024],[1024,768],[1440,900]]) {
+    await page.setViewportSize({width, height});
+    await settle(page);
+    const rows = page.locator('#leaderboardPage .lb-challenge-row');
+    const label = persona + ' ' + width + 'x' + height;
+    assert.equal(await rows.locator('[data-lb-source], .lb-prov-pill107').count(), 0, label);
+    assert.equal(await rows.locator('.lb-ch-tier-pill + .lb-lv-tag107[aria-label="玩家等级 568"]').count(), 3, label);
+    assert.equal(await rows.locator('.lb-trophy-tag107').count(), 1, label);
+    assert.match(await rows.nth(3).locator('.lb-trophy-tag107').innerText(), /官方称号/, label);
+    assert.equal(await rows.nth(2).locator('.lb-lv-tag107, .lb-player-sub-row107').count(), 0, label);
+    const fits = await rows.evaluateAll(els => els.every(row => {
+      const info = row.querySelector('.lb-player-info107').getBoundingClientRect();
+      return [...row.querySelectorAll('.lb-ch-tier-pill, .lb-lv-tag107, .lb-trophy-tag107')].every(el => {
+        const box = el.getBoundingClientRect();
+        return box.width > 0 && box.left >= info.left - 1 && box.right <= info.right + 1;
+      });
+    }));
+    assert.ok(fits, label + ' player details must stay inside the player column');
+  }
+}
+
 async function registerPlayer(ctx, baseUrl, username, displayName) {
   const res = await ctx.request.post(baseUrl + '/api/auth/register', {
     headers: { Origin: baseUrl },
@@ -434,6 +456,7 @@ const errors = [];
     assertUnifiedTrophyBox(desktopChPrism.prism, desktopOffW, desktopOffH, desktopChPrism.subRow, 'Desktop Challenge Prism', true);
     assert.ok(desktopChXmas.rowH <= desktopOffRowH + 2, `Desktop Challenge Xmas rowH ${desktopChXmas.rowH} vs official rowH ${desktopOffRowH}`);
     assert.ok(desktopChPrism.rowH <= desktopOffRowH + 2, `Desktop Challenge Prism rowH ${desktopChPrism.rowH} vs official rowH ${desktopOffRowH}`);
+    await checkChallengeProfiles(page, 'guest');
 
     // Switch to ch-open-2
     await page.locator('#leaderboardPage [data-lb-challenge-id="ch-open-2"]').click();
@@ -547,6 +570,7 @@ const errors = [];
     await p1Page.locator('#leaderboardPage [data-lb-type="challenge"]').waitFor();
     await p1Page.locator('#leaderboardPage [data-lb-type="challenge"]').click();
     await p1Page.locator('#leaderboardPage .lb-challenge-row.is-me107').waitFor();
+    await checkChallengeProfiles(p1Page, 'player');
 
     await db.prepare("UPDATE dev_challenges SET status='paused' WHERE status='active'").run();
     await p1Page.locator('#openLeaderboardSettings').click();
