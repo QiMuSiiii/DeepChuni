@@ -969,7 +969,7 @@ function openArcadeHub151(targetTab='guess',payload=null){
      <h2>互动工坊</h2>
     </div>
     <div class="arcade-head-right151">
-     <button type="button" class="btn small" id="arcadeOpenCmdBtn151">指令速查</button>
+     <button type="button" class="btn small" id="arcadeOpenCmdBtn151">指令速查 ↗</button>
      <button type="submit" class="btn small arcade-close-btn152" id="arcadeCloseBtn152" aria-label="关闭窗口">关闭</button>
     </div>
    </form>
