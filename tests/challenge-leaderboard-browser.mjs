@@ -392,7 +392,8 @@ const errors = [];
         hasXmas: Boolean(el.querySelector('canvas.dc-st-xmas-canvas[data-xmas-painted="1"]')),
         hasPrism: Boolean(el.querySelector('canvas.dc-st-prism-canvas[data-prism-painted="1"]')),
         hasBadge: Boolean(el.querySelector('.dc-profile-badge')),
-        avatar: el.querySelector('img.lb-avatar107')?.getAttribute('src') || ''
+        avatar: el.querySelector('img.lb-avatar107')?.getAttribute('src') || '',
+        board: [...el.classList].find(cls => cls.startsWith('board-')) || ''
       }))
     );
     assert.equal(chRows.length, 4, 'ch-open-1 should have 4 visible rows (p5 off excluded)');
@@ -413,6 +414,12 @@ const errors = [];
     assert.equal(chRows[3].metric, '人工认证', 'manual completion without score shows 人工认证');
     assert.doesNotMatch(chRows[3].avatar, /avatar-blue-whale-reference/, 'p3 challenge row must not fall back to 大肥鹅');
     assert.ok(chRows.every(r => /^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}$/.test(r.time)), 'firstClearAt formatted cleanly');
+    const wallBoards = await guestCtx.request.get(server.url + '/api/challenges/ch-open-1/clear-wall');
+    assert.equal(wallBoards.ok(), true, await wallBoards.text());
+    const wallBoardByName = Object.fromEntries(((await wallBoards.json()).entries || []).map(row => [row.displayName, row.board]));
+    assert.ok(chRows.every(r => r.board === 'board-' + (wallBoardByName[r.name] || 'none')), 'challenge rows must paint the published player board: ' + JSON.stringify({ chRows, wallBoardByName }));
+    assert.ok(chRows.some(r => r.board !== 'board-none'), 'challenge leaderboard must show at least one equipped player board');
+    assert.equal(chRows[2].board, 'board-' + (wallBoardByName[chRows[2].name] || 'none'), 'anonymous challenge rows still show the player board');
 
     const chXmas = await verifyCanvasPainted(page, '#leaderboardPage .lb-challenge-row canvas.dc-st-xmas-canvas');
     const chPrism = await verifyCanvasPainted(page, '#leaderboardPage .lb-challenge-row canvas.dc-st-prism-canvas');
