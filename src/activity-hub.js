@@ -21,6 +21,7 @@ const state={
  challenges:[],
  selectedChallengeId:null,
  clearWalls:new Map(),
+ clearWallRequested:new Set(),
  wallExpanded:false,
  shopListings:[],
  shopCat:'all',
@@ -212,11 +213,28 @@ function renderMiniPassportHtml(isShopDock){
 
 async function loadClearWall(chId){
  if(!chId)return;
+ state.clearWallRequested.add(chId);
  try{
   const d=await fetchJson('/api/challenges/'+encodeURIComponent(chId)+'/clear-wall');
   state.clearWalls.set(chId,d.entries||[]);
   render();
  }catch{}
+}
+
+function revealSelectedCourseTab(){
+ if(!state.host||!state.selectedChallengeId)return;
+ const nav=state.host.querySelector('.ah-course-nav');
+ const activeTab=nav?.querySelector('.ah-course-tab[aria-selected="true"]');
+ if(!nav||!activeTab)return;
+ const navLeft=nav.scrollLeft;
+ const navRight=navLeft+nav.clientWidth;
+ const tabLeft=activeTab.offsetLeft;
+ const tabRight=tabLeft+activeTab.offsetWidth;
+ if(tabLeft<navLeft+12){
+  nav.scrollLeft=Math.max(0,tabLeft-12);
+ }else if(tabRight>navRight-12){
+  nav.scrollLeft=Math.max(0,tabRight-nav.clientWidth+12);
+ }
 }
 
 function renderChallengesView(){
@@ -225,81 +243,106 @@ function renderChallengesView(){
  }
  if(!state.selectedChallengeId||!state.challenges.some(c=>c.id===state.selectedChallengeId)){
   state.selectedChallengeId=state.challenges[0].id;
-  loadClearWall(state.selectedChallengeId);
  }
- const cardsHtml=state.challenges.map(ch=>{
+ const selCh=state.challenges.find(c=>c.id===state.selectedChallengeId)||state.challenges[0];
+ if(!state.clearWallRequested.has(selCh.id)){
+  loadClearWall(selCh.id);
+ }
+
+ const courseNavHtml=`<div class="ah-course-nav" role="tablist" aria-label="挑战课题列表">${state.challenges.map(ch=>{
   const grants=Array.isArray(ch.myGrants)?ch.myGrants:[];
-  const grantedSet=new Set(grants.map(g=>g.tierId));
-  if(ch.myCompletion?.tierId)grantedSet.add(ch.myCompletion.tierId);
-  const k=Number(ch.pickCount)||ch.songs.length;
-  const n=ch.songs.length;
-  const ruleLabel=k<n?`${n}选${k} · 连续Recent`:`${n}曲连打 · 连续Recent`;
-  const songsHtml=(ch.songs||[]).map(s=>{
-   const diff=Number(s.difficulty)||0;
-   const reqHtml=songReqBadgesHtml(s);
-   return `<div class="ah-song">
-    <img class="ah-song-jacket" src="/jacket/${encodeURIComponent(s.id)}" alt="" loading="lazy" decoding="async">
-    <div class="ah-song-info">
-     <span class="ah-song-title" title="${hEsc(s.title)}">${hEsc(s.title)}</span>
-     <span class="ah-song-meta"><span class="ah-diff d-${diff}">${DIFF_LABELS[diff]||'MAS'}</span>${s.level?`<span>${hEsc(s.level)}</span>`:''}${reqHtml}</span>
-    </div>
-   </div>`;
-  }).join('');
-
-  let nextMarked=false;
-  const tiersHtml=(ch.tiers||[]).map(t=>{
-   const ok=grantedSet.has(t.id);
-   const isNext=!ok&&!nextMarked;
-   if(isNext)nextMarked=true;
-   const cols=Array.isArray(t.collectibles)?t.collectibles:[];
-   const chips=cols.map(c=>c.type==='site_trophy'&&typeof window.renderSiteTrophyHtml==='function'
-    ?window.renderSiteTrophyHtml(c,{compact:true,dense:true})
-    :`<span class="ah-reward-chip" title="${hEsc(c.name)}">${c.assetUrl?`<img src="${hEsc(c.thumbUrl||c.assetUrl)}" alt="">`:''}<span>${hEsc(c.name)}</span></span>`).join('')
-    +(Number(t.currencyAmount)>0?`<span class="ah-reward-chip is-coin">+${Number(t.currencyAmount)} ${hEsc(state.currencyName)}</span>`:'')
-    +(!cols.length&&!Number(t.currencyAmount)&&t.reward?`<span class="ah-reward-chip">${hEsc(t.reward)}</span>`:'');
-   return `<div class="ah-tier${ok?' is-unlocked':''}${isNext?' is-next':''}">
-    <div class="ah-tier-top">
-     <span class="ah-tier-name">${hEsc(t.name)}</span>
-     ${ok?'<span class="ah-pill is-ok">已解锁</span>':(isNext?'<span class="ah-pill is-warn">下一目标</span>':'<span class="ah-pill">未达标</span>')}
-    </div>
-    <div class="ah-tier-cond">${tierCondHtml(t,ch.songs)}</div>
-    <div class="ah-tier-rewards">${chips}</div>
-   </div>`;
-  }).join('');
-
+  const gSet=new Set(grants.map(g=>g.tierId));
+  if(ch.myCompletion?.tierId)gSet.add(ch.myCompletion.tierId);
   const avail=challengeAvailability(ch);
-  const latestSub=(ch.mySubmissions||[])[0]||null;
-  const subBadge=latestSub?`<span class="ah-pill ${latestSub.status==='approved'?'is-ok':latestSub.status==='pending'?'is-warn':''}">${hEsc(SUB_LABELS[latestSub.status]||latestSub.status)}${latestSub.reviewNote?' · '+hEsc(latestSub.reviewNote):''}</span>`:'';
-  const bestText=ch.myCompletion?.bestScore!=null?`我的最高连打：${Number(ch.myCompletion.bestScore).toLocaleString('en-US')}（已解锁 ${grantedSet.size}/${(ch.tiers||[]).length} 档）`:(grantedSet.size?`已解锁 ${grantedSet.size}/${(ch.tiers||[]).length} 档`:'同步可信数据源自动判定，高分一次解锁全部达标档位');
-  const selected=ch.id===state.selectedChallengeId;
-  return `<article class="ah-card${selected?' is-selected':''}${avail.open?'':' is-closed'}" data-ah-ch-card="${hEsc(ch.id)}">
-   <div class="ah-card-head">
-    <div>
-     <h3 class="ah-card-title">${hEsc(ch.title)}</h3>
-     ${ch.description?`<p class="ah-card-desc ah-challenge-desc">${hEsc(ch.description)}</p>`:''}
-    </div>
-    <div class="ah-badges">
-     <span class="ah-pill">${hEsc(ruleLabel)}</span>
-     ${ch.strictOrder?'<span class="ah-pill is-warn">严格顺序</span>':''}
-     ${!avail.open?`<span class="ah-pill is-warn">${hEsc(avail.label)}</span>`:''}
-     <span class="ah-pill is-ok">${Number(ch.clearCount||0)} 人通关</span>
-     ${ch.startsAt&&Number(ch.startsAt)>Date.now()?`<span class="ah-pill">开始 ${hEsc(fmtTime(ch.startsAt))}</span>`:''}
-     ${ch.endsAt?`<span class="ah-pill">截止 ${hEsc(fmtTime(ch.endsAt))}</span>`:''}
-    </div>
+  const selected=ch.id===selCh.id;
+  const metaHtml=!avail.open
+   ?`<span class="ah-course-tab-meta is-closed">${hEsc(avail.label)}</span>`
+   :(gSet.size?`<span class="ah-course-tab-meta is-ok">${gSet.size}/${(ch.tiers||[]).length}</span>`:'');
+  return `<button type="button" class="ah-course-tab${selected?' is-active':''}${avail.open?'':' is-closed'}" role="tab" id="ahCourseTab-${hEsc(ch.id)}" data-ah-course="${hEsc(ch.id)}" aria-selected="${selected?'true':'false'}" tabindex="${selected?'0':'-1'}" title="${hEsc(ch.title)}"><span class="ah-course-tab-title">${hEsc(ch.title)}</span>${metaHtml}</button>`;
+ }).join('')}</div>`;
+
+ const ch=selCh;
+ const grants=Array.isArray(ch.myGrants)?ch.myGrants:[];
+ const grantedSet=new Set(grants.map(g=>g.tierId));
+ if(ch.myCompletion?.tierId)grantedSet.add(ch.myCompletion.tierId);
+ const k=Number(ch.pickCount)||ch.songs.length;
+ const n=ch.songs.length;
+ const ruleLabel=k<n?`${n}选${k} · 连续Recent`:`${n}曲连打 · 连续Recent`;
+ const songsHtml=(ch.songs||[]).map(s=>{
+  const diff=Number(s.difficulty)||0;
+  const reqHtml=songReqBadgesHtml(s);
+  return `<div class="ah-song">
+   <img class="ah-song-jacket" src="/jacket/${encodeURIComponent(s.id)}" alt="" loading="lazy" decoding="async">
+   <div class="ah-song-info">
+    <span class="ah-song-title" title="${hEsc(s.title)}">${hEsc(s.title)}</span>
+    <span class="ah-song-meta"><span class="ah-diff d-${diff}">${DIFF_LABELS[diff]||'MAS'}</span>${s.level?`<span>${hEsc(s.level)}</span>`:''}${reqHtml}</span>
    </div>
-   <div class="ah-songs">${songsHtml}</div>
-   <div class="ah-tier-rail">${tiersHtml}</div>
-   <div class="ah-card-foot">
-    <span class="ah-card-desc">${hEsc(bestText)} ${subBadge}</span>
-    <div class="ah-actions">
-     <button type="button" class="ah-btn" data-ah-wall="${hEsc(ch.id)}">通关墙</button>
-     <button type="button" class="ah-btn is-primary" data-ah-proof="${hEsc(ch.id)}" ${avail.open?'':'disabled'}>${avail.open?'上传截图人工审核':hEsc(avail.label)}</button>
-    </div>
-   </div>
-  </article>`;
+  </div>`;
  }).join('');
 
- const selCh=state.challenges.find(c=>c.id===state.selectedChallengeId)||state.challenges[0];
+ let nextMarked=false;
+ const tiersHtml=(ch.tiers||[]).map(t=>{
+  const ok=grantedSet.has(t.id);
+  const isNext=!ok&&!nextMarked;
+  if(isNext)nextMarked=true;
+  const cols=Array.isArray(t.collectibles)?t.collectibles:[];
+  const chips=cols.map(c=>c.type==='site_trophy'&&typeof window.renderSiteTrophyHtml==='function'
+   ?window.renderSiteTrophyHtml(c,{compact:true,dense:true})
+   :`<span class="ah-reward-chip" title="${hEsc(c.name)}">${c.assetUrl?`<img src="${hEsc(c.thumbUrl||c.assetUrl)}" alt="">`:''}<span>${hEsc(c.name)}</span></span>`).join('')
+   +(Number(t.currencyAmount)>0?`<span class="ah-reward-chip is-coin">+${Number(t.currencyAmount)} ${hEsc(state.currencyName)}</span>`:'')
+   +(!cols.length&&!Number(t.currencyAmount)&&t.reward?`<span class="ah-reward-chip">${hEsc(t.reward)}</span>`:'');
+  return `<div class="ah-tier${ok?' is-unlocked':''}${isNext?' is-next':''}">
+   <div class="ah-tier-top">
+    <span class="ah-tier-name">${hEsc(t.name)}</span>
+    ${ok?'<span class="ah-pill is-ok">已解锁</span>':(isNext?'<span class="ah-pill is-warn">下一目标</span>':'<span class="ah-pill">未达标</span>')}
+   </div>
+   <div class="ah-tier-cond">${tierCondHtml(t,ch.songs)}</div>
+   <div class="ah-tier-rewards">${chips}</div>
+  </div>`;
+ }).join('');
+
+ const avail=challengeAvailability(ch);
+ const latestSub=(ch.mySubmissions||[])[0]||null;
+ const subBadge=latestSub?`<span class="ah-pill ${latestSub.status==='approved'?'is-ok':latestSub.status==='pending'?'is-warn':''}">${hEsc(SUB_LABELS[latestSub.status]||latestSub.status)}${latestSub.reviewNote?' · '+hEsc(latestSub.reviewNote):''}</span>`:'';
+ const bestText=ch.myCompletion?.bestScore!=null?`我的最高连打：${Number(ch.myCompletion.bestScore).toLocaleString('en-US')}（已解锁 ${grantedSet.size}/${(ch.tiers||[]).length} 档）`:(grantedSet.size?`已解锁 ${grantedSet.size}/${(ch.tiers||[]).length} 档`:'同步可信数据源自动判定，高分一次解锁全部达标档位');
+ const descText=ch.description||'同步可信数据源连续完成下方指定曲目，自动按连打成绩与达成状态解锁对应档位奖励。';
+ const songCountMeta=k<n?`${n} 选 ${k}`:`共 ${n} 首`;
+ const tierCountMeta=grantedSet.size?`已解锁 ${grantedSet.size} / ${(ch.tiers||[]).length} 档`:`共 ${(ch.tiers||[]).length} 档`;
+
+ const cardHtml=`<article class="ah-card${avail.open?'':' is-closed'}" data-ah-ch-card="${hEsc(ch.id)}">
+  <div class="ah-card-head">
+   <div>
+    <h3 class="ah-card-title">${hEsc(ch.title)}</h3>
+   </div>
+   <div class="ah-badges">
+    <span class="ah-pill">${hEsc(ruleLabel)}</span>
+    ${ch.strictOrder?'<span class="ah-pill is-warn">严格顺序</span>':''}
+    ${!avail.open?`<span class="ah-pill is-warn">${hEsc(avail.label)}</span>`:''}
+    <span class="ah-pill is-ok">${Number(ch.clearCount||0)} 人通关</span>
+    ${ch.startsAt&&Number(ch.startsAt)>Date.now()?`<span class="ah-pill">开始 ${hEsc(fmtTime(ch.startsAt))}</span>`:''}
+    ${ch.endsAt?`<span class="ah-pill">截止 ${hEsc(fmtTime(ch.endsAt))}</span>`:''}
+   </div>
+  </div>
+  <section class="ah-section ah-section-desc" aria-label="课题说明">
+   <div class="ah-section-head"><h4>课题说明</h4></div>
+   <p class="ah-card-desc ah-challenge-desc">${hEsc(descText)}</p>
+  </section>
+  <section class="ah-section ah-section-songs" aria-label="组曲">
+   <div class="ah-section-head"><h4>组曲</h4><span class="ah-section-meta">${hEsc(songCountMeta)}</span></div>
+   <div class="ah-songs">${songsHtml}</div>
+  </section>
+  <section class="ah-section ah-section-tiers" aria-label="各档位">
+   <div class="ah-section-head"><h4>各档位</h4><span class="ah-section-meta">${hEsc(tierCountMeta)}</span></div>
+   <div class="ah-tier-rail">${tiersHtml}</div>
+  </section>
+  <div class="ah-card-foot">
+   <span class="ah-card-desc">${hEsc(bestText)} ${subBadge}</span>
+   <div class="ah-actions">
+    <button type="button" class="ah-btn is-primary" data-ah-proof="${hEsc(ch.id)}" ${avail.open?'':'disabled'}>${avail.open?'上传截图人工审核':hEsc(avail.label)}</button>
+   </div>
+  </div>
+ </article>`;
+
  const wallEntries=state.clearWalls.get(selCh.id)||[];
  const shownWall=state.wallExpanded?wallEntries:wallEntries.slice(0,5);
  const wallRowsHtml=!shownWall.length
@@ -331,16 +374,19 @@ function renderChallengesView(){
    </div>`;
   }).join('')}</div>`;
 
- return `<div class="ah-ch-layout">
-  <div class="ah-ch-list">${cardsHtml}</div>
-  <aside class="ah-wall" aria-label="课题通关墙">
-   <div class="ah-wall-head">
-    <h3>通关墙 · ${hEsc(selCh.title)}</h3>
-    <span class="ah-pill">${wallEntries.length} 人</span>
-   </div>
-   ${wallRowsHtml}
-   ${wallEntries.length>5?`<button type="button" class="ah-btn" data-ah-wall-toggle>${state.wallExpanded?'收起榜单':'展开全部 ('+wallEntries.length+')'}</button>`:''}
-  </aside>
+ return `<div class="ah-ch-wrap">
+  ${courseNavHtml}
+  <div class="ah-ch-layout" role="tabpanel" aria-labelledby="ahCourseTab-${hEsc(selCh.id)}">
+   <div class="ah-ch-list">${cardHtml}</div>
+   <aside class="ah-wall" aria-label="课题通关墙">
+    <div class="ah-wall-head">
+     <h3>通关墙</h3>
+     <span class="ah-pill">${wallEntries.length} 人</span>
+    </div>
+    ${wallRowsHtml}
+    ${wallEntries.length>5?`<button type="button" class="ah-btn" data-ah-wall-toggle>${state.wallExpanded?'收起榜单':'展开全部 ('+wallEntries.length+')'}</button>`:''}
+   </aside>
+  </div>
  </div>`;
 }
 
@@ -478,6 +524,7 @@ function render(){
   ${bodyHtml}
  </div>`;
  bindEvents();
+ if(state.tab==='challenges')revealSelectedCourseTab();
  if(state.tab==='teams'&&typeof window.ensureTeamsChunk==='function'){
   window.ensureTeamsChunk().then(()=>{
    const host=state.host?.querySelector('#ahTeamsHost');
@@ -586,6 +633,32 @@ function bindEvents(){
   render();
  }));
  state.host.querySelectorAll('[data-ah-open-ledger]').forEach(b=>b.addEventListener('click',openLedgerDialog));
+ state.host.querySelectorAll('[data-ah-course]').forEach(b=>b.addEventListener('click',()=>{
+  const nextId=b.dataset.ahCourse;
+  if(!nextId||nextId===state.selectedChallengeId)return;
+  state.selectedChallengeId=nextId;
+  state.wallExpanded=false;
+  render();
+  loadClearWall(nextId);
+ }));
+ const courseNav=state.host.querySelector('.ah-course-nav');
+ if(courseNav){
+  courseNav.addEventListener('keydown',e=>{
+   const tabs=[...courseNav.querySelectorAll('[role="tab"]')];
+   if(tabs.length<2)return;
+   const idx=tabs.indexOf(document.activeElement);
+   if(idx<0)return;
+   let nextIdx=-1;
+   if(e.key==='ArrowRight')nextIdx=(idx+1)%tabs.length;
+   else if(e.key==='ArrowLeft')nextIdx=(idx-1+tabs.length)%tabs.length;
+   else if(e.key==='Home')nextIdx=0;
+   else if(e.key==='End')nextIdx=tabs.length-1;
+   if(nextIdx>=0){
+    e.preventDefault();
+    tabs[nextIdx].focus();
+   }
+  });
+ }
  state.host.querySelectorAll('[data-ah-wall]').forEach(b=>b.addEventListener('click',()=>{
   state.selectedChallengeId=b.dataset.ahWall;
   state.wallExpanded=false;
@@ -723,6 +796,7 @@ async function refresh(){
  }
  state.loading=true;
  state.refreshError='';
+ state.clearWallRequested.clear();
  render();
  try{
   const [chRes,shopRes,meRes]=await Promise.allSettled([
@@ -778,6 +852,7 @@ window.DeepChuniActivityHub={
  openChallenge(id){
   state.tab='challenges';
   state.selectedChallengeId=id;
+  state.wallExpanded=false;
   render();
   loadClearWall(id);
  },
