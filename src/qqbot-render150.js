@@ -1993,7 +1993,7 @@ async function qq164BrowserVersionTrophy(spec,region,version,resolvedTheme){
 const qqHelpFontLoads=new Map();
 async function qqHelpLoadFont(){
  await Promise.all([['help-sc-medium','500'],['help-sc-bold','700']].map(async([file,weight])=>{
-  if(!qqHelpFontLoads.has(file))qqHelpFontLoads.set(file,new FontFace('DeepChuni Help SC',`url(/theme/${file}?v=1)`,{weight}).load());
+  if(!qqHelpFontLoads.has(file))qqHelpFontLoads.set(file,new FontFace('DeepChuni Help SC',`url(/theme/${file}?v=2)`,{weight}).load());
   try{document.fonts.add(await qqHelpFontLoads.get(file));}catch{qqHelpFontLoads.delete(file);}
  }));
 }
@@ -2032,16 +2032,15 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
   }
   return lines;
  };
- const GOAL=24,TIP=20,CMD=25,cmdX=486,bubbleH=44;
- // One command: its trigger word (and synonyms) as solid chips, then the arguments. Returns the width; draws only when draw is true.
- const bubble=(cmd,x,y,{also=[],size=CMD,h=bubbleH,suffix=false,draw=true}={})=>{
-  const trigger=suffix?'':cmd.match(/^[^ ‹]+/)[0],rest=cmd.slice(trigger.length);
+ const GOAL=24,TIP=20,CMD=25,bubbleH=44;
+ // One command: its trigger word (and synonyms) as solid chips, then the arguments. Returns the width.
+ const bubble=(cmd,x,y,{also=[],size=CMD,h=bubbleH,suffix=false}={})=>{
+  const {trigger,args}=qqHelpSplit(cmd,suffix);
   const orW=28,chips=trigger?[trigger,...also]:[],chipW=chips.map(word=>Math.ceil(widthOf(word,size,700))+20);
-  const args=rest.trim(),argsW=args?widthOf(args.replace(/[‹›]/g,''),size,500):0;
+  const argW=args.map(part=>widthOf(part.text,size,suffix&&part.slot?700:500)),argsW=argW.reduce((sum,w)=>sum+w,0);
   const chipsW=chipW.reduce((sum,w)=>sum+w,0)+Math.max(0,chips.length-1)*orW;
-  const lead=chips.length?6+chipsW+(args?(rest.startsWith(' ')?11:5):6):14;
-  const w=Math.ceil(lead+(args?argsW+14:0));
-  if(!draw)return w;
+  const lead=chips.length?6+chipsW+(args.length?11:6):14;
+  const w=Math.ceil(lead+(args.length?argsW+14:0));
   const base=y+h/2+size*0.36;
   ctx.fillStyle=tint;shareCanvasRound(ctx,x,y,w,h,12);ctx.fill();
   let cx=x+6;
@@ -2052,29 +2051,33 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
    cx+=chipW[i]+orW;
   });
   cx=x+lead;
-  for(const part of args.split(/(‹[^›]+›)/)){
-   if(!part)continue;
-   const slot=part.startsWith('‹'),label=slot?part.slice(1,-1):part;
-   text(label,cx,base,size,suffix?(slot?accent:sub):ink,suffix&&slot?700:500);
-   const lw=ctx.measureText(label).width;
-   if(slot){ctx.fillStyle=accent;ctx.globalAlpha=0.6;ctx.fillRect(cx,base+size*0.24,lw,2);ctx.globalAlpha=1;}
-   cx+=lw;
-  }
+  args.forEach((part,i)=>{
+   text(part.text,cx,base,size,suffix?(part.slot?accent:sub):ink,suffix&&part.slot?700:500);
+   if(part.slot){ctx.fillStyle=accent;ctx.globalAlpha=0.6;ctx.fillRect(cx,base+size*0.24,argW[i],2);ctx.globalAlpha=1;}
+   cx+=argW[i];
+  });
   return w;
  };
 
- const HEAD=64,STRIP=64,CELL=94;
+ // Commands sit in a grid (halves, thirds or a full line), each below what it is for. The hint shares the title's line when it fits.
+ const HEAD=62,STRIP=62,GAPX=26;
  const sections=sheet.sections.map(section=>{
-  let h=HEAD+(section.strip?STRIP:0);
-  const rows=section.rows.map((row,i)=>{
-   if(section.grid)return {...row,x:(i%3)*(bodyW/3),y:h+Math.floor(i/3)*CELL};
-   const tips=row.tip?wrap(row.tip,TIP,cmdX-28):[];
-   const out={...row,tips,y:h,h:58+Math.max(0,tips.length*27-5)};
-   h+=out.h;
-   return out;
-  });
-  if(section.grid)h+=Math.ceil(rows.length/3)*CELL;
-  return {...section,rows,h:h+10};
+  const cells=[],lines=[];
+  let y=HEAD+(section.strip?STRIP:0),used=0,tipLines=0;
+  let words=false;
+  const endLine=()=>{y+=words?50:98+tipLines*27;used=0;tipLines=0;words=false;};
+  for(const row of section.rows){
+   const cols=row.wide?1:row.word?3:section.cols||2,w=(bodyW-GAPX*(cols-1))/cols;
+   if(used+1/cols>1.001)endLine();
+   if(!used)lines.push(y);
+   const goalW=widthOf(row.goal,GOAL,700),inline=Boolean(row.tip)&&goalW+12+widthOf(row.tip,TIP,500)<=w;
+   const tips=row.tip&&!inline?wrap(row.tip,TIP,w):[];
+   cells.push({...row,goalW,inline,tips,x:Math.round(used*cols)*(w+GAPX),y,w});
+   tipLines=Math.max(tipLines,tips.length);words=Boolean(row.word);
+   used+=1/cols;
+  }
+  if(used)endLine();
+  return {...section,cells,lines,h:y+6};
  });
  const heroH=302,footH=58;
  const H=pad+heroH+gap+sections.reduce((sum,s)=>sum+s.h+gap,0)+footH;
@@ -2115,23 +2118,26 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
    text(section.strip[0],x0+18,y+HEAD+31,22,accent,700);
    text(section.strip[1],x0+18+widthOf(section.strip[0],22,700)+22,y+HEAD+31,22,ink);
   }
-  section.rows.forEach((row,i)=>{
-   const ry=y+row.y;
-   if(section.grid){
-    if(bubble(row.cmds[0],0,0,{also:row.also,draw:false})>bodyW/3-8)console.warn('help sheet cell too wide: '+row.goal);
-    if(i&&i%3===0){ctx.fillStyle=line;ctx.fillRect(x0,ry-1,bodyW,1.2);}
-    text(row.goal,x0+row.x,ry+31,21,ink);
-    bubble(row.cmds[0],x0+row.x,ry+42,{also:row.also,h:42});
-    return;
+  for(const at of section.lines.slice(1)){ctx.fillStyle=line;ctx.fillRect(x0,y+at,bodyW,1.2);}
+  for(const cell of section.cells){
+   const cx=x0+cell.x,top=y+cell.y;
+   text(cell.goal,cx,top+31,GOAL,ink,700);
+   if(cell.inline)text(cell.tip,cx+cell.goalW+12,top+30,TIP,sub);
+   cell.tips.forEach((tip,n)=>text(tip,cx,top+59+n*27,TIP,sub));
+   if(cell.word)continue;
+   let bx=cx;
+   cell.cmds.forEach((cmd,n)=>{bx+=bubble(cmd,bx,top+42+cell.tips.length*27,{also:n?[]:cell.also,suffix:section.suffix||cell.suffix})+10;});
+   // Parameters this command accepts, in the free space right of it; the last section explains each of them.
+   if(cell.params){
+    const labels=cell.params.map((key,n)=>(n?'':'可加 ')+QQ_HELP_PARAMS[key].label+(n<cell.params.length-1?'、':'')),lines=[''];
+    for(const label of labels){
+     if(lines.at(-1)&&widthOf((lines.at(-1)+label).replace(/、$/,''),18,500)>cx+cell.w-bx)lines.push(label);else lines[lines.length-1]+=label;
+    }
+    if(lines.length>2)console.warn('help sheet parameters do not fit: '+cell.goal);
+    lines.forEach((value,n)=>text(value,bx,top+42+cell.tips.length*27+(lines.length>1?18+n*22:28),18,sub));
    }
-   if(i){ctx.fillStyle=line;ctx.fillRect(x0,ry,bodyW,1.2);}
-   const mid=ry+row.h/2,top=mid-(row.tips.length*27)/2;
-   text(row.goal,x0,top+9,GOAL,ink,700);
-   row.tips.forEach((tip,n)=>text(tip,x0,top+37+n*27,TIP,sub));
-   let bx=x0+cmdX;
-   row.cmds.forEach((cmd,n)=>{bx+=bubble(cmd,bx,mid-bubbleH/2,{also:n?[]:row.also,suffix:section.suffix})+10;});
-   if(bx-10>x0+bodyW)console.warn('help sheet row too wide: '+row.goal);
-  });
+   if(bx-10>cx+cell.w+1||cell.goalW>cell.w)console.warn('help sheet cell too wide: '+cell.goal);
+  }
   y+=section.h+gap;
  }
  const footW=widthOf(sheet.footer,22,700)+48;
