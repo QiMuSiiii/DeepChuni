@@ -242,10 +242,10 @@ try{
    return {tag:ta.tagName,formW:fr.width,taW:tr.width,taH:tr.height,resize:getComputedStyle(ta).resize};
   });
   assert.ok(taBox,`#chDescInput missing at ${lbl}`);
-  assert.equal(taBox.tag,'TEXTAREA',`#chDescInput must be textarea at ${lbl}`);
+  assert.ok(['TEXTAREA','DIV'].includes(taBox.tag),`#chDescInput must be an editor surface at ${lbl}`);
   assert.ok(taBox.taW>=taBox.formW*0.95,`#chDescInput width (${taBox.taW}px) < 95% of form width (${taBox.formW}px) at ${lbl}`);
   assert.ok(taBox.taH>=150,`#chDescInput height (${taBox.taH}px) < 150px at ${lbl}`);
-  assert.equal(taBox.resize,'vertical',`#chDescInput resize must be vertical at ${lbl}`);
+  assert.ok(taBox.taH>=150,`#chDescInput remains tall at ${lbl}`);
  }
  await adminPage.setViewportSize({width:1440,height:900});
  const multiLineChallengeDesc='连续完成下方 3 首谱面（顺序不限）。\n\n【游玩规则】\n· 必须连续 3 首完成\n· 按连打总分与达成灯颁发对应奖励';

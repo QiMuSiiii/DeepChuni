@@ -208,7 +208,8 @@
   feedbackActiveTab='board';
   const owner=user()?.id||'guest',dialog=S.makeDialog('feedbackDialog','许愿箱 · 反馈与社区'),body=dialog.querySelector('.insight-body');let ticket=0,composer=null,identity=null,form=null;
   if(wishDraftOwner96!==owner){wishDraftOwner96=owner;wishDraft={content:'',public:false,anonymous:true,avatar:preferredAvatar()};}
-  function remember(){if(form)wishDraft={content:form.querySelector('textarea').value,public:form.querySelector('#fbIsPublic').checked,anonymous:identity.value.is_anonymous,avatar:identity.value.anon_avatar_id};}
+  function wishContent(){const el=form.querySelector('#fbContent');return window.DeepRichTextEditor?DeepRichTextEditor.fieldValue(el):el.value;}
+  function remember(){if(form)wishDraft={content:wishContent(),public:form.querySelector('#fbIsPublic').checked,anonymous:identity.value.is_anonymous,avatar:identity.value.anon_avatar_id};}
   function dispose(){ticket++;remember();composer?.dispose();for(const c of boardControllers)c.dispose();boardControllers=[];}
   function onFeedbackClose(){if(dialog.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(dialog))){dialog.addEventListener('close',onFeedbackClose,{once:true});return;}dispose();}
   dialog.addEventListener('close',onFeedbackClose,{once:true});
@@ -221,6 +222,8 @@
    if(tab==='submit'){
     if(!form){form=document.createElement('form');form.id='wishForm';form.className='social-wish-form100';form.innerHTML='<div class="social-form-card107"><label for="fbContent" class="fieldtitle">想让 DeepChuni 增加或改进什么？</label><textarea id="fbContent" rows="5" maxlength="2000" placeholder="写下新功能想法、曲库/定数修正建议或使用中遇到的问题（支持上传截图）…"></textarea><div class="social-wish-media100"></div></div><div class="social-form-settings107"><div class="social-form-setting-block107"><label class="social-form-option100"><input id="fbIsPublic" type="checkbox"><span><b>公开到「大家的心愿」</b></span></label></div><div class="social-wish-identity100"></div></div><div class="social-form-submit100"><p class="social-error100" role="alert"></p><button type="button" id="fbPreviewBtn282" class="btn small">预览</button><button type="submit" id="fbSubmitBtn" class="btn gold">送出心愿</button></div>';form.querySelector('textarea').value=wishDraft.content;form.querySelector('#fbIsPublic').checked=wishDraft.public;}
     panel.append(form);
+    if(!window.DeepRichTextEditor&&typeof ensureChunk198==='function')try{await ensureChunk198('rich-text-editor');}catch{}
+    if(window.DeepRichTextEditor){const field=form.querySelector('#fbContent');if(field&&!field.classList.contains('rte-surface'))DeepRichTextEditor.mount(field,{max:2000,label:'心愿内容',value:wishDraft.content});else if(field)DeepRichTextEditor.setFieldValue(field,wishDraft.content);}
     if(!identity){
      identity=S.identity(form.querySelector('.social-wish-identity100'),{selected:wishDraft.avatar,anonymous:wishDraft.anonymous,owner});
      form.querySelector('.wish-comment-anonymous96').id='fbIsAnon';
@@ -246,7 +249,7 @@
       const post={content:wishDraft.content,is_public:wishDraft.public,...identity.value};
       try{
        const imageIds=await composer.upload(),data=await M.request('/api/feedback','POST',{...post,imageIds});
-       composer.commit();wishDraft.content='';form.querySelector('textarea').value='';
+       composer.commit();wishDraft.content='';if(window.DeepRichTextEditor)DeepRichTextEditor.setFieldValue(form.querySelector('#fbContent'),'');else form.querySelector('textarea').value='';
        toast(data.message);feedbackActiveTab='mine';await render();refreshStatus(true);
       }catch(ex){error.textContent=ex.message;}
       finally{submit.disabled=preview.disabled=false;}

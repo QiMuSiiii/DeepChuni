@@ -151,6 +151,14 @@ function challengeCleanText(raw,maxLen,allowNewlines=false){
  const str=normalized.replace(allowNewlines?/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g:/[\x00-\x1F\x7F]/g,'').trim();
  return str.slice(0,maxLen);
 }
+function challengeCleanRichText(raw,maxLen){
+ const RT=globalThis.DeepRichText;
+ if(!RT)return challengeCleanText(raw,maxLen,true);
+ let stored=RT.toStorage(String(raw??''));
+ if(RT.visibleLength(stored)>maxLen)stored=RT.htmlToPlain(RT.looksLikeRichHtml(stored)?RT.sanitizeRichHtml(stored):stored).slice(0,maxLen);
+ if([...stored].length>maxLen*16)stored=RT.htmlToPlain(stored).slice(0,maxLen);
+ return stored;
+}
 
 function normalizeChallengeSongs(rawSongs){
  if(!Array.isArray(rawSongs)||rawSongs.length<1||rawSongs.length>32){
@@ -857,7 +865,7 @@ async function challengesAPI(request,env,url,ctx=null){
 async function saveDevChallenge(env,b,actor,existing=null){
  const db=env.DB,now=Math.max(Date.now(),(existing?.updatedAt||0)+1),id=existing?.id||'ch_'+crypto.randomUUID().replace(/-/g,'').slice(0,16);
  const input={...existing,...b};
- const title=challengeCleanText(input.title,64),description=challengeCleanText(input.description,600,true);
+ const title=challengeCleanText(input.title,64),description=challengeCleanRichText(input.description,600);
  if(!title)throw new AppError('请填写课题名称');
  const status=input.status||'active',sortOrder=devEconomyInt(input.sortOrder??0,-999,999);
  if(!CHALLENGE_STATUSES.has(status))throw new AppError('课题状态无效');

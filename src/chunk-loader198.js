@@ -4,7 +4,7 @@
 if(typeof window==='undefined'||typeof document==='undefined')return;
 
 const SPLIT_THEME_SET198=new Set(['luminous','sun','new','crystal','amazon','star','air','origin']);
-const SCRIPT_CHUNKS198=new Set(['export','community','tools','creator-search','import']);
+const SCRIPT_CHUNKS198=new Set(['export','community','tools','creator-search','import','rich-text-editor']);
 const CHUNK_CSS_MAP198={
  'annual-report':'annual-report',
  'plate-progress':'plate-progress',
