@@ -256,7 +256,7 @@ function fetchHomeChallengeTitles(force,uid,seq){
  if(!force&&homeChallengeState.listReq&&homeChallengeState.titlesUid===uid)return;
  homeChallengeState.titlesUid=uid;
  const req=fetch('/api/challenges',{credentials:'same-origin',headers:{Accept:'application/json'}})
-  .then(r=>r.ok?r.json():null)
+  .then(async r=>{const d=await r.json().catch(()=>null);return r.ok?d:null;})
   .then(data=>{
    if(!data||seq!==homeChallengeState.seq||homeChallengeUid()!==uid)return;
    const active=(Array.isArray(data.challenges)?data.challenges:[]).filter(c=>c&&c.status==='active');
@@ -284,7 +284,7 @@ function fetchHomeChallengeSummary(force){
  const seq=++homeChallengeState.seq;
  homeChallengeState.uid=uid;
  const req=fetch('/api/challenges/summary',{credentials:'same-origin',headers:{Accept:'application/json'}})
-  .then(r=>r.ok?r.json():null)
+  .then(async r=>{const d=await r.json().catch(()=>null);return r.ok?d:null;})
   .then(sum=>{
    if(!sum||seq!==homeChallengeState.seq||homeChallengeUid()!==uid)return;
    homeChallengeState.summary=sum;
