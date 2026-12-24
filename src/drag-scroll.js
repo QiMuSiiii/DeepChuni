@@ -24,6 +24,8 @@
  document.addEventListener('pointerup',end);
  document.addEventListener('pointercancel',end);
  // Letting go over a button is the end of the drag, not a press.
- document.addEventListener('click',e=>{if(!dragged)return;dragged=false;e.preventDefault();e.stopPropagation();},true);
+ // A drag that ended outside the window leaves no click behind, so a key press or a script's click must not be taken for it.
+ document.addEventListener('keydown',()=>{dragged=false;},true);
+ document.addEventListener('click',e=>{if(!dragged||!e.isTrusted)return;dragged=false;e.preventDefault();e.stopPropagation();},true);
  document.addEventListener('dragstart',e=>{if(drag)e.preventDefault();});
 })();

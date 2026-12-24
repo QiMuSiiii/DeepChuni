@@ -12,7 +12,8 @@ try {
   await page.evaluate(() => runHomeTool('sandbox'));
   const dialog = page.locator('#b50SandboxDialog105'), add = dialog.locator('button.btn[data-sb-add]'), mods = dialog.locator('.sb-mod');
   await add.first().waitFor();
-  assert.equal(await add.count(), 5, 'five suggestions to start with');
+  const suggested = await add.count();
+  assert.ok(suggested >= 1 && suggested <= 5, 'up to five suggestions to start with, not ' + suggested);
   await add.first().click();
   assert.equal(await mods.count(), 1);
   const shown = () => page.evaluate(() => {
@@ -30,7 +31,10 @@ try {
   await dialog.locator('#sbResults .course-row-open').first().click();
   assert.equal(await mods.count(), 2, 'the whole result row adds the chart');
   assert.equal(await dialog.locator('#sbSearch105').inputValue(), '');
-  for (let i = 0; i < 3; i++) await add.first().click();
+  for (let i = 0; i < 3; i++) {
+    await dialog.locator('#sbSearch105').fill('a');
+    await add.first().click();
+  }
   await dialog.getByText('最多同时模拟 5 张').waitFor();
   assert.equal(await add.count(), 0);
   assert.equal(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth), 0);

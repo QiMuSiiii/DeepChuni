@@ -104,7 +104,7 @@ async function openRecommendations(kind='op'){
   const fill=(id,skip,value,name,values,label,of)=>{
    const count=new Map();for(const r of base)if(fits(r,skip))count.set(String(of(r)),(count.get(String(of(r)))||0)+1);
    const kept=count.has(value)?value:'';
-   $(id).innerHTML=`<option value="">${name}</option>`+values(count).map(v=>`<option value="${v}"${v===kept?' selected':''}>${label(v)}（${count.get(v)}）</option>`).join('');
+   $(id).innerHTML=`<option value="">${name}</option>`+values(count).map(v=>`<option value="${esc(v)}"${v===kept?' selected':''}>${esc(label(v))}（${count.get(v)}）</option>`).join('');
    return kept;
   };
   if(rating)pool=fill('#advicePool','pool',pool,'分表',c=>['B30','N20'].filter(v=>c.has(v)),v=>v,r=>r.group);
@@ -117,9 +117,10 @@ async function openRecommendations(kind='op'){
   $('#advicePool').hidden=s.legacy;
   return floor('B30',s.b30Floor,s.b30Count,30)+(s.legacy?'':floor('N20',s.n20Floor,s.n20Count,20));
  }
- // 待打 aims at what the row suggests, not at the usual next rank.
+ // 待打 aims at what the row suggests, not at the usual next rank. A row that asks for a score and AJ is kept by its score:
+ // a lamp target would count as done at any score.
  const TODO_LAMP={fullcombo:'fc',alljustice:'aj',alljusticecritical:'ajc'};
- const todoTarget=r=>!rating&&TODO_LAMP[r.targetLamp]&&r.targetLamp!==r.full_combo?{targetType:TODO_LAMP[r.targetLamp],targetValue:{fullcombo:975000,alljustice:1000000,alljusticecritical:1010000}[r.targetLamp]}:{targetType:'score',targetValue:r.targetScore};
+ const todoTarget=r=>!rating&&TODO_LAMP[r.targetLamp]&&r.targetLamp!==r.full_combo&&(r.type==='lamp'||r.targetLamp==='alljusticecritical')?{targetType:TODO_LAMP[r.targetLamp],targetValue:{fullcombo:975000,alljustice:1000000,alljusticecritical:1010000}[r.targetLamp]}:{targetType:'score',targetValue:r.targetScore};
  function rowHTML(r){
   const k=chartKey(r),stats=r.stats||(r.stats=insightStats(r,insightStatsIndex)),lamp=x=>HOME_LAMP_LABEL[x]?' '+HOME_LAMP_LABEL[x]:'';
   const played=r.played&&Number.isInteger(r.score),lampTarget=rating||r.targetLamp===r.full_combo?'':lamp(r.targetLamp),gap=played?r.targetScore-r.score:0;
