@@ -821,7 +821,7 @@ if(typeof HOME_TOOL_LIST!=='undefined'&&Array.isArray(HOME_TOOL_LIST)){
  registerLazyTool198({id:'trophyGuide158',homeId:'homeTrophyGuide158',shortLabel:'称号查询',label:'称号查询',icon:'',desc:'3,400+ 全系列称号获取条件与拥有进度',run:()=>window.openTrophyGuide158()},'lookup');
  registerLazyTool198({id:'songIntel158',homeId:'homeSongIntel158',shortLabel:'乐曲情报',label:'乐曲情报',icon:'',desc:'中日双语曲目背景、解禁与相关称号',run:()=>window.openSongIntelExplorer158()},'lookup');
  // v222: Attendance report is now merged into the unified 成长记录与战报 center (id: 'growth'); openAttendanceReport198 stays exported for per-snapshot report triggers & tests.
- registerLazyTool198({id:'rivals199',homeId:'homeRivals199',shortLabel:'劲敌踩头',label:'劲敌 1v1 踩头',icon:'',desc:'同谱胜负散点图对比与复仇待打',run:()=>window.openRivalCompare199()},'feedback');
+ registerLazyTool198({id:'rivals199',homeId:'homeRivals199',shortLabel:'劲敌对比',label:'劲敌对比',icon:'',desc:'和好友逐首比分，找出差一点就能赢的歌',run:()=>window.openRivalCompare199()},'feedback');
  registerLazyTool198({id:'showcase199',homeId:'homeShowcase199',shortLabel:'个人展柜',label:'公开个人展柜',icon:'',desc:'自定义专属分享主页与 3 首生涯代表作',run:()=>window.openShowcaseSettings199()},'feedback');
 }
 })();
