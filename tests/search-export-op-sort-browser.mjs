@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {previewServer} from './preview-server.mjs';
 
@@ -50,6 +51,23 @@ try{
  await page.locator('#searchInput').fill('');
  await page.waitForTimeout(240);
 
+ // 1b. Records-page CSV export matches LXNS CHUNITHM columns and round-trips
+ const [recordCsv]=await Promise.all([
+  page.waitForEvent('download'),
+  page.locator('#exportBtn').click()
+ ]);
+ assert.ok(/\.csv$/i.test(recordCsv.suggestedFilename()),recordCsv.suggestedFilename());
+ const recordCsvText=await fs.readFile(await recordCsv.path(),'utf8');
+ assert.equal(recordCsvText.split(/\n/)[0],'id,song_name,level,level_index,score,rating,over_power,clear,full_combo,full_chain,rank,upload_time,play_time');
+ await page.evaluate(()=>ensureChunk198('import'));
+ await page.waitForFunction(()=>typeof readFileScoreCSV==='function'&&typeof parseIdScoreCSV==='function');
+ const recordParsed=await page.evaluate(txt=>{
+  const table=readFileScoreCSV(txt);
+  return {isChunilib:isChunilibCSV(table),parsed:parseIdScoreCSV(table)};
+ },recordCsvText);
+ assert.equal(recordParsed.isChunilib,false);
+ assert.ok(recordParsed.parsed.scores.length>=1);
+
  // 2. Single-song leaderboard search: IMPACT, Ai C, air rank #1 and Enter selects
  await page.locator('[data-tab="leaderboard"]').first().click();
  // The list arriving redraws the page: a search box that was just entered keeps the focus, and what is typed next.
@@ -94,6 +112,16 @@ try{
   card.locator(`[data-source-export="${nonActiveId}"][data-export-format="csv"]`).click()
  ]);
  assert.ok(/\.csv$/i.test(csvDl.suggestedFilename()),csvDl.suggestedFilename());
+ const sourceCsvText=await fs.readFile(await csvDl.path(),'utf8');
+ assert.equal(sourceCsvText.split(/\n/)[0],'id,song_name,level,level_index,score,rating,over_power,clear,full_combo,full_chain,rank,upload_time,play_time');
+ await page.evaluate(()=>ensureChunk198('import'));
+ await page.waitForFunction(()=>typeof readFileScoreCSV==='function'&&typeof parseIdScoreCSV==='function');
+ const sourceParsed=await page.evaluate(txt=>{
+  const table=readFileScoreCSV(txt);
+  return {isChunilib:isChunilibCSV(table),parsed:parseIdScoreCSV(table)};
+ },sourceCsvText);
+ assert.equal(sourceParsed.isChunilib,false);
+ assert.ok(sourceParsed.parsed.scores.length>=1);
  const activeAfter=await page.evaluate(()=>current.sourceId);
  assert.equal(activeAfter,activeBefore,'exporting non-active source must NOT switch active source');
 
