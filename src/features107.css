@@ -122,16 +122,30 @@ body[data-art-theme="mate"] .combo-pill107.is-active {
   display: flex;
   gap: 8px;
   align-items: center;
-  flex-wrap: wrap;
+}
+.combo-cmd-row107 > .btn {
+  flex: none;
+  width: auto;
 }
 .combo-cmd-row107 input[type="search"] {
-  flex: 1 1 240px;
+  flex: 1 1 0;
   min-width: 0;
   padding: 8px 12px;
   border-radius: 8px;
   border: 1px solid rgba(139, 108, 196, 0.36);
   font-size: 13px;
   background: #ffffff;
+}
+.combo-more > summary {
+  min-height: 34px;
+  align-content: center;
+  color: var(--ds-ink-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+.combo-more > summary > b {
+  margin-left: 6px;
+  color: var(--ds-accent-text);
 }
 .combo-grid107 {
   display: grid;
