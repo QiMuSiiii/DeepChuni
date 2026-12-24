@@ -4533,9 +4533,9 @@ html:root body:not(#_):not(#__) :is(.player-home.compact-profile, .board-preview
 html:root:not([data-low-motion="1"]) body:not(.lowmotion):not([data-low-motion="1"]):not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile):not([data-low-motion="1"])::before {
   content: '' !important;
   position: absolute !important;
-  inset: -35% -80% !important;
-  top: -35% !important;
-  left: -80% !important;
+  inset: -16% -38% !important;
+  top: -16% !important;
+  left: -38% !important;
   width: auto !important;
   height: auto !important;
   z-index: 1 !important;
@@ -4562,9 +4562,9 @@ html:root:not([data-low-motion="1"]) body:not(.lowmotion):not([data-low-motion="
 html:root:not([data-low-motion="1"]) body:not(.lowmotion):not([data-low-motion="1"]):not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile):not([data-low-motion="1"])::after {
   content: '' !important;
   position: absolute !important;
-  inset: var(--fx144-after-inset, -35% -80%) !important;
-  top: var(--fx144-after-inset, -35%) !important;
-  left: var(--fx144-after-inset, -80%) !important;
+  inset: var(--fx144-after-inset, -16% -38%) !important;
+  top: var(--fx144-after-inset, -16%) !important;
+  left: var(--fx144-after-inset, -38%) !important;
   width: auto !important;
   height: auto !important;
   z-index: 2 !important;
@@ -4600,7 +4600,7 @@ html:root:not([data-low-motion="1"]) body:not(.lowmotion):not([data-low-motion="
 html:root:not([data-low-motion="1"]) body:not(.lowmotion):not([data-low-motion="1"]):not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile):not([data-low-motion="1"]) > .board-orbital-rim144::before {
   content: '' !important;
   position: absolute !important;
-  width: 240% !important;
+  width: 118% !important;
   aspect-ratio: 1 !important;
   left: 50% !important;
   top: 50% !important;
@@ -4674,7 +4674,7 @@ html:root body.is-scrolling227:not(#_):not(#__):not(#___):not(#____) .board-orbi
     left: -28% !important;
   }
   html:root body:not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > .board-orbital-rim144::before {
-    width: 150% !important;
+    width: 140% !important;
   }
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #profileEditor .board-preview.pe238-board-prev > .board-orbital-rim144,

@@ -4851,7 +4851,10 @@ body:not(.lowmotion) :is(.player-home.compact-profile .top-trophy, .trophy-previ
   inset: -6px auto -6px 0 !important;
   width: 36% !important;
   border-radius: 0 !important;
-  animation: trophyGpuSheen227 4.4s ease-in-out infinite !important;
+  animation: trophyGpuSheen227 4.4s ease-in-out infinite;
+}
+body.is-scrolling227 :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate:is(.title-color-rainbow, .title-color-silver, .title-color-copper, .title-color-bronze)::after {
+  animation-play-state: paused;
 }
 
 /* Tier 2: Platina (白金 · 严格还原 CHUNITHM 官方 honor_bg_platina：高光奶白象牙顶 + 极浅淡香槟底 + 纯白斜光) */

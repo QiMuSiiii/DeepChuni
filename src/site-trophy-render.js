@@ -2379,7 +2379,8 @@ function currentPrismDpr(){
 }
 
 function currentXmasDpr(){
- return Math.min(Math.max(Number(globalThis.devicePixelRatio)||1,2),3);
+ const cap=(typeof window!=='undefined'&&window.innerWidth>0&&window.innerWidth<=760)?2:3;
+ return Math.min(Math.max(Number(globalThis.devicePixelRatio)||1,2),cap);
 }
 
 function isPrismMotionDisabled(el){
@@ -2451,6 +2452,10 @@ function shinePrismCanvas(canvas){
   if(start==null)start=now;
   const ms=now-start;
   if(ms-prev>=32||ms>=890){
+   if(ms<890&&typeof document!=='undefined'&&document.body?.classList.contains('is-scrolling227')){
+    requestAnimationFrame(lightPass);
+    return;
+   }
    prev=ms;
    paintPrismCanvas(canvas,ms>=890?undefined:Math.min(1,ms/890));
   }
@@ -2531,7 +2536,7 @@ function ensureDomHooks(){
      if(node.classList&&(node.classList.contains('dc-st-prism-canvas')||node.classList.contains('dc-st-xmas-canvas'))){
       pendingCanvases.add(node);
       found=true;
-     }else if(node.firstElementChild&&node.querySelectorAll){
+     }else if(node.firstElementChild&&node.getElementsByTagName&&node.getElementsByTagName('canvas').length&&node.querySelectorAll){
       const cs=node.querySelectorAll('canvas.dc-st-prism-canvas[data-prism-painted="0"],canvas.dc-st-xmas-canvas[data-xmas-painted="0"]');
       if(cs.length){
        for(const c of cs)pendingCanvases.add(c);

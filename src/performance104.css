@@ -34,16 +34,33 @@ body .award-plaque.offscreen85::after{
  animation-play-state:paused!important;
  will-change:auto!important;
 }
-/* v227: Smoothly pause active ambient/card animations during rapid scroll fling without resetting phase (zero flicker, locked 60/120fps) */
-body.is-scrolling227 :is(
- .xvx-scene::before,.xvx-scene::after,
- .player-home::before,.player-home::after,.board-orbital-rim144::before,
- .gem-bar>i::before,.award-plaque::before,.award-plaque::after,
- .net-title-plate,.net-title-plate::before,.net-title-plate::after,.net-title-track108,
- .lb-trophy-tag107::after,.lb-vfx-star108,
- .scorevalue.score-flow-active89::before,.scorevalue.score-flow-active89::after,
- #partnerArt,.ver-trophy-fx108,.ver-trophy-fx108 *,.ver-trophy-fx108 *::before,.ver-trophy-fx108 *::after
-){
+/* v227/v389: Smoothly pause active ambient/card animations during rapid scroll fling without resetting phase.
+   Pseudo-elements are listed at top level (CSS Selectors L4 forbids ::before/::after inside :is()). */
+body.is-scrolling227 .xvx-scene::before,
+body.is-scrolling227 .xvx-scene::after,
+body.is-scrolling227 .player-home::before,
+body.is-scrolling227 .player-home::after,
+body.is-scrolling227 .board-orbital-rim144::before,
+body.is-scrolling227 .gem-bar>i::before,
+body.is-scrolling227 .award-plaque::before,
+body.is-scrolling227 .award-plaque::after,
+body.is-scrolling227 .net-title-plate,
+body.is-scrolling227 .net-title-plate::before,
+body.is-scrolling227 .net-title-plate::after,
+body.is-scrolling227 .net-title-track108,
+body.is-scrolling227 .lb-trophy-tag107::after,
+body.is-scrolling227 .lb-vfx-star108,
+body.is-scrolling227 .scorevalue.score-flow-active89::before,
+body.is-scrolling227 .scorevalue.score-flow-active89::after,
+body.is-scrolling227 #partnerArt,
+body.is-scrolling227 .home-challenge-entry::before,
+body.is-scrolling227 .home-challenge-entry::after,
+body.is-scrolling227 .ver-trophy-fx108,
+body.is-scrolling227 .ver-trophy-fx108::before,
+body.is-scrolling227 .ver-trophy-fx108::after,
+body.is-scrolling227 .ver-trophy-fx108 .ver-fx-sweep108::before,
+body.is-scrolling227 .ver-trophy-fx108 .ver-fx-sweep108::after,
+body.is-scrolling227 .ver-trophy-fx108 .ver-fx-sparks108 i{
  animation-play-state:paused!important;
 }
 /* v227: Defer below-the-fold rendering of heavy 1,000+ scorecard lists (avoid content-visibility flash on translucent folders/tables) */
@@ -57,8 +74,13 @@ body .cards > .scorecard:nth-child(n+13){
  }
 }
 body #categoryExplorer .composite-folder,
-body .categories > .categorycard{
+body .categories > .categorycard,
+body .home-penguin-card297{
  contain:layout style paint;
+}
+body #homeNextGoals,
+body .footer{
+ contain:layout style;
 }
 @supports not (content-visibility: auto){
  body .cards > .scorecard:nth-child(n+13){

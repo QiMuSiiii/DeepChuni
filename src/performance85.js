@@ -190,7 +190,7 @@
     scrollIdleTimer227=0;
     document.body?.classList.remove('is-scrolling227');
     if(typeof window.__onScrollSettled227==='function')window.__onScrollSettled227();
-   },140);
+   },240);
   };
   window.addEventListener('scroll',onWindowScroll227,{passive:true});
  }

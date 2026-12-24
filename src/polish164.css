@@ -1428,7 +1428,7 @@ html:root body:not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____
 html:root body:not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,
 html:root body:not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____) .xvx-scene::after {
   animation: none !important;
-  transform: translate3d(0, 0, 0) !important;
+  transform: none !important;
   will-change: auto !important;
 }
 @media (max-width: 760px) {

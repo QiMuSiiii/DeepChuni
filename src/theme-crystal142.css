@@ -132,9 +132,9 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .xvx-scene::
   aspect-ratio: auto !important;
   background: url('/theme/art-crystal-layer1') center center / cover no-repeat !important;
   opacity: 0.84;
-  transform: translate3d(0, 0, 0);
+  transform: none;
   will-change: auto;
-  animation: art-crystal-l1 20s ease-in-out infinite alternate !important;
+  animation: art-crystal-l1 20s ease-in-out infinite alternate;
 }
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .xvx-scene::after {
   inset: 0 !important;
@@ -142,9 +142,9 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .xvx-scene::
   height: 100% !important;
   background: url('/theme/art-crystal-layer2') center center / cover no-repeat !important;
   opacity: 0.82;
-  transform: translate3d(0, 0, 0);
+  transform: none;
   will-change: auto;
-  animation: art-crystal-l2 15s ease-in-out infinite alternate !important;
+  animation: art-crystal-l2 15s ease-in-out infinite alternate;
 }
 
 @keyframes art-crystal-l1 {

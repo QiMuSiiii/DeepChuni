@@ -160,9 +160,9 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .xvx-scene::b
   bottom: 0 !important;
   background: url('/theme/art-amazon-layer1') center top / cover no-repeat !important;
   opacity: 0.84;
-  transform: translate3d(0, 0, 0);
+  transform: none;
   will-change: auto;
-  animation: art-amazon-l1 20s ease-in-out infinite alternate !important;
+  animation: art-amazon-l1 20s ease-in-out infinite alternate;
 }
 
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .xvx-scene::after {
@@ -171,9 +171,9 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .xvx-scene::a
   height: 100% !important;
   background: url('/theme/art-amazon-layer2') center bottom / cover no-repeat !important;
   opacity: 0.82;
-  transform: translate3d(0, 0, 0);
+  transform: none;
   will-change: auto;
-  animation: art-amazon-l2 15s ease-in-out infinite alternate !important;
+  animation: art-amazon-l2 15s ease-in-out infinite alternate;
 }
 
 html:root body[data-art-theme="amazon"].mobile-render104:not(#_):not(#__):not(#___) .xvx-scene::before,
