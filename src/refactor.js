@@ -204,7 +204,8 @@ function syncPrimaryNavTabs201(requested){
  if(typeof window.DeepChuniCleanUI174?.syncView==='function')window.DeepChuniCleanUI174.syncView(activeTab);
 }
 function render(){
- if(!current||!catalog)return;if(!baseCatalog)baseCatalog=catalog;if(!current.empty)ensureQueryCatalog();if(typeof syncDemoForScope==='function')syncDemoForScope();switchCatalogForView();if(typeof renderGenreFilterChips108==='function')renderGenreFilterChips108(true);if(tab==='studio')tab='profile';const requested=tab,viewChanged=document.body.dataset.view!==requested;if(viewChanged)document.body.dataset.view=requested;
+ // Still loading: light the tapped tab; init() opens it.
+ if(!current||!catalog){if(tab!=='all')syncPrimaryNavTabs201(tab);return;}if(!baseCatalog)baseCatalog=catalog;if(!current.empty)ensureQueryCatalog();if(typeof syncDemoForScope==='function')syncDemoForScope();switchCatalogForView();if(typeof renderGenreFilterChips108==='function')renderGenreFilterChips108(true);if(tab==='studio')tab='profile';const requested=tab,viewChanged=document.body.dataset.view!==requested;if(viewChanged)document.body.dataset.view=requested;
  syncPrimaryNavTabs201(requested);
  const activeNavBtn127=document.querySelector('nav.tabs .tab.active');
  const navBar127=document.querySelector('nav.tabs');
