@@ -1945,8 +1945,7 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    const equippedId=s.equipped_character_id??charaId;
    const equippedAvatar=(equippedId!=null&&avatarByGameId.get(Number(equippedId)))||(typeof matchAvatarByCharacterName==='function'?matchAvatarByCharacterName(s.character_name||meta?.player?.characterName):null)||null;
    const equippedName=(typeof s.character_name==='string'&&s.character_name.trim().slice(0,100))||equippedAvatar?.name||null;
-   const avatarId=(pref?.avatar&&avatarById.has(pref.avatar))?pref.avatar:(equippedAvatar?.id||(charaId!=null&&avatarByGameId.has(charaId)?avatarByGameId.get(charaId).id:DEFAULT_AVATAR_ID));
-   const avatarUrl=s.custom_avatar?('/api/leaderboard/avatar/'+encodeURIComponent(s.id)):('/theme/'+encodeURIComponent(avatarId)+'?head=1');
+   const avatarUrl=resolveLeaderboardSourceAvatarUrl(s,pref,meta);
    if(typeof reconcileTrophyWithCatalog299==='function'){
     if(pref?.trophyDisplay)pref.trophyDisplay=reconcileTrophyWithCatalog299(pref.trophyDisplay);
     if(meta?.player?.trophy)meta.player.trophy=reconcileTrophyWithCatalog299(meta.player.trophy);
@@ -2020,6 +2019,13 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
   return {refreshedAt:period.startAt,activeList,songCandidates,songDuplicateUserIds,unboundUserIds,duplicateUserIds};
  },ctx);
  return res.data;
+}
+function resolveLeaderboardSourceAvatarUrl(s,pref,meta){
+ const charaId=meta?.player?.characterId!=null?Number(meta.player.characterId):null;
+ const equippedId=s?.equipped_character_id??charaId;
+ const equippedAvatar=(equippedId!=null&&avatarByGameId.get(Number(equippedId)))||(typeof matchAvatarByCharacterName==='function'?matchAvatarByCharacterName(s?.character_name||meta?.player?.characterName):null)||null;
+ const avatarId=(pref?.avatar&&avatarById.has(pref.avatar))?pref.avatar:(equippedAvatar?.id||(charaId!=null&&avatarByGameId.has(charaId)?avatarByGameId.get(charaId).id:DEFAULT_AVATAR_ID));
+ return s?.custom_avatar?('/api/leaderboard/avatar/'+encodeURIComponent(s.id)):('/theme/'+encodeURIComponent(avatarId)+'?head=1');
 }
 function publicCollectibleSlots(raw,settings,mode){
  if(!raw||mode!=='public')return null;
