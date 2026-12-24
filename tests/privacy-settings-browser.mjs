@@ -33,6 +33,19 @@ try {
   await page.waitForFunction(() => !document.querySelector('[data-privacy="showcaseEnabled"]').disabled);
   assert.equal((await saved()).showcaseEnabled, false);
 
+  // While one switch is saving the other waits, or the second save would bring the first one back.
+  let release;
+  const held = new Promise((done) => { release = done; });
+  await page.route('**/api/showcase/settings', async (route) => { if (route.request().method() === 'PUT') await held; await route.continue(); });
+  await rival.uncheck();
+  assert.equal(await showcase.isDisabled(), true, 'the other switch waits for the save');
+  release();
+  await page.waitForFunction(() => !document.querySelector('[data-privacy="showcaseEnabled"]').disabled);
+  await page.unroute('**/api/showcase/settings');
+  assert.equal((await saved()).rivalEnabled, false);
+  await rival.check();
+  await page.waitForFunction(() => !document.querySelector('[data-privacy="rivalEnabled"]').disabled);
+
   await dialog.locator('#privacyBoards').click();
   await page.locator('#leaderboardSettings input[value="anonymous"]').check();
   await page.locator('#leaderboardSettings .lb-save').click();

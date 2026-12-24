@@ -1,10 +1,10 @@
 // 账号中心「隐私设置」：别人能看到什么，都在这里开关。与上榜设置同在 lb-settings 分包，打开时才加载。
 // 展柜与劲敌的开关存在 /api/showcase/settings，站内统计按数据源存。
-async function openPrivacySettings(){
+async function openPrivacySettings({handle=''}={}){
  if(!siteUser){show('siteAccountDialog');return;}
  const dialog=insightDialog('privacyDialog','隐私设置'),body=dialog.querySelector('.insight-body');
  body.innerHTML='<p class="note" role="status">正在读取…</p>';
- let showcase;
+ let showcase,saving=false;
  try{showcase=(await api('/api/showcase/settings')).settings;}
  catch(error){body.innerHTML='<p class="err" role="alert">'+esc(error.message)+'</p>';return;}
  const modeNames={public:'公开上榜',anonymous:'匿名上榜',off:'不参与'};
@@ -12,7 +12,7 @@ async function openPrivacySettings(){
   const pref=leaderboardPreferences(siteUser.preferences),own=Object.values(pref.boards).filter(mode=>mode!==pref.mode).length;
   return modeNames[pref.mode]+(own?`，${own} 个榜单单独设置`:'');
  }
- const row=(attr,title,note,on)=>`<label class="ui-switch-row"><span><b>${title}</b><small>${note}</small></span><input type="checkbox" role="switch" class="ui-switch" ${attr}${on?' checked':''}></label>`;
+ const row=(attr,title,note,on)=>`<label class="ui-switch-row"><span><b>${title}</b><small>${note}</small></span><input type="checkbox" role="switch" class="ui-switch" ${attr}${on?' checked':''}${saving?' disabled':''}></label>`;
  const sources=cloudSources.filter(s=>s.sampleEligible!==false&&!['csv','manual'].includes(s.provider)&&!['csv','manual'].includes(s.mode));
  function paint(){
   body.innerHTML=`<p class="err" role="alert" hidden></p>
@@ -25,27 +25,30 @@ async function openPrivacySettings(){
    // Read again first: the showcase may have been edited meanwhile, and saving replaces all of it.
    const {settings}=await api('/api/showcase/settings');
    settings[input.dataset.privacy]=input.checked;
-   if(settings.showcaseEnabled)settings.handle ||= siteUser.username.toLowerCase();
+   if(settings.showcaseEnabled)settings.handle ||= handle||siteUser.username.toLowerCase();
    showcase=(await api('/api/showcase/settings',{method:'PUT',body:JSON.stringify(settings)})).settings;
   });});
   body.querySelectorAll('[data-privacy-sample]').forEach(input=>{input.onchange=()=>change(input,async()=>{
    const id=input.dataset.privacySample,source=sources.find(s=>String(s.id)===id);
    await api('/api/sources/'+encodeURIComponent(id)+'/sample',input.checked?{method:'POST',body:'{}'}:{method:'DELETE'});
    source.sampleOptedOut=!input.checked;
-   await window.idbCache105?.invalidateSource(id);
-   await refreshSession();renderAccountCenter();updateCommunitySourceStatus();
+   // The choice is stored by now; a failed refresh must not turn the switch back.
+   try{await window.idbCache105?.invalidateSource(id);await refreshSession();}catch(error){toast('已保存，页面刷新失败：'+error.message);}
+   renderAccountCenter();updateCommunitySourceStatus();
    if($('#localCommunityPanel')?.dataset.ready&&typeof loadCommunity==='function')loadCommunity(true);
   });});
  }
  async function change(input,save){
   const attr=[...input.attributes].find(a=>a.name.startsWith('data-privacy'));
-  input.disabled=true;
-  try{await save();if(!dialog.open)return;paint();body.querySelector(`[${attr.name}="${CSS.escape(attr.value)}"]`)?.focus();}
+  // Saving replaces all the settings, so one switch at a time.
+  const lock=on=>{saving=on;body.querySelectorAll('.ui-switch').forEach(s=>{s.disabled=on;});};
+  lock(true);
+  try{await save();lock(false);if(!dialog.open)return;paint();body.querySelector(`[${attr.name}="${CSS.escape(attr.value)}"]`)?.focus();}
   catch(error){
-   input.checked=!input.checked;input.disabled=false;
+   lock(false);input.checked=!input.checked;
    const box=body.querySelector('[role=alert]');box.textContent=error.message;box.hidden=false;
    // The username does not always work as a link name; the showcase is where to pick another.
-   if(input.dataset.privacy==='showcaseEnabled'&&[400,409].includes(error.status)){toast(error.message);openShowcaseSettings199();}
+   if(input.dataset.privacy==='showcaseEnabled'&&[400,409].includes(error.status)){toast(error.message);if($('#showcaseDialog')?.open)dialog.close();else openShowcaseSettings199();}
   }
  }
  paint();

@@ -200,6 +200,14 @@ try {
   assert.equal(await sample.isChecked(), false);
   await sample.check();
   await page.waitForFunction(() => document.querySelector('#sourceHub79 .source105-sample-flag')?.textContent.includes('已纳入站内统计'));
+  // The choice is stored even when the refresh after it fails, so the switch must not turn back.
+  await page.route('**/api/session', (route) => route.fulfill({ status: 503, json: { error: 'busy' } }));
+  await sample.uncheck();
+  await page.waitForFunction(() => !document.querySelector('#privacyDialog [data-privacy-sample]').disabled);
+  assert.equal(await sample.isChecked(), false);
+  await page.unroute('**/api/session');
+  await sample.check();
+  await page.waitForFunction(() => !document.querySelector('#privacyDialog [data-privacy-sample]').disabled);
   await page.locator('#privacyDialog .close').click();
 
   // Mobile overflow check at 390x844

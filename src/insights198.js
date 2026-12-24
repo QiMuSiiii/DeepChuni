@@ -1050,7 +1050,7 @@ async function openShowcaseSettings199(){
   const url=`${location.origin}/u/${encodeURIComponent(settings.handle)}`,on=settings.showcaseEnabled;
   $in('#scState').innerHTML=`<span>${on?'公开中，拿到链接的人都能看到。':'还没有公开，只有你能看到这里的内容。'}</span><div>${on?`<button type="button" class="btn small" data-copy>复制链接</button><a class="btn small" href="${esc198(url)}" target="_blank" rel="noopener">查看</a>`:''}<button type="button" class="btn small" data-privacy-open>${on?'隐私设置':'去公开'}</button></div>`;
   $in('[data-privacy-open]').onclick=async()=>{
-   await window.openPrivacySettings();
+   await window.openPrivacySettings({handle:$in('#scHandle').value.trim()});
    document.getElementById('privacyDialog')?.addEventListener('close',async()=>{
     const now=await read().catch(()=>null);if(!now||!dlg.open)return;
     settings={...settings,showcaseEnabled:now.showcaseEnabled,rivalEnabled:now.rivalEnabled,handle:now.handle};
