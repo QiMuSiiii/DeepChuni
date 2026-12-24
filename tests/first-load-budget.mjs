@@ -26,6 +26,7 @@ const BUDGET = {
     /^\/chunks\/community\.js/,
     /^\/chunks\/tools\.js/,
     /^\/chunks\/import\.js/,
+    /^\/chunks\/rich-text-editor\.js/,
     /^\/api\/pinyin/,
     /^\/api\/fitted-constants/
   ]

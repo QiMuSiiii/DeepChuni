@@ -126,13 +126,15 @@
   syncPersonaUI();
 
   body.querySelector('#announcementTitle100').value=item?.title||'';
-  body.querySelector('#announcementBody100').value=item?.content==='[图片]'?'':item?.content||'';
+  const announcementSeed=item?.content==='[图片]'?'':item?.content||'';
+  body.querySelector('#announcementBody100').value=announcementSeed;
+  if(window.DeepRichTextEditor)DeepRichTextEditor.mount(body.querySelector('#announcementBody100'),{max:10000,label:'公告内容',value:announcementSeed});
   body.querySelector('#announcementPinned179').checked=!!item?.pinned;
   const uploader=M.composer(body.querySelector('.social-announcement-media100'),{admin:true,announcement:true,existing:item?.images||[]});
   const error=body.querySelector('form > [role=alert]');
   const readDraft=()=>({
    title:body.querySelector('#announcementTitle100').value,
-   content:body.querySelector('#announcementBody100').value,
+   content:window.DeepRichTextEditor?DeepRichTextEditor.fieldValue(body.querySelector('#announcementBody100')):body.querySelector('#announcementBody100').value,
    pinned:body.querySelector('#announcementPinned179').checked,
    authorMode:persona.mode,
    authorName:persona.mode==='default'?'大肥鹅':persona.mode==='self'?me.displayName:(nameInput.value.trim().replace(/[\p{Cc}]/gu,'')||me.displayName),

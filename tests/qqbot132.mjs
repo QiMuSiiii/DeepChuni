@@ -696,13 +696,14 @@ try{
  assert.ok(cachedReads.length>0&&cachedReads.every(key=>key===cacheKey));
  const panel=await worker.fetch(new Request(bindingPage),env);
  const panelHtml=await panel.text();
- // /qq-bot lists exactly the commands of the QQ help image (shared src/qqbot-help-commands.js)
- const helpData=new Function(readFileSync(new URL('../src/qqbot-help-commands.js',import.meta.url),'utf8')+';return {QQ_HELP_PUBLIC_CMDS,QQ_HELP_PERSONAL_CMDS,QQ_HELP_GROUP_CMDS,QQ_HELP_PARAM_CARDS};')();
+ // /qq-bot lists every command, synonym, example and explanation in src/qqbot-help-commands.js
+ const {sheet,plain}=new Function(readFileSync(new URL('../src/qqbot-help-commands.js',import.meta.url),'utf8')+';return {sheet:QQ_HELP_SHEET,plain:qqHelpPlain};')();
  const esc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
- for(const item of [...helpData.QQ_HELP_PUBLIC_CMDS,...helpData.QQ_HELP_PERSONAL_CMDS,...helpData.QQ_HELP_GROUP_CMDS]){
-  for(const text of [item.cmd,item.alias,item.desc,...item.ex.split('｜').map(x=>x.trim())])assert.ok(panelHtml.includes(esc(text)),'/qq-bot missing help text: '+text);
+ for(const section of sheet.sections)for(const row of section.rows){
+  for(const text of [section.title,row.goal,row.tip,row.info,...(row.words||[])].filter(Boolean))assert.ok(panelHtml.includes(esc(text)),'/qq-bot missing help text: '+text);
+  const alternatives=(row.also||[]).map(word=>plain(row.cmds[0]).replace(/^[^ ]+/,word));
+  for(const cmd of [...row.cmds.map(plain),...alternatives,...(row.ex||[])])assert.ok(panelHtml.includes(`data-copy-cmd="${esc(cmd)}"`),'/qq-bot cannot copy: '+cmd);
  }
- for(const card of helpData.QQ_HELP_PARAM_CARDS)for(const [k,v] of card.lines)assert.ok(panelHtml.includes(esc(k))&&panelHtml.includes(esc(v)),'/qq-bot missing param: '+k);
  assert.doesNotMatch(panelHtml,/群生态|先 @大肥鹅|@大肥鹅，/);
  assert.doesNotMatch(panelHtml,/Daphnis|外神/);
 

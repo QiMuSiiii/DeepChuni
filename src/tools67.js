@@ -66,7 +66,7 @@ function ratingSongAdvice(allRows,options={}){
  return [...positive,...rest];
 }
 async function openRecommendations(kind='op'){
- if(current?.empty){toast('请先绑定数据源或导入成绩');return;}
+ if(!requireScores())return;
  const d=insightDialog('recommendDialog',kind==='rating'?'推 Rating':'补 OP'),body=d.querySelector('.insight-body');
  const DIFF_SHORT=['BAS','ADV','EXP','MAS','ULT'];
  let context=analysisContextKey(),all=analysisRows(),pageNumber=1,pageSize=20,useFilters=false,minValue=String(opAdviceMinConst(all)),maxValue='16',search='',diffSet=new Set(),levelSet=new Set(),poolFilter='all',cacheKey='',cache=[],orderKeys=new Map(),sortMode='random',sortDirection=-1;

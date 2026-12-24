@@ -487,7 +487,7 @@ function shareExportSelection(all,{active=false,mode='official',activeList=[],se
 }
 function shareExportModel(kind,hideCode=true,options={}){
  const isConstTable=kind==='const-table';
- if(!isConstTable&&(!current||current.empty))throw Error('请先选择有成绩的玩家档案');
+ if(!isConstTable&&(!current||current.empty))throw Error('请先绑定数据源或导入成绩');
  const region=options.region||libraryRegion;
  const version=Number(options.version||constantVersion),source=options.catalog||queryCatalog,mode=options.mode||rankingMode;
  if(!source||source.meta?.queryKey!==region+':'+version)throw Error('所选定数尚未就绪，请重新生成');
@@ -2984,6 +2984,7 @@ const SHARE_EXPORT_FAMILIES=[['b50','成绩分表'],['table','定数表'],['op-r
 async function openShareExport(kind='b50',preset={}){
  // 'table' 是定数表入口：有成绩档案时叠加我的成绩（level），否则为纯定数表（const-table）。
  if(kind==='table')kind=current&&!current.empty?'level':'const-table';
+ if(kind!=='const-table'&&!requireScores())return;
  const isConstTable=kind==='const-table';
  const isOpReport=kind==='op-report'||kind==='op'||kind==='category-op';
  const requestedLevel102=(kind==='level'||isConstTable)&&preset.level!=null?String(preset.level):null;
@@ -3438,7 +3439,7 @@ async function openShareExport(kind='b50',preset={}){
    const exportCatalog=await fetchQueryCatalog(region,exportVersion);
    if(run!==shareExportRun||generationId!==generation)return;
    if(isOpReport){
-    if(!current||current.empty)throw Error('请先选择有成绩的玩家档案');
+    if(!current||current.empty)throw Error('请先绑定数据源或导入成绩');
     const ownerKey=current?.key||'guest';
     const opModeSel=dialog.querySelector('#shareExportOpMode151');
     const opLevelWrap=dialog.querySelector('#shareExportOpLevelWrap151');

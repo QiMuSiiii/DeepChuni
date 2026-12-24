@@ -27,12 +27,6 @@
     gap: 2px;
     min-width: 0;
   }
-  .story-eyebrow139 {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--ds-accent-text);
-  }
   #storyShellBody139,
   .story-shell139 {
     flex: 1 1 auto;
@@ -727,9 +721,6 @@
       font-size: 16px;
       line-height: 1.25;
     }
-    .story-eyebrow139 {
-      font-size: 10px;
-    }
     #storyShellBody139,
     .story-shell139 {
       padding: 10px 12px 14px;
@@ -738,6 +729,22 @@
     .story-toolbar139 {
       padding: 8px 10px;
       gap: 8px;
+    }
+    .story-mode-switch139 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
+    }
+    #storyArchiveDialog139 .story-mode-switch139 > .btn {
+      min-height: 34px;
+      padding: 0 4px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    /* The same page as the switch above. */
+    .story-roster-rail139 > .story-wv-overview-btn139 {
+      display: none;
     }
     .story-filter-controls139 {
       display: grid;
@@ -770,13 +777,52 @@
       width: 184px;
     }
     .story-chara-showcase139 {
-      grid-template-columns: minmax(0, 1fr);
-      justify-items: center;
+      grid-template-columns: 104px minmax(0, 1fr);
       padding: 12px;
-      gap: 10px;
+      gap: 10px 12px;
+    }
+    /* The dossier's own children join the grid: name beside the portrait, the rest below it. */
+    .story-chara-dossier139 {
+      display: contents;
     }
     .story-chara-artbox139 {
-      max-width: 210px;
+      grid-row: 1 / span 3;
+      padding: 4px;
+    }
+    .story-chara-dossier139 > * {
+      grid-column: 1 / -1;
+    }
+    .story-chara-dossier139 > :is(.story-chara-crumbs139, .story-chara-title139, .story-chara-jp139) {
+      grid-column: 2;
+    }
+    .story-chara-crumbs139 {
+      gap: 3px 6px;
+    }
+    .story-profile-grid139 {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 3px;
+    }
+    .story-profile-cell139 {
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 8px;
+      align-items: baseline;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .story-profile-cell139 b {
+      font-weight: 600;
+      line-height: 1.45;
+    }
+    .story-ep-tabs139 {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .story-ep-tab139 {
+      flex: none;
+      max-width: 240px;
+      min-height: 34px;
     }
     .story-episodes-box139 {
       padding: 12px;

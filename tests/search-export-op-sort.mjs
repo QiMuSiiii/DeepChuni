@@ -108,6 +108,7 @@ import {localDB} from '../scripts/local-db.mjs';
 
  // CSV round-trip (must NOT be misclassified as CHUNILIB CSV)
  context.csvText=run('serializeSourceExportCSV(buildSourceExportDataset(samplePayload,[sampleCatalog],{provider:"lxns"}))');
+ assert.equal(run('csvText.split(/\\n/)[0]'),'id,song_name,level,level_index,score,rating,over_power,clear,full_combo,full_chain,rank,upload_time,play_time');
  assert.equal(run('isChunilibCSV(readFileScoreCSV(csvText))'),false,'DeepChuni exported CSV must route to parseIdScoreCSV, not CHUNILIB');
  const csvOut=JSON.parse(run('JSON.stringify(parseIdScoreCSV(readFileScoreCSV(csvText)))'));
  assert.equal(csvOut.scores.length,4);

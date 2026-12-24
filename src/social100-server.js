@@ -35,6 +35,7 @@ async function socialUser100(request,env,required=false,adminRoute=false){
 }
 function socialId100(value){const n=Number(value);if(!Number.isSafeInteger(n)||n<1)throw new AppError('内容编号无效');return n;}
 function socialText100(value,max,imageIds=[]){if(typeof value!=='string')throw new AppError('内容格式无效');const text=value.trim();if([...text].length>max)throw new AppError('请控制在 '+max+' 字以内');if(!text&&!imageIds.length)throw new AppError('先写点内容或选择图片吧');return text||'[图片]';}
+function socialRichText100(value,max,imageIds=[]){if(typeof value!=='string')throw new AppError('内容格式无效');const RT=globalThis.DeepRichText;const stored=RT?RT.toStorage(value):value.trim();const visible=RT?RT.visibleLength(stored):[...stored].length;if(visible>max)throw new AppError('请控制在 '+max+' 字以内');if([...stored].length>Math.max(max*12,4000))throw new AppError('排版内容过长');if(!stored&&!imageIds.length)throw new AppError('先写点内容或选择图片吧');return stored||'[图片]';}
 function socialImageIds100(input){if(input==null)return [];if(!Array.isArray(input)||input.length>9||new Set(input).size!==input.length||input.some(x=>typeof x!=='string'||!/^[a-f0-9-]{36}$/.test(x)))throw new AppError('每条内容最多9张有效图片');return input;}
 async function socialPost100(env,id,user,includeLike=false){
  const postId=socialId100(id);
@@ -81,7 +82,7 @@ function socialNoticeSQL100(env,{recipient,actor,postId,commentId=null,commentKe
  return env.DB.prepare('INSERT OR IGNORE INTO notifications100(user_id,event_key,event_type,post_id,comment_id,actor_name,actor_avatar,is_admin,created_at) VALUES(?,?,?,?,'+(commentKey?'(SELECT id FROM feedback_comments WHERE submission_key=?)':'?')+',?,?,?,?)').bind(recipient,eventKey,type,postId,commentKey||commentId,actor.username,actor.avatar,actor.isAdmin?1:0,Date.now());
 }
 async function socialWritePost100(request,env,user,b,announcement=false,ctx=null){
- const ids=socialImageIds100(b.imageIds),content=socialText100(b.content,announcement?10000:2000,ids),title=announcement?socialText100(b.title,100):'';
+ const ids=socialImageIds100(b.imageIds),content=socialRichText100(b.content,announcement?10000:2000,ids),title=announcement?socialText100(b.title,100):'';
  const identity=await socialIdentity100(b,user,env),key=crypto.randomUUID(),published=announcement?b.published!==false:!!b.is_public;
  const annPersona=announcement?await resolveAnnouncementPersona222(b,user,env):null;
  const wantPin=announcement&&published&&!!b.pinned;
@@ -95,7 +96,7 @@ async function socialWritePost100(request,env,user,b,announcement=false,ctx=null
  const row=await env.DB.prepare('SELECT id FROM feedbacks WHERE submission_key=?').bind(key).first();return {success:true,id:row.id,pinned:wantPin,message:announcement?published?(wantPin?'公告已发布并置顶':'公告已发布'):'公告草稿已保存':published?'心愿已发布':'已送达，仅你和管理员可见'};
 }
 async function socialWriteComment100(request,env,user,post,b,forcedAnonymous=false){
- const ids=socialImageIds100(b.imageIds),content=socialText100(b.content,500,ids),identity=await socialIdentity100(b,user,env,forcedAnonymous),key=crypto.randomUUID();
+ const ids=socialImageIds100(b.imageIds),content=socialRichText100(b.content,500,ids),identity=await socialIdentity100(b,user,env,forcedAnonymous),key=crypto.randomUUID();
  let parent=null;if(b.replyTo!=null){parent=await env.DB.prepare('SELECT id,user_id,username FROM feedback_comments WHERE id=? AND feedback_id=?').bind(socialId100(b.replyTo),post.id).first();if(!parent)throw new AppError('被回复的评论已不存在',404);}
  await wishRate(request,env,'comment',user.id,20);await socialClaimImages100(env,user,ids,key);
  const recipients=new Set([post.user_id,parent?.user_id,...(!post.is_public?listBoundAdmins222(env).map(a=>a.id):[])]);recipients.delete(user.id);recipients.delete(null);recipients.delete(undefined);
@@ -356,7 +357,7 @@ async function socialBoard100(env,user,url,kind='wish',admin=false){
  const ids=rows.filter(r=>r.image_count>0).map(r=>r.id),images=ids.length?(await env.DB.prepare('SELECT id,width,height,feedback_id FROM social_images100 WHERE feedback_id IN ('+ids.map(()=>'?').join(',')+') AND comment_id IS NULL AND ready=1 ORDER BY created_at,id').bind(...ids).all()).results||[]:[];
  const likersMap=admin?await socialPostLikersMap100(env,rows.map(r=>r.id)):null;
  let state=null,reads=[];if(kind==='announcement'&&user){state=await env.DB.prepare('SELECT u.created_at,COALESCE(n.announcement_before,0) before_at FROM users u LEFT JOIN notification_state100 n ON n.user_id=u.id WHERE u.id=?').bind(user.id).first();reads=(await env.DB.prepare('SELECT post_id,announced_at FROM announcement_reads100 WHERE user_id=? AND post_id IN ('+(rows.length?rows.map(()=>'?').join(','):'NULL')+')').bind(user.id,...rows.map(r=>r.id)).all()).results||[];}
- let highlights=[];if(!admin&&!mine&&kind==='wish'&&page===1){try{const hrows=(await env.DB.prepare("SELECT id,content,status,like_count FROM feedbacks WHERE kind='wish' AND is_public=1 AND (status IN ('planned','done') OR like_count>=3) ORDER BY CASE status WHEN 'planned' THEN 0 WHEN 'done' THEN 1 ELSE 2 END, like_count DESC, id DESC LIMIT 3").all()).results||[];highlights=hrows.map(h=>({id:h.id,excerpt:String(h.content||'').slice(0,48),status:h.status||'pending',likes:h.like_count||0}));}catch{}}
+ let highlights=[];if(!admin&&!mine&&kind==='wish'&&page===1){try{const hrows=(await env.DB.prepare("SELECT id,content,status,like_count FROM feedbacks WHERE kind='wish' AND is_public=1 AND (status IN ('planned','done') OR like_count>=3) ORDER BY CASE status WHEN 'planned' THEN 0 WHEN 'done' THEN 1 ELSE 2 END, like_count DESC, id DESC LIMIT 3").all()).results||[];highlights=hrows.map(h=>({id:h.id,excerpt:(globalThis.DeepRichText?DeepRichText.excerpt(h.content,48):String(h.content||'').slice(0,48)),status:h.status||'pending',likes:h.like_count||0}));}catch{}}
  const feedbacks=rows.map(row=>{const item=socialPostView100(row,user,row.liked,images.filter(i=>i.feedback_id===row.id).map(({id,width,height})=>({id,width,height})));if(state)item.unread=row.user_id!==user.id&&Number(row.announced_at||1)>Number(state.before_at||0)&&!reads.some(r=>r.post_id===row.id&&r.announced_at>=Number(row.announced_at||1));if(admin){item.accountName=row.real_display_name||row.real_username||row.username;if(row.real_user_id)item.realUser={id:row.real_user_id,username:row.real_username,displayName:row.real_display_name};item.likers=likersMap.get(row.id)||[];}return item;});
  return {feedbacks,total,page,pages,canInteract:!!user,...(highlights.length?{highlights}:{})};
 }
@@ -468,7 +469,7 @@ export async function socialAdminAPI100(request,env,ctx=null){
  if(!match[2]&&method==='PATCH'&&post.kind==='announcement'){
   const b=await body(request),oldImages=await socialImageRows100(env,post.id),ids=socialImageIds100(b.imageIds),keep=b.keepImageIds==null?oldImages.map(i=>i.id):socialImageIds100(b.keepImageIds);
   if(keep.some(id=>!oldImages.some(i=>i.id===id))||keep.length+ids.length>9)throw new AppError('每条公告最多9张有效图片');
-  const content=socialText100(b.content??post.content,10000,[...keep,...ids]),title=socialText100(b.title??post.title,100),pub=b.published==null?!!post.is_public:!!b.published,key=crypto.randomUUID();await socialClaimImages100(env,user,ids,key);
+  const content=socialRichText100(b.content??post.content,10000,[...keep,...ids]),title=socialText100(b.title??post.title,100),pub=b.published==null?!!post.is_public:!!b.published,key=crypto.randomUUID();await socialClaimImages100(env,user,ids,key);
   const nextPinned=pub?(b.pinned==null?post.status==='pinned':!!b.pinned):false;
   const hasPersonaPatch=b.authorMode!=null||b.authorName!=null||b.authorAvatar!=null;
   const nextPersona=hasPersonaPatch?await resolveAnnouncementPersona222(b,user,env):{flag:Number(post.is_anonymous)||0,name:post.anon_avatar_name,avatar:post.anon_avatar_id};

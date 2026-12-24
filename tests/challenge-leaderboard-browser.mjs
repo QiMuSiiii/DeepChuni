@@ -6,6 +6,28 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODUL
 
 const settle = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 
+async function checkChallengeProfiles(page, persona) {
+  for (const [width, height] of [[320,568],[375,812],[812,375],[768,1024],[1024,768],[1440,900]]) {
+    await page.setViewportSize({width, height});
+    await settle(page);
+    const rows = page.locator('#leaderboardPage .lb-challenge-row');
+    const label = persona + ' ' + width + 'x' + height;
+    assert.equal(await rows.locator('[data-lb-source], .lb-prov-pill107').count(), 0, label);
+    assert.equal(await rows.locator('.lb-ch-tier-pill + .lb-lv-tag107[aria-label="玩家等级 568"]').count(), 3, label);
+    assert.equal(await rows.locator('.lb-trophy-tag107').count(), 1, label);
+    assert.match(await rows.nth(3).locator('.lb-trophy-tag107').innerText(), /官方称号/, label);
+    assert.equal(await rows.nth(2).locator('.lb-lv-tag107, .lb-player-sub-row107').count(), 0, label);
+    const fits = await rows.evaluateAll(els => els.every(row => {
+      const info = row.querySelector('.lb-player-info107').getBoundingClientRect();
+      return [...row.querySelectorAll('.lb-ch-tier-pill, .lb-lv-tag107, .lb-trophy-tag107')].every(el => {
+        const box = el.getBoundingClientRect();
+        return box.width > 0 && box.left >= info.left - 1 && box.right <= info.right + 1;
+      });
+    }));
+    assert.ok(fits, label + ' player details must stay inside the player column');
+  }
+}
+
 async function registerPlayer(ctx, baseUrl, username, displayName) {
   const res = await ctx.request.post(baseUrl + '/api/auth/register', {
     headers: { Origin: baseUrl },
@@ -16,7 +38,7 @@ async function registerPlayer(ctx, baseUrl, username, displayName) {
   return body.user;
 }
 
-async function seedSource(db, user, { id, name, op, rating, score, board = 'rainbow', trophyName = '官方虹称号 · LEGEND', trophyColor = 'rainbow', charName = '明坂 芹菜', charLevel = 120 }) {
+async function seedSource(db, user, { id, name, op, rating, score, board = 'rainbow', trophyName = '官方虹称号 · LEGEND', trophyColor = 'rainbow', charName = '明坂 芹菜', charLevel = 120, avatar = 'character-480' }) {
   const now = Date.now();
   const player = {
     name,
@@ -34,7 +56,7 @@ async function seedSource(db, user, { id, name, op, rating, score, board = 'rain
   await db.prepare(
     `INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,summary_meta,synced_at)
      VALUES(?,?,'lxns','oauth',?,'',?,?,?,?)`
-  ).bind(id, user.id, user.username, JSON.stringify(record), JSON.stringify({ board }), JSON.stringify(summary), now).run();
+  ).bind(id, user.id, user.username, JSON.stringify(record), JSON.stringify({ board, avatar }), JSON.stringify(summary), now).run();
   await db.prepare('UPDATE users SET active_source_id=? WHERE id=?').bind(id, user.id).run();
   await db.prepare(
     `INSERT INTO leaderboard_charts107(source_id,song_id,difficulty,score,lamp) VALUES(?,2652,3,?,'alljustice')`
@@ -205,11 +227,11 @@ const errors = [];
     const p4 = await registerPlayer(c4, server.url, 'ch_lb_anon', '隐身玩家');
     const p5 = await registerPlayer(c5, server.url, 'ch_lb_off', '不参榜玩家');
 
-    await seedSource(db, p1, { id: 'src-p1', name: '雪夜凛', op: 118800, rating: 17.32, score: 1009950, board: 'kiwami', charLevel: 200 });
-    await seedSource(db, p2, { id: 'src-p2', name: '星穹月', op: 117500, rating: 17.15, score: 1009500, board: 'rainbow', charLevel: 155 });
-    await seedSource(db, p3, { id: 'src-p3', name: '街机老手', op: 116200, rating: 16.95, score: 1008900, board: 'gold', trophyName: '全正义【ULT】· 官方称号', trophyColor: 'gold', charLevel: 110 });
-    await seedSource(db, p4, { id: 'src-p4', name: '隐身玩家', op: 115000, rating: 16.8, score: 1008100, board: 'silver', charLevel: 80 });
-    await seedSource(db, p5, { id: 'src-p5', name: '不参榜玩家', op: 119500, rating: 17.4, score: 1010000, board: 'kiwami', charLevel: 250 });
+    await seedSource(db, p1, { id: 'src-p1', name: '雪夜凛', op: 118800, rating: 17.32, score: 1009950, board: 'kiwami', charLevel: 200, avatar: 'character-10' });
+    await seedSource(db, p2, { id: 'src-p2', name: '星穹月', op: 117500, rating: 17.15, score: 1009500, board: 'rainbow', charLevel: 155, avatar: 'character-20' });
+    await seedSource(db, p3, { id: 'src-p3', name: '街机老手', op: 116200, rating: 16.95, score: 1008900, board: 'gold', trophyName: '全正义【ULT】· 官方称号', trophyColor: 'gold', charLevel: 110, avatar: 'character-30' });
+    await seedSource(db, p4, { id: 'src-p4', name: '隐身玩家', op: 115000, rating: 16.8, score: 1008100, board: 'silver', charLevel: 80, avatar: 'character-40' });
+    await seedSource(db, p5, { id: 'src-p5', name: '不参榜玩家', op: 119500, rating: 17.4, score: 1010000, board: 'kiwami', charLevel: 250, avatar: 'character-50' });
 
     // Privacy settings: p4 anonymous, p5 off
     await c4.request.patch(server.url + '/api/leaderboard/preferences', {
@@ -350,6 +372,20 @@ const errors = [];
     assert.ok(desktopCharXmas.rowH <= desktopCharNormal.rowH + 2, `Desktop Character Xmas rowH ${desktopCharXmas.rowH} vs normal ${desktopCharNormal.rowH}`);
     assert.ok(desktopCharPrism.rowH <= desktopCharNormal.rowH + 2, `Desktop Character Prism rowH ${desktopCharPrism.rowH} vs normal ${desktopCharNormal.rowH}`);
 
+    const opAvatars = await guestCtx.request.get(server.url + '/api/leaderboard?type=op');
+    assert.equal(opAvatars.status(), 200);
+    const opAvatarByName = Object.fromEntries(((await opAvatars.json()).rows || []).map(row => [row.name, row.avatar]));
+    const wallAvatars = await guestCtx.request.get(server.url + '/api/challenges/ch-open-1/clear-wall');
+    assert.equal(wallAvatars.status(), 200);
+    const wallByName = Object.fromEntries(((await wallAvatars.json()).entries || []).map(row => [row.displayName, row.avatarUrl]));
+    assert.equal(wallByName['雪夜凛'], '/theme/character-10?head=1', 'challenge wall API must publish p1 avatar');
+    assert.equal(wallByName['星穹月'], '/theme/character-20?head=1', 'challenge wall API must publish p2 avatar');
+    assert.equal(wallByName['街机老手'], '/theme/character-30?head=1', 'challenge wall API must publish p3 avatar');
+    assert.equal(wallByName['雪夜凛'], opAvatarByName['雪夜凛'], 'challenge wall avatar must match the OP leaderboard');
+    assert.equal(wallByName['星穹月'], opAvatarByName['星穹月'], 'challenge wall avatar must match the OP leaderboard');
+    assert.equal(wallByName['街机老手'], opAvatarByName['街机老手'], 'challenge wall avatar must match the OP leaderboard');
+    assert.doesNotMatch(wallByName['雪夜凛'] || '', /avatar-blue-whale-reference/, 'public challenge rows must not fall back to 大肥鹅');
+
     // Click 【当期课题】 tab
     await page.locator('#leaderboardPage [data-lb-type="challenge"]').click();
     await page.locator('#leaderboardPage .lb-challenge-submenu').waitFor();
@@ -377,7 +413,9 @@ const errors = [];
         time: el.querySelector('.lb-ch-clear-time')?.textContent?.trim(),
         hasXmas: Boolean(el.querySelector('canvas.dc-st-xmas-canvas[data-xmas-painted="1"]')),
         hasPrism: Boolean(el.querySelector('canvas.dc-st-prism-canvas[data-prism-painted="1"]')),
-        hasBadge: Boolean(el.querySelector('.dc-profile-badge'))
+        hasBadge: Boolean(el.querySelector('.dc-profile-badge')),
+        avatar: el.querySelector('img.lb-avatar107')?.getAttribute('src') || '',
+        board: [...el.classList].find(cls => cls.startsWith('board-')) || ''
       }))
     );
     assert.equal(chRows.length, 4, 'ch-open-1 should have 4 visible rows (p5 off excluded)');
@@ -387,13 +425,23 @@ const errors = [];
     assert.equal(chRows[0].metric, '3,029,400');
     assert.equal(chRows[0].hasXmas, true);
     assert.equal(chRows[0].hasBadge, true);
+    assert.doesNotMatch(chRows[0].avatar, /avatar-blue-whale-reference/, 'p1 challenge row must not fall back to 大肥鹅');
     assert.equal(chRows[1].name, '星穹月');
     assert.equal(chRows[1].hasPrism, true);
+    assert.doesNotMatch(chRows[1].avatar, /avatar-blue-whale-reference/, 'p2 challenge row must not fall back to 大肥鹅');
     assert.match(chRows[2].name, /【匿名】$/, 'p4 anonymous masked');
     assert.equal(chRows[2].hasXmas, false, 'anonymous player must NOT leak site trophy');
+    assert.doesNotMatch(chRows[2].avatar, /character-40/, 'anonymous challenge row must not leak the real avatar');
     assert.equal(chRows[3].name, '街机老手');
     assert.equal(chRows[3].metric, '人工认证', 'manual completion without score shows 人工认证');
+    assert.doesNotMatch(chRows[3].avatar, /avatar-blue-whale-reference/, 'p3 challenge row must not fall back to 大肥鹅');
     assert.ok(chRows.every(r => /^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}$/.test(r.time)), 'firstClearAt formatted cleanly');
+    const wallBoards = await guestCtx.request.get(server.url + '/api/challenges/ch-open-1/clear-wall');
+    assert.equal(wallBoards.ok(), true, await wallBoards.text());
+    const wallBoardByName = Object.fromEntries(((await wallBoards.json()).entries || []).map(row => [row.displayName, row.board]));
+    assert.ok(chRows.every(r => r.board === 'board-' + (wallBoardByName[r.name] || 'none')), 'challenge rows must paint the published player board: ' + JSON.stringify({ chRows, wallBoardByName }));
+    assert.ok(chRows.some(r => r.board !== 'board-none'), 'challenge leaderboard must show at least one equipped player board');
+    assert.equal(chRows[2].board, 'board-' + (wallBoardByName[chRows[2].name] || 'none'), 'anonymous challenge rows still show the player board');
 
     const chXmas = await verifyCanvasPainted(page, '#leaderboardPage .lb-challenge-row canvas.dc-st-xmas-canvas');
     const chPrism = await verifyCanvasPainted(page, '#leaderboardPage .lb-challenge-row canvas.dc-st-prism-canvas');
@@ -408,6 +456,7 @@ const errors = [];
     assertUnifiedTrophyBox(desktopChPrism.prism, desktopOffW, desktopOffH, desktopChPrism.subRow, 'Desktop Challenge Prism', true);
     assert.ok(desktopChXmas.rowH <= desktopOffRowH + 2, `Desktop Challenge Xmas rowH ${desktopChXmas.rowH} vs official rowH ${desktopOffRowH}`);
     assert.ok(desktopChPrism.rowH <= desktopOffRowH + 2, `Desktop Challenge Prism rowH ${desktopChPrism.rowH} vs official rowH ${desktopOffRowH}`);
+    await checkChallengeProfiles(page, 'guest');
 
     // Switch to ch-open-2
     await page.locator('#leaderboardPage [data-lb-challenge-id="ch-open-2"]').click();
@@ -521,6 +570,7 @@ const errors = [];
     await p1Page.locator('#leaderboardPage [data-lb-type="challenge"]').waitFor();
     await p1Page.locator('#leaderboardPage [data-lb-type="challenge"]').click();
     await p1Page.locator('#leaderboardPage .lb-challenge-row.is-me107').waitFor();
+    await checkChallengeProfiles(p1Page, 'player');
 
     await db.prepare("UPDATE dev_challenges SET status='paused' WHERE status='active'").run();
     await p1Page.locator('#openLeaderboardSettings').click();
@@ -545,6 +595,104 @@ const errors = [];
   }
 }
 
+// ---------------------------------------------------------------------------
+// Case 3: five tabs paint immediately, settings sit on the right, challenge privacy persists
+// ---------------------------------------------------------------------------
+{
+  const server = await previewServer();
+  try {
+    const db = server.DB;
+    await fetch(server.url + '/api/challenges');
+    const now = Date.now();
+    await db.prepare(`INSERT INTO dev_challenges(id,title,description,songs_json,tiers_json,status,starts_at,ends_at,sort_order,created_at,updated_at)
+      VALUES('ch-fast-1','即时课题','fast tab fixture','[]','[]','active',?,?,1,?,?)`).bind(now - 86400000, now + 86400000, now, now).run();
+
+    const owner = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const guest = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const user = await registerPlayer(owner, server.url, 'ch_lb_fast', '即时玩家');
+    await db.prepare(`INSERT INTO dev_challenge_completions(id,challenge_id,user_id,tier_id,tier_name,reward,verified_by,total_score,best_score,first_clear_at,best_updated_at,cleared_tier_count,achieved_at,updated_at)
+      VALUES('cc-fast-1','ch-fast-1',?,'t1','达成','+1','sync',3010000,3010000,?,?,1,?,?)`).bind(user.id, now, now, now, now).run();
+
+    const page = await owner.newPage();
+    page.on('pageerror', e => errors.push('case3: ' + e.message));
+    await page.goto(server.url);
+    await page.waitForFunction(() => typeof current !== 'undefined' && !queryBusy);
+    let releaseChallenges;
+    const holdChallenges = new Promise(resolve => { releaseChallenges = resolve; });
+    await page.route(url => new URL(url).pathname === '/api/challenges', async route => {
+      await holdChallenges;
+      await route.continue();
+    });
+    await page.locator('[data-tab="leaderboard"]').click();
+    await page.locator('#leaderboardPage .lb-tabs107').waitFor();
+    const earlyTabs = await page.locator('#leaderboardPage .lb-tabs107 > button').evaluateAll(els => els.map(el => el.dataset.lbType));
+    assert.deepEqual(earlyTabs, ['challenge', 'op', 'rating', 'song', 'character'], 'five tabs must render before /api/challenges returns');
+    assert.equal(await page.locator('#leaderboardPage .lb-tabs107').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, 'desktop five-tab bar must not overflow');
+
+    const settingsBox = await page.locator('#openLeaderboardSettings').boundingBox();
+    const headingBox = await page.locator('#leaderboardPage .leaderboard-heading').boundingBox();
+    const headerBox = await page.locator('#leaderboardPage .lb-header107').boundingBox();
+    assert.ok(settingsBox && headingBox && headerBox, 'logged-in desktop header must include 上榜设置');
+    assert.ok(settingsBox.x > headingBox.x + headingBox.width, '上榜设置 must sit to the right of the title');
+    assert.ok(Math.abs((settingsBox.x + settingsBox.width) - (headerBox.x + headerBox.width)) <= 2, 'desktop 上榜设置 must be right-aligned');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'desktop leaderboard must not overflow');
+
+    releaseChallenges();
+    await page.locator('#leaderboardPage .lb-list-head107').waitFor();
+    await page.locator('#openLeaderboardSettings').click();
+    const dialog = page.locator('#leaderboardSettings[open]');
+    await dialog.waitFor();
+    const challengeSelect = dialog.locator('select[name=board-challenge]');
+    assert.equal(await challengeSelect.count(), 1, '上榜设置 must include 当期课题');
+    assert.deepEqual(await challengeSelect.locator('option').evaluateAll(opts => opts.map(o => o.value)), ['', 'public', 'anonymous', 'off']);
+    await dialog.locator('label:has(input[value=public])').click();
+    await challengeSelect.selectOption('anonymous');
+    const saved = page.waitForResponse(r => r.url().endsWith('/api/leaderboard/preferences') && r.request().method() === 'PATCH');
+    await dialog.locator('button[type=submit]').click();
+    const savedBody = await (await saved).json();
+    assert.equal(savedBody.leaderboard.boards.challenge, 'anonymous');
+    await dialog.waitFor({ state: 'hidden' });
+    await page.locator('#openLeaderboardSettings').click();
+    await dialog.waitFor();
+    assert.equal(await dialog.locator('select[name=board-challenge]').inputValue(), 'anonymous', '当期课题 anonymous choice must persist');
+    await dialog.locator('.leaderboard-settings-close').click();
+
+    const anonWall = await owner.request.get(server.url + '/api/challenges/ch-fast-1/clear-wall');
+    assert.equal(anonWall.status(), 200);
+    const anonJson = await anonWall.json();
+    assert.equal(anonJson.entries.length, 1);
+    assert.match(anonJson.entries[0].displayName, /【匿名】$/);
+    assert.doesNotMatch(JSON.stringify(anonJson), /character-480|即时玩家/);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await settle(page);
+    const mobileSettings = await page.locator('#openLeaderboardSettings').boundingBox();
+    const mobileHeading = await page.locator('#leaderboardPage .leaderboard-heading').boundingBox();
+    const mobileHeader = await page.locator('#leaderboardPage .lb-header107').boundingBox();
+    assert.ok(mobileSettings.x > mobileHeading.x + mobileHeading.width, 'mobile 上榜设置 must sit to the right of the title');
+    assert.ok(Math.abs((mobileSettings.x + mobileSettings.width) - (mobileHeader.x + mobileHeader.width)) <= 2, 'mobile 上榜设置 must be right-aligned');
+    assert.equal(await page.locator('#leaderboardPage .lb-tabs107 > button').count(), 5);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'mobile leaderboard must not overflow');
+    assert.equal(await page.locator('#leaderboardPage .lb-tabs107').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true, 'mobile five-tab bar must not overflow');
+
+    const guestPage = await guest.newPage();
+    guestPage.on('pageerror', e => errors.push('case3-guest: ' + e.message));
+    await guestPage.goto(server.url);
+    await guestPage.waitForFunction(() => typeof current !== 'undefined' && !queryBusy);
+    await guestPage.locator('[data-tab="leaderboard"]').click();
+    await guestPage.locator('#leaderboardPage .lb-tabs107 [data-lb-type="challenge"]').waitFor();
+    assert.equal(await guestPage.locator('#openLeaderboardSettings').count(), 0, 'guests must not see 上榜设置');
+    assert.equal(await guestPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'guest mobile leaderboard must not overflow');
+
+    await page.close();
+    await guestPage.close();
+    await owner.close();
+    await guest.close();
+  } finally {
+    await server.close();
+  }
+}
+
 await browser.close();
 assert.deepEqual(errors, [], 'Zero page errors expected: ' + errors.join('; '));
-console.log('PASS challenge-leaderboard-browser: 0-challenge hide, ACTIVITY_ECONOMY=0 hide, leftmost tab, open-only submenu, switching, privacy, fallback to OP, Prism & Xmas Canvas site trophies across challenge/regular boards, Clean/Arcade/mobile & lowmotion verified.');
+console.log('PASS challenge-leaderboard-browser: 0-challenge hide, ACTIVITY_ECONOMY=0 hide, immediate five tabs, right-aligned settings, challenge privacy, leftmost tab, open-only submenu, switching, privacy, fallback to OP, Prism & Xmas Canvas site trophies across challenge/regular boards, Clean/Arcade/mobile & lowmotion verified.');

@@ -276,7 +276,7 @@
   if(!el)return;
   el.textContent=mpState189.wsLive?'实时连接':'标准同步';
   el.className='mp199-ws-badge '+(mpState189.wsLive?'is-live':'is-http');
-  el.title=mpState189.wsLive?'已通过 Cloudflare Durable Objects WebSocket Hibernation 建立实时通道':'当前使用 HTTP 自动降级轮询同步';
+  el.title=mpState189.wsLive?'房间实时同步中':'实时连接没建立，每隔几秒刷新一次房间';
  }
 
  function mpCloseRoomWs199(){

@@ -125,6 +125,7 @@ try{
  ]);
  assert.ok(/^deepchuni-merged-best-.*\.csv$/i.test(csvDl.suggestedFilename()),csvDl.suggestedFilename());
  const csvText=await fs.readFile(await csvDl.path(),'utf8');
+ assert.equal(csvText.split(/\n/)[0],'id,song_name,level,level_index,score,rating,over_power,clear,full_combo,full_chain,rank,upload_time,play_time');
  const csvParsed=await page.evaluate(txt=>{
   const table=readFileScoreCSV(txt);
   return {isChunilib:isChunilibCSV(table),parsed:parseIdScoreCSV(table)};

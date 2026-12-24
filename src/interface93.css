@@ -70,7 +70,7 @@ body :is(#siteAccountBody,#lxnsRegisterForm) .err:empty,body #siteAccountBody #s
 }
 
 #siteAccountBody .account-head-actions93 {
-  flex: none;
+  flex: 0 1 auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -79,8 +79,7 @@ body :is(#siteAccountBody,#lxnsRegisterForm) .err:empty,body #siteAccountBody #s
 }
 
 #siteAccountBody .account-head-actions93 #accountToolsRow106 {
-  display: flex;
-  flex-wrap: nowrap;
+  display: contents;
   gap: var(--ds-space-2);
   margin: 0;
   padding: 0;

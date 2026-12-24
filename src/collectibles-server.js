@@ -6,10 +6,15 @@ const DEV_ITEM_TYPES=['site_trophy','avatar','avatar_frame','profile_badge','pro
 const DEV_FX=['none','foil-sweep','gilded-bevel','holo-prism','star-glint','course-crest'];
 const DEV_TONES=['normal','copper','silver','gold','platina','rainbow','ultima'];
 const XMAS_PLATE_TONE_RE=/^xmas-(prism-snow|rosegold-bell|mithril-pine|crimson-holly|aurora-sleigh)-[1-6]$/;
-const isValidPlateTone=tone=>typeof tone==='string'&&(DEV_TONES.includes(tone)||XMAS_PLATE_TONE_RE.test(tone));
+const SHOP_PLATE_TONE_RE=/^shop-(?:cg|gm)-(?:0[1-9]|[12][0-9]|30)$/;
+const isValidPlateTone=tone=>typeof tone==='string'&&(DEV_TONES.includes(tone)||XMAS_PLATE_TONE_RE.test(tone)||SHOP_PLATE_TONE_RE.test(tone));
 const DEV_RARITIES=['common','rare','epic','legendary','limited'];
 const DEV_ITEM_SOURCES=['challenge_exclusive','shop','event','general'];
-const DAILY_CHECKIN_REWARD=10;
+// Coins for one check-in: a random whole number in this range, with the line shown for each amount.
+const DAILY_CHECKIN_MIN=2,DAILY_CHECKIN_MAX=6;
+// Every CHECKIN_STREAK_DAYS consecutive days add a fixed bonus; missing a day starts again from one.
+const CHECKIN_STREAK_DAYS=7,CHECKIN_STREAK_BONUS=6;
+const DAILY_CHECKIN_LUCK={2:'手气一般',3:'小有收获',4:'手气不错',5:'手气很好',6:'手气爆棚，抽到最多啦'};
 const PRESET_XMAS_TIERS=[
  {fx:'foil-sweep',rarity:'common',label:'1档 · S 浅色霜华'},
  {fx:'gilded-bevel',rarity:'common',label:'2档 · SS 本色釉彩'},
@@ -192,13 +197,28 @@ function devEconomyDay(now=Date.now()){
  return new Date(now+28800000).toISOString().slice(0,10);
 }
 
+function rollDailyCheckinReward(){
+ const roll=crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+ return DAILY_CHECKIN_MIN+Math.floor(roll*(DAILY_CHECKIN_MAX-DAILY_CHECKIN_MIN+1));
+}
+
+// Number of consecutive check-in days ending on a given day. Takes (user id, day); walks back one unique-key lookup per day.
+const CHECKIN_STREAK_SQL=`(WITH RECURSIVE p(uid,day) AS (SELECT ?,?),run(day) AS (
+  SELECT day FROM p WHERE EXISTS(SELECT 1 FROM dev_currency_ledger WHERE idem_key='daily:'||p.uid||':'||p.day||':daily_checkin')
+  UNION ALL SELECT date(run.day,'-1 day') FROM run,p WHERE EXISTS(SELECT 1 FROM dev_currency_ledger
+   WHERE idem_key='daily:'||p.uid||':'||date(run.day,'-1 day')||':daily_checkin')) SELECT COUNT(*) FROM run)`;
+
+// reward is what this player received today (null before checking in); rewardMin and rewardMax are the possible range.
+// bonus is today's streak bonus (0 if none); streak still counts up to yesterday until today's check-in.
 async function getDailyCheckinStatus(env,userId,now=Date.now()){
- const dayKey=devEconomyDay(now);
- if(!isActivityEconomyEnabled(env)||!userId)return {dayKey,checkedIn:false,reward:DAILY_CHECKIN_REWARD,checkedInAt:null};
+ const dayKey=devEconomyDay(now),rules={rewardMin:DAILY_CHECKIN_MIN,rewardMax:DAILY_CHECKIN_MAX,streakDays:CHECKIN_STREAK_DAYS,streakBonus:CHECKIN_STREAK_BONUS};
+ if(!isActivityEconomyEnabled(env)||!userId)return {dayKey,checkedIn:false,reward:null,bonus:0,streak:0,...rules,checkedInAt:null};
  await ensureCollectiblesSchema(env);
  const idemKey='daily:'+userId+':'+dayKey+':daily_checkin';
- const row=await env.DB.prepare('SELECT created_at FROM dev_currency_ledger WHERE idem_key=? LIMIT 1').bind(idemKey).first();
- return {dayKey,checkedIn:Boolean(row),reward:DAILY_CHECKIN_REWARD,checkedInAt:row?.created_at??null};
+ const row=await env.DB.prepare('SELECT delta,created_at FROM dev_currency_ledger WHERE idem_key=? LIMIT 1').bind(idemKey).first();
+ const run=await env.DB.prepare(`SELECT ${CHECKIN_STREAK_SQL} AS streak,(SELECT delta FROM dev_currency_ledger WHERE idem_key=?) AS bonus`)
+  .bind(userId,row?dayKey:devEconomyDay(now-86400000),'daily:'+userId+':'+dayKey+':daily_streak').first();
+ return {dayKey,checkedIn:Boolean(row),reward:row?.delta??null,bonus:run.bonus??0,streak:run.streak,...rules,checkedInAt:row?.created_at??null};
 }
 
 async function claimDailyCheckin(env,userId,now=Date.now()){
@@ -207,9 +227,14 @@ async function claimDailyCheckin(env,userId,now=Date.now()){
  await ensureCollectiblesSchema(env);
  const dayKey=devEconomyDay(now);
  const idemKey='daily:'+userId+':'+dayKey+':daily_checkin';
- const res=await env.DB.prepare(`INSERT INTO dev_currency_ledger(user_id,delta,reason,ref_id,idem_key,created_at)
-  VALUES(?,?,'daily_checkin',?,?,?) ON CONFLICT(idem_key) DO NOTHING`)
-  .bind(userId,DAILY_CHECKIN_REWARD,dayKey,idemKey,now).run();
+ const [res]=await env.DB.batch([
+  env.DB.prepare(`INSERT INTO dev_currency_ledger(user_id,delta,reason,ref_id,idem_key,created_at)
+   VALUES(?,?,'daily_checkin',?,?,?) ON CONFLICT(idem_key) DO NOTHING`)
+   .bind(userId,rollDailyCheckinReward(),dayKey,idemKey,now),
+  env.DB.prepare(`INSERT INTO dev_currency_ledger(user_id,delta,reason,ref_id,idem_key,created_at)
+   SELECT ?,?,'daily_streak',?,?,? WHERE ${CHECKIN_STREAK_SQL}%?=0 ON CONFLICT(idem_key) DO NOTHING`)
+   .bind(userId,CHECKIN_STREAK_BONUS,dayKey,'daily:'+userId+':'+dayKey+':daily_streak',now,userId,dayKey,CHECKIN_STREAK_DAYS)
+ ]);
  const claimed=Boolean(res.meta.changes);
  const [{currencyName,balance},status]=await Promise.all([
   getUserDevEconomy(userId,env),
@@ -219,27 +244,27 @@ async function claimDailyCheckin(env,userId,now=Date.now()){
   ok:true,
   claimed,
   alreadyCheckedIn:!claimed,
-  checkedIn:true,
-  awarded:claimed?DAILY_CHECKIN_REWARD:0,
-  reward:DAILY_CHECKIN_REWARD,
-  dayKey,
-  checkedInAt:status.checkedInAt,
+  ...status,
+  awarded:claimed?status.reward:0,
+  luck:claimed?DAILY_CHECKIN_LUCK[status.reward]:'',
   balance,
   currencyName
  };
 }
 
-async function awardDailyActivityCoin(env,userId,kind,refId){
- if(!isActivityEconomyEnabled(env)||!userId||!['daily_sync','daily_chartle'].includes(kind))return 0;
- await ensureCollectiblesSchema(env);
- const now=Date.now(),dayKey=devEconomyDay(now),amount=kind==='daily_sync'?20:15;
- if(kind==='daily_chartle'&&refId!==dayKey)return 0;
- const key='daily:'+userId+':'+dayKey+':'+kind;
- const start=Date.parse(dayKey+'T00:00:00+08:00');
+// Position of the player's check-in among all check-ins of that day, in ledger order (rows are never deleted).
+async function getDailyCheckinRank(env,userId,dayKey){
+ const row=await env.DB.prepare(`SELECT COUNT(*) AS rank FROM dev_currency_ledger WHERE reason='daily_checkin' AND ref_id=?
+  AND id<=(SELECT id FROM dev_currency_ledger WHERE idem_key=?)`)
+  .bind(dayKey,'daily:'+userId+':'+dayKey+':daily_checkin').first();
+ return Number(row?.rank)||0;
+}
+
+async function awardDailyChartleCoin(env,userId,dayKey){
+ const amount=15;
  const res=await env.DB.prepare(`INSERT INTO dev_currency_ledger(user_id,delta,reason,ref_id,idem_key,created_at)
-  SELECT ?,?,?,?,?,? WHERE (SELECT COALESCE(SUM(delta),0) FROM dev_currency_ledger
-   WHERE user_id=? AND reason IN ('daily_sync','daily_chartle') AND created_at>=? AND created_at<?)+?<=50
-  ON CONFLICT(idem_key) DO NOTHING`).bind(userId,amount,kind,refId??null,key,now,userId,start,start+86400000,amount).run();
+  VALUES(?,?,'daily_chartle',?,?,?) ON CONFLICT(idem_key) DO NOTHING`)
+  .bind(userId,amount,dayKey,'daily:'+userId+':'+dayKey+':daily_chartle',Date.now()).run();
  return res.meta.changes?amount:0;
 }
 
@@ -705,7 +730,8 @@ async function devEconomyAdminRoute(request,env,path,actor){
      totalCount:Number(totalRow?.count)||0,
      uniqueUsers:Number(totalRow?.uniqueUsers)||0,
      totalAwarded:Number(totalRow?.awarded)||0,
-     rewardPerCheckin:DAILY_CHECKIN_REWARD
+     rewardMin:DAILY_CHECKIN_MIN,
+     rewardMax:DAILY_CHECKIN_MAX
     },
     recentCheckins:recentCheckins.results
    });
@@ -760,13 +786,14 @@ async function collectiblesAPI(request,env,u,ctx){
    await wishRate(request,env,'daily_checkin',user.id,30);
    return json(await claimDailyCheckin(env,user.id));
   }
-  if(path==='/api/collectibles/daily-claim'&&method==='POST'){
+  // Dev site only: the server cannot tell whether the daily game was really won.
+  if(path==='/api/collectibles/daily-claim'&&method==='POST'&&isDevEconomyEnabled(env)){
    const user=await session(request,env);
    await wishRate(request,env,'daily_chartle',user.id,15);
    const {kind,dateKey}=await body(request,1024)??{};
    if(kind!=='daily_chartle'||dateKey!==devEconomyDay())throw new AppError('请领取北京时间当天的猜歌奖励',400,'INVALID_DAILY_CLAIM');
    const {currencyName}=await getUserDevEconomy(null,env);
-   const awarded=await awardDailyActivityCoin(env,user.id,kind,dateKey);
+   const awarded=await awardDailyChartleCoin(env,user.id,dateKey);
    return json({ok:true,kind,dateKey,awarded,currencyName});
   }
   if(method==='POST'&&['/api/collectibles/equip','/api/collectibles/equip-trophies','/api/shop/buy'].includes(path)){

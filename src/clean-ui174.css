@@ -1772,8 +1772,6 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) dialog 
   .todo-add-bar107,
   .todo-picked-song-bar164,
   .todo-diff-btn164,
-  .todo-item107,
-  .todo-card164,
   .todo-search-item164,
   .ac151-item,
   .advice-kpi-item127,
@@ -1793,8 +1791,6 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) dialog 
   .intel-item158,
   .intel-src-tag158,
   .trophy-row158,
-  .rnd-toolbar107,
-  .rnd-card107,
   .card-maker-stage,
   .card-maker-tabs,
   .cm-pill,
@@ -1884,16 +1880,8 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"
   background: rgba(16, 185, 129, 0.16);
   border-color: rgba(52, 211, 153, 0.40);
 }
-html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] dialog.encyc-dialog158 .trophy-song-btn158 {
-  color: var(--cu-accent-text);
-  background: var(--cu-accent-soft);
-  border-color: var(--cu-accent-border);
-}
-html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] dialog.encyc-dialog158 .trophy-song-btn158:hover {
-  background: var(--cu-accent);
-  color: var(--cu-accent-ink);
-  border-color: var(--cu-accent);
-}
+
+
 html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] dialog.encyc-dialog158 :is(.intel-list-item158.is-selected, .intel-orig158) {
   background: var(--cu-raised);
   border-color: var(--cu-accent-border);
@@ -2136,18 +2124,7 @@ body[data-ui-style="clean"] .footer-actions :is(a, button, .textbtn):hover {
 }
 
 /* v200: Clean Skin parity for v198/v199/v200 Dialogs & Skin Switcher */
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) :is(.rv199-add-form input, .rv199-filters select, .sc199-field input, .sc199-pins-head input, .sc199-pin-note, .sc199-pick-item) {
-  background: var(--cu-raised) !important;
-  border-color: var(--cu-border-strong) !important;
-  color: var(--cu-ink) !important;
-}
-html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"]:not(#_):not(#__) .rv199-plot-bg {
-  fill: #13161f !important;
-  stroke: rgba(241, 245, 249, 0.16) !important;
-}
-html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"]:not(#_):not(#__) :is(.rv199-axis-txt, .rv199-axis-title) {
-  fill: #cbd5e1 !important;
-}
+
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) :is(.skin-mode-card200, .skin-scheme-seg200, .skin-exit-btn200) {
   background: var(--cu-raised) !important;
   border-color: var(--cu-border-strong) !important;

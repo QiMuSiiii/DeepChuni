@@ -70,7 +70,7 @@
   "hind-medium": {
     "file": "hind-medium-latin.woff2",
     "type": "font/woff2"
-  },
+  },"help-sc-medium":{"file":"help-sc-medium.woff2","type":"font/woff2"},"help-sc-bold":{"file":"help-sc-bold.woff2","type":"font/woff2"},
   "mascots-bundle": {
     "file": "mascots.zip",
     "type": "application/zip"

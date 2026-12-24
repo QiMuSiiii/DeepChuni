@@ -176,8 +176,8 @@ body[data-art-theme=mate]:is(.mobile-render104,.lowmotion,.webview-render101)>he
 .source105-sample-flag{padding:2px 8px;border-radius:999px;font-size:.75rem;font-weight:700}
 .source105-sample-flag.is-ok{background:rgba(36,168,151,.14);color:#0f6f66}
 .source105-sample-flag.is-off{background:rgba(160,120,40,.14);color:#8a5d10}
-.source105-sample-btn{margin-left:auto;font-size:.76rem!important}
-.source105-sample-btn.is-withdraw{color:#b44141!important;font-weight:700}
+
+
 .community-sample-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
 .provenance-badge105{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:.7rem;font-weight:700;background:rgba(104,102,214,.13);color:var(--ink)}
@@ -246,9 +246,9 @@ body[data-art-theme=mate] .course-track105{background:rgba(255,250,232,.52)}
 .course-track105-title small>:first-child{white-space:nowrap}
 .course-track-actions105{flex:0 0 auto;display:flex;gap:4px;align-items:center}
 .we-badge105{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:.68rem;font-weight:800;letter-spacing:.02em;color:#fff;background:linear-gradient(125deg,#27223a,#6938a8 55%,#cf4792);vertical-align:middle}
-.chunirec-subtabs108{margin:6px 0 2px!important}
-.stat-diff-pos108{color:#128061;font-weight:700}
-.stat-diff-neg108{color:#b63e3e;font-weight:700}
+
+
+
 
 @media (max-width:760px){
  .course-grid105{grid-template-columns:minmax(0,1fr)}

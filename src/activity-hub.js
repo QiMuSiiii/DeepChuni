@@ -9,7 +9,7 @@ const RARITY_LABELS={common:'普通',rare:'稀有',epic:'史诗',legendary:'传�
 const SOURCE_LABELS={challenge_exclusive:'课题限定',shop:'商店常驻',event:'活动限定',general:'站内收藏'};
 const TYPE_LABELS={all:'全部',site_trophy:'站内称号',avatar:'头像',avatar_frame:'头像框',profile_badge:'主页徽章'};
 const SUB_LABELS={pending:'待人工审核',approved:'人工审核通过',rejected:'已驳回'};
-const LEDGER_REASON_LABELS={daily_checkin:'每日签到',daily_sync:'每日同步',daily_chartle:'每日猜歌',shop:'商店兑换',challenge:'挑战课题奖励',duplicate_refund:'重复藏品返还'};
+const LEDGER_REASON_LABELS={daily_checkin:'每日签到',daily_streak:'连续签到奖励',daily_sync:'每日同步',daily_chartle:'每日猜歌',shop:'商店兑换',challenge:'挑战课题奖励',duplicate_refund:'重复藏品返还'};
 const COIN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10.5c0-1.1 1.3-2 3-2s3 .9 3 2-1.3 2-3 2-3 .9-3 2 1.3 2 3 2 3-.9 3-2"/></svg>';
 const CHECKIN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg>';
 
@@ -239,7 +239,7 @@ function revealSelectedCourseTab(){
 
 function renderChallengesView(){
  if(!state.challenges.length){
-  return '<div class="ah-empty">当前暂无进行中的挑战课题，请等待管理员在后台发布。</div>';
+  return '<div class="ah-empty">现在没有进行中的课题，有新课题时会显示在这里。</div>';
  }
  if(!state.selectedChallengeId||!state.challenges.some(c=>c.id===state.selectedChallengeId)){
   state.selectedChallengeId=state.challenges[0].id;
@@ -325,7 +325,7 @@ function renderChallengesView(){
   </div>
   <section class="ah-section ah-section-desc" aria-label="课题说明">
    <div class="ah-section-head"><h4>课题说明</h4></div>
-   <p class="ah-card-desc ah-challenge-desc">${hEsc(descText)}</p>
+   <div class="ah-card-desc ah-challenge-desc${window.DeepRichText?.isRichStored(ch.description)?' is-rich rte-body':''}">${window.DeepRichText?DeepRichText.renderHtml(descText):hEsc(descText)}</div>
   </section>
   <section class="ah-section ah-section-songs" aria-label="组曲">
    <div class="ah-section-head"><h4>组曲</h4><span class="ah-section-meta">${hEsc(songCountMeta)}</span></div>
@@ -451,8 +451,14 @@ function renderVaultView(){
 }
 
 function renderDailyTasksView(){
- const dc=state.dailyCheckin||{dayKey:'',checkedIn:false,reward:10,checkedInAt:null};
- const reward=Number(dc.reward||10);
+ const dc=state.dailyCheckin||{dayKey:'',checkedIn:false,reward:null,checkedInAt:null};
+ const coin=hEsc(state.currencyName),reward=Number(dc.reward||0),bonus=Number(dc.bonus||0),streak=Number(dc.streak||0);
+ const got=`${reward}${bonus?` + 连签奖励 ${bonus}`:''} ${state.currencyName}`;
+ const streakNote=!dc.streakDays?''
+  :bonus?`已连续签到 ${streak} 天，连签奖励已到账。`
+  :streak?`已连续签到 ${streak} 天，再签 ${dc.streakDays-streak%dc.streakDays} 天额外获得 ${dc.streakBonus} ${state.currencyName}。`
+  :`每连续签到 ${dc.streakDays} 天，额外获得 ${dc.streakBonus} ${state.currencyName}。`;
+ const range=dc.rewardMax?`${dc.rewardMin}～${dc.rewardMax} `:'';
  const loggedIn=Boolean(typeof siteUser!=='undefined'&&siteUser);
  const checkedIn=loggedIn&&Boolean(dc.checkedIn);
  const dayText=dc.dayKey?`北京时间 ${dc.dayKey} · 每日 00:00 刷新`:'按北京时间（UTC+8）每日 00:00 刷新';
@@ -469,14 +475,14 @@ function renderDailyTasksView(){
   </div>`;
  }else{
   actionHtml=`<div class="ah-daily-action">
-   <button type="button" class="ah-btn is-primary" data-ah-daily-checkin ${state.checkingIn?'disabled':''}>${state.checkingIn?'签到中…':'每日签到 +' + reward + ' ' + hEsc(state.currencyName)}</button>
+   <button type="button" class="ah-btn is-primary" data-ah-daily-checkin ${state.checkingIn?'disabled':''}>${state.checkingIn?'签到中…':'签到领'+coin}</button>
   </div>`;
  }
  const metaNote=!loggedIn
   ?'请先登录本站账号后领取每日签到奖励。'
   :checkedIn
-  ?(dc.checkedInAt?`今日已于 ${fmtTime(dc.checkedInAt)} 领取 +${reward} ${state.currencyName}，明天 00:00 后可再次签到。`:`今日已完成签到，已发放 +${reward} ${state.currencyName}。`)
-  :`每天可领取一次，立即到账 +${reward} ${state.currencyName}。`;
+  ?(dc.checkedInAt?`今日已于 ${fmtTime(dc.checkedInAt)} 签到，获得 ${got}，明天 00:00 后可再次签到。`:`今日已签到，获得 ${got}。`)
+  :`每天可签到一次，随机获得 ${range}${state.currencyName}，立即到账。`;
  return `<section class="ah-daily-wrap" aria-label="每日任务">
   <div class="ah-daily-head">
    <h3>每日任务</h3>
@@ -489,9 +495,10 @@ function renderDailyTasksView(){
      <div class="ah-daily-info">
       <div class="ah-daily-title-row">
        <h4>每日签到</h4>
-       <span class="ah-reward-chip is-coin">+${reward} ${hEsc(state.currencyName)}</span>
+       <span class="ah-reward-chip is-coin">+${checkedIn?reward+bonus+' ':range}${coin}</span>
       </div>
       <p class="ah-card-desc">${hEsc(metaNote)}</p>
+      ${streakNote?`<p class="ah-card-desc" data-ah-streak>${hEsc(streakNote)}</p>`:''}
      </div>
     </div>
     ${actionHtml}
@@ -523,6 +530,7 @@ function render(){
   ${state.refreshError?`<div class="ah-error-banner" role="alert"><span>${hEsc(state.refreshError)}</span><button type="button" class="ah-btn" data-ah-retry>重试</button></div>`:''}
   ${bodyHtml}
  </div>`;
+ window.DeepRichText?.paint(state.host);
  bindEvents();
  if(state.tab==='challenges')revealSelectedCourseTab();
  if(state.tab==='teams'&&typeof window.ensureTeamsChunk==='function'){
@@ -580,7 +588,7 @@ function openProofDialog(ch){
  const uploads=[];
  const tierOpts=(ch.tiers||[]).map(t=>`<option value="${hEsc(t.id)}">${hEsc(t.name)}（${hEsc(tierCondText(t,ch.songs))}）</option>`).join('');
  body.innerHTML=`<form class="ah-upload-form" id="ahProofForm">
-  <label>申请核定档位（通过高档时后台将自动联动勾选低档位）<select class="select" id="ahProofTier">${tierOpts}</select></label>
+  <label>申请的档位（高档通过后，低档一起算完成）<select class="select" id="ahProofTier">${tierOpts}</select></label>
   <label>上传游玩结算截图（最多 3 张）<input type="file" id="ahProofFile" accept="image/jpeg,image/png,image/webp" multiple></label>
   <div class="ah-upload-thumbs" id="ahProofThumbs"></div>
   <label>补充说明（可选）<input type="text" id="ahProofNote" maxlength="200" placeholder="例如：落雪未拉到 Recent，附 3 连打结算图"></label>
@@ -619,7 +627,7 @@ function openProofDialog(ch){
     imageIds:uploads.map(u=>u.id)
    });
    dlg.close();
-   typeof toast==='function'&&toast('已提交游玩截图，等待管理员审核');
+   typeof toast==='function'&&toast('截图已提交，等待审核');
    refresh();
   }catch(err){statusEl.textContent=err.message;btn.disabled=false;}
  });
@@ -761,17 +769,12 @@ function bindEvents(){
    if(typeof session79!=='undefined'&&session79){
     session79.devEconomy={...(session79.devEconomy||{}),balance:state.balance,currencyName:state.currencyName};
    }
-   state.dailyCheckin={
-    dayKey:res.dayKey||state.dailyCheckin?.dayKey||'',
-    checkedIn:Boolean(res.checkedIn),
-    reward:Number(res.reward||10),
-    checkedInAt:res.checkedInAt||Date.now()
-   };
+   state.dailyCheckin=res;
    if(res.claimed&&res.awarded>0){
-    state.ledger=[{id:'checkin-'+res.dayKey,delta:res.awarded,reason:'daily_checkin',refId:res.dayKey,createdAt:res.checkedInAt||Date.now()},...(state.ledger||[])];
-    typeof toast==='function'&&toast(`签到成功！+${res.awarded} ${state.currencyName}`);
+    state.ledger=[...(res.bonus?[{id:'streak-'+res.dayKey,delta:res.bonus,reason:'daily_streak',refId:res.dayKey,createdAt:res.checkedInAt}]:[]),{id:'checkin-'+res.dayKey,delta:res.awarded,reason:'daily_checkin',refId:res.dayKey,createdAt:res.checkedInAt||Date.now()},...(state.ledger||[])];
+    typeof toast==='function'&&toast(res.bonus?`连续签到 ${res.streak} 天！获得 ${res.awarded+res.bonus} ${state.currencyName}，含连签奖励 ${res.bonus}`:`签到成功，获得 ${res.awarded} ${state.currencyName} · ${res.luck}`);
    }else{
-    typeof toast==='function'&&toast('今日已完成签到');
+    typeof toast==='function'&&toast(`今日已签到，获得过 ${res.reward+res.bonus} ${state.currencyName}`);
    }
   }catch(err){
    typeof toast==='function'&&toast(err.message||'签到失败，请稍后重试');

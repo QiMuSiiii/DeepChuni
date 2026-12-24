@@ -98,7 +98,7 @@ function renderPlateProgressSection(host,regionBase='cn',opts={}){
   plateSubTier=nextOrder[p.earned]||'silver';
  }
  const activeTier=p.tiers.find(t=>t.id===plateSubTier)||p.tiers[0];
- const ruleTag=p.ruleKey==='mate'?`${regLabel} · MATE 口径`:`${regLabel} · MATE 前口径`;
+ const ruleTag=p.ruleKey==='mate'?`${regLabel} · MATE 规则`:`${regLabel} · MATE 之前的规则`;
  const tierReqText=t=>`${t.needPct!=null?`OP≥${t.needPct.toFixed(1)}% · `:''}全紫黑 ${t.needGrade}`;
  const pctText=p.opPct!=null?p.opPct.toFixed(2)+'%':'—';
  const rtText=p.rating!=null?p.rating.toFixed(2):'—';

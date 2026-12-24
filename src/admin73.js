@@ -1,5 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function richAdminHtml(value){if(window.DeepRichText)return DeepRichText.renderHtml(value);return esc(value);}
 const state={
  view:'overview',
  sampleTab:'enrolled',
@@ -217,7 +218,8 @@ async function view(name,prefetchedOverview=null,forceFresh=false){
   if(name==='feedback'){
    const [d,c]=await Promise.all([api('/api/admin/feedbacks'),api('/api/admin/console/wish-comments?page='+(state.commentPage||1))]);
    if(ticket!==state.request)return;
-   $('#content').innerHTML='<section class="panel"><h3>心愿留言</h3>'+table(['编号 / 用户','内容','可见范围','时间','操作'],d.feedbacks.map(f=>'<tr><td>#'+Number(f.id)+'<small>'+esc(f.username||'访客')+'</small>'+(f.real_user_id?'<button type="button" class="social-realuser-btn" data-user="'+esc(f.real_user_id)+'">实名: '+esc(f.real_display_name||f.real_username)+'</button>':'')+'</td><td><div class="feedback-content">'+esc(f.content)+'</div></td><td>'+(f.is_public?'公开':'仅管理员')+'</td><td>'+esc(f.created_at)+'</td><td><button class="danger" data-feedback="'+Number(f.id)+'">删除</button></td></tr>'))+'</section><section class="panel"><h3>玩家评论</h3>'+table(['编号 / 用户','评论','所属心愿','时间','操作'],c.rows.map(x=>'<tr><td>#'+Number(x.id)+'<small>'+esc(x.username)+'</small>'+(x.real_user_id?'<button type="button" class="social-realuser-btn" data-user="'+esc(x.real_user_id)+'">实名: '+esc(x.real_display_name||x.real_username)+'</button>':'')+'</td><td><div class="feedback-content">'+esc(x.content)+'</div></td><td>#'+Number(x.feedback_id)+'<small>'+esc(x.wish_content.slice(0,60))+'</small></td><td>'+esc(x.created_at)+'</td><td><button class="danger" data-comment-delete="'+Number(x.id)+'">删除评论</button></td></tr>'))+pages(c.page,c.size,c.total,'comments')+'</section>';
+   $('#content').innerHTML='<section class="panel"><h3>心愿留言</h3>'+table(['编号 / 用户','内容','可见范围','时间','操作'],d.feedbacks.map(f=>'<tr><td>#'+Number(f.id)+'<small>'+esc(f.username||'访客')+'</small>'+(f.real_user_id?'<button type="button" class="social-realuser-btn" data-user="'+esc(f.real_user_id)+'">实名: '+esc(f.real_display_name||f.real_username)+'</button>':'')+'</td><td><div class="feedback-content">'+richAdminHtml(f.content)+'</div></td><td>'+(f.is_public?'公开':'仅管理员')+'</td><td>'+esc(f.created_at)+'</td><td><button class="danger" data-feedback="'+Number(f.id)+'">删除</button></td></tr>'))+'</section><section class="panel"><h3>玩家评论</h3>'+table(['编号 / 用户','评论','所属心愿','时间','操作'],c.rows.map(x=>'<tr><td>#'+Number(x.id)+'<small>'+esc(x.username)+'</small>'+(x.real_user_id?'<button type="button" class="social-realuser-btn" data-user="'+esc(x.real_user_id)+'">实名: '+esc(x.real_display_name||x.real_username)+'</button>':'')+'</td><td><div class="feedback-content">'+richAdminHtml(x.content)+'</div></td><td>#'+Number(x.feedback_id)+'<small>'+esc(window.DeepRichText?DeepRichText.excerpt(x.wish_content,60):x.wish_content.slice(0,60))+'</small></td><td>'+esc(x.created_at)+'</td><td><button class="danger" data-comment-delete="'+Number(x.id)+'">删除评论</button></td></tr>'))+pages(c.page,c.size,c.total,'comments')+'</section>';
+   window.DeepRichText?.paint($('#content'));
    return;
   }
   if(name==='audit'){await auditView115(ticket);return;}
@@ -496,12 +498,13 @@ async function leaderboardView115(ticket=++state.request,forceFresh=false){
  }else{
   const wishes=anonData.anonWishes||[],comments=anonData.anonComments||[];
   bodyHtml='<h3 style="margin-top:4px">匿名心愿 ('+wishes.length+')</h3>'
-   +(wishes.length?table(['编号 / 匿名代号','真实提交账号','内容','范围','时间'],wishes.map(w=>'<tr><td>#'+w.id+'<small>'+esc(w.username||w.anon_avatar_name||'匿名')+'</small></td><td>'+(w.user_id?'<button class="user-name-link" data-user="'+esc(w.user_id)+'">'+esc(w.real_display_name||w.real_username)+'</button><small>@'+esc(w.real_username)+'</small>':'<span class="muted">游客</span>')+'</td><td><div class="feedback-content">'+esc(w.content)+'</div></td><td>'+(w.is_public?'公开':'仅管理员')+'</td><td>'+esc(w.created_at)+'</td></tr>')):'<p class="empty">暂无匿名心愿</p>')
+   +(wishes.length?table(['编号 / 匿名代号','真实提交账号','内容','范围','时间'],wishes.map(w=>'<tr><td>#'+w.id+'<small>'+esc(w.username||w.anon_avatar_name||'匿名')+'</small></td><td>'+(w.user_id?'<button class="user-name-link" data-user="'+esc(w.user_id)+'">'+esc(w.real_display_name||w.real_username)+'</button><small>@'+esc(w.real_username)+'</small>':'<span class="muted">游客</span>')+'</td><td><div class="feedback-content">'+richAdminHtml(w.content)+'</div></td><td>'+(w.is_public?'公开':'仅管理员')+'</td><td>'+esc(w.created_at)+'</td></tr>')):'<p class="empty">暂无匿名心愿</p>')
    +'<h3 style="margin-top:22px">匿名评论 ('+comments.length+')</h3>'
-   +(comments.length?table(['编号 / 匿名代号','真实提交账号','评论内容','所属心愿','时间'],comments.map(c=>'<tr><td>#'+c.id+'<small>'+esc(c.username||'匿名')+'</small></td><td>'+(c.user_id?'<button class="user-name-link" data-user="'+esc(c.user_id)+'">'+esc(c.real_display_name||c.real_username)+'</button><small>@'+esc(c.real_username)+'</small>':'<span class="muted">游客</span>')+'</td><td><div class="feedback-content">'+esc(c.content)+'</div></td><td>#'+c.feedback_id+'<small>'+esc((c.wish_content||'').slice(0,48))+'</small></td><td>'+esc(c.created_at)+'</td></tr>')):'<p class="empty">暂无匿名评论</p>');
+   +(comments.length?table(['编号 / 匿名代号','真实提交账号','评论内容','所属心愿','时间'],comments.map(c=>'<tr><td>#'+c.id+'<small>'+esc(c.username||'匿名')+'</small></td><td>'+(c.user_id?'<button class="user-name-link" data-user="'+esc(c.user_id)+'">'+esc(c.real_display_name||c.real_username)+'</button><small>@'+esc(c.real_username)+'</small>':'<span class="muted">游客</span>')+'</td><td><div class="feedback-content">'+richAdminHtml(c.content)+'</div></td><td>#'+c.feedback_id+'<small>'+esc(window.DeepRichText?DeepRichText.excerpt(c.wish_content,48):(c.wish_content||'').slice(0,48))+'</small></td><td>'+esc(c.created_at)+'</td></tr>')):'<p class="empty">暂无匿名评论</p>');
  }
 
  $('#content').innerHTML='<section class="panel"><div class="admin-users-summary107"><h3 style="margin:0">榜单隐私与匿名用户透视</h3><div class="admin-visit-pill107">匿名上榜 <b>'+sum.anonymous+'</b> 人 · 不参与排名 <b>'+sum.off+'</b> 人 · 隐藏等级 <b>'+sum.hideLevel+'</b> 人</div></div>'+subNav+bodyHtml+'</section>';
+ window.DeepRichText?.paint($('#content'));
  if($('#lbAnonFilter115'))$('#lbAnonFilter115').onchange=e=>{state.lbAnonFilter=e.target.value;leaderboardView115();};
  if($('#lbAnonSearch115'))$('#lbAnonSearch115').oninput=e=>{state.lbQ=e.target.value;leaderboardView115();};
 }

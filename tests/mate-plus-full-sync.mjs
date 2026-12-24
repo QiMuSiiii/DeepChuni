@@ -141,7 +141,11 @@ try {
           scores: [
             { title: 'Ex-Otogibanashi (Anime ver.)', level_index: 4, score: 1009550, full_combo: 'alljustice' },
             { title: 'RiZiNG ENERZY -Overclock-', level_index: 3, score: 1008900, full_combo: 'fullcombo' },
-            { title: 'QUATTUORUX', level_index: 3, score: 1008200 }
+            { title: 'QUATTUORUX', level_index: 3, score: 1008200 },
+            { title: 'クローバー♧クラブ -C♧C-', level_index: 3, score: 1008000 },
+            { title: '金の聖夜霜雪に朽ちて', level_index: 3, score: 1008000 },
+            { title: 'ムリムリ進化論', level_index: 3, score: 1008000 },
+            { title: 'デンパラダイム', level_index: 4, score: 1008000 }
           ],
           characters: [{ name: 'かぐや', level: 18 }]
         })
@@ -193,7 +197,7 @@ try {
       };
     });
 
-    assert.equal(apiChecks.dsMatchedCount, 3, 'Direct Sync must match all 3 MATE PLUS charts');
+    assert.equal(apiChecks.dsMatchedCount, 7, 'Direct Sync must match the new songs and the added ULTIMA');
     assert.equal(apiChecks.dsAvatar, 'mateplus-kaguya-1', 'Direct Sync must auto-equip MATE PLUS character by name');
     assert.equal(apiChecks.dsJsonCat, 'jp');
     assert.ok(Number.isFinite(apiChecks.dsMateRating) && apiChecks.dsMateRating > 0, 'JP Direct Sync must compute MATE PLUS mateRating');

@@ -8,9 +8,6 @@ function scoreRankKey(score){
  for(const [rk,min] of EXPORT_RANK_THRESHOLDS)if(score>=min)return rk;
  return 'd';
 }
-function csvEscapeCell(v){
- return '"'+String(v??'').replace(/^[=+@\t\r-]/,"'$&").replace(/"/g,'""')+'"';
-}
 function formatSourceExportFilename(provider,playerName,ext,dateObj=new Date()){
  const prov=String(provider||'source').toLowerCase().replace(/[^a-z0-9_-]+/g,'')||'source';
  const safeName=String(playerName||'').replace(/[\\/:*?"<>|\p{Cc}]+/gu,' ').trim().replace(/\s+/g,'_').slice(0,40)||'player';
@@ -91,23 +88,26 @@ function buildSourceExportDataset(sourcePayload,catalogList,meta={}){
   const song_name=String(song?.title||r.song_name||'');
   const difficulty=EXPORT_DIFF_NAMES[r.level_index]||"WORLD'S END";
   const rank=scoreRankKey(r.score);
+  const extra={clear:r.clear||null,upload_time:r.upload_time||null,play_time:r.play_time||null};
   if(isWE){
    const weMeta=parseWELevelMeta142(r.level||diff?.level||'',r.kanji??diff?.kanji??null,r.star??diff?.star??null);
-   return {id:r.id,song_name,level_index:5,difficulty,level:weMeta.level||'WE',constant:null,score:r.score,rank,full_combo:r.full_combo,full_chain:r.full_chain,rating:null,over_power:null,over_power_pct:null,kanji:weMeta.kanji||null,star:weMeta.star??null};
+   return {id:r.id,song_name,level_index:5,difficulty,level:weMeta.level||'WE',constant:null,score:r.score,rank,full_combo:r.full_combo,full_chain:r.full_chain,rating:null,over_power:null,over_power_pct:null,kanji:weMeta.kanji||null,star:weMeta.star??null,...extra};
   }
   const cRaw=diff?.level_value??diff?.constant;
   const constant=Number.isFinite(Number(cRaw))&&Number(cRaw)>0?Number(cRaw):null;
   const level=String(diff?.level||r.level||'');
-  const rtVal=constant!==null&&typeof rating==='function'?rating(constant,r.score):null;
-  const opVal=constant!==null&&typeof power==='function'?power(constant,r.score,r.full_combo):null;
+  const storedOk=!r.manual&&!r.corrected;
+  const storedRating=storedOk&&r.rating!=null&&r.rating!==''?Number(r.rating):NaN,storedOp=storedOk&&r.over_power!=null&&r.over_power!==''?Number(r.over_power):NaN;
+  const rtVal=Number.isFinite(storedRating)?storedRating:(constant!==null&&typeof rating==='function'?rating(constant,r.score):null);
+  const opVal=Number.isFinite(storedOp)?storedOp:(constant!==null&&typeof power==='function'?power(constant,r.score,r.full_combo):null);
   const maxOp=constant!==null&&typeof chartMaxOp==='function'?chartMaxOp(constant):null;
   const opPct=opVal!==null&&Number.isFinite(maxOp)&&maxOp>0?Number((opVal/maxOp*100).toFixed(2)):null;
   return {
    id:r.id,song_name,level_index:r.level_index,difficulty,level,constant,score:r.score,rank,
    full_combo:r.full_combo,full_chain:r.full_chain,
-   rating:Number.isFinite(rtVal)?Number(rtVal.toFixed(2)):null,
-   over_power:Number.isFinite(opVal)?Number(opVal.toFixed(3)):null,
-   over_power_pct:opPct,kanji:null,star:null
+   rating:Number.isFinite(rtVal)?rtVal:null,
+   over_power:Number.isFinite(opVal)?opVal:null,
+   over_power_pct:opPct,kanji:null,star:null,...extra
   };
  });
  const p=sourcePayload?.player||{};
@@ -116,7 +116,8 @@ function buildSourceExportDataset(sourcePayload,catalogList,meta={}){
   ...(Number.isFinite(Number(p.rating))?{rating:Number(p.rating)}:{}),
   ...(Number.isInteger(Number(p.level))?{level:Number(p.level)}:{}),
   ...(Number.isInteger(Number(p.reborn_count))?{reborn_count:Number(p.reborn_count)}:{}),
-  ...(p.friend_code!=null&&String(p.friend_code).trim()?{friend_code:String(p.friend_code).trim()}:{})
+  ...(p.friend_code!=null&&String(p.friend_code).trim()?{friend_code:String(p.friend_code).trim()}:{}),
+  ...(p.upload_time?{upload_time:String(p.upload_time)}:{})
  };
  const provider=String(meta.provider||sourcePayload?.provider||sourcePayload?.meta?.importFormat||'source').toLowerCase();
  const region=inferExportSourceRegion(sourcePayload,{...meta,provider});
@@ -154,12 +155,15 @@ function buildMergedSourceExportDataset(sourceItems,catalogList,meta={}){
   for(const r of item.effectiveScores){
    const k=r.id+':'+r.level_index,prev=metaFallback.get(k);
    if(!prev){
-    metaFallback.set(k,{song_name:r.song_name||'',level:r.level||'',kanji:r.kanji||null,star:r.star??null});
+    metaFallback.set(k,{song_name:r.song_name||'',level:r.level||'',kanji:r.kanji||null,star:r.star??null,clear:r.clear||null,play_time:r.play_time||null,upload_time:r.upload_time||null});
    }else{
     if(!prev.song_name&&r.song_name)prev.song_name=r.song_name;
     if(!prev.level&&r.level)prev.level=r.level;
     if(!prev.kanji&&r.kanji)prev.kanji=r.kanji;
     if(prev.star==null&&r.star!=null)prev.star=r.star;
+    if(!prev.clear&&r.clear)prev.clear=r.clear;
+    if(!prev.play_time&&r.play_time)prev.play_time=r.play_time;
+    if(!prev.upload_time&&r.upload_time)prev.upload_time=r.upload_time;
    }
   }
  }
@@ -174,7 +178,10 @@ function buildMergedSourceExportDataset(sourceItems,catalogList,meta={}){
    ...(r.song_name||!fb?.song_name?{}:{song_name:fb.song_name}),
    ...(r.level||!fb?.level?{}:{level:fb.level}),
    ...(r.kanji||!fb?.kanji?{}:{kanji:fb.kanji}),
-   ...(r.star!=null||fb?.star==null?{}:{star:fb.star})
+   ...(r.star!=null||fb?.star==null?{}:{star:fb.star}),
+   ...(r.clear||!fb?.clear?{}:{clear:fb.clear}),
+   ...(r.play_time||!fb?.play_time?{}:{play_time:fb.play_time}),
+   ...(r.upload_time||!fb?.upload_time?{}:{upload_time:fb.upload_time})
   };
  });
  const primary=items[0];
@@ -210,16 +217,9 @@ function serializeSourceExportJSON(dataset){
  return JSON.stringify(dataset,null,2);
 }
 function serializeSourceExportCSV(dataset){
- const fields=['曲目ID','曲名','难度','等级','定数','分数','评级','FC/AJ','FULL CHAIN','Rating','OVER POWER','OP%','属性','星级'];
- const body=(dataset?.scores||[]).map(r=>[
-  r.id,r.song_name,r.difficulty,r.level??'',r.constant??'',r.score,r.rank||'',
-  r.full_combo||'',r.full_chain||'',
-  r.rating==null?'':Number(r.rating).toFixed(2),
-  r.over_power==null?'':Number(r.over_power).toFixed(3),
-  r.over_power_pct==null?'':Number(r.over_power_pct).toFixed(2),
-  r.kanji||'',r.star??''
- ]);
- return '\ufeff'+[fields,...body].map(row=>row.map(csvEscapeCell).join(',')).join('\r\n');
+ const fallbackUpload=dataset?.player?.upload_time||'';
+ const rows=(dataset?.scores||[]).map(r=>({...r,upload_time:r.upload_time||fallbackUpload}));
+ return typeof serializeLxnsScoreCSV==='function'?serializeLxnsScoreCSV(rows):'';
 }
 function collectExportCatalogs(){
  const list=[];

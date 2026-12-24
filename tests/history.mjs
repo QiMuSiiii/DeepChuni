@@ -27,6 +27,33 @@ const unknown=await worker.fetch(new Request('https://test.local/api/catalog?ver
 const query=async(region,version)=>{const r=await worker.fetch(new Request(`https://test.local/api/catalog/query?region=${region}&constantVersion=${version}`),{LXNS_CATALOG_VERSION:'24000'});assert.equal(r.status,200);return r.json();};
 const chartKeys=c=>c.songs.flatMap(s=>s.difficulties.map(d=>s.id+':'+d.difficulty)).sort();
 
+// 2026-12-24 JP additions. The new ULTIMA must not promote the entire 2019 song to MATE PLUS.
+{
+ const jp=await query('jp',25500);
+ const tracks=new Map([[3117,[3,6,10.2,14.4]],[3118,[3,7,10.3,13.3]],[3189,[3,7,9.5,13.6]]]);
+ const legacy=catalogs.get(25000);
+ const intel=JSON.parse(fs.readFileSync('src/song-intel158.json'));
+ const jackets=JSON.parse(fs.readFileSync('src/jacket-thumbs90.json')).files;
+ for(const [id,constants] of tracks){
+  const song=jp.songs.find(s=>s.id===id);
+  assert.equal(song.version,25500);
+  assert.equal(song.jp_release_date,'2026-12-24');
+  assert.deepEqual(song.difficulties.map(d=>d.level_value),constants);
+  assert.ok(song.difficulties.every(d=>d.version===25500));
+  assert.ok(intel.index.items.some(i=>i.id===id&&i.ti===song.title)&&intel.chunks[id%20][id].zh.length);
+  assert.ok(fs.existsSync('src/assets/jackets90/'+jackets[id].asset+'.webp'));
+ }
+ const song=jp.songs.find(s=>s.id===798),ult=song.difficulties.find(d=>d.difficulty===4);
+ assert.equal(song.version,13500);
+ assert.equal(song.jp_release_date,'2019-10-03');
+ assert.deepEqual(song.difficulties.slice(0,4).map(d=>d.level_value),[4,7,10.7,14]);
+ assert.deepEqual([ult.version,ult.release_date,ult.level_value,ult.notes.total],[25500,'2026-12-24',15,2670]);
+ for(const catalog of [legacy,await query('cn',25500),await query('intl',25500)]){
+  assert.ok(!catalog.songs.some(s=>tracks.has(s.id)));
+  assert.ok(!catalog.songs.find(s=>s.id===798)?.difficulties.some(d=>d.difficulty===4));
+ }
+}
+
 // Archived constant tables: completions never change a known constant, and each has its evidence.
 {
  const archives=JSON.parse(fs.readFileSync('src/history-snapshots.json','utf8')),baseline=JSON.parse(fs.readFileSync('docs/constant-archives/v71-baseline-hashes.json','utf8'));

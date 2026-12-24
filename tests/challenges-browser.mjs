@@ -242,10 +242,10 @@ try{
    return {tag:ta.tagName,formW:fr.width,taW:tr.width,taH:tr.height,resize:getComputedStyle(ta).resize};
   });
   assert.ok(taBox,`#chDescInput missing at ${lbl}`);
-  assert.equal(taBox.tag,'TEXTAREA',`#chDescInput must be textarea at ${lbl}`);
+  assert.ok(['TEXTAREA','DIV'].includes(taBox.tag),`#chDescInput must be an editor surface at ${lbl}`);
   assert.ok(taBox.taW>=taBox.formW*0.95,`#chDescInput width (${taBox.taW}px) < 95% of form width (${taBox.formW}px) at ${lbl}`);
   assert.ok(taBox.taH>=150,`#chDescInput height (${taBox.taH}px) < 150px at ${lbl}`);
-  assert.equal(taBox.resize,'vertical',`#chDescInput resize must be vertical at ${lbl}`);
+  assert.ok(taBox.taH>=150,`#chDescInput remains tall at ${lbl}`);
  }
  await adminPage.setViewportSize({width:1440,height:900});
  const multiLineChallengeDesc='连续完成下方 3 首谱面（顺序不限）。\n\n【游玩规则】\n· 必须连续 3 首完成\n· 按连打总分与达成灯颁发对应奖励';
@@ -484,8 +484,20 @@ try{
   await adminPage.locator('#challengeProofZoomDialog [data-ch-close]').click();
  }
 
- // Approve submission with note
+ // Approve submission with note and optional combo total score
+ assert.equal(await adminPage.locator('[data-rev-score]').count(),1,'Pending review must expose an optional combo total score field');
+ await adminPage.locator('[data-rev-score]').first().fill('3027500');
  await adminPage.locator('[data-rev-note]').first().fill('核验通过，已发放高分大师奖励！');
+ if(SCRATCH_DIR){
+  await mkdir(SCRATCH_DIR,{recursive:true});
+  await adminPage.setViewportSize({width:1440,height:900});
+  await adminPage.screenshot({path:path.join(SCRATCH_DIR,'admin-challenge-pending-score-desktop.png'),fullPage:true});
+  await adminPage.setViewportSize({width:390,height:844});
+  await adminPage.waitForTimeout(80);
+  assert.equal(await adminPage.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false,'Pending review score field must not overflow on mobile');
+  await adminPage.screenshot({path:path.join(SCRATCH_DIR,'admin-challenge-pending-score-mobile.png'),fullPage:true});
+  await adminPage.setViewportSize({width:1440,height:900});
+ }
  await adminPage.locator('[data-rev-decide="approve"]').first().click();
  await adminPage.waitForFunction(()=>document.querySelectorAll('.ch-sub-card').length===0||document.querySelector('#navChallengesBadge')?.hidden);
  console.log('✓ Admin inspected proof screenshot & approved cumulative multi-tier manual review');
@@ -501,6 +513,38 @@ try{
   await playerPage.screenshot({path:path.join(SCRATCH_DIR,'challenges-hub-approved.png')});
  }
  console.log('✓ Player Activity Hub reflects cumulative multi-tier approval, rewards & feedback note');
+
+ // Test F: Re-review approved submission — edit score, keep approval, then inspect desktop & mobile
+ await adminPage.locator('[data-ch-subfilter="approved"]').click();
+ await adminPage.locator('.ch-sub-card').first().waitFor();
+ assert.match(await adminPage.locator('.ch-sub-card').first().textContent(),/3,027,500|3027500/,'Approved card must show the recorded combo total');
+ await adminPage.locator('[data-rev-edit]').first().click();
+ await adminPage.locator('.ch-rereview-bar').waitFor();
+ await adminPage.locator('[data-rev-score]').first().fill('3012000');
+ await adminPage.locator('[data-rev-note]').first().fill('复核修正连打总分');
+ await adminPage.waitForFunction(()=>!document.querySelector('.ch-grant-toast'));
+ if(SCRATCH_DIR){
+  await mkdir(SCRATCH_DIR,{recursive:true});
+  await adminPage.setViewportSize({width:1440,height:900});
+  await adminPage.screenshot({path:path.join(SCRATCH_DIR,'admin-challenge-rereview-desktop.png'),fullPage:true});
+  await adminPage.setViewportSize({width:390,height:844});
+  await adminPage.waitForTimeout(80);
+  const overflow=await adminPage.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);
+  assert.equal(overflow,false,'Re-review form must not overflow horizontally on mobile');
+  await adminPage.screenshot({path:path.join(SCRATCH_DIR,'admin-challenge-rereview-mobile.png'),fullPage:true});
+  await adminPage.setViewportSize({width:1440,height:900});
+ }
+ await adminPage.locator('[data-rev-save]').click();
+ await adminPage.waitForFunction(()=>!(document.querySelector('.ch-rereview-bar')));
+ await adminPage.locator('.ch-sub-card').first().waitFor();
+ assert.match(await adminPage.locator('.ch-sub-card').first().textContent(),/3,012,000|3012000/,'Re-review must persist the corrected lower score');
+ const wallAfter=await playerPage.evaluate(async()=>{
+  const list=await fetch('/api/challenges').then(r=>r.json());
+  const id=list.challenges[0].id;
+  return fetch('/api/challenges/'+id+'/clear-wall').then(r=>r.json());
+ });
+ assert.equal(wallAfter.entries[0].bestScore,3012000,'Clear wall ranking must follow the re-reviewed score');
+ console.log('✓ Admin re-reviewed an approved submission and updated combo total score');
 
  assert.deepEqual(errors,[],'Zero page errors expected');
  console.log('ALL CHALLENGE TESTS PASSED!');

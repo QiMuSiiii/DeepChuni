@@ -17,7 +17,24 @@ const adminVault = (() => {
  const xmasTierLabels = ['T1 (S)','T2 (SS)','T3 (SSS)','T4 (SSS+)','T5 (2 AJ)','T6 (全 AJ)'];
  const xmasTones = Object.fromEntries(xmasStyles.flatMap(([id,label]) =>
   xmasTierLabels.map((tier,idx) => [`xmas-${id}-${idx+1}`,`圣诞·${label} ${tier}`])));
- const allTones = {...tones,...xmasTones};
+ const shopCgNames = [
+  '今天也是肥肥的一天','本鹅正在努力','鹅仍未知道那天的定数','打完这把就走','真的是最后一把','机厅已经关门了',
+  '罪魁祸首只有一个','1,008,999','1,009,999','一点也是爱','为了那 0.01%','小数点后的世界',
+  '今日宜出勤','电子木鱼保佑我','诸神请赐我一次正义','INSERT COIN','CONTINUE？','CREDIT 99',
+  '黄昏时分的练习曲','月亮也在听','星河落在指尖','潜入蓝色的彼端','鲸落之处','深度，无法测量',
+  '一刀999','是兄弟就来推分','至尊無上·神話再臨','理性消费','我有自己的消费观','这就是我攒钱的意义'
+ ];
+ const shopGmNames = [
+  'AIR 是最好的拉伸','这段用蹭的也能过','物理引擎，启动！','五块钱一双的含金量','手套起球但手感正好','丝滑如冰的触控条',
+  '地板守门员','新曲框救我一命','拟合定数说这曲很水','左手不知道右手在干嘛','又是突然变速！','16 分交互永动机',
+  '欢迎来到黑谱区','紫谱只是热身',"WORLD'S END 观测者",'血条还剩最后一滴','挑战状，我收下了','CLASS ∞ 突破者',
+  '差一格就解禁了','多倍票已就位','看板推到满级为止','从初代一直打到现在','暗夜极光 · 失乐园','苍穹晶界 · 跨世代巡礼',
+  '紫谱已确认，低难明天清','版本牌子收集癖','1,010,000 理论值猎手','来一局店内联机吗','看谱猜歌 3 秒出答案','四人同心 · FULL CHAIN'
+ ];
+ const shopCgTones = Object.fromEntries(shopCgNames.map((n,i) => [`shop-cg-${String(i+1).padStart(2,'0')}`,`典藏A·${String(i+1).padStart(2,'0')} ${n}`]));
+ const shopGmTones = Object.fromEntries(shopGmNames.map((n,i) => [`shop-gm-${String(i+1).padStart(2,'0')}`,`典藏B·${String(i+1).padStart(2,'0')} ${n}`]));
+ const shopToneRe = /^shop-(?:cg|gm)-(?:0[1-9]|[12][0-9]|30)$/;
+ const allTones = {...tones,...xmasTones,...shopCgTones,...shopGmTones};
  const effects = {none:'无', 'foil-sweep':'流光', 'gilded-bevel':'鎏金', 'holo-prism':'棱镜', 'star-glint':'星芒', 'course-crest':'课题纹章'};
  const themes = {xvx:'亮色冰蓝 XVX', luminous:'粉彩 LUMINOUS', lost:'暗夜 PARADISE LOST', star:'鎏金暗夜 STAR', light:'Clean 浅', dark:'Clean 深'};
  const tabs = {collectibles:'收藏品库', shop:'商店货架', currency:'企鹅币管理'};
@@ -25,7 +42,7 @@ const adminVault = (() => {
  const options = (map,value) => Object.entries(map).map(([k,v]) =>
   `<option value="${esc(k)}"${k===value?' selected':''}>${esc(v)}</option>`).join('');
  const select = (label,key,map,value) => `<label>${esc(label)}<select name="${esc(key)}">${options(map,value)}</select></label>`;
- const plateToneSelect = value => `<label>底板<select name="plateTone">${options(tones,value)}<optgroup label="圣夜课题 · 5 风格 × 6 档">${options(xmasTones,value)}</optgroup></select></label>`;
+ const plateToneSelect = value => `<label>底板<select name="plateTone">${options(tones,value)}<optgroup label="圣夜课题 · 5 风格 × 6 档">${options(xmasTones,value)}</optgroup><optgroup label="典藏纯代码称号 A（30 款）">${options(shopCgTones,value)}</optgroup><optgroup label="典藏纯代码称号 B（30 款）">${options(shopGmTones,value)}</optgroup></select></label>`;
  const field = (label,key,value,attrs='') => `<label>${esc(label)}<input name="${esc(key)}" value="${esc(value)}" ${attrs}></label>`;
  const number = 'type="number" min="0" step="1" required';
  const errorBox = '<p class="error" role="alert"></p>';
@@ -184,7 +201,7 @@ const adminVault = (() => {
 
  function editor(root,item,currency,reload) {
   const host=root.querySelector('.vault-edit');
-  const resolvedTone=xmasToneRe.test(item.plateTone||'')?item.plateTone:(xmasToneRe.test(item.id||'')?item.id:item.plateTone);
+  const resolvedTone=(xmasToneRe.test(item.plateTone||'')||shopToneRe.test(item.plateTone||''))?item.plateTone:(xmasToneRe.test(item.id||'')||shopToneRe.test(item.id||''))?item.id:item.plateTone;
   host.innerHTML=`<h3>${item.id?'编辑':'新建'}收藏品</h3><form class="vault-fields">
    ${select('分类','type',types,item.type)}${field('名称','name',item.name,'required maxlength="64"')}
    <label class="vault-wide">说明<textarea name="description" maxlength="600" rows="2">${esc(item.description)}</textarea></label>
@@ -308,6 +325,97 @@ const adminVault = (() => {
    await reload();
   });
  }
+ function batchImportDialog(pack,existingItems,reload) {
+  const rawList=Array.isArray(pack)?pack:Array.isArray(pack?.items)?pack.items:null;
+  if(!rawList||!rawList.length){status('导入包内没有收藏品数据',true);return;}
+  const packName=String(pack?.packName||'收藏品导入包');
+  const existingKeys=new Set();
+  for(const it of existingItems||[]){
+   if(it.type==='site_trophy'&&it.plateTone)existingKeys.add('tone:'+it.plateTone);
+   existingKeys.add(it.type+':'+String(it.name||'').trim());
+  }
+  const keyOf=it=>(it.type==='site_trophy'&&it.plateTone)?'tone:'+it.plateTone:it.type+':'+String(it.name||'').trim();
+  const counts={site_trophy:0,avatar:0,avatar_frame:0,profile_badge:0,other:0};
+  const pending=[],skipped=[],invalid=[];
+  const seen=new Set();
+  for(const raw of rawList){
+   const type=String(raw?.type||'').trim(),name=String(raw?.name||'').trim();
+   if(!name||!types[type]){invalid.push(name||'(未命名)');continue;}
+   if(type in counts)counts[type]++;else counts.other++;
+   const k=keyOf(raw);
+   if(existingKeys.has(k)||existingKeys.has(type+':'+name)||seen.has(k)){skipped.push(raw);continue;}
+   if(type!=='site_trophy'&&type!=='profile_badge'&&!raw.dataUrl&&!raw.assetId){invalid.push(name+'（缺少图片）');continue;}
+   seen.add(k);
+   pending.push(raw);
+  }
+  const dlg=dialog('批量导入藏品包（仅入库，不上架商店）',`<div class="vault-batch">
+   <p><b>${esc(packName)}</b> · 共 ${rawList.length} 件（称号 ${counts.site_trophy} · 头像 ${counts.avatar} · 头像框 ${counts.avatar_frame} · 徽章 ${counts.profile_badge}${counts.other?' · 其他 '+counts.other:''}）</p>
+   <p class="vault-batch-note">待入库 <b>${pending.length}</b> 件，库内已有自动跳过 <b>${skipped.length}</b> 件${invalid.length?'，无效 '+invalid.length+' 件':''}。全部仅写入收藏品库（启用状态），<b>不会自动上架商店货架</b>。</p>
+   <progress max="${Math.max(1,pending.length)}" value="0" hidden></progress>
+   <p class="vault-batch-status" role="status">${pending.length?'点击下方按钮开始上传贴图并批量入库。':'所有条目均已存在于收藏品库，无需重复导入。'}</p>
+   <ul class="vault-batch-errors" hidden></ul>
+   <div class="action-strip">
+    <button type="button" class="primary" data-batch-start ${pending.length?'':'disabled'}>开始入库（${pending.length} 件）</button>
+    <button type="button" data-batch-retry hidden>重试失败项</button>
+   </div>
+  </div>`);
+  const bar=dlg.querySelector('progress'),msg=dlg.querySelector('.vault-batch-status'),errUl=dlg.querySelector('.vault-batch-errors');
+  const startBtn=dlg.querySelector('[data-batch-start]'),retryBtn=dlg.querySelector('[data-batch-retry]');
+  let failedQueue=[];
+  async function importOne(raw){
+   let assetId=raw.assetId||null;
+   if(raw.dataUrl&&raw.type!=='site_trophy'){
+    const up=await api(base+'collectibles/asset','POST',{dataUrl:raw.dataUrl});
+    if(!up?.assetId)throw Error('图片上传未返回 assetId');
+    assetId=up.assetId;
+   }
+   const payload={
+    type:raw.type,
+    name:String(raw.name||'').trim().slice(0,64),
+    description:String(raw.description||'').trim().slice(0,600),
+    rarity:rarities[raw.rarity]?raw.rarity:'common',
+    sourceTag:tags[raw.sourceTag]?raw.sourceTag:'shop',
+    duplicateRefund:Number.isSafeInteger(raw.duplicateRefund)&&raw.duplicateRefund>=0?raw.duplicateRefund:0,
+    fxPreset:effects[raw.fxPreset]?raw.fxPreset:'none',
+    plateTone:raw.type==='site_trophy'?(raw.plateTone||null):null,
+    assetId:raw.type==='site_trophy'?null:assetId,
+    status:'active'
+   };
+   await api(base+'collectibles','POST',payload);
+  }
+  async function runQueue(queue){
+   startBtn.disabled=true;retryBtn.hidden=true;bar.hidden=false;bar.max=Math.max(1,queue.length);bar.value=0;
+   errUl.innerHTML='';errUl.hidden=true;
+   let done=0,ok=0;
+   const failed=[];
+   let cursor=0;
+   const worker=async()=>{
+    while(cursor<queue.length){
+     if(!dlg.open)return;
+     const item=queue[cursor++];
+     let lastErr=null;
+     for(let attempt=0;attempt<2;attempt++){
+      try{await importOne(item);lastErr=null;break;}
+      catch(e){lastErr=e;if(e.status===400||e.status===401||e.status===403||e.status===413)break;}
+     }
+     done++;bar.value=done;
+     if(lastErr){
+      failed.push({item,error:lastErr.message});
+      errUl.hidden=false;
+      errUl.insertAdjacentHTML('beforeend',`<li>${esc(item.name)}：${esc(lastErr.message)}</li>`);
+     }else{ok++;}
+     msg.textContent=`正在入库 ${done} / ${queue.length} · 成功 ${ok} · 失败 ${failed.length}（${item.name}）`;
+    }
+   };
+   await Promise.all(Array.from({length:Math.min(3,queue.length)},worker));
+   failedQueue=failed.map(f=>f.item);
+   msg.textContent=`入库完成：成功 ${ok} 件，跳过已有 ${skipped.length} 件${failed.length?'，失败 '+failed.length+' 件（可点击重试）':''}。`;
+   if(failedQueue.length){retryBtn.hidden=false;retryBtn.textContent=`重试失败项（${failedQueue.length} 件）`;}
+   if(ok>0)await reload(`已批量入库 ${ok} 件收藏品`);
+  }
+  startBtn.addEventListener('click',()=>runQueue(pending));
+  retryBtn.addEventListener('click',()=>runQueue(failedQueue));
+ }
  function vaultPage(root,data,reload) {
   const {items=[]}=data,currency=coinName(data);
   root.innerHTML=`<div class="vault-layout"><section class="panel vault-edit"></section>
@@ -315,10 +423,20 @@ const adminVault = (() => {
     <div class="vault-controls">${select('背景','theme',themes)}<label class="vault-check"><input type="checkbox">动效关</label></div>
     <div class="vault-scenes" data-theme="xvx"></div>
    </section></div>
-   <section class="panel"><h3>收藏品库</h3><form class="vault-filters"></form><div class="vault-grid"></div></section>`;
+   <section class="panel"><div class="vault-head-row"><h3>收藏品库（${items.length}）</h3><div class="action-strip"><button type="button" class="primary" data-batch-import>批量导入藏品包 (JSON)</button><input type="file" accept=".json,application/json" data-batch-file hidden></div></div><form class="vault-filters"></form><div class="vault-grid"></div></section>`;
   const scenes=root.querySelector('.vault-scenes');
   root.querySelector('[name="theme"]').addEventListener('change',e=>scenes.dataset.theme=e.target.value);
   root.querySelector('[type="checkbox"]').addEventListener('change',e=>scenes.classList.toggle('lowmotion',e.target.checked));
+  const batchFile=root.querySelector('[data-batch-file]');
+  root.querySelector('[data-batch-import]').addEventListener('click',()=>{batchFile.value='';batchFile.click();});
+  batchFile.addEventListener('change',async()=>{
+   const file=batchFile.files?.[0];
+   if(!file)return;
+   try{
+    const pack=JSON.parse(await file.text());
+    batchImportDialog(pack,items,reload);
+   }catch(err){status('导入包 JSON 解析失败：'+err.message,true);}
+  });
   editor(root,{},currency,reload);
   const grid=root.querySelector('.vault-grid');
   filters(root,items,rows=>{
@@ -370,9 +488,9 @@ const adminVault = (() => {
  function currencyPage(root,data,reload) {
   const currency=coinName(data);
   const who=r=>`<b>${esc(r.displayName||r.username||r.userId)}</b><small>${esc(r.userId)}</small>`;
-  const reasonLabels={daily_checkin:'每日签到 (daily_checkin)',daily_sync:'每日同步 (daily_sync)',daily_chartle:'每日猜歌 (daily_chartle)',shop:'商店兑换 (shop)',challenge:'挑战课题 (challenge)',duplicate_refund:'重复藏品返还 (duplicate_refund)'};
+  const reasonLabels={daily_checkin:'每日签到 (daily_checkin)',daily_streak:'连续签到奖励 (daily_streak)',daily_sync:'每日同步 (daily_sync)',daily_chartle:'每日猜歌 (daily_chartle)',shop:'商店兑换 (shop)',challenge:'挑战课题 (challenge)',duplicate_refund:'重复藏品返还 (duplicate_refund)'};
   const fmtReason=v=>reasonLabels[v]||v||'—';
-  const cs=data.checkinStats||{todayDayKey:'',todayCount:0,todayAwarded:0,totalCount:0,uniqueUsers:0,totalAwarded:0,rewardPerCheckin:10};
+  const cs=data.checkinStats||{todayDayKey:'',todayCount:0,todayAwarded:0,totalCount:0,uniqueUsers:0,totalAwarded:0,rewardMin:0,rewardMax:0};
   const checkins=data.recentCheckins||[];
   root.innerHTML=`<div class="vault-layout">
    <section class="panel"><h3>货币设置</h3><form>${field('货币名称','currencyName',currency,'required')}
@@ -385,7 +503,7 @@ const adminVault = (() => {
     <div class="stats-grid">
      <article class="stat accent-emerald"><span>今日签到人数</span><b>${esc(cs.todayCount)}</b><small class="stat-sub107">今日发放 +${esc(cs.todayAwarded)} ${esc(currency)}</small></article>
      <article class="stat accent-cyan"><span>累计签到人次</span><b>${esc(cs.totalCount)}</b><small class="stat-sub107">参与用户 ${esc(cs.uniqueUsers)} 人</small></article>
-     <article class="stat accent-amber"><span>累计签到发放</span><b>${esc(cs.totalAwarded)}</b><small class="stat-sub107">每次签到 +${esc(cs.rewardPerCheckin)} ${esc(currency)}</small></article>
+     <article class="stat accent-amber"><span>累计签到发放</span><b>${esc(cs.totalAwarded)}</b><small class="stat-sub107">每次随机 ${esc(cs.rewardMin)}～${esc(cs.rewardMax)} ${esc(currency)}</small></article>
     </div>
     ${checkins.length?table(['流水号','签到日期 (UTC+8)','签到时间','用户','奖励'],checkins.map(r=>
      `<tr><td>${esc(r.id)}</td><td>${esc(r.dayKey||'—')}</td><td>${esc(date(r.createdAt))}</td><td>${who(r)}</td><td>+${esc(r.delta)} ${esc(currency)}</td></tr>`),'最近签到记录'):'<p class="empty">暂无每日签到记录</p>'}

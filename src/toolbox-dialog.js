@@ -34,7 +34,7 @@ const TOOLBOX_META={
  penguinDressup:{cat:'archive',order:5,kw:'avatar 换装 衣服 配饰 造型'},
  share:{cat:'archive',order:6,kw:'资料卡 卡片 签名 立绘 分享'},
  lookup:{cat:'social',order:1,kw:'lxns 落雪 好友码 查别人 公开'},
- rivals199:{cat:'social',order:2,kw:'pk 对决 比较 散点 复仇 胜负'},
+ rivals199:{cat:'social',order:2,kw:'pk 1v1 踩头 对决 比较 散点 复仇 胜负'},
  showcase199:{cat:'social',order:3,kw:'主页 代表作 分享 个人页'},
  'qq-bot':{cat:'social',order:4,kw:'bot 大肥鹅 群 关联 绑定'},
  'cmd-guide':{cat:'social',order:5,kw:'help 帮助 命令 语法 机器人'},
@@ -76,7 +76,7 @@ const TOOLBOX_ICON_SHAPES={
 };
 // Tools that leave the toolbox for a page/route close it; every other tool opens its own dialog stacked
 // on top, so closing that dialog lands back in the toolbox instead of dropping the user to the page.
-const TOOLBOX_NAV_TOOLS=new Set(['mixed-b50','guess-hub','qq-bot']);
+const TOOLBOX_NAV_TOOLS=new Set(['mixed-b50','guess-hub','qq-bot','challenges']);
 
 function toolboxIconSvg(id){
  return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(TOOLBOX_ICON_SHAPES[id]||TOOLBOX_ICON_SHAPES._default)+'</svg>';

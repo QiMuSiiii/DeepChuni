@@ -259,11 +259,11 @@ async function verifyPassword127(password,salt,storedHash,env=null){
  return {ok,needsUpgrade:Boolean(ok&&pepper)};
 }
 function equal(a,b){let n=a.length^b.length;for(let i=0;i<Math.max(a.length,b.length);i++)n|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return n===0;}
-async function seal(value,env){if(!/^[a-f0-9]{64}$/i.test(env.DATA_KEY||''))throw new AppError('数据源加密配置未就绪',503,'CONFIG');const iv=crypto.getRandomValues(new Uint8Array(12)),key=await crypto.subtle.importKey('raw',bytes(env.DATA_KEY),'AES-GCM',false,['encrypt']);const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,encoder.encode(JSON.stringify(value)));return hex(iv)+':'+hex(data);}
+async function seal(value,env){if(!/^[a-f0-9]{64}$/i.test(env.DATA_KEY||''))throw new AppError('本站设置有问题，暂时保存不了数据源，请联系管理员',503,'CONFIG');const iv=crypto.getRandomValues(new Uint8Array(12)),key=await crypto.subtle.importKey('raw',bytes(env.DATA_KEY),'AES-GCM',false,['encrypt']);const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,encoder.encode(JSON.stringify(value)));return hex(iv)+':'+hex(data);}
 async function unseal(value,env){try{const [iv,data]=value.split(':'),key=await crypto.subtle.importKey('raw',bytes(env.DATA_KEY),'AES-GCM',false,['decrypt']);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv)},key,bytes(data))));}catch{throw new AppError('数据源授权需要重新绑定',409,'REAUTHORIZE');}}
 // HMAC secret for stateless dc_api_ / dc_sync_ tokens. An explicit SESSION_SECRET or TOKEN_SECRET (32+ chars) wins, so it can be rotated on its own;
 // otherwise it is derived from the already-required DATA_KEY. Never fall back to a constant: tokens would be forgeable from the public source.
-function tokenSigningSecret(env){const explicit=String(env?.SESSION_SECRET||env?.TOKEN_SECRET||'').trim();if(explicit.length>=32)return 'secret:'+explicit;if(/^[a-f0-9]{64}$/i.test(env?.DATA_KEY||''))return 'data-key:'+env.DATA_KEY.toLowerCase();throw new AppError('令牌签名密钥未配置',503,'CONFIG');}
+function tokenSigningSecret(env){const explicit=String(env?.SESSION_SECRET||env?.TOKEN_SECRET||'').trim();if(explicit.length>=32)return 'secret:'+explicit;if(/^[a-f0-9]{64}$/i.test(env?.DATA_KEY||''))return 'data-key:'+env.DATA_KEY.toLowerCase();throw new AppError('本站设置有问题，暂时用不了这项功能，请联系管理员',503,'CONFIG');}
 function requireDB(env){if(!env.DB)throw new AppError('账号数据库暂未就绪，请稍后重试',503,'DATABASE');return env.DB;}
 function originGuard(request){const origin=request.headers.get('Origin');if(origin!==new URL(request.url).origin)throw new AppError('请在本站页面提交操作',403,'ORIGIN');if(request.headers.get('Sec-Fetch-Site')==='cross-site')throw new AppError('不允许跨站操作',403,'ORIGIN');}
 async function readBoundedText127(request,max){
@@ -329,8 +329,8 @@ function validPassword(p){return typeof p==='string'&&p.length>=10&&p.length<=12
 function versionOf(env){return Number(env.LXNS_CATALOG_VERSION)||CURRENT_VERSION;}
 async function upstream(path,headers={},stage='读取成绩'){
  const response=await fetch('https://maimai.lxns.net/api/v0/'+path,{headers,signal:AbortSignal.timeout(20000)});
- let data;try{data=await response.json()}catch{throw new AppError('落雪暂未返回有效数据，请稍后重试',502,'UPSTREAM',stage)}
- if(!response.ok||data.success===false){const messages={401:'授权已失效或密钥类型不正确，请重新授权',403:'缺少读取权限，请检查落雪第三方权限和read_player授权',404:'没有找到玩家或对应版本的数据，请先在落雪同步中二成绩',429:'落雪请求过于频繁，请稍后重试'};throw new AppError(messages[response.status]||'落雪读取失败，请稍后重试',response.status===429?429:502,'LXNS_'+response.status,stage);}
+ let data;try{data=await response.json()}catch{throw new AppError('落雪网站暂时出错，不是你的账号问题，请过几分钟再试',502,'UPSTREAM',stage)}
+ if(!response.ok||data.success===false){const messages={401:'落雪不认这次授权，密钥可能已重置或填错，请重新授权',403:'落雪没有允许本站读取你的成绩，请到落雪网站的第三方设置里打开读取权限',404:'落雪里还没有你的中二成绩，请先到落雪同步一次',429:'落雪现在请求太多，请等一分钟再试'};throw new AppError(messages[response.status]||(response.status>=500?'落雪网站暂时出错，不是你的账号问题，请过几分钟再试':'落雪没有给出成绩，请过几分钟再试'),response.status===429?429:502,'LXNS_'+response.status,stage);}
  return data.data??data;
 }
 const caches=new Map();
@@ -731,7 +731,7 @@ async function previewPublicB50_197(request,env){
   try{data=await resp.json();}catch{}
   if(resp.status===400||resp.status===404)throw new AppError('未找到该水鱼用户，请检查用户名拼写（区分大小写）',404,'FISH_NOT_FOUND');
   if(resp.status===403)throw new AppError('该水鱼账号已开启隐私保护，暂不支持免登录公开预览；登录后一键绑定水鱼即可查看完整成绩',403,'FISH_PRIVATE');
-  if(!resp.ok||!data)throw new AppError('水鱼公开查询暂时不可用，请稍后重试',502,'FISH_UPSTREAM');
+  if(!resp.ok||!data)throw new AppError('水鱼网站暂时查不到，请过几分钟再试',502,'FISH_UPSTREAM');
   const recObj=data.records&&typeof data.records==='object'?data.records:{};
   const merged=Array.isArray(data.records)?data.records:[
    ...(Array.isArray(recObj.best)?recObj.best:[]),
@@ -750,11 +750,11 @@ async function previewPublicB50_197(request,env){
 }
 async function syncFish(input,env){
  if(typeof input.token!=='string'||!input.token.trim()||input.token.length>8000||/[\r\n]/.test(input.token))throw new AppError('请填写水鱼个人 Import-Token');
- const response=await fetch('https://www.diving-fish.com/api/chunithmprober/player/records',{headers:{'Import-Token':input.token.trim()},signal:AbortSignal.timeout(20000)});let data;try{data=await response.json()}catch{throw new AppError('水鱼未返回有效数据',502,'FISH_RESPONSE')}if(!response.ok)throw new AppError(response.status===401||response.status===403?'水鱼 Import-Token 无效或没有读取权限':'水鱼读取失败，请稍后重试',502,'FISH_UPSTREAM');
+ const response=await fetch('https://www.diving-fish.com/api/chunithmprober/player/records',{headers:{'Import-Token':input.token.trim()},signal:AbortSignal.timeout(20000)});let data;try{data=await response.json()}catch{throw new AppError('水鱼网站暂时出错，不是你的账号问题，请过几分钟再试',502,'FISH_RESPONSE')}if(!response.ok)throw new AppError(response.status===429?'水鱼现在请求太多，请等一分钟再试':response.status<500?'水鱼不认这个 Import-Token，请到水鱼重新复制一份再绑定':'水鱼网站暂时出错，不是你的账号问题，请过几分钟再试',502,'FISH_UPSTREAM');
  return normalizeFishRecords(data,env);
 }
 async function syncData(input,env,opts={}){if(input.mode==='fish')return syncFish(input,env);if(input.mode==='rinnet')return syncRinnet(input,env,opts);if(input.mode==='shironet')return syncShiroNet(input,env,opts);if(input.mode==='munet')return syncMuNet(input,env,opts);if(input.mode==='private_card'){const srv=String(input.privateServer||input.server||'rinnet').toLowerCase();return srv==='shironet'?syncShiroNet(input,env,opts):srv==='munet'?syncMuNet(input,env,opts):syncRinnet(input,env,opts);}return lxns79Read(input,env);}
-async function saveSource(user,credentials,payload,env,ctx=null){const id=crypto.randomUUID(),now=Date.now(),rawPrivSrv=String(credentials.privateServer||credentials.server||'rinnet').toLowerCase(),normMode=credentials.mode==='private_card'?(rawPrivSrv==='shironet'?'shironet':rawPrivSrv==='munet'?'munet':'rinnet'):credentials.mode,provider=['fish','fish-oauth'].includes(normMode)?'fish':isPrivateCardProvider(normMode)?normMode:'lxns',isPrivCard=isPrivateCardProvider(provider),identity=provider==='fish'?String(payload.meta.fishUser):String(payload.player.friend_code||''),sourceTag=isPrivCard?'other':'cn_arcade';const cleanCreds=isPrivCard?{mode:provider,provider,token:String(credentials.token||'').replace(/\D+/g,'')}:credentials;const rinTrophies=isPrivCard&&Array.isArray(payload?._rinnetTrophies)?payload._rinnetTrophies:null;if(payload&&typeof payload==='object'&&Object.hasOwn(payload,'_rinnetTrophies'))delete payload._rinnetTrophies;const existingSrc=await env.DB.prepare('SELECT preferences,payload FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();const existingPref=sourcePreferenceData(existingSrc||{});const prevScores180=(()=>{try{return JSON.parse(existingSrc?.payload||'{}')?.scores||[];}catch{return [];}})();if(provider==='json'&&!Array.isArray(payload?.characters)&&existingSrc?.payload){try{const prevPay=JSON.parse(existingSrc.payload);if(Array.isArray(prevPay.characters)){payload.characters=prevPay.characters;payload.meta={...(payload.meta||{}),...(prevPay.meta?.charactersStatus?{charactersStatus:prevPay.meta.charactersStatus}:{}),...(prevPay.meta?.charactersReadAt?{charactersReadAt:prevPay.meta.charactersReadAt}:{})};}}catch{}}const preMatched=matchAvatarByCharacterId(payload);if(payload&&typeof payload==='object')payload.meta={...(payload.meta||{}),characterAvatar:{characterId:extractPlayerCharacterId(payload),matched:Boolean(preMatched),avatarId:preMatched?.id||null,avatarName:preMatched?.name||null}};const summaryMeta=await sourceSummaryMetaWithRating108(provider,cleanCreds.mode,identity,payload,existingPref,env),elig=sourceSampleEligible(provider,cleanCreds.mode,payload,sourceTag);await env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,source_tag,sample_eligible,synced_at,bound_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,provider,friend_code) DO UPDATE SET mode=excluded.mode,credentials=excluded.credentials,payload=excluded.payload,summary_meta=excluded.summary_meta,source_tag=excluded.source_tag,sample_eligible=excluded.sample_eligible,synced_at=excluded.synced_at,bound_at=excluded.bound_at").bind(id,user.id,provider,cleanCreds.mode,identity,await seal(cleanCreds,env),JSON.stringify(payload),summaryMeta,sourceTag,elig,now,now).run();const row=await env.DB.prepare('SELECT id,preferences FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();const isEdgeCtx=Boolean(ctx&&typeof ctx.waitUntil==='function'&&typeof ctx.passThroughOnException==='function');if(isPrivCard&&typeof persistRinnetExtras==='function'){const pJob=persistRinnetExtras(row.id,user,{...payload,_rinnetTrophies:rinTrophies},env).catch(()=>{});if(isEdgeCtx)ctx.waitUntil(pJob);else await pJob;}await applySyncedAvatarPreference(row.id,user,payload,env);const unlockRes180=await applyAutoUnlockLocksAfterSync180(row.id,user,prevScores180,payload.scores,env);if(isEdgeCtx){await env.DB.prepare("INSERT INTO source_health(source_id,status,attempted_at,succeeded_at) VALUES(?,'ready',?,?) ON CONFLICT(source_id) DO UPDATE SET status='ready',attempted_at=excluded.attempted_at,succeeded_at=excluded.succeeded_at,error_code=NULL,error_message=NULL").bind(row.id,now,now).run();ctx.waitUntil(source79Snapshot(row.id,payload,env).catch(()=>{}));}else{await source79Success(row.id,payload,env);}{const lbJob=syncSourceLeaderboardCharts107(row.id,payload.scores,now,env).catch(()=>{});if(isEdgeCtx)ctx.waitUntil(lbJob);else await lbJob;}await setActiveSourceAndSyncSample(user,row.id,env).catch(()=>{});const completedTodos=await reconcileTodosAfterSync(user,payload.scores,env);const completedChallenges=typeof reconcileChallengesAfterSync==='function'?await reconcileChallengesAfterSync(user,payload.recents,row.id,env,{source:{provider,mode:cleanCreds.mode},payload,reusedCachedRecents:payload.meta?.recentsStatus==='stale'}):[];const freshPrefRow=await env.DB.prepare('SELECT preferences FROM sources WHERE id=? AND user_id=?').bind(row.id,user.id).first();return {...payload,sourceId:row.id,completedTodos,completedChallenges,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(freshPrefRow||row,payload.scores)};}
+async function saveSource(user,credentials,payload,env,ctx=null){const id=crypto.randomUUID(),now=Date.now(),rawPrivSrv=String(credentials.privateServer||credentials.server||'rinnet').toLowerCase(),normMode=credentials.mode==='private_card'?(rawPrivSrv==='shironet'?'shironet':rawPrivSrv==='munet'?'munet':'rinnet'):credentials.mode,provider=['fish','fish-oauth'].includes(normMode)?'fish':isPrivateCardProvider(normMode)?normMode:'lxns',isPrivCard=isPrivateCardProvider(provider),identity=provider==='fish'?String(payload.meta.fishUser):String(payload.player.friend_code||''),sourceTag=isPrivCard?'other':'cn_arcade';const cleanCreds=isPrivCard?{mode:provider,provider,token:String(credentials.token||'').replace(/\D+/g,'')}:credentials;const rinTrophies=isPrivCard&&Array.isArray(payload?._rinnetTrophies)?payload._rinnetTrophies:null;if(payload&&typeof payload==='object'&&Object.hasOwn(payload,'_rinnetTrophies'))delete payload._rinnetTrophies;const existingSrc=await env.DB.prepare('SELECT preferences,payload FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();const existingPref=sourcePreferenceData(existingSrc||{});const prevScores180=(()=>{try{return JSON.parse(existingSrc?.payload||'{}')?.scores||[];}catch{return [];}})();if(provider==='json'&&!Array.isArray(payload?.characters)&&existingSrc?.payload){try{const prevPay=JSON.parse(existingSrc.payload);if(Array.isArray(prevPay.characters)){payload.characters=prevPay.characters;payload.meta={...(payload.meta||{}),...(prevPay.meta?.charactersStatus?{charactersStatus:prevPay.meta.charactersStatus}:{}),...(prevPay.meta?.charactersReadAt?{charactersReadAt:prevPay.meta.charactersReadAt}:{})};}}catch{}}const preMatched=matchAvatarByCharacterId(payload);if(payload&&typeof payload==='object')payload.meta={...(payload.meta||{}),characterAvatar:{characterId:extractPlayerCharacterId(payload),matched:Boolean(preMatched),avatarId:preMatched?.id||null,avatarName:preMatched?.name||null}};const summaryMeta=await sourceSummaryMetaWithRating108(provider,cleanCreds.mode,identity,payload,existingPref,env),elig=sourceSampleEligible(provider,cleanCreds.mode,payload,sourceTag);await env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,source_tag,sample_eligible,synced_at,bound_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,provider,friend_code) DO UPDATE SET mode=excluded.mode,credentials=excluded.credentials,payload=excluded.payload,summary_meta=excluded.summary_meta,source_tag=excluded.source_tag,sample_eligible=excluded.sample_eligible,synced_at=excluded.synced_at,bound_at=excluded.bound_at").bind(id,user.id,provider,cleanCreds.mode,identity,await seal(cleanCreds,env),JSON.stringify(payload),summaryMeta,sourceTag,elig,now,now).run();const row=await env.DB.prepare('SELECT id,preferences FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();const isEdgeCtx=Boolean(ctx&&typeof ctx.waitUntil==='function'&&typeof ctx.passThroughOnException==='function');if(isPrivCard&&typeof persistRinnetExtras==='function'){const pJob=persistRinnetExtras(row.id,user,{...payload,_rinnetTrophies:rinTrophies},env).catch(()=>{});if(isEdgeCtx)ctx.waitUntil(pJob);else await pJob;}await applySyncedAvatarPreference(row.id,user,payload,env);const unlockRes180=await applyAutoUnlockLocksAfterSync180(row.id,user,prevScores180,payload.scores,env);if(isEdgeCtx){await env.DB.prepare("INSERT INTO source_health(source_id,status,attempted_at,succeeded_at) VALUES(?,'ready',?,?) ON CONFLICT(source_id) DO UPDATE SET status='ready',attempted_at=excluded.attempted_at,succeeded_at=excluded.succeeded_at,error_code=NULL,error_message=NULL").bind(row.id,now,now).run();ctx.waitUntil(source79Snapshot(row.id,payload,env).catch(()=>{}));}else{await source79Success(row.id,payload,env);}{const lbJob=syncSourceLeaderboardCharts107(row.id,payload.scores,now,env).catch(()=>{});if(isEdgeCtx)ctx.waitUntil(lbJob);else await lbJob;}await setActiveSourceAndSyncSample(user,row.id,env).catch(()=>{});const completedTodos=await reconcileTodosAfterSync(user,payload.scores,env);const completedChallenges=typeof reconcileChallengesAfterSync==='function'?await reconcileChallengesAfterSync(user,payload.recents,row.id,env,{source:{provider,mode:cleanCreds.mode},payload}):[];const freshPrefRow=await env.DB.prepare('SELECT preferences FROM sources WHERE id=? AND user_id=?').bind(row.id,user.id).first();return {...payload,sourceId:row.id,completedTodos,completedChallenges,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(freshPrefRow||row,payload.scores)};}
 async function ownedSource(id,user,env){const row=await env.DB.prepare('SELECT * FROM sources WHERE id=? AND user_id=?').bind(id,user.id).first();if(!row)throw new AppError('找不到该账号的数据源',404,'NOT_FOUND');return row;}
 function compactStoredCharacters137(entries,player){
  return normalizeOwnedCharacters137(entries,player).map(({equipped,...c})=>{
@@ -1915,6 +1915,21 @@ function bestLeaderboardEntries(entries,metric){
  }
  return [...winners.values()];
 }
+function leaderboardPlayerDetails(pref,player){
+ if(typeof reconcileTrophyWithCatalog299==='function'){
+  if(pref?.trophyDisplay)pref={...pref,trophyDisplay:reconcileTrophyWithCatalog299(pref.trophyDisplay)};
+  if(player?.trophy)player={...player,trophy:reconcileTrophyWithCatalog299(player.trophy)};
+ }
+ const catalog=typeof ownedTrophyCatalog109==='function'?ownedTrophyCatalog109():PROFILE_TROPHIES.trophies;
+ const trophyObj=selectedTrophy109(catalog,pref,player);
+ return {
+  trophy:trophyObj?.name||null,
+  trophyColor:trophyGroup109(trophyObj)==='aj-ult'?'ultima':resolveTrophyColor108(trophyObj),
+  level:player?.level??null,
+  rebornCount:player?.reborn_count??null
+ };
+}
+
 async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
  const res=await getLeaderboardCache136(env,period,'roster',async()=>{
   scheduleLeaderboardBackfill108(env,ctx,needSongIndex);
@@ -1945,14 +1960,7 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    const equippedId=s.equipped_character_id??charaId;
    const equippedAvatar=(equippedId!=null&&avatarByGameId.get(Number(equippedId)))||(typeof matchAvatarByCharacterName==='function'?matchAvatarByCharacterName(s.character_name||meta?.player?.characterName):null)||null;
    const equippedName=(typeof s.character_name==='string'&&s.character_name.trim().slice(0,100))||equippedAvatar?.name||null;
-   const avatarId=(pref?.avatar&&avatarById.has(pref.avatar))?pref.avatar:(equippedAvatar?.id||(charaId!=null&&avatarByGameId.has(charaId)?avatarByGameId.get(charaId).id:DEFAULT_AVATAR_ID));
-   const avatarUrl=s.custom_avatar?('/api/leaderboard/avatar/'+encodeURIComponent(s.id)):('/theme/'+encodeURIComponent(avatarId)+'?head=1');
-   if(typeof reconcileTrophyWithCatalog299==='function'){
-    if(pref?.trophyDisplay)pref.trophyDisplay=reconcileTrophyWithCatalog299(pref.trophyDisplay);
-    if(meta?.player?.trophy)meta.player.trophy=reconcileTrophyWithCatalog299(meta.player.trophy);
-   }
-   const fullLbTrophyCat=typeof ownedTrophyCatalog109==='function'?ownedTrophyCatalog109():PROFILE_TROPHIES.trophies;
-   const trophyObj=selectedTrophy109(fullLbTrophyCat,pref,meta?.player);
+   const avatarUrl=resolveLeaderboardSourceAvatarUrl(s,pref,meta);
    const pickMetric=(...vals)=>{for(const value of vals){if(value===null||value===undefined||value==='')continue;const n=Number(value);if(Number.isFinite(n))return n;}return null;};
    const cnOp=pickMetric(meta?.cnOp,s.payload_cn_op);
    const rawOpMax=pickMetric(meta?.cnOpMax,s.payload_cn_op_max);
@@ -1978,10 +1986,7 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
     playerName:pref?.displayName||meta?.player?.name||null,
     avatar:avatarUrl,
     board,
-    trophy:trophyObj?.name||null,
-    trophyColor:trophyGroup109(trophyObj)==='aj-ult'?'ultima':resolveTrophyColor108(trophyObj),
-    level:meta?.player?.level??null,
-    rebornCount:meta?.player?.reborn_count??null,
+    ...leaderboardPlayerDetails(pref,meta?.player),
     characterName:equippedName,
     characterLevel:equippedCharacterLevel({character:{level:s.character_level}}),
     characterAvatar:equippedAvatar?('/theme/'+encodeURIComponent(equippedAvatar.id)+'?head=1'):null,
@@ -2021,6 +2026,13 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
  },ctx);
  return res.data;
 }
+function resolveLeaderboardSourceAvatarUrl(s,pref,meta){
+ const charaId=meta?.player?.characterId!=null?Number(meta.player.characterId):null;
+ const equippedId=s?.equipped_character_id??charaId;
+ const equippedAvatar=(equippedId!=null&&avatarByGameId.get(Number(equippedId)))||(typeof matchAvatarByCharacterName==='function'?matchAvatarByCharacterName(s?.character_name||meta?.player?.characterName):null)||null;
+ const avatarId=(pref?.avatar&&avatarById.has(pref.avatar))?pref.avatar:(equippedAvatar?.id||(charaId!=null&&avatarByGameId.has(charaId)?avatarByGameId.get(charaId).id:DEFAULT_AVATAR_ID));
+ return s?.custom_avatar?('/api/leaderboard/avatar/'+encodeURIComponent(s.id)):('/theme/'+encodeURIComponent(avatarId)+'?head=1');
+}
 function publicCollectibleSlots(raw,settings,mode){
  if(!raw||mode!=='public')return null;
  return {
@@ -2028,6 +2040,14 @@ function publicCollectibleSlots(raw,settings,mode){
   avatar:settings?.hideAvatar?null:raw.avatar||null,
   avatar_frame:settings?.hideAvatar?null:raw.avatar_frame||null,
   profile_badge:settings?.hideName?null:raw.profile_badge||null
+ };
+}
+
+function publicLeaderboardDetails(entry,settings,mode){
+ if(mode!=='public'||!entry)return {};
+ return {
+  ...(settings?.hideTrophy?{}:{trophy:entry.trophy,trophyColor:entry.trophyColor}),
+  ...(settings?.hideLevel?{}:{level:entry.level,rebornCount:entry.rebornCount})
  };
 }
 
@@ -2058,8 +2078,7 @@ function publishedLeaderboard(snap,type,user,privacy,equippedMap=null){
    continue;
   }
   row.avatar=hidden('hideAvatar')?'/theme/'+encodeURIComponent(character?.id||DEFAULT_AVATAR_ID)+'?head=1':entry.avatar;
-  if(!hidden('hideTrophy')){row.trophy=entry.trophy;row.trophyColor=entry.trophyColor;}
-  if(!hidden('hideLevel')){row.level=entry.level;row.rebornCount=entry.rebornCount;}
+  Object.assign(row,publicLeaderboardDetails(entry,settings,modeOf(entry.userId)));
   if(type==='song')row.score=entry.score;
   else if(type==='rating')row.rating=entry.rating;
   else{
@@ -2709,7 +2728,7 @@ footer a.cta{display:inline-flex;padding:9px 16px;border-radius:999px;background
     const clash=await env.DB.prepare('SELECT user_id FROM user_showcase199 WHERE handle=? AND user_id!=?').bind(rawHandle,user.id).first();
     if(clash)throw new AppError('该短链接名已被其他玩家使用，请换一个',409);
    }
-   if(showcaseEnabled&&!rawHandle)throw new AppError('开启公开个人展柜前请先设置专属短链名');
+   if(showcaseEnabled&&!rawHandle)throw new AppError('先设置短链名，才能公开展柜');
    const bio=String(b.bio??'').replace(/[\r\n\t]+/g,' ').trim().slice(0,120);
    const pinnedCharts=parsePinned199(JSON.stringify(Array.isArray(b.pinnedCharts)?b.pinnedCharts:[]));
    const now=Date.now();
@@ -2763,7 +2782,7 @@ footer a.cta{display:inline-flex;padding:9px 16px;border-radius:999px;background
    if(!targetUser)throw new AppError('未找到该玩家，请核对专属短链名或用户名',404);
    if(String(targetUser.id)===String(user.id))throw new AppError('不能将自己添加为劲敌哦');
    if(Number(targetUser.rival_enabled)!==1){
-    throw new AppError('对方尚未开启「允许劲敌 1v1 对比」，请先请对方在「工具箱 → 公开个人展柜」中打开劲敌授权开关',403);
+    throw new AppError('对方还没有允许别人把 TA 加为劲敌。请让对方在「账号中心 → 隐私设置」里打开',403);
    }
    const existing=await env.DB.prepare('SELECT 1 FROM user_rivals199 WHERE user_id=? AND rival_user_id=?').bind(user.id,targetUser.id).first();
    if(!existing){
@@ -2806,7 +2825,7 @@ footer a.cta{display:inline-flex;padding:9px 16px;border-radius:999px;background
   const rel=await env.DB.prepare('SELECT alias FROM user_rivals199 WHERE user_id=? AND rival_user_id=?').bind(user.id,rivalUserId).first();
   if(!rel)throw new AppError('尚未绑定该劲敌',404);
   const rvSc=await env.DB.prepare('SELECT handle,rival_enabled,showcase_enabled FROM user_showcase199 WHERE user_id=?').bind(rivalUserId).first();
-  if(Number(rvSc?.rival_enabled)!==1)throw new AppError('对方已关闭「允许劲敌 1v1 对比」授权',403);
+  if(Number(rvSc?.rival_enabled)!==1)throw new AppError('对方已不允许别人把 TA 加为劲敌',403);
   const [mePlayer,rvPlayer]=await Promise.all([
    qq199LoadPlayerByUserId(env,user.id),
    qq199LoadPlayerByUserId(env,rivalUserId)
@@ -4069,7 +4088,7 @@ self.addEventListener('fetch',e=>{
   return new Response('Not found',{status:404});
  }
  return json({error:'没有这个页面'},404);
- }catch(e){if(new URL(request.url).pathname.startsWith('/oauth/'))return Response.redirect(new URL('/?authError='+encodeURIComponent(e instanceof AppError?e.message:'授权失败，请重新尝试')+'#profile',request.url).href,303);return json({error:e instanceof AppError?e.message:e.name==='TimeoutError'?'落雪读取超时，请稍后重试':'服务暂时不可用，请稍后重试',code:e.code||'SERVER_ERROR',stage:e.stage||''},e.status||502);}}
+ }catch(e){if(new URL(request.url).pathname.startsWith('/oauth/'))return Response.redirect(new URL('/?authError='+encodeURIComponent(e instanceof AppError?e.message:'授权失败，请重新尝试')+'#profile',request.url).href,303);return json({error:e instanceof AppError?e.message:e.name==='TimeoutError'?'等了太久没有回应，请过几分钟再试':'本站暂时出错，请过几分钟再试',code:e.name==='TimeoutError'?'UPSTREAM_TIMEOUT':e.code||'SERVER_ERROR',stage:e.stage||''},e.status||502);}}
 export async function refreshCommunityBucketsScheduled227(env,version=null){
  await reconcileStaleDuplicateSamples153(env).catch(()=>{});
  return refreshCommunityBuckets227(env,version);

@@ -60,6 +60,16 @@ assert.match(fields.get('#trophyProgress').innerHTML,/jp-progress-24500-legend/)
 assert.doesNotMatch(fields.get('#trophyProgress').innerHTML,/\/game-art\/trophy\/NaN/);
 assert.match(fields.get('#trophySongProgress').innerHTML,/BASIC–MASTER/);
 assert.match(fields.get('#trophySongProgress').innerHTML,/全难度/);
+// The international region counts its own songs; some Japanese ones never reached it.
+const intl=await worker.fetch(new Request('https://test.local/api/catalog/query?region=intl&constantVersion=25000'),{});
+context.intl=await intl.json();context.intl.meta.queryKey='intl:25000';
+run('libraryRegion="intl";queryCatalogCache.set("intl:25000",intl);renderVersionPage();');
+assert.match(fields.get('#versionPage').innerHTML,/<option value="intl" selected>国际服/);
+assert.match(fields.get('#trophySongProgress').innerHTML,/按国际服 MATE 曲库统计/);
+assert.deepEqual(new Set(run('activeVersionTrophies().find(t=>t.id==="jp-progress-24500-legend").required[0].songs.map(s=>s.id)')),
+ new Set(context.intl.songs.filter(s=>s.version===24500&&!s.disabled).map(s=>s.id)));
+run('libraryRegion="jp_all";renderVersionPage();');
+assert.match(fields.get('#versionPage').innerHTML,/<option value="jp" selected>日服/);
 run('libraryRegion="cn";renderVersionPage();');
 assert.equal(run('trophyVersionName'),'VERSE','switching back cannot retain an inaccessible JP version');
 assert.doesNotMatch(fields.get('#versionPage').innerHTML,/<option[^>]*>X-VERSE/);

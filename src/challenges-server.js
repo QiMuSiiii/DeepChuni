@@ -103,14 +103,16 @@ async function ensureChallengesSchema(env){
     SELECT RAISE(ABORT,'PROOF_UNAVAILABLE') WHERE json_array_length(NEW.image_ids_json) NOT BETWEEN 1 AND 4
      OR changes()!=json_array_length(NEW.image_ids_json);
    END`,
-  `CREATE TRIGGER IF NOT EXISTS trg_dev_challenge_review_once BEFORE UPDATE OF status ON dev_challenge_submissions
-   WHEN OLD.status!='pending' BEGIN SELECT RAISE(ABORT,'ALREADY_REVIEWED'); END`
+  // First-review races are guarded by UPDATE ... WHERE status='pending'. Re-review must be
+  // able to change approved/rejected rows, so the old once-only trigger is removed idempotently.
+  'DROP TRIGGER IF EXISTS trg_dev_challenge_review_once'
  );
  const db=env.DB;
  await db.batch(stmts.map(sql=>db.prepare(sql)));
  for(const [table,cols] of [
   ['dev_challenges',['pick_count INTEGER','strict_order INTEGER NOT NULL DEFAULT 0']],
-  ['dev_challenge_completions',['first_clear_at INTEGER','best_score INTEGER','best_updated_at INTEGER','cleared_tier_count INTEGER NOT NULL DEFAULT 1']]
+  ['dev_challenge_completions',['first_clear_at INTEGER','best_score INTEGER','best_updated_at INTEGER','cleared_tier_count INTEGER NOT NULL DEFAULT 1']],
+  ['dev_challenge_submissions',['reviewed_total_score INTEGER']]
  ]){
   const existing=(await db.prepare('PRAGMA table_info('+table+')').all()).results;
   for(const col of cols){
@@ -150,6 +152,34 @@ function challengeCleanText(raw,maxLen,allowNewlines=false){
  const normalized=allowNewlines?String(raw??'').replace(/\r\n?/g,'\n'):String(raw??'');
  const str=normalized.replace(allowNewlines?/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g:/[\x00-\x1F\x7F]/g,'').trim();
  return str.slice(0,maxLen);
+}
+function challengeCleanRichText(raw,maxLen){
+ const RT=globalThis.DeepRichText;
+ if(!RT)return challengeCleanText(raw,maxLen,true);
+ let stored=RT.toStorage(String(raw??''));
+ if(RT.visibleLength(stored)>maxLen)stored=RT.htmlToPlain(RT.looksLikeRichHtml(stored)?RT.sanitizeRichHtml(stored):stored).slice(0,maxLen);
+ if([...stored].length>maxLen*16)stored=RT.htmlToPlain(stored).slice(0,maxLen);
+ return stored;
+}
+
+function challengeMaxTotalScore(ch){
+ const k=Number(ch?.pickCount||ch?.songs?.length||1);
+ return Math.max(1,Number.isInteger(k)?k:1)*1010000;
+}
+
+function parseChallengeReviewTotalScore(raw,ch){
+ if(raw==null||raw==='')return null;
+ if(typeof raw==='boolean'||typeof raw==='object')throw new AppError('连打总分须为合法非负整数',400,'INVALID_TOTAL_SCORE');
+ const text=String(raw).trim();
+ if(text==='')return null;
+ if(!/^\d+$/.test(text))throw new AppError('连打总分须为合法非负整数',400,'INVALID_TOTAL_SCORE');
+ const n=Number(text),max=challengeMaxTotalScore(ch);
+ if(!Number.isSafeInteger(n)||n<0||n>max)throw new AppError(`连打总分须为 0–${max.toLocaleString('en-US')} 的整数`,400,'INVALID_TOTAL_SCORE');
+ return n;
+}
+
+function parseChallengeGrantEvidence(row){
+ try{return JSON.parse(row?.evidence_json||'{}')||{};}catch{return {};}
 }
 
 function normalizeChallengeSongs(rawSongs){
@@ -372,7 +402,7 @@ function challengeWriteError(err){
  throw err;
 }
 
-async function grantChallengeTiers(env,ch,userId,hits,{sourceId=null,submissionId=null,review=null}={}){
+async function grantChallengeTiers(env,ch,userId,hits,{sourceId=null,submissionId=null,review=null,forceScore=false}={}){
  if(!isChallengesEnabled(env)||!hits.length)return [];
  const db=env.DB,now=Date.now(),verifiedBy=submissionId?'manual_admin':'auto_recent';
  const ops=review?[review]:[],indices=[];
@@ -397,6 +427,11 @@ async function grantChallengeTiers(env,ch,userId,hits,{sourceId=null,submissionI
  const higher='tier_id IN (SELECT value FROM json_each(?))';
  const preserve=(fields,condition)=>fields.map(field=>field+'=CASE WHEN '+condition+' THEN excluded.'+field+' ELSE '+field+' END').join(', ');
  const score=best.totalScore??null;
+ // Admin re-review may lower or clear a mistyped score; ordinary grants still keep MAX(best_score).
+ const scoreAssign=forceScore
+  ?'best_score=excluded.best_score, total_score=excluded.total_score, best_updated_at=excluded.best_updated_at, matched_runs_json=CASE WHEN excluded.matched_runs_json IS NOT NULL AND excluded.matched_runs_json!=\'[]\' THEN excluded.matched_runs_json ELSE matched_runs_json END, source_id=CASE WHEN excluded.source_id IS NOT NULL THEN excluded.source_id ELSE source_id END'
+  :preserve(['best_score','total_score','best_updated_at','matched_runs_json','source_id'],better);
+ const scoreWhere=forceScore?'1':`excluded.cleared_tier_count>cleared_tier_count OR (${better})`;
  // A missing or superseded revision yields NULL in the required challenge_id.
  // The constraint aborts the entire D1 batch, including review and ledger writes.
  ops.push(db.prepare(`INSERT INTO dev_challenge_completions(id,challenge_id,user_id,source_id,tier_id,tier_name,reward,verified_by,total_score,
@@ -404,15 +439,93 @@ async function grantChallengeTiers(env,ch,userId,hits,{sourceId=null,submissionI
   VALUES(?,(SELECT id FROM dev_challenges WHERE id=? AND updated_at=?),?,?,?,?,?,?,?,?,?,?,?,?,?,?,(SELECT COUNT(*) FROM dev_challenge_tier_grants WHERE challenge_id=? AND user_id=?))
   ON CONFLICT(challenge_id,user_id) DO UPDATE SET
    ${preserve(['tier_id','tier_name','reward','verified_by','submission_id'],higher)},
-   ${preserve(['best_score','total_score','best_updated_at','matched_runs_json','source_id'],better)},
+   ${scoreAssign},
    cleared_tier_count=excluded.cleared_tier_count,updated_at=excluded.updated_at
-  WHERE excluded.cleared_tier_count>cleared_tier_count OR (${better})`)
+  WHERE ${scoreWhere}`)
   .bind(crypto.randomUUID(),ch.id,ch.updatedAt,userId,sourceId,top.id,top.name,top.reward,verifiedBy,score,
    JSON.stringify(best.runs||[]),submissionId,now,now,now,score,score==null?null:now,ch.id,userId,...Array(5).fill(dominated)));
  const results=await db.batch(ops).catch(challengeWriteError);
+ if(review&&!results[0]?.meta?.changes)throw new AppError('该记录已审核或状态已变更，请刷新后重试',409,'ALREADY_REVIEWED');
  return fresh.filter((_,i)=>results[indices[i]].meta.changes).map(({tier,totalScore})=>({
   challengeId:ch.id,title:ch.title,tierId:tier.id,tierName:tier.name,reward:tier.reward,totalScore,upgraded:owned.size>0
  }));
+}
+
+async function revokeManualChallengeGrants(env,ch,userId,submissionId,keepTierIds=[]){
+ const db=env.DB;
+ const grants=(await db.prepare('SELECT * FROM dev_challenge_tier_grants WHERE challenge_id=? AND user_id=?').bind(ch.id,userId).all()).results||[];
+ const keep=new Set(keepTierIds);
+ const revoked=[],keptProtected=[];
+ for(const grant of grants){
+  if(keep.has(grant.tier_id))continue;
+  const evidence=parseChallengeGrantEvidence(grant);
+  const fromThis=grant.verified_by==='manual_admin'&&evidence.submissionId===submissionId;
+  if(fromThis)revoked.push(grant);
+  else keptProtected.push(grant);
+ }
+ if(revoked.length){
+  await db.prepare(`DELETE FROM dev_challenge_tier_grants WHERE challenge_id=? AND user_id=? AND verified_by='manual_admin'
+   AND tier_id IN (SELECT value FROM json_each(?))`).bind(ch.id,userId,JSON.stringify(revoked.map(g=>g.tier_id))).run();
+ }
+ return {revoked,keptProtected};
+}
+
+async function refreshChallengeCompletionAfterGrantChange(env,ch,userId,{submissionId=null,forceScore=false,totalScore=null}={}){
+ const db=env.DB,now=Date.now();
+ const grants=(await db.prepare('SELECT * FROM dev_challenge_tier_grants WHERE challenge_id=? AND user_id=?').bind(ch.id,userId).all()).results||[];
+ const completion=await db.prepare('SELECT * FROM dev_challenge_completions WHERE challenge_id=? AND user_id=?').bind(ch.id,userId).first();
+ if(!grants.length){
+  if(completion?.verified_by==='auto_recent')return {deleted:false,remaining:0,completion};
+  if(completion&&completion.verified_by==='manual_admin'&&(!submissionId||!completion.submission_id||completion.submission_id===submissionId)){
+   await db.prepare("DELETE FROM dev_challenge_completions WHERE challenge_id=? AND user_id=? AND verified_by='manual_admin'").bind(ch.id,userId).run();
+   return {deleted:true,remaining:0,completion:null};
+  }
+  return {deleted:false,remaining:0,completion};
+ }
+ const remainingTiers=grants.map(g=>ch.tiers.find(t=>t.id===g.tier_id)).filter(Boolean);
+ const top=remainingTiers.reduce((a,b)=>!a||compareChallengeTiers(b,a,ch.songs)>0?b:a,null)||ch.tiers.find(t=>t.id===completion?.tier_id)||ch.tiers[0];
+ const verifiedBy=grants.some(g=>g.verified_by==='auto_recent')?'auto_recent':(completion?.verified_by||'manual_admin');
+ const submissionKeep=verifiedBy==='manual_admin'?(submissionId||completion?.submission_id||null):completion?.submission_id||null;
+ if(!completion)return {deleted:false,remaining:grants.length,completion:null};
+ if(forceScore){
+  await db.prepare(`UPDATE dev_challenge_completions SET tier_id=?,tier_name=?,reward=?,verified_by=?,submission_id=?,
+   cleared_tier_count=?,total_score=?,best_score=?,best_updated_at=?,updated_at=? WHERE challenge_id=? AND user_id=?`)
+   .bind(top.id,top.name,top.reward,verifiedBy,submissionKeep,grants.length,totalScore,totalScore,totalScore==null?null:now,now,ch.id,userId).run();
+ }else{
+  await db.prepare(`UPDATE dev_challenge_completions SET tier_id=?,tier_name=?,reward=?,verified_by=?,submission_id=?,
+   cleared_tier_count=?,updated_at=? WHERE challenge_id=? AND user_id=?`)
+   .bind(top.id,top.name,top.reward,verifiedBy,submissionKeep,grants.length,now,ch.id,userId).run();
+ }
+ return {deleted:false,remaining:grants.length,completion:await db.prepare('SELECT * FROM dev_challenge_completions WHERE challenge_id=? AND user_id=?').bind(ch.id,userId).first()};
+}
+
+function challengeReviewWarnings({revoked=[],keptProtected=[]}={}){
+ const warnings=[];
+ if(revoked.length){
+  warnings.push('已回退本次人工核定档位：'+revoked.map(g=>g.tier_name||g.tier_id).join('、')+'。已发放的收藏品与企鹅币不会自动撤回，请必要时人工处理。');
+ }
+ if(keptProtected.length){
+  warnings.push('以下档位由 Recent 自动核验或其他审核记录达成，已保留：'+keptProtected.map(g=>g.tier_name||g.tier_id).join('、')+'。');
+ }
+ return warnings;
+}
+
+async function challengeReviewGrantSummary(env,ch,userId,grantedTiers){
+ const keys=grantedTiers.map(t=>'challenge:'+ch.id+':'+userId+':'+t.tierId);
+ const owned=keys.length?await env.DB.prepare('SELECT item_id FROM dev_user_collectibles WHERE user_id=? AND grant_key IN (SELECT value FROM json_each(?))')
+  .bind(userId,JSON.stringify(keys)).all():{results:[]};
+ const totals=keys.length?await env.DB.prepare(`SELECT COALESCE(SUM(delta),0) AS currencyDelta,
+  COALESCE(SUM(CASE WHEN reason='duplicate_refund' THEN delta END),0) AS refundedCurrency
+  FROM dev_currency_ledger WHERE user_id=? AND ref_id=? AND EXISTS(SELECT 1 FROM json_each(?) k
+   WHERE idem_key='reward:'||k.value OR instr(idem_key,'refund:'||k.value||':')=1)`).bind(userId,ch.id,JSON.stringify(keys)).first():{currencyDelta:0,refundedCurrency:0};
+ return {grantedCollectibles:await devVaultItems(env,(owned.results||[]).map(r=>r.item_id)),currencyDelta:Number(totals?.currencyDelta||0),refundedCurrency:Number(totals?.refundedCurrency||0)};
+}
+
+function selectedChallengeReviewTiers(ch,sub,b){
+ const target=ch.tiers.find(t=>t.id===(b.tierId||sub.target_tier_id));
+ const ids=b.tierIds??[target?.id,...computeStrictlyDominatedTiers(target,ch.tiers,ch.songs)];
+ if(!Array.isArray(ids)||!ids.length||ids.some(id=>!ch.tiers.some(t=>t.id===id)))throw new AppError('请选择有效档位');
+ return [...new Set(ids)].map(id=>({tier:ch.tiers.find(t=>t.id===id)}));
 }
 
 // Server-side adapters establish ownership. Direct-sync uploads (push token or
@@ -471,8 +584,6 @@ async function reconcileChallengesAfterSync(user,recents,sourceId,env,opts={}){
    payload=JSON.parse(source.payload);
   }
   if(!trustedChallengeSource(source,payload))return [];
-  if(!opts.reusedCachedRecents&&payload.meta?.recentsStatus!=='stale')
-   await awardDailyActivityCoin(env,user.id,'daily_sync',sourceId);
   recents=challengeEvidence(source.provider,payload);
   const undatedReadAt=['rinnet','shironet','munet'].includes(source.provider)?challengeUndatedReadAt(payload):null;
   if(!recents.length)return achieved;
@@ -503,7 +614,7 @@ async function checkAllUserSourcesForChallenges(user,env){
   const recents=Array.isArray(payload?.recents)?payload.recents:[];
   scannedSources++;
   totalRecents+=recents.length;
-  if(recents.length)completedChallenges.push(...await reconcileChallengesAfterSync(user,recents,src.id,env,{source:src,payload,reusedCachedRecents:true}));
+  if(recents.length)completedChallenges.push(...await reconcileChallengesAfterSync(user,recents,src.id,env,{source:src,payload}));
  }
  return {completedChallenges,scannedSources,totalRecents};
 }
@@ -644,6 +755,70 @@ async function hydrateChallengeRewards(env,challenges,vault=null){
  for(const tier of tiers)tier.collectibles=tier.collectibleIds.map(id=>byId.get(id)).filter(Boolean);
 }
 
+function challengeWallPickMetric(...vals){
+ for(const value of vals){
+  if(value===null||value===undefined||value==='')continue;
+  const n=Number(value);
+  if(Number.isFinite(n))return n;
+ }
+ return null;
+}
+function challengeWallBoardFromSource(s,liveMaxOp){
+ const meta=s?.meta||{};
+ const cnOp=challengeWallPickMetric(meta?.cnOp,s?.payload_cn_op);
+ const rawOpMax=challengeWallPickMetric(meta?.cnOpMax,s?.payload_cn_op_max);
+ const opMaxBase=challengeWallPickMetric(meta?.cnOpMaxBase);
+ const cnOpMax=(liveMaxOp>0)?(opMaxBase!=null&&rawOpMax!=null?Math.max(0,liveMaxOp+(rawOpMax-opMaxBase)):liveMaxOp):rawOpMax;
+ const cnOpPct=(cnOp!=null&&cnOpMax>0)?(cnOp/cnOpMax)*100:challengeWallPickMetric(meta?.cnOpPct,s?.payload_cn_op_pct);
+ const cnRating=challengeWallPickMetric(meta?.cnRating,meta?.player?.rating,s?.payload_cn_rating);
+ if(typeof resolveLeaderboardBoard108!=='function'||typeof leaderboardDisplay267!=='function')return 'none';
+ const display=leaderboardDisplay267(s.provider,meta,{board:resolveLeaderboardBoard108(meta?.player?.rating_possession,cnOpPct,cnRating,meta?.earnedBoard),cnOp,cnOpPct});
+ return display?.board||'none';
+}
+
+async function challengeWallPlayerSources(env,userIds){
+ const players=new Map();
+ if(!userIds.length)return players;
+ const [{maxOp:liveMaxOp},sourcesRes]=await Promise.all([
+  typeof ensureCnStandardCatalog107==='function'?ensureCnStandardCatalog107(env).catch(()=>({maxOp:0})):Promise.resolve({maxOp:0}),
+  env.DB.prepare(`SELECT s.id,s.user_id,s.provider,s.synced_at,u.active_source_id,
+  json_object('avatar',json_extract(s.preferences,'$.avatar'),'quickSyncPriority',json_extract(s.preferences,'$.quickSyncPriority'),
+   'trophyId',json_extract(s.preferences,'$.trophyId'),'trophyDisplay',json_extract(s.preferences,'$.trophyDisplay')) preferences,
+  CASE WHEN json_extract(s.preferences,'$.avatarData') LIKE 'data:image/%;base64,%' THEN 1 ELSE 0 END custom_avatar,
+  COALESCE(json_extract(s.summary_meta,'$.player.characterId'),json_extract(s.payload,'$.player.character.id'),json_extract(s.payload,'$.player.characterId')) AS equipped_character_id,
+  COALESCE(json_extract(s.summary_meta,'$.player.characterName'),json_extract(s.payload,'$.player.character.name')) AS character_name,
+  CASE WHEN json_extract(s.summary_meta,'$.cnOp') IS NULL THEN json_extract(s.payload,'$.meta.cnOp') END AS payload_cn_op,
+  CASE WHEN json_extract(s.summary_meta,'$.cnOpMax') IS NULL THEN json_extract(s.payload,'$.meta.cnOpMax') END AS payload_cn_op_max,
+  CASE WHEN json_extract(s.summary_meta,'$.cnOpPct') IS NULL THEN json_extract(s.payload,'$.meta.cnOpPct') END AS payload_cn_op_pct,
+  CASE WHEN json_extract(s.summary_meta,'$.cnRating') IS NULL THEN json_extract(s.payload,'$.meta.cnRating') END AS payload_cn_rating,
+  s.summary_meta
+  FROM sources s JOIN users u ON u.id=s.user_id
+  WHERE s.user_id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(userIds)).all()
+ ]);
+ const byUser=new Map();
+ for(const s of sourcesRes.results||[]){
+  let meta={},pref={};
+  try{meta=JSON.parse(s.summary_meta||'{}');}catch{}
+  try{pref=JSON.parse(s.preferences||'{}');}catch{}
+  const item={...s,meta,pref,priority:pref?.quickSyncPriority?1:0,syncedAt:Number(s.synced_at)||0};
+  if(!byUser.has(s.user_id))byUser.set(s.user_id,[]);
+  byUser.get(s.user_id).push(item);
+ }
+ for(const userId of userIds){
+  const list=byUser.get(userId)||[];
+  if(!list.length)continue;
+  const activeId=list[0].active_source_id;
+  list.sort((a,b)=>(a.id===activeId?-1:b.id===activeId?1:0)||(b.priority-a.priority)||(b.syncedAt-a.syncedAt)||String(a.id).localeCompare(String(b.id)));
+  const s=list[0];
+  players.set(userId,{
+   avatar:resolveLeaderboardSourceAvatarUrl(s,s.pref,s.meta),
+   board:challengeWallBoardFromSource(s,Number(liveMaxOp)||0),
+   ...leaderboardPlayerDetails(s.pref,s.meta?.player)
+  });
+ }
+ return players;
+}
+
 async function challengeClearWall(env,challengeId,currentUser=null){
  const {settings:privacy}=await leaderboardPrivacy(env);
  const mode=id=>leaderboardBoardMode(privacy.get(id),'challenge');
@@ -651,15 +826,26 @@ async function challengeClearWall(env,challengeId,currentUser=null){
  const rows=await env.DB.prepare(`SELECT c.*,u.display_name,u.username FROM dev_challenge_completions c
   JOIN users u ON u.id=c.user_id WHERE c.challenge_id=? AND c.user_id NOT IN (SELECT value FROM json_each(?))
   ORDER BY c.best_score DESC,c.first_clear_at ASC,c.id LIMIT 100`).bind(challengeId,JSON.stringify(excluded)).all();
- const equipment=await hydrateEquippedCollectibles(rows.results.filter(r=>mode(r.user_id)==='public').map(r=>r.user_id),env);
+ const wallUserIds=rows.results.map(r=>r.user_id);
+ const publicUserIds=rows.results.filter(r=>mode(r.user_id)==='public').map(r=>r.user_id);
+ const [equipment,playerSources]=await Promise.all([
+  hydrateEquippedCollectibles(publicUserIds,env),
+  challengeWallPlayerSources(env,wallUserIds)
+ ]);
  const entries=rows.results.map((r,i)=>{
-  const settings=privacy.get(r.user_id),anonymous=mode(r.user_id)==='anonymous';
-  const equipped=publicCollectibleSlots(equipment.get(r.user_id),settings,mode(r.user_id));
+  const player=playerSources.get(r.user_id),visibility=mode(r.user_id);
+  const settings=privacy.get(r.user_id),anonymous=visibility==='anonymous';
+  const equipped=publicCollectibleSlots(equipment.get(r.user_id),settings,visibility);
   const character=avatarById.get(settings?.avatarId)||avatarById.get(DEFAULT_AVATAR_ID);
   const displayName=anonymous||settings?.hideName?(character?.name||'大肥鹅')+'【匿名】':r.display_name||r.username;
-  const fallback=anonymous||settings?.hideAvatar?character?.id:DEFAULT_AVATAR_ID;
+  const hideAvatar=anonymous||settings?.hideAvatar;
+  const fallback=hideAvatar?(character?.id||DEFAULT_AVATAR_ID):null;
+  const playerAvatar=hideAvatar?'/theme/'+encodeURIComponent(fallback)+'?head=1':(player?.avatar||'/theme/'+encodeURIComponent(DEFAULT_AVATAR_ID)+'?head=1');
   const isMe=Boolean(currentUser?.id&&r.user_id===currentUser.id);
-  return {rank:i+1,isMe,displayName,avatarUrl:equipped?.avatar?.assetUrl||'/theme/'+encodeURIComponent(fallback||DEFAULT_AVATAR_ID)+'?head=1',
+  // 匿名上榜仍显示底板；隐藏底板时按无底板发布。
+  const board=settings?.hideBoard?'none':(player?.board||'none');
+  return {rank:i+1,isMe,displayName,avatarUrl:equipped?.avatar?.assetUrl||playerAvatar,board,
+   ...publicLeaderboardDetails(player,settings,visibility),
    bestScore:r.best_score,firstClearAt:r.first_clear_at,bestUpdatedAt:r.best_updated_at,clearedTierCount:r.cleared_tier_count,
    highestTierName:r.tier_name,equipped};
  });
@@ -820,7 +1006,7 @@ async function challengesAPI(request,env,url,ctx=null){
 async function saveDevChallenge(env,b,actor,existing=null){
  const db=env.DB,now=Math.max(Date.now(),(existing?.updatedAt||0)+1),id=existing?.id||'ch_'+crypto.randomUUID().replace(/-/g,'').slice(0,16);
  const input={...existing,...b};
- const title=challengeCleanText(input.title,64),description=challengeCleanText(input.description,600,true);
+ const title=challengeCleanText(input.title,64),description=challengeCleanRichText(input.description,600);
  if(!title)throw new AppError('请填写课题名称');
  const status=input.status||'active',sortOrder=devEconomyInt(input.sortOrder??0,-999,999);
  if(!CHALLENGE_STATUSES.has(status))throw new AppError('课题状态无效');
@@ -868,7 +1054,12 @@ async function challengeAdminSubmissions(env,url){
   if(challengeId){conds.push('s.challenge_id=?');args.push(challengeId);}
   const where=conds.length?' WHERE '+conds.join(' AND '):'';
   const [rowsRes,cntRes]=await Promise.all([
-   env.DB.prepare(`SELECT s.*,u.username,u.display_name,ch.title AS challenge_title,ch.tiers_json,ch.songs_json FROM dev_challenge_submissions s LEFT JOIN users u ON u.id=s.user_id LEFT JOIN dev_challenges ch ON ch.id=s.challenge_id${where} ORDER BY CASE s.status WHEN 'pending' THEN 0 ELSE 1 END, s.created_at DESC LIMIT 120`).bind(...args).all(),
+   env.DB.prepare(`SELECT s.*,u.username,u.display_name,ch.title AS challenge_title,ch.tiers_json,ch.songs_json,ch.pick_count,
+    c.total_score AS completion_total_score,c.best_score AS completion_best_score,c.verified_by AS completion_verified_by,
+    c.submission_id AS completion_submission_id,c.tier_id AS completion_tier_id
+    FROM dev_challenge_submissions s LEFT JOIN users u ON u.id=s.user_id LEFT JOIN dev_challenges ch ON ch.id=s.challenge_id
+    LEFT JOIN dev_challenge_completions c ON c.challenge_id=s.challenge_id AND c.user_id=s.user_id
+    ${where} ORDER BY CASE s.status WHEN 'pending' THEN 0 ELSE 1 END, s.created_at DESC LIMIT 120`).bind(...args).all(),
    env.DB.prepare('SELECT status, COUNT(*) AS n FROM dev_challenge_submissions GROUP BY status').all()
   ]);
   const counts={all:0,pending:0,approved:0,rejected:0};
@@ -877,11 +1068,27 @@ async function challengeAdminSubmissions(env,url){
    counts.all+=n;
    if(Object.hasOwn(counts,r.status))counts[r.status]+=n;
   }
-  const submissions=(rowsRes.results||[]).map(s=>{
+  const rows=rowsRes.results||[];
+  const pairKeys=[...new Set(rows.map(s=>s.challenge_id+'|'+s.user_id))];
+  const grantMap=new Map();
+  if(pairKeys.length){
+   const grants=(await env.DB.prepare(`SELECT challenge_id,user_id,tier_id,tier_name,verified_by,evidence_json
+    FROM dev_challenge_tier_grants WHERE challenge_id||'|'||user_id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(pairKeys)).all()).results||[];
+   for(const g of grants){
+    const key=g.challenge_id+'|'+g.user_id;
+    if(!grantMap.has(key))grantMap.set(key,[]);
+    grantMap.get(key).push({tierId:g.tier_id,tierName:g.tier_name,verifiedBy:g.verified_by,submissionId:parseChallengeGrantEvidence(g).submissionId||null});
+   }
+  }
+  const submissions=rows.map(s=>{
    let imgIds=[],tiers=[],songs=[];
    try{imgIds=JSON.parse(s.image_ids_json||'[]')||[];}catch{}
    try{tiers=JSON.parse(s.tiers_json||'[]')||[];}catch{}
    try{songs=JSON.parse(s.songs_json||'[]')||[];}catch{}
+   const pickCount=Number(s.pick_count)||songs.length||1;
+   const grantedTiers=grantMap.get(s.challenge_id+'|'+s.user_id)||[];
+   const reviewedTotalScore=s.reviewed_total_score!=null?Number(s.reviewed_total_score):null;
+   const completionScore=s.completion_submission_id===s.id&&s.completion_total_score!=null?Number(s.completion_total_score):null;
    return {
     id:s.id,
     challengeId:s.challenge_id,
@@ -889,6 +1096,8 @@ async function challengeAdminSubmissions(env,url){
     dominatedTierIds:computeStrictlyDominatedTiers(tiers.find(t=>t.id===s.target_tier_id),tiers,songs),
     challengeTiers:tiers,
     challengeSongs:songs,
+    pickCount,
+    maxTotalScore:pickCount*1010000,
     userId:s.user_id,
     username:s.username||'unknown',
     displayName:s.display_name||s.username||'未知玩家',
@@ -900,6 +1109,13 @@ async function challengeAdminSubmissions(env,url){
     reviewedBy:s.reviewed_by||null,
     reviewNote:s.review_note||'',
     reviewedAt:s.reviewed_at!=null?Number(s.reviewed_at):null,
+    reviewedTotalScore,
+    totalScore:reviewedTotalScore??completionScore??(s.status==='approved'&&s.completion_best_score!=null?Number(s.completion_best_score):null),
+    bestScore:s.completion_best_score!=null?Number(s.completion_best_score):null,
+    grantedTierIds:grantedTiers.map(g=>g.tierId),
+    grantedTiers,
+    completionVerifiedBy:s.completion_verified_by||null,
+    completionSubmissionId:s.completion_submission_id||null,
     createdAt:Number(s.created_at)||0
    };
   });
@@ -975,32 +1191,49 @@ export async function challengesAdminAPI(request,env,ctx=null,adminActor=null){
   const sub=await env.DB.prepare('SELECT * FROM dev_challenge_submissions WHERE id=?').bind(subId).first();
   if(!sub)throw new AppError('审核记录不存在',404);
   const b=await body(request,8192);
-  if(sub.status!=='pending')throw new AppError('该记录已审核',409,'ALREADY_REVIEWED');
+  const reReview=b.reReview===true;
+  if(reReview){
+   if(!['approved','rejected'].includes(sub.status))throw new AppError('仅已通过或已驳回的申请可以复核',409,'NOT_REVIEWED');
+  }else if(sub.status!=='pending')throw new AppError('该记录已审核',409,'ALREADY_REVIEWED');
   const decision=b.action==='approve'?'approved':b.action==='reject'?'rejected':b.decision;
   if(!['approved','rejected'].includes(decision))throw new AppError('审核操作无效',400);
-  const review=env.DB.prepare('UPDATE dev_challenge_submissions SET status=?,reviewed_by=?,review_note=?,reviewed_at=? WHERE id=?')
-   .bind(decision,adminActor?.username||'admin',challengeCleanText(b.reviewNote,240,true),Date.now(),sub.id);
-  if(decision==='rejected'){
-   await review.run().catch(challengeWriteError);
-   return json({ok:true,id:sub.id,status:decision});
-  }
   const ch=parseChallengeRow(await env.DB.prepare('SELECT * FROM dev_challenges WHERE id=?').bind(sub.challenge_id).first());
+  if(!ch&&decision==='approved')throw new AppError('关联课题已被删除',404);
+  const totalScore=ch?parseChallengeReviewTotalScore(b.totalScore,ch):parseChallengeReviewTotalScore(b.totalScore,{pickCount:1,songs:[{}]});
+  const reviewNote=challengeCleanText(b.reviewNote,240,true),reviewedBy=adminActor?.username||'admin',now=Date.now();
+  const reviewSql=reReview
+   ?'UPDATE dev_challenge_submissions SET status=?,reviewed_by=?,review_note=?,reviewed_at=?,reviewed_total_score=? WHERE id=? AND status IN (\'approved\',\'rejected\')'
+   :'UPDATE dev_challenge_submissions SET status=?,reviewed_by=?,review_note=?,reviewed_at=?,reviewed_total_score=? WHERE id=? AND status=\'pending\'';
+  const review=env.DB.prepare(reviewSql).bind(decision,reviewedBy,reviewNote,now,totalScore,sub.id);
+  if(decision==='rejected'){
+   const updated=await review.run().catch(challengeWriteError);
+   if(!updated.meta.changes)throw new AppError(reReview?'该记录状态已变更，请刷新后重试':'该记录已审核',409,'ALREADY_REVIEWED');
+   let warnings=[],revokedTierIds=[],keptProtectedTierIds=[];
+   if(reReview&&sub.status==='approved'&&ch){
+    const revoked=await revokeManualChallengeGrants(env,ch,sub.user_id,sub.id,[]);
+    const refreshed=await refreshChallengeCompletionAfterGrantChange(env,ch,sub.user_id,{submissionId:sub.id,forceScore:false});
+    warnings=challengeReviewWarnings(revoked);
+    revokedTierIds=revoked.revoked.map(g=>g.tier_id);
+    keptProtectedTierIds=revoked.keptProtected.map(g=>g.tier_id);
+    return json({ok:true,id:sub.id,status:decision,reReview:true,totalScore,warnings,revokedTierIds,keptProtectedTierIds,
+     completionDeleted:refreshed.deleted,rewardsRetained:revoked.revoked.length>0});
+   }
+   return json({ok:true,id:sub.id,status:decision,reReview,totalScore,warnings});
+  }
   if(!ch)throw new AppError('关联课题已被删除',404);
-  const target=ch.tiers.find(t=>t.id===(b.tierId||sub.target_tier_id));
-  const ids=b.tierIds??[target?.id,...computeStrictlyDominatedTiers(target,ch.tiers,ch.songs)];
-  if(!Array.isArray(ids)||!ids.length||ids.some(id=>!ch.tiers.some(t=>t.id===id)))throw new AppError('请选择有效档位');
-  const selected=[...new Set(ids)].map(id=>({tier:ch.tiers.find(t=>t.id===id)}));
+  const selected=selectedChallengeReviewTiers(ch,sub,b).map(hit=>({...hit,totalScore}));
   const chosen=selected[0].tier;
-  const grantedTiers=await grantChallengeTiers(env,ch,sub.user_id,selected,{review,submissionId:sub.id});
-  const keys=grantedTiers.map(t=>'challenge:'+ch.id+':'+sub.user_id+':'+t.tierId);
-  const owned=await env.DB.prepare('SELECT item_id FROM dev_user_collectibles WHERE user_id=? AND grant_key IN (SELECT value FROM json_each(?))')
-   .bind(sub.user_id,JSON.stringify(keys)).all();
-  const totals=await env.DB.prepare(`SELECT COALESCE(SUM(delta),0) AS currencyDelta,
-   COALESCE(SUM(CASE WHEN reason='duplicate_refund' THEN delta END),0) AS refundedCurrency
-   FROM dev_currency_ledger WHERE user_id=? AND ref_id=? AND EXISTS(SELECT 1 FROM json_each(?) k
-    WHERE idem_key='reward:'||k.value OR instr(idem_key,'refund:'||k.value||':')=1)`).bind(sub.user_id,ch.id,JSON.stringify(keys)).first();
-  return json({ok:true,id:sub.id,status:decision,tierId:chosen.id,tierName:chosen.name,reward:chosen.reward,
-   grantedTiers,grantedTierIds:grantedTiers.map(t=>t.tierId),grantedCollectibles:await devVaultItems(env,owned.results.map(r=>r.item_id)),...totals});
+  const grantedTiers=await grantChallengeTiers(env,ch,sub.user_id,selected,{review,submissionId:sub.id,forceScore:reReview});
+  let revoked={revoked:[],keptProtected:[]};
+  if(reReview&&sub.status==='approved'){
+   revoked=await revokeManualChallengeGrants(env,ch,sub.user_id,sub.id,selected.map(h=>h.tier.id));
+  }
+  if(reReview)await refreshChallengeCompletionAfterGrantChange(env,ch,sub.user_id,{submissionId:sub.id,forceScore:true,totalScore});
+  const summary=await challengeReviewGrantSummary(env,ch,sub.user_id,grantedTiers);
+  const warnings=reReview?challengeReviewWarnings(revoked):[];
+  return json({ok:true,id:sub.id,status:decision,reReview,tierId:chosen.id,tierName:chosen.name,reward:chosen.reward,totalScore,
+   grantedTiers,grantedTierIds:grantedTiers.map(t=>t.tierId),revokedTierIds:revoked.revoked.map(g=>g.tier_id),
+   keptProtectedTierIds:revoked.keptProtected.map(g=>g.tier_id),warnings,rewardsRetained:revoked.revoked.length>0,...summary});
  }
  const chItemMatch=/^\/api\/admin\/console\/challenges\/([a-zA-Z0-9_-]{4,64})(?:\/(completions|clone))?$/.exec(path);
  if(chItemMatch){

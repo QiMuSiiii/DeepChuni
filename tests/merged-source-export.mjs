@@ -196,6 +196,7 @@ const sampleCatalog={
 
  // CSV lossless round-trip
  context.csvText=run('serializeSourceExportCSV(mergedDataset)');
+ assert.equal(run('csvText.split(/\\n/)[0]'),'id,song_name,level,level_index,score,rating,over_power,clear,full_combo,full_chain,rank,upload_time,play_time');
  assert.equal(run('isChunilibCSV(readFileScoreCSV(csvText))'),false,'merged CSV export must NOT be misclassified as CHUNILIB CSV');
  const csvRoundTrip=JSON.parse(run('JSON.stringify(parseIdScoreCSV(readFileScoreCSV(csvText)))'));
  assert.deepEqual(

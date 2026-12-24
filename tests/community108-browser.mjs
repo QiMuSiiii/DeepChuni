@@ -39,7 +39,7 @@ try{
  await page.locator('#externalSearch108').fill('Forsaken Tale');
  await page.waitForFunction(()=>document.querySelectorAll('#externalTableWrap tr[data-external-chart]').length<=5);
  await supportRow.waitFor();
- assert.match(await supportRow.locator('.sample-grade-rate').getByText('SSS',{exact:true}).locator('..').innerText(),/659/);
+ assert.match(await supportRow.locator('.sample-grade-rate').getByText('SSS',{exact:true}).locator('..').textContent(),/659/);
  await supportRow.locator('[data-view-chart]').click();
  await page.locator('#detailDialog[open]').waitFor();
  assert.equal(await page.locator('#detailTitle').textContent(),'Forsaken Tale');
@@ -52,9 +52,12 @@ try{
  await page.waitForSelector('#communityResult [data-sample-chart="3:3"]');
  const firstChart=page.locator('#communityResult [data-sample-chart="3:3"]');
  const grade=label=>firstChart.locator('.sample-grade-rate').getByText(label,{exact:true}).locator('..');
- assert.match(await grade('MAX').innerText(),/1\s+33\.33%/);
- assert.match(await grade('SSS+').innerText(),/2\s+66\.66%/);
- assert.match(await grade('SSS').innerText(),/3\s+100\.00%/);
+ assert.match(await grade('MAX').innerText(),/^MAX\s+33\.33%$/);
+ assert.equal(await grade('MAX').getAttribute('title'),'1 人');
+ assert.match(await grade('SSS+').innerText(),/^SSS\+\s+66\.66%$/);
+ assert.equal(await grade('SSS+').getAttribute('title'),'2 人');
+ assert.match(await grade('SSS').innerText(),/^SSS\s+100\.00%$/);
+ assert.equal(await grade('SSS').getAttribute('title'),'3 人');
  assert.equal(await firstChart.locator('.sample-grade-rate').count(),9);
  const localTitle=firstChart.locator('[data-view-local-chart]');
  const localName=await localTitle.textContent();
@@ -89,12 +92,23 @@ try{
   await page.setViewportSize({width,height});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+'px page overflow');
   if(width<1024){
+   // A resize can redraw the list: measure the row that stays.
+   await page.waitForFunction(()=>document.querySelector('#communityResult [data-sample-chart="3:3"] .sample-rank-item')?.getBoundingClientRect().width>0);
+   await page.waitForTimeout(150);
    const cells=await firstChart.locator('.sample-cumulative-grades').evaluate(grid=>{
     const rects=[...grid.children].map(cell=>cell.getBoundingClientRect()).filter(rect=>rect.width>0);
     return {total:rects.length,columns:new Set(rects.map(rect=>rect.x)).size,rows:new Set(rects.map(rect=>rect.y)).size};
    });
    assert.deepEqual(cells,{total:9,columns:3,rows:3},width+'px mobile sample grid');
   }
+ }
+ await page.locator('[data-community-mode=chunirec]').click();
+ await page.locator('#externalExport108').waitFor();
+ for(const [width,height] of [[320,568],[375,812],[390,844]]){
+  await page.setViewportSize({width,height});
+  const exportAlign=await page.locator('#externalExport108').evaluate(el=>({marginLeft:getComputedStyle(el).marginLeft,hidden:el.hidden}));
+  assert.equal(exportAlign.hidden,false,width+'px 导出样本 CSV must be visible');
+  assert.equal(exportAlign.marginLeft,'0px',width+'px 导出样本 CSV must keep margin-left 0, got '+exportAlign.marginLeft);
  }
  assert.deepEqual(errors,[]);
  console.log('PASS community: cumulative MAX through S, exact rate ordering, 3×3 mobile cells, and source-specific external statistics.');

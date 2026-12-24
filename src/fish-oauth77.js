@@ -7,18 +7,18 @@ function fishCallback(request,env){return (env.PUBLIC_ORIGIN||new URL(request.ur
 function fishRedirect(request,env,params){const url=new URL('/',fishCallback(request,env));for(const [k,v]of Object.entries(params))url.searchParams.set(k,v);url.hash='profile';return new Response(null,{status:303,headers:{Location:url.href,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});}
 async function fishJSON(url,init={},stage='水鱼服务',timeout=15000){
  let response,data;
- try{response=await fetch(url,{...init,redirect:'manual',signal:AbortSignal.timeout(timeout)});}catch(error){console.warn('fish77.connection',JSON.stringify({stage,errorType:error?.name||'Error'}));throw new AppError(stage+'暂时无法连接，请稍后重试',502,'FISH_NETWORK');}
- if(response.status>=300&&response.status<400)throw new AppError(stage+'返回了异常跳转，请稍后重试',502,'FISH_REDIRECT');
- try{data=await response.json();}catch{console.warn('fish77.response',JSON.stringify({stage,status:response.status,type:response.headers.get('Content-Type')?.slice(0,80)}));throw new AppError(stage+'返回了异常响应（'+response.status+'），请稍后重试',502,'FISH_RESPONSE');}
+ try{response=await fetch(url,{...init,redirect:'manual',signal:AbortSignal.timeout(timeout)});}catch(error){console.warn('fish77.connection',JSON.stringify({stage,errorType:error?.name||'Error'}));throw new AppError(stage+'暂时连不上，请过几分钟再试',502,'FISH_NETWORK');}
+ if(response.status>=300&&response.status<400)throw new AppError(stage+'暂时出错，请过几分钟再试',502,'FISH_REDIRECT');
+ try{data=await response.json();}catch{console.warn('fish77.response',JSON.stringify({stage,status:response.status,type:response.headers.get('Content-Type')?.slice(0,80)}));throw new AppError(stage+'暂时出错（'+response.status+'），请过几分钟再试',502,'FISH_RESPONSE');}
  return {response,data};
 }
 async function fishDiscovery(){
  if(fishDiscoveryCache?.until>Date.now())return fishDiscoveryCache.value;
  const {response,data}=await fishJSON(FISH_ISSUER+'/.well-known/openid-configuration',{},'水鱼授权服务',8000);
- if(!response.ok||data.issuer!==FISH_ISSUER)throw new AppError('水鱼授权配置暂不可用',502,'FISH_DISCOVERY');
+ if(!response.ok||data.issuer!==FISH_ISSUER)throw new AppError('水鱼的授权服务暂时出错，请过几分钟再试',502,'FISH_DISCOVERY');
  for(const name of ['authorization_endpoint','token_endpoint','userinfo_endpoint','jwks_uri']){
-  let u;try{u=new URL(data[name]);}catch{throw new AppError('水鱼授权端点无效',502,'FISH_DISCOVERY');}
-  if(u.origin!==FISH_ISSUER||u.username||u.password||u.hash)throw new AppError('水鱼授权端点无效',502,'FISH_DISCOVERY');
+  let u;try{u=new URL(data[name]);}catch{throw new AppError('水鱼的授权服务暂时出错，请过几分钟再试',502,'FISH_DISCOVERY');}
+  if(u.origin!==FISH_ISSUER||u.username||u.password||u.hash)throw new AppError('水鱼的授权服务暂时出错，请过几分钟再试',502,'FISH_DISCOVERY');
  }
  fishDiscoveryCache={value:data,until:Date.now()+300000};return data;
 }
@@ -31,10 +31,10 @@ async function fishToken(fields,env){
  const discovery=await fishDiscovery();
  const {response,data}=await fishJSON(discovery.token_endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({...fields,client_id:env.FISH_CLIENT_ID,client_secret:env.FISH_CLIENT_SECRET})},'水鱼授权',20000);
  if(!response.ok){
-  if(data?.error==='invalid_client')throw new AppError('水鱼应用配置需要管理员检查',503,'FISH_CONFIG');
-  if(data?.error==='invalid_scope')throw new AppError('水鱼应用尚未获得所需的中二只读权限',503,'FISH_CONFIG');
-  if(response.status===429)throw new AppError('水鱼请求较多，请稍后重试',429,'FISH_LIMIT');
-  if(response.status>=500)throw new AppError('水鱼授权服务暂时繁忙，请稍后重试',502,'FISH_TRANSIENT_REFRESH');
+  if(data?.error==='invalid_client')throw new AppError('本站的水鱼授权设置有问题，请联系管理员',503,'FISH_CONFIG');
+  if(data?.error==='invalid_scope')throw new AppError('本站的水鱼授权设置有问题，请联系管理员',503,'FISH_CONFIG');
+  if(response.status===429)throw new AppError('水鱼现在请求太多，请等一分钟再试',429,'FISH_LIMIT');
+  if(response.status>=500)throw new AppError('水鱼的授权服务暂时出错，请过几分钟再试',502,'FISH_TRANSIENT_REFRESH');
   throw new AppError('水鱼授权已过期或已撤销，请重新授权',409,'FISH_REAUTHORIZE');
  }
  return data;
@@ -61,9 +61,9 @@ async function fishUserInfo(accessToken,env,claims){
 async function fishOAuthRecords(credentials,env){
  const {response,data}=await fishJSON('https://www.diving-fish.com/api/chunithmprober/player/records',{headers:{Authorization:'Bearer '+credentials.token}},'水鱼成绩',20000);
  if(response.status===401)throw new AppError('水鱼授权已失效，请重新授权',409,'FISH_ACCESS_EXPIRED');
- if(response.status===403)throw new AppError('水鱼拒绝读取，请确认已授权中二成绩并同意查分器使用条款',403,'FISH_ACCESS');
- if(response.status===429)throw new AppError('水鱼今日查询额度已用完或请求较多，请稍后再试',429,'FISH_LIMIT');
- if(!response.ok)throw new AppError('水鱼成绩暂时无法读取，已保留上次成绩',502,'FISH_UPSTREAM');
+ if(response.status===403)throw new AppError('水鱼没有允许本站读取成绩，请到水鱼确认已同意使用条款，再授权一次中二成绩',403,'FISH_ACCESS');
+ if(response.status===429)throw new AppError('水鱼今天的查询次数可能用完了，请晚些或明天再试',429,'FISH_LIMIT');
+ if(!response.ok)throw new AppError('水鱼网站暂时出错，不是你的账号问题，请过几分钟再试',502,'FISH_UPSTREAM');
  const payload=await normalizeFishRecords(data,env);payload.meta.authMethod='fish-oauth';return payload;
 }
 async function fishSourceLock(source,user,env){

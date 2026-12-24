@@ -464,7 +464,7 @@
       </div>
       <div class="pg244-eq-bar" id="pg244EquippedBar"></div>
       <div class="pg244-actions">
-       <button type="button" class="btn primary small" id="pg244SaveBtn">保存装扮</button>
+       <button type="button" class="btn gold small" id="pg244SaveBtn">保存装扮</button>
        <button type="button" class="btn gold small" id="pg244EquipBtn">设为头像与看板</button>
        <button type="button" class="btn small" id="pg244RandomBtn">随机搭配</button>
        <button type="button" class="btn small" id="pg244ResetBtn">还原默认</button>
@@ -642,7 +642,7 @@
       </div>
      </div>
      <div class="net-chara-actions137 pg245-top-actions">
-      <button type="button" class="btn small primary" id="myPenguinDressBtn245">去换装</button>
+      <button type="button" class="btn small gold" id="myPenguinDressBtn245">去换装</button>
       <button type="button" class="btn small gold" id="myPenguinEquipBtn245">设为头像与看板</button>
       <button type="button" class="btn small" id="myPenguinDownloadBtn245">下载 PNG</button>
      </div>

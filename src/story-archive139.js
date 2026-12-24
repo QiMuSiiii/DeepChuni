@@ -310,8 +310,7 @@ async function openStoryArchive139(initialTarget=null){
   dlg.innerHTML=`
    <form method="dialog" class="dialoghead story-dialoghead139">
     <div class="story-dialog-titlewrap139">
-     <small class="story-eyebrow139">CHUNITHM WORLDVIEW &amp; CHARACTER ARCHIVE</small>
-     <h2 id="storyArchiveTitle139">世界观与角色故事典藏</h2>
+     <h2 id="storyArchiveTitle139">角色故事</h2>
     </div>
     <button class="textbtn close" value="close">关闭</button>
    </form>
@@ -451,7 +450,7 @@ async function paintStoryArchive139(dlg,idx){
    if(!fullStory){
     shardData=await ensureStoryShard139(activeStoryMeta.shard,true);
     fullStory=shardData?.stories?.[activeStoryMeta.id]||null;
-    if(!fullStory)shardError='故事分片数据未包含该角色章节，请点击重新加载';
+    if(!fullStory)shardError='没找到这个角色的章节，点下面的按钮再试一次';
    }
   }catch(err){
    shardError=err?.message||'故事章节加载失败，请重试';
@@ -579,7 +578,7 @@ async function paintStoryArchive139(dlg,idx){
      </div>
     `:(activeStoryMeta?`
      <div class="story-no-ep139 is-error141">
-      <p>${esc(shardError||'故事正文加载失败，请点击重试刷新缓存。')}</p>
+      <p>${esc(shardError||'故事没加载出来，点下面的按钮再试一次。')}</p>
       <button type="button" class="btn small gold" data-retry-story-shard="${esc(activeStoryMeta.shard||'')}">重新加载故事</button>
      </div>
     `:'')}
@@ -656,7 +655,7 @@ async function paintStoryArchive139(dlg,idx){
      </div>
     `:(activeStoryMeta?`
      <div class="story-no-ep139 is-error141">
-      <p>${esc(shardError||'故事章节加载失败，请点击重试刷新分片缓存。')}</p>
+      <p>${esc(shardError||'章节没加载出来，点下面的按钮再试一次。')}</p>
       <button type="button" class="btn small gold" data-retry-story-shard="${esc(activeStoryMeta.shard||'')}">重新加载章节</button>
      </div>
     `:`
@@ -668,6 +667,8 @@ async function paintStoryArchive139(dlg,idx){
   `;
  }
 
+ const rows=['.story-wv-rail139','.story-roster-list139','.story-ep-tabs139'];
+ const kept=rows.map(sel=>{const row=body.querySelector(sel);return row?[row.scrollLeft,row.scrollTop]:null;});
  body.innerHTML=`
   <div class="story-wv-rail139" role="tablist" aria-label="CHUNITHM 世界观选择">${wvTabsHTML}</div>
   <div class="story-toolbar139">
@@ -694,6 +695,16 @@ async function paintStoryArchive139(dlg,idx){
    <section class="story-content-col139" id="storyContentCol139">${detailPaneHTML}</section>
   </div>
  `;
+
+ // The rows are redrawn: put them back where they were, then bring the picked entry into view.
+ rows.forEach((sel,i)=>{
+  const row=body.querySelector(sel),on=row?.querySelector('.is-active');if(!row)return;
+  if(kept[i])[row.scrollLeft,row.scrollTop]=kept[i];
+  if(!on)return;
+  const r=row.getBoundingClientRect(),o=on.getBoundingClientRect();
+  if(o.left<r.left||o.right>r.right)row.scrollLeft+=o.left-r.left-(r.width-o.width)/2;
+  if(o.top<r.top||o.bottom>r.bottom)row.scrollTop+=o.top-r.top-(r.height-o.height)/2;
+ });
 
  if(typeof window.alignFullBodyCharacter140==='function'){
   body.querySelectorAll('.story-chara-fullart139').forEach(img=>window.alignFullBodyCharacter140(img));
@@ -769,9 +780,9 @@ async function paintStoryArchive139(dlg,idx){
   btn.onclick=()=>{
    if(btn.disabled)return;
    storyState139.episodeIdx=Number(btn.dataset.storyEp)||0;
+   // Start reading at the title of the picked episode, with the chapter row in view above it.
    paintStoryArchive139(dlg,idx).then(()=>{
-    const artEl=body.querySelector('.story-episodes-box139');
-    if(artEl)artEl.scrollIntoView({behavior:'smooth',block:'nearest'});
+    body.querySelector('.story-episodes-box139')?.scrollIntoView({block:'start'});
    });
   };
  });

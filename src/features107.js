@@ -848,7 +848,7 @@ function renderComboQueryPanel107(){
     <button type="button" class="btn small" id="comboClearBtn107">清空条件</button>
    </form>
    <div class="combo-grid107">
-    <label class="combo-field107" style="grid-column:1 / -1">定数口径
+    <label class="combo-field107" style="grid-column:1 / -1">使用定数
      <select id="comboFitted188">
       <option value="" ${s.fittedMode===''?'selected':''}>官方定数（默认）</option>
       <option value="hyb" ${s.fittedMode==='hyb'?'selected':''}>拟合定数 · 混合统计（站内+站外）</option>
@@ -1758,6 +1758,17 @@ function activeOpenChallenges107(now=Date.now()){
  return (lbState107.openChallenges||[]).filter(ch=>isChallengeOpenNow107(ch,now));
 }
 
+function challengeLeaderboardEnabled107(){
+ return typeof activityEconomyOn!=='function'||activityEconomyOn();
+}
+
+function showChallengeLeaderboardTab107(){
+ if(!challengeLeaderboardEnabled107())return false;
+ // Paint the fifth tab immediately; hide it only after we know there is no open challenge.
+ if(!lbState107.challengesLoaded)return true;
+ return activeOpenChallenges107().length>0;
+}
+
 function fetchOpenChallenges107(forceNetwork=false){
  if(typeof activityEconomyOn==='function'&&!activityEconomyOn()){
   const hadOpen=(lbState107.openChallenges||[]).length>0;
@@ -1821,6 +1832,10 @@ function fetchOpenChallenges107(forceNetwork=false){
 
 async function fetchChallengeLeaderboard107(forceNetwork=false){
  if(!$('#leaderboardPage')||tab!=='leaderboard')return;
+ if(!lbState107.challengesLoaded){
+  lbState107.challengesLoading=true;
+  paintLeaderboardDOM107();
+ }
  const open=await fetchOpenChallenges107(forceNetwork);
  if(lbState107.type!=='challenge')return;
  if(!open.length){
@@ -2100,6 +2115,25 @@ function ensureLbCollectiblesReady107(eq){
  }
 }
 
+function lbPlayerInfoMarkup(row,name,badgeHtml,pill,siteTrophy){
+ const level=playerLevelMarkup({level:row.level,reborn_count:row.rebornCount},'lb-lv-tag107');
+ const resolvedColor=typeof resolveTrophyColor108==='function'?resolveTrophyColor108({name:row.trophy,color:row.trophyColor}):(row.trophyColor||'normal');
+ const verTier=typeof versionTrophyTier108==='function'?versionTrophyTier108(row.trophy):'';
+ const verCls=verTier?` ver-fx-${verTier}`:'';
+ const legendSparks=verTier==='legend'?'<i class="lb-vfx-star108 s1" aria-hidden="true"></i><i class="lb-vfx-star108 s2" aria-hidden="true"></i>':'';
+ const trophyTxt=siteTrophy||(row.trophy?`<span class="lb-trophy-tag107 color-${esc(resolvedColor)}${verCls}" title="${esc(row.trophy)}"><span class="lb-trophy-text108"><span class="net-title-track108"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(row.trophy):''}>${esc(row.trophy)}</span></span>${legendSparks}</span>`:'');
+ return `<div class="lb-player-info107">
+   <div class="lb-player-name-row107">
+    <b title="${esc(name)}">${esc(name)}</b>
+    ${badgeHtml}
+    ${row.isMe?'<span class="lb-me-pill107">我</span>':''}
+    ${pill}
+    ${level}
+   </div>
+   ${trophyTxt?`<div class="lb-player-sub-row107">${trophyTxt}</div>`:''}
+  </div>`;
+}
+
 function renderChallengeLbRow107(row){
  const eq=row.equipped||null;
  ensureLbCollectiblesReady107(eq);
@@ -2108,27 +2142,20 @@ function renderChallengeLbRow107(row){
  const badgeHtml=eq?.profile_badge&&typeof window.renderProfileBadgeHtml==='function'
   ?window.renderProfileBadgeHtml(eq.profile_badge,{dense:true}):'';
  const tierPill=row.highestTierName
-  ?`<span class="lb-ch-tier-pill" title="最高达成档位">${esc(row.highestTierName)}</span>`:'';
+  ?`<span class="lb-ch-tier-pill" title="最高达成档位 · ${esc(row.highestTierName)}">${esc(row.highestTierName)}</span>`:'';
  const hasScore=row.bestScore!=null&&Number.isFinite(Number(row.bestScore));
  const scoreHtml=hasScore
   ?`<strong class="lb-main-val107 scorevalue">${Number(row.bestScore).toLocaleString('en-US')}</strong>`
   :`<strong class="lb-main-val107 is-manual">人工认证</strong>`;
  const clearTime=formatLbDateTime107(row.firstClearAt||row.bestUpdatedAt);
- return `<article class="lb-row107 lb-challenge-row board-none ${row.isMe?'is-me107':''}">
+ const board=['none','silver','gold','platina','rainbow','kiwami'].includes(row.board)?row.board:'none';
+ return `<article class="lb-row107 lb-challenge-row board-${board} ${row.isMe?'is-me107':''}">
   ${lbRankBadgeMarkup107(Number(row.rank)||1,false)}
   ${leaderboardPlayerAvatar138(row.avatarUrl,38,'',eq)}
-  <div class="lb-player-info107">
-   <div class="lb-player-name-row107">
-    <b title="${esc(row.displayName||'玩家')}">${esc(row.displayName||'玩家')}</b>
-    ${badgeHtml}
-    ${row.isMe?'<span class="lb-me-pill107">我</span>':''}
-    ${tierPill}
-   </div>
-   ${siteTrophy?`<div class="lb-player-sub-row107">${siteTrophy}</div>`:''}
-  </div>
+  ${lbPlayerInfoMarkup(row,row.displayName||'玩家',badgeHtml,tierPill,siteTrophy)}
   <div class="lb-row-metric107 lb-ch-metric">
    ${scoreHtml}
-   <small class="lb-ch-clear-time" title="首次通关时间">${esc(clearTime)}</small>
+   <small class="lb-ch-clear-time" title="首次通关时间"><span>${esc(clearTime)}</span></small>
   </div>
  </article>`;
 }
@@ -2188,25 +2215,10 @@ function renderLbRow107(row,type){
    ${leaderboardMetric(row,type,false)}
   </article>`;
  }
- const level=playerLevelMarkup({level:row.level,reborn_count:row.rebornCount},'lb-lv-tag107');
- const resolvedColor=typeof resolveTrophyColor108==='function'?resolveTrophyColor108({name:row.trophy,color:row.trophyColor}):(row.trophyColor||'normal');
- const verTier=typeof versionTrophyTier108==='function'?versionTrophyTier108(row.trophy):'';
- const verCls=verTier?` ver-fx-${verTier}`:'';
- const legendSparks=verTier==='legend'?'<i class="lb-vfx-star108 s1" aria-hidden="true"></i><i class="lb-vfx-star108 s2" aria-hidden="true"></i>':'';
- const trophyTxt=siteTrophy||(row.trophy?`<span class="lb-trophy-tag107 color-${esc(resolvedColor)}${verCls}" title="${esc(row.trophy)}"><span class="lb-trophy-text108"><span class="net-title-track108"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(row.trophy):''}>${esc(row.trophy)}</span></span>${legendSparks}</span>`:'');
  return `<article class="lb-row107 board-${esc(row.board||'none')} ${row.isMe?'is-me107':''}">
   ${lbRankBadgeMarkup107(row.rank,row.tied)}
   ${leaderboardPlayerAvatar138(row.avatar,38,'',eq)}
-  <div class="lb-player-info107">
-   <div class="lb-player-name-row107">
-    <b title="${esc(row.name)}">${esc(row.name)}</b>
-    ${badgeHtml}
-    ${row.isMe?'<span class="lb-me-pill107">我</span>':''}
-    ${sourcePill}
-    ${level}
-   </div>
-   ${trophyTxt?`<div class="lb-player-sub-row107">${trophyTxt}</div>`:''}
-  </div>
+  ${lbPlayerInfoMarkup(row,row.name,badgeHtml,sourcePill,siteTrophy)}
   ${leaderboardMetric(row,type,false)}
  </article>`;
 }
@@ -2215,13 +2227,13 @@ function paintLeaderboardDOM107(){
  const root=$('#leaderboardPage');
  if(!root)return;
  const openChallenges=activeOpenChallenges107();
- const showChallengeTab=openChallenges.length>0;
+ const showChallengeTab=showChallengeLeaderboardTab107();
  if(lbState107.type==='challenge'&&!showChallengeTab&&lbState107.challengesLoaded){
   lbState107.type='op';
   queueMicrotask(()=>{if(tab==='leaderboard')fetchAndRenderLeaderboard107(true);});
  }
  const t=lbState107.type,d=lbState107.data;
- const selectedCh=showChallengeTab?(openChallenges.find(c=>c.id===lbState107.challengeId)||openChallenges[0]):null;
+ const selectedCh=openChallenges.length?(openChallenges.find(c=>c.id===lbState107.challengeId)||openChallenges[0]):null;
  if(selectedCh&&lbState107.challengeId!==selectedCh.id)lbState107.challengeId=selectedCh.id;
  const songMeta=d?.song||getAllSearchableSongs107().find(s=>s.id===lbState107.songId)||{id:lbState107.songId,title:'曲目 #'+lbState107.songId,artist:'',difficulties:[{difficulty:3,level:'15+',constant:15.7}]};
  const diffs=songMeta.difficulties||[{difficulty:3,level:'?',constant:null}];
@@ -2258,7 +2270,7 @@ function paintLeaderboardDOM107(){
 
  const snapshotTime=d?.refreshedAt?new Date(Number(d.refreshedAt)+8*3600000).toISOString().slice(0,16).replace('T',' ').replaceAll('-','/'):'';
  const refreshLabel=d?.refreshCadence==='hourly'?'每小时整点刷新':`每日 ${d?.refreshTime||'00:00'} 刷新`;
- const snapshotLabel=snapshotTime?` · 快照 ${snapshotTime} UTC+8`:d?.dayKey?` · ${d.dayKey}`:'';
+ const snapshotLabel=snapshotTime?` · 更新于 ${snapshotTime}`:d?.dayKey?` · ${d.dayKey}`:'';
  const isPctSort=lbState107.sort==='pct';
  const opToolbar=t==='op'?`<div class="lb-op-toolbar281">
   <span class="lb-refresh-tag108" title="${esc('每小时整点刷新'+snapshotLabel)}">整点刷新${snapshotTime?` · ${esc(snapshotTime.slice(5))}`:''}</span>
@@ -2273,7 +2285,7 @@ function paintLeaderboardDOM107(){
  if(t==='challenge'){
   const cd=lbState107.challengeData&&selectedCh&&lbState107.challengeData.challengeId===selectedCh.id?lbState107.challengeData:null;
   const entries=cd?.entries||[];
-  bodyHTML=lbState107.challengeLoading||lbState107.challengesLoading
+  bodyHTML=lbState107.challengeLoading||lbState107.challengesLoading||!lbState107.challengesLoaded
    ?`<div class="lb-loading107">正在读取课题排行数据…</div>`
    :lbState107.challengeError
    ?`<div class="lb-empty107"><p class="err">${esc(lbState107.challengeError)}</p><button type="button" class="btn small" id="lbRetryBtn107">重试</button></div>`
@@ -2291,11 +2303,11 @@ function paintLeaderboardDOM107(){
    ?`<div class="lb-empty107"><p class="err">${esc(lbState107.error)}</p><button type="button" class="btn small" id="lbRetryBtn107">重试</button></div>`
    :d?`${renderLbMyBanner107(d)}
     <div class="lb-list-head107">
-     <span>公示前 100 名（当前共 <b>${Number(d.totalEligible||0).toLocaleString()}</b> 名符合条件玩家）</span>
+     <span>共 <b>${Number(d.totalEligible||0).toLocaleString()}</b> 人，显示前 100 名</span>
      ${opToolbar||`<span class="lb-refresh-tag108">${esc(refreshLabel+snapshotLabel)}</span>`}
     </div>
     <div class="lb-list107">
-     ${(d.rows&&d.rows.length)?d.rows.map(r=>renderLbRow107(r,d.type)).join(''):'<div class="lb-empty107">当前榜单暂无符合条件的玩家记录</div>'}
+     ${(d.rows&&d.rows.length)?d.rows.map(r=>renderLbRow107(r,d.type)).join(''):'<div class="lb-empty107">还没有玩家上榜</div>'}
     </div>`:'';
  }
 
@@ -2334,6 +2346,7 @@ function paintLeaderboardDOM107(){
    if(nextType==='challenge'){
     if(lbState107.type==='challenge'&&lbState107.challengeData)return;
     lbState107.type='challenge';
+    paintLeaderboardDOM107();
     fetchChallengeLeaderboard107();
     return;
    }
@@ -2684,7 +2697,7 @@ async function renderMyCharaLorePreview139(box,chara){
      <p class="net-chara-lore-desc139">${outfitLines.length?outfitLines.map(x=>esc(x)).join(' · '):esc(chara.obtain||'可在企鹅装扮中自由搭配服装、头饰、脸部、肤色、手持、前景与背景。')}</p>
     </div>
     <div class="net-chara-lore-actions139">
-     <button type="button" class="btn small primary" id="myCharaEquipPenguinBtn244">设为主页看板/头像</button>
+     <button type="button" class="btn small gold" id="myCharaEquipPenguinBtn244">设为主页看板/头像</button>
      <button type="button" class="btn small gold" id="myCharaEditPenguinBtn244">修改企鹅装扮</button>
     </div>
    </div>

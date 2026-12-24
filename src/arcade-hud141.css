@@ -3041,10 +3041,10 @@ html:root body:not(#_):not(#__) #versionPage #trophySongProgress .title-song-hea
   }
 }
 
-/* Widescreen (>= 900px) Single-Row Esports Leaderboard Topbar */
+/* Widescreen (>= 900px) Leaderboard Topbar keeps wrapping so five tabs stay on-canvas */
 @media (min-width: 900px) {
   html:root body:not(#_):not(#__) #leaderboardPage .lb-header107 {
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap;
   }
 }
 
@@ -3469,8 +3469,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .radar-sub-row108
   color: #b8d4de !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .radar-badge108.is-weak,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .stat-diff-neg108,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .source105-sample-btn.is-withdraw {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .stat-diff-neg108 {
   color: #fda4af !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .radar-badge108.is-strong,
@@ -3522,16 +3521,8 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .map-reward-item1
 }
 
 /* 10E. Toolbox Sub-Dialogs, Recommend, Detail, Export, Account & Avatar Library Final White-Slab Eradication */
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #rndFiltersDrawer .random-checks label {
-  background: rgba(24, 33, 48, 0.94) !important;
-  border-color: rgba(100, 150, 178, 0.34) !important;
-  color: #dcefed !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #rndFiltersDrawer .random-checks label:has(input:checked) {
-  background: linear-gradient(135deg, #0ea58a, #7c3aed) !important;
-  border-color: rgba(46, 242, 184, 0.62) !important;
-  color: #ffffff !important;
-}
+
+
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .source79-lookup-profile {
   background: linear-gradient(135deg, rgba(18, 38, 48, 0.94), rgba(34, 24, 54, 0.94)) !important;
   border-color: rgba(46, 242, 184, 0.38) !important;
@@ -3559,9 +3550,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .err,
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .oauth-status93 {
   color: #fda4af !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .todo-kpi-strip107 {
-  color: #cfe6ea !important;
-}
+
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .oplock-clear-btn108 {
   background: rgba(98, 152, 178, 0.22) !important;
   color: #d8ecee !important;
@@ -3614,8 +3603,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #shareExportDialo
   border: 1px solid rgba(46, 242, 184, 0.42) !important;
   color: #7bfce0 !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #siteAccountBody .account-quick-sync95,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .account-empty {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #siteAccountBody .account-quick-sync95 {
   background: linear-gradient(150deg, rgba(20, 29, 44, 0.94), rgba(15, 22, 35, 0.94)) !important;
   border-color: rgba(46, 242, 184, 0.30) !important;
   color: #f0faf8 !important;
@@ -4812,9 +4800,4 @@ html:root body:not(#_):not(#__) #filterPanel .op-inv-toggle146 small {
     font-size: 12px;
   }
 }
-
-
-
-
-
 

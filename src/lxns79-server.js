@@ -13,31 +13,31 @@ function lxns79Redirect(request,env,params={},sessionCookie=null){const url=new 
 async function lxns79Slot(env,provider='lxns',maxDelay=10000){
  if(!env.DB)return;
  const now=Date.now(),budget=Math.max(1,maxDelay),row=await env.DB.prepare("INSERT INTO upstream_limiter(provider,next_at) VALUES(?,?) ON CONFLICT(provider) DO UPDATE SET next_at=MAX(upstream_limiter.next_at,?)+260 WHERE upstream_limiter.next_at<? RETURNING next_at").bind(provider,now+260,now,now+budget).first();
- if(!row)throw new AppError(provider==='lxns-auth'?'落雪登录请求较多，请稍后重试':'落雪同步队列较忙，请稍后重试',429,'LXNS_QUEUE');
+ if(!row)throw new AppError(provider==='lxns-auth'?'现在用落雪登录的人太多，请等一分钟再试':'现在同步落雪的人太多，请等一分钟再试',429,'LXNS_QUEUE');
  const delay=row.next_at-260-Date.now();if(delay>0)await lxns79Sleep(delay);
 }
 async function lxns79JSON(url,init={},env={},stage='落雪服务',policy={}){
- const parsed=new URL(url);if(parsed.origin!==LXNS79_ISSUER||parsed.username||parsed.password)throw new AppError('落雪接口地址无效',500,'LXNS_CONFIG');
+ const parsed=new URL(url);if(parsed.origin!==LXNS79_ISSUER||parsed.username||parsed.password)throw new AppError('本站的落雪设置有问题，请联系管理员',500,'LXNS_CONFIG');
  const canRetry=!init.method||init.method==='GET',attempts=canRetry?(policy.attempts??3):1,deadline=Date.now()+(policy.totalMs??(canRetry?30000:22000));
  const channel=parsed.pathname.startsWith('/api/v0/oauth/')?'lxns-auth':'lxns';
  for(let attempt=0;attempt<attempts;attempt++){
-  let left=deadline-Date.now();if(left<=0)throw new AppError(stage+'连接超时，请稍后重试',502,'LXNS_NETWORK');
+  let left=deadline-Date.now();if(left<=0)throw new AppError(stage+'等了太久没有回应，请过几分钟再试',502,'LXNS_NETWORK');
   if(!policy.skipQueue)await lxns79Slot(env,channel,Math.min(policy.queueMs??(channel==='lxns-auth'?3000:12000),Math.max(1,left-50)));
-  left=deadline-Date.now();if(left<=0)throw new AppError(stage+'连接超时，请稍后重试',502,'LXNS_NETWORK');
+  left=deadline-Date.now();if(left<=0)throw new AppError(stage+'等了太久没有回应，请过几分钟再试',502,'LXNS_NETWORK');
   let response,data;
   try{
    response=await fetch(url,{...init,redirect:'manual',signal:AbortSignal.timeout(Math.max(1,Math.min(left,policy.timeoutMs??(canRetry?15000:20000))))});
    if(canRetry&&[408,429,500,502,503,504].includes(response.status)&&attempt+1<attempts){
     const retry=Number(response.headers.get('Retry-After')),delay=Number.isFinite(retry)&&retry>0?Math.min(2000,retry*1000):350;
     await response.body?.cancel();if(deadline-Date.now()>delay+50){await lxns79Sleep(delay);continue;}
-    throw new AppError(stage+'暂时繁忙，请稍后重试',502,'LXNS_NETWORK');
+    throw new AppError(stage+'暂时连不上，请过几分钟再试',502,'LXNS_NETWORK');
    }
-   if(response.status>=300&&response.status<400)throw new AppError(stage+'返回了异常跳转',502,'LXNS_REDIRECT');
+   if(response.status>=300&&response.status<400)throw new AppError(stage+'暂时出错，请过几分钟再试',502,'LXNS_REDIRECT');
    data=await response.json();
   }catch(error){
    if(error instanceof AppError)throw error;
    if(canRetry&&attempt+1<attempts&&deadline-Date.now()>400){await lxns79Sleep(250);continue;}
-   throw new AppError(stage+'暂时无法连接，请稍后重试',502,'LXNS_NETWORK');
+   throw new AppError(stage+'暂时连不上，请过几分钟再试',502,'LXNS_NETWORK');
   }
   return {response,data};
  }
@@ -61,7 +61,7 @@ async function lxns93SigningKeys(env,force=false){
 async function lxns79Token(fields,env){
  const config=await lxns79Discovery(env),params={...fields,client_id:env.LXNS_CLIENT_ID};if(env.LXNS_CLIENT_SECRET)params.client_secret=env.LXNS_CLIENT_SECRET;
  const {response,data}=await lxns79JSON(config.token_endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(params)},env,'落雪授权');
- if(!response.ok){if(data?.error==='invalid_client'||data?.error==='invalid_scope')throw new AppError('落雪应用配置需要管理员检查',503,'LXNS_CONFIG');if(response.status===429||response.status>=500)throw new AppError('落雪授权服务暂时繁忙，请稍后重试',response.status===429?429:502,'LXNS_TRANSIENT_REFRESH');throw new AppError('落雪授权已失效，请重新授权',409,'LXNS_REAUTHORIZE');}return data;
+ if(!response.ok){if(data?.error==='invalid_client'||data?.error==='invalid_scope')throw new AppError('本站的落雪授权设置有问题，请联系管理员',503,'LXNS_CONFIG');if(response.status===429||response.status>=500)throw new AppError('落雪的授权服务暂时出错，请过几分钟再试',response.status===429?429:502,'LXNS_TRANSIENT_REFRESH');throw new AppError('落雪授权已失效，请重新授权',409,'LXNS_REAUTHORIZE');}return data;
 }
 function lxns79Tokens(data,previous={},requiredScopes=LXNS79_SCOPES){
  const token=data?.access_token,refresh=data?.refresh_token,scope=data?.scope??previous.scope,seconds=Number(data?.expires_in);
@@ -82,11 +82,11 @@ async function lxns79IDToken(token,nonce,env){
 }
 async function lxns79API(path,headers,env,stage='读取落雪数据',policy={}){
  const {response,data}=await lxns79JSON(LXNS79_ISSUER+'/api/v0/'+path,{headers},env,stage,policy);
- if(!response.ok||data?.success===false){const status=response.status===200?Number(data.code)||502:response.status;const messages={401:'落雪授权已失效，请重新授权',403:'落雪未开放这项读取权限，请检查授权范围和第三方设置',404:'落雪没有这项数据，请先在落雪同步成绩',429:'落雪请求较多，请稍后重试'};throw new AppError(messages[status]||stage+'暂时失败，已保留原有数据',status===401?409:status===429?429:status===403?403:502,status===401?'LXNS_REAUTHORIZE':'LXNS_'+status,stage);}return data.data??data;
+ if(!response.ok||data?.success===false){const status=response.status===200?Number(data.code)||502:response.status;const messages={401:'落雪授权已失效，请重新授权',403:'落雪没有允许本站读取这项数据，请到落雪网站的第三方设置里打开读取权限',404:'落雪里还没有这项数据，请先到落雪同步一次',429:'落雪现在请求太多，请等一分钟再试'};throw new AppError(messages[status]||(status>=500?stage+'时落雪网站出错，不是你的账号问题，请过几分钟再试':stage+'没有成功，请过几分钟再试'),status===401?409:status===429?429:status===403?403:502,status===401?'LXNS_REAUTHORIZE':'LXNS_'+status,stage);}return data.data??data;
 }
 async function lxns79PostAPI(path,headers,bodyVal,contentType,env,stage='写回落雪数据',policy={}){
  const {response,data}=await lxns79JSON(LXNS79_ISSUER+'/api/v0/'+path,{method:'POST',headers:{...headers,'Content-Type':contentType},body:bodyVal},env,stage,{attempts:1,totalMs:20000,timeoutMs:18000,...policy});
- if(!response.ok||data?.success===false){const status=response.status===200?Number(data.code)||502:response.status;const messages={401:'落雪授权已失效，请重新授权',403:'落雪未授予写入权限，请重新授权写入权限或检查落雪设置',404:'落雪查分器未找到对应玩家档案，请先在落雪同步一次基础资料',429:'落雪请求较多，请稍后重试'};throw new AppError(messages[status]||data?.message||stage+'暂时失败',status===401?409:status===429?429:status===403?403:502,status===401?'LXNS_REAUTHORIZE':'LXNS_'+status,stage);}
+ if(!response.ok||data?.success===false){const status=response.status===200?Number(data.code)||502:response.status;const messages={401:'落雪授权已失效，请重新授权',403:'落雪未授予写入权限，请重新授权写入权限或检查落雪设置',404:'落雪查分器未找到对应玩家档案，请先在落雪同步一次基础资料',429:'落雪现在请求太多，请等一分钟再试'};throw new AppError(messages[status]||data?.message||stage+'暂时失败',status===401?409:status===429?429:status===403?403:502,status===401?'LXNS_REAUTHORIZE':'LXNS_'+status,stage);}
  return data?.data??data;
 }
 function lxnsHasWriteScope(cred){
@@ -352,7 +352,7 @@ async function lxns84Registration(request,env,url){
   throw new AppError('注册未完成，请重试；若落雪账号已关联，请重新使用落雪登录',409,'LXNS_REGISTRATION');
  }
  if(typeof reconcileChallengesAfterSync==='function')
-  await reconcileChallengesAfterSync(owner,payload.recents,sourceId,env,{source:{provider:'lxns',mode:'oauth'},payload,reusedCachedRecents:payload.meta?.recentsStatus==='stale'});
+  await reconcileChallengesAfterSync(owner,payload.recents,sourceId,env,{source:{provider:'lxns',mode:'oauth'},payload});
  try{await source79Success(sourceId,payload,env);}catch{console.warn('lxns84.registration_history_failed');}
  try{await syncSourceLeaderboardCharts107(sourceId,payload.scores,now,env);}catch{}
  try{await syncSampleAfterSourceChange(sourceId,owner,env);}catch{console.warn('lxns84.sample_enroll_failed');}

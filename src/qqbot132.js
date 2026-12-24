@@ -312,6 +312,7 @@ function qq195AllowBareGroup(cleaned,cmd){
  if(n==='bind'){
   return qq154WebCodePattern.test(inp.toUpperCase())?cmd:null;
  }
+ if(n==='sign_in')return cmd;
  if(n==='sync'){
   return /^(?:同步(?:数据|成绩)?|刷新(?:数据|成绩)?|更新成绩|sync)(?:\s+(?:全部|所有|all|\*|\d{1,2}|落雪|水鱼|json))?$/i.test(norm)?cmd:null;
  }
@@ -612,6 +613,7 @@ function qq132Parse(value){
  if(/^\d{1,3}\s*页$/.test(content))return {name:'page',input:''};
  const preset=content.toLowerCase();
  if(Object.hasOwn(QQ133_MENU_PRESETS,preset))return QQ133_MENU_PRESETS[preset];
+ if(/^(?:签到|打卡)$/.test(content))return {name:'sign_in',input:''};
  const grpCfgMatch197=content.match(/^(?:大肥鹅\s*)?群设置(?:\s+([\s\S]*))?$/i);
  if(grpCfgMatch197)return {name:'group_config',input:(grpCfgMatch197[1]||'').trim()};
  if(/^(?:退群榜|退出群榜|退出内战榜|入群榜|加入群榜|加入内战榜)$/i.test(content)){
@@ -847,7 +849,12 @@ async function qq154IssueWebBindCode(db,userId,now=Date.now()){
   }catch(err){if(i===4)throw err;}
  }
 }
-const QQ154_CLIENT_JS=`(()=>{
+// 「调参数」面板在浏览器里按这份数据生成，展开时才建。
+const qqHelpClientData=()=>JSON.stringify({params:QQ_HELP_PARAMS,slots:QQ_HELP_SLOTS,
+ rows:Object.fromEntries(QQ_HELP_SHEET.sections.flatMap(section=>section.rows.map((row,i)=>[section.id+'-'+i,row])
+  .filter(([,row])=>row.params||row.more||row.slots)
+  .map(([id,row])=>[id,{cmds:row.build||[row.cmds[0]],opts:[...(row.params||[]),...(row.more||[])],slots:row.slots||[]}])))});
+const qq154ClientJs=()=>`(()=>{
  const copyText=async text=>{
   if(navigator.clipboard&&navigator.clipboard.writeText){
    try{await navigator.clipboard.writeText(text);return true;}catch{}
@@ -859,7 +866,80 @@ const QQ154_CLIENT_JS=`(()=>{
   let ok=false;try{ok=document.execCommand('copy');}catch{}
   ta.remove();return ok;
  };
+ const toast=document.getElementById('qbToast');let toastTimer=0;
+ const help=${qqHelpClientData()};
+ const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text)node.textContent=text;return node;};
+ const buildPanel=(box,spec)=>{
+  const state={cmd:0,slots:[],opts:{}},out=el('code'),copy=el('button','qb-build-copy','复制');
+  const variants=spec.cmds.map(cmd=>cmd.split(/[‹›]/));
+  copy.type='button';out.setAttribute('aria-live','polite');
+  const update=()=>{
+   const words=[variants[state.cmd].map((part,i)=>i%2?state.slots[(i-1)/2]||part:part).join('')];
+   for(const key of spec.opts){
+    const value=state.opts[key];
+    if(value&&value.length)words.push((help.params[key].prefix||'')+(Array.isArray(value)?value.join('+'):value));
+   }
+   out.textContent=words.join(' ');copy.setAttribute('data-copy-cmd',out.textContent);
+  };
+  const field=label=>{const row=el('div','qb-field');row.setAttribute('role','group');row.setAttribute('aria-label',label);row.append(el('span','',label));box.append(row);return row;};
+  const chip=(row,label,tip,pressed,onClick)=>{
+   const button=el('button','qb-chip',label);button.type='button';button.setAttribute('aria-pressed',String(pressed));
+   if(tip)button.append(el('small','',tip));
+   button.addEventListener('click',()=>{onClick(button);update();});row.append(button);return button;
+  };
+  const press=(row,button)=>row.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  const select=(row,label,first,choices,onChange)=>{
+   const node=el('select');node.setAttribute('aria-label',label);
+   if(first!==null)node.append(new Option(first,''));
+   for(const choice of choices)node.append(new Option(choice,choice));
+   node.addEventListener('change',()=>{onChange(node.value);update();});row.append(node);return node;
+  };
+  if(variants.length>1){
+   const row=field('指令');
+   variants.forEach((parts,n)=>chip(row,parts.filter((_,i)=>!(i%2)).join(' ').replace(/ +/g,' ').trim()+(parts[0]==='b'?'50':''),'',!n,button=>{state.cmd=n;press(row,button);
+    box.querySelectorAll('.is-slot').forEach(node=>{node.hidden=parts.length<2;});}));
+  }
+  spec.slots.forEach((kind,i)=>{
+   const slot=help.slots[kind],sample=variants[0][i*2+1],row=field(slot.label);row.classList.add('is-slot');
+   if(slot.choices){select(row,slot.label,null,slot.choices,value=>{state.slots[i]=value;}).value=sample;return;}
+   const input=el('input');input.type='text';input.placeholder=sample;input.maxLength=60;input.autocomplete='off';input.setAttribute('aria-label',slot.label);
+   input.addEventListener('input',()=>{state.slots[i]=input.value.replace(/\\s+/g,' ').trim();update();});
+   row.append(input);
+   if(slot.hint){const list=el('datalist');list.id=box.id+'-'+i;slot.hint.forEach(value=>list.append(new Option(value)));input.setAttribute('list',list.id);row.append(list);}
+  });
+  let flags=null;
+  for(const key of spec.opts){
+   const param=help.params[key];
+   if(param.flag){
+    flags=flags||field('还能加');
+    chip(flags,param.label,param.tip,false,button=>{const on=!state.opts[key];state.opts[key]=on?param.label:'';button.setAttribute('aria-pressed',String(on));});
+    continue;
+   }
+   const row=field(param.label);
+   if(param.choices.length>6){select(row,param.label,'不选',param.choices,value=>{state.opts[key]=value;});continue;}
+   for(const choice of param.choices)chip(row,choice,'',false,button=>{
+    if(param.multi){
+     const picked=state.opts[key]||[];
+     state.opts[key]=param.choices.filter(c=>c===choice?!picked.includes(c):picked.includes(c));
+     button.setAttribute('aria-pressed',String(state.opts[key].includes(choice)));
+    }else{const on=state.opts[key]!==choice;state.opts[key]=on?choice:'';press(row,on?button:null);}
+   });
+  }
+  const result=el('div','qb-build-out');result.append(out,copy);box.append(result);update();
+ };
+ document.addEventListener('toggle',e=>{
+  const box=e.target.open&&e.target.querySelector&&e.target.querySelector('[data-build]');
+  if(box&&!box.firstChild)buildPanel(box,help.rows[box.getAttribute('data-build')]);
+ },true);
  document.addEventListener('click',async e=>{
+  const cmd=e.target&&e.target.closest&&e.target.closest('[data-copy-cmd]');
+  if(cmd&&toast){
+   const text=cmd.getAttribute('data-copy-cmd');
+   toast.textContent=(await copyText(text))?'已复制：'+text:'没能复制，请手动输入：'+text;
+   toast.classList.add('is-on');
+   clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('is-on'),2400);
+   return;
+  }
   const btn=e.target&&e.target.closest&&e.target.closest('[data-copy-text]');
   if(!btn)return;
   const text=btn.getAttribute('data-copy-text')||'';
@@ -874,7 +954,7 @@ const QQ154_CLIENT_JS=`(()=>{
  });
 })();`;
 function qq154BindingClientJs(method='GET'){
- return new Response(method==='HEAD'?null:QQ154_CLIENT_JS,{
+ return new Response(method==='HEAD'?null:qq154ClientJs(),{
   headers:{...security,'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'public, max-age=3600'}
  });
 }
@@ -921,6 +1001,27 @@ function qqSyncError(error){
  if(error instanceof AppError)return error.message;
  if(error?.code==='SOURCE_BUSY')return '该数据源正在同步，请稍后再试';
  return '同步暂时失败，请稍后再试';
+}
+async function qqSignInHandle(env,event){
+ if(!isActivityEconomyEnabled(env))return '签到暂时没有开放喵，过阵子再来看看吧～';
+ const linked=await qq154LookupLinkMemo(env.DB,event);
+ if(!linked?.user_id){
+  const entry=env.QQ_BOT_LINKS==='1'?qq132Origin(env)+'/qq-bot':'DeepChuni 页脚的「QQ 机器人绑定」';
+  return '签到失败喵…还不知道你是谁呢！\n登录 DeepChuni 打开 '+entry+'，复制「绑定 XXXXXXXX」发给我，绑定好再来签到喵～';
+ }
+ const result=await claimDailyCheckin(env,linked.user_id);
+ const rank=await getDailyCheckinRank(env,linked.user_id,result.dayKey);
+ const coin=result.currencyName;
+ return [
+  result.claimed?'✨ 签到成功喵！':'今天已经签到过啦喵～',
+  '签到位次：今日全站第 '+rank+' 位',
+  '连续签到：'+result.streak+' 天'+(result.bonus?'，达成喵！🎉':'（再签 '+(result.streakDays-result.streak%result.streakDays)+' 天多领 '+result.streakBonus+' 枚喵）'),
+  '获得'+coin+'：'+(!result.claimed?'+0（今天的 '+(result.reward+result.bonus)+' 枚已经领过了喵）'
+   :result.bonus?'+'+(result.awarded+result.bonus)+'（签到 '+result.awarded+' + 连签 '+result.bonus+'）'
+   :'+'+result.awarded+'（'+result.luck+'喵！）'),
+  '当前'+coin+'：'+result.balance,
+  result.claimed?'明天也要来找我玩喵～':'过了零点再来找我喵～'
+ ].join('\n');
 }
 async function qqSyncHandle(env,event,input,ctx=null){
  const ids=await qq132Identities(event);
@@ -1087,11 +1188,25 @@ async function qq132BindingPage(request,env){
   sourceCardHtml+
   (totalLinked?`<form method="post"><button class="qb-btn qb-ghost" name="action" value="clear">解除全部 QQ 绑定</button></form>`:''):
   `<div class="qb-card qb-guest"><p>登录后获取绑定指令。查个人成绩还需在站内绑定数据源。</p><a class="qb-btn qb-primary" href="/">登录 DeepChuni</a></div>`;
- const exampleChips=ex=>String(ex).split('｜').map(s=>s.trim()).filter(Boolean).map(s=>`<code>${qqEsc(s)}</code>`).join('');
- const cmdGroup=(title,sub,items)=>`<h3>${qqEsc(title)}<small>${qqEsc(sub)}</small></h3><div class="qb-cmd-grid">${items.map(item=>
-  `<div class="qb-cmd"><div class="qb-cmd-top"><b>${qqEsc(item.cmd)}</b><span>${qqEsc(item.alias)}</span></div><p>${qqEsc(item.desc)}</p><div class="qb-ex">${exampleChips(item.ex)}</div></div>`
- ).join('')}</div>`;
- const paramCards=QQ_HELP_PARAM_CARDS.map(card=>`<div class="qb-param"><b>${qqEsc(card.title)}</b><dl>${card.lines.map(([k,v])=>`<dt>${qqEsc(k)}</dt><dd>${qqEsc(v)}</dd>`).join('')}</dl></div>`).join('');
+ // 指令说明与 QQ 的 help 图共用 QQ_HELP_SHEET。点整条复制第一种写法，点同义触发词复制那一种。
+ const cmdButton=(cmd,also=[],suffix=false)=>{
+  const {trigger,args}=qqHelpSplit(cmd,suffix),plain=qqHelpPlain(cmd);
+  const words=trigger?[`<b>${qqEsc(trigger)}</b>`,...also.map(word=>`<b data-copy-cmd="${qqEsc(word+plain.slice(trigger.length))}">${qqEsc(word)}</b>`)].join('<i>或</i>'):'';
+  const rest=args.map(part=>part.slot?`<u>${qqEsc(part.text)}</u>`:qqEsc(part.text)).join('');
+  return `<button type="button" class="qb-cmd${suffix?' is-suffix':''}" data-copy-cmd="${qqEsc(plain)}">${words}${rest?`<span>${rest}</span>`:''}</button>`;
+ };
+ const cmdRow=(row,suffix,id)=>{
+  const tunable=row.params||row.more||row.slots;
+  const info=(row.words?`也能写 ${row.words.join('、')}。`:'')+(row.info||'');
+  return `<li${row.wide?' class="is-wide"':''}><div class="qb-goal"><b>${qqEsc(row.goal)}</b>${row.tip?`<span>${qqEsc(row.tip)}</span>`:''}</div>`+
+   `<div class="qb-do">${row.cmds.map((cmd,i)=>cmdButton(cmd,i?[]:row.also,suffix||row.suffix)).join('')}${row.params?`<small>可加 ${row.params.map(key=>QQ_HELP_PARAMS[key].label).join('、')}</small>`:''}</div>`+
+   (info||row.ex||tunable?`<details><summary aria-label="${qqEsc(row.goal)}：${tunable?'调参数':'更多写法'}">${tunable?'调参数':'更多'}</summary>${tunable?`<div class="qb-build" id="build-${id}" data-build="${id}"></div>`:''}${info?`<p>${qqEsc(info)}</p>`:''}`+
+    (row.ex?`<div class="qb-ex">${row.ex.map(ex=>`<button type="button" data-copy-cmd="${qqEsc(ex)}">${qqEsc(ex)}</button>`).join('')}</div>`:'')+`</details>`:'')+`</li>`;
+ };
+ const cmdNav=QQ_HELP_SHEET.sections.map(section=>`<a href="#cmd-${section.id}">${qqEsc(section.title)}</a>`).join('');
+ const cmdSections=QQ_HELP_SHEET.sections.map(section=>`<h3 id="cmd-${section.id}">${qqEsc(section.title)}<small>${qqEsc(section.note)}</small></h3>`+
+  (section.strip&&section.id!=='score'?`<p class="qb-strip"><b>${qqEsc(section.strip[0])}</b>${qqEsc(section.strip[1])}</p>`:'')+
+  `<ul class="qb-list">${section.rows.map((row,i)=>cmdRow(row,section.suffix,section.id+'-'+i)).join('')}</ul>`).join('');
  const html=`<!doctype html><html lang="zh-CN" data-theme="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QQ 机器人绑定 · DeepChuni</title><style>
 :root{--bg1:#dff4ff;--bg2:#eef2ff;--bg3:#f8fbff;--card:rgba(255,255,255,.88);--card2:rgba(244,249,255,.92);--line:rgba(99,102,241,.22);--ink:#14213d;--muted:#52637d;--accent:#0ea5e9;--accent2:#6366f1;--btnTxt:#fff;--codeBg:#eef6ff;--codeInk:#0f172a;--okBg:rgba(16,185,129,.12);--okInk:#065f46;--warnBg:rgba(245,158,11,.14);--warnInk:#92400e;--shadow:0 20px 50px rgba(20,33,61,.11)}
 html[data-theme="mate"]{--bg1:#fff4ba;--bg2:#ffedd5;--bg3:#fffbeb;--card:rgba(255,253,245,.92);--card2:rgba(255,248,226,.94);--line:rgba(234,158,42,.36);--ink:#3b2106;--muted:#7c4d19;--accent:#ea580c;--accent2:#f59e0b;--btnTxt:#2c1603;--codeBg:#fff3d1;--codeInk:#432004;--okBg:rgba(22,163,74,.14);--okInk:#14532d;--warnBg:rgba(234,88,12,.14);--warnInk:#9a3412;--shadow:0 20px 48px rgba(124,62,8,.13)}
@@ -1154,23 +1269,53 @@ main{width:min(760px,100%);align-self:flex-start;background:var(--card);border:1
 .qb-cmds{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .qb-cmds h2{margin:0 0 4px;font-size:16px;font-weight:750}
 .qb-cmds>p{margin:0 0 4px;font-size:13px;color:var(--muted)}
-.qb-cmds h3{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:16px 0 8px;font-size:14px;font-weight:750}
-.qb-cmds h3 small{font-size:12px;font-weight:600;color:var(--muted)}
-.qb-cmd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.qb-cmd{padding:10px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line);min-width:0}
-.qb-cmd-top{display:flex;align-items:baseline;gap:6px 8px;flex-wrap:wrap}
-.qb-cmd-top b{font:750 14px/1.35 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--accent)}
-.qb-cmd-top span{font-size:12px;color:var(--muted)}
-.qb-cmd p{margin:4px 0 6px;font-size:12.5px;line-height:1.5}
-.qb-ex{display:flex;flex-wrap:wrap;gap:4px}
-.qb-ex code{padding:1px 6px;border-radius:5px;background:var(--codeBg);color:var(--codeInk);font:600 11.5px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;user-select:all}
-.qb-params{display:grid;gap:8px}
-.qb-param{padding:10px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line);min-width:0}
-.qb-param b{display:block;margin-bottom:6px;font-size:13px}
-.qb-param dl{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin:0;font-size:12px}
-.qb-param dt{font-weight:700;color:var(--accent);white-space:nowrap}
-.qb-param dd{margin:0;min-width:0}
-@media(max-width:700px){.qb-cmd-grid{grid-template-columns:1fr}}
+.qb-cmds h3{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:26px 0 6px;font-size:17px;font-weight:750;scroll-margin-top:12px}
+.qb-cmds h3 small{font-size:12.5px;font-weight:500;color:var(--muted)}
+.qb-nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.qb-nav a{padding:6px 12px;border-radius:8px;background:var(--card2);border:1px solid var(--line);color:var(--ink);font-size:13px;font-weight:600;text-decoration:none}
+.qb-nav a:hover{border-color:var(--accent)}
+.qb-strip{margin:0 0 4px;padding:8px 12px;border-radius:8px;background:var(--codeBg);font-size:13px}
+.qb-strip b{margin-right:10px;color:var(--accent)}
+.qb-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+.qb-list li{position:relative;min-width:0;padding:11px 0 12px;border-top:1px solid var(--line)}
+.qb-list .is-wide{grid-column:1/-1}
+.qb-goal{padding-right:56px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+.qb-goal b{font-size:14.5px;font-weight:700}
+.qb-goal span,.qb-list p{font-size:12.5px;color:var(--muted)}
+.qb-list p{margin:6px 0 0;line-height:1.55}
+.qb-list summary{position:absolute;top:4px;right:0;padding:8px 0 8px 10px;font-size:12.5px;line-height:1.4;color:var(--accent);cursor:pointer;list-style:none}
+.qb-list summary::-webkit-details-marker{display:none}
+.qb-list details[open] summary{color:var(--muted)}
+.qb-do,.qb-ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.qb-cmd,.qb-ex button{font:500 14px/1.3 inherit;font-family:inherit;color:var(--ink);border:1px solid var(--line);background:var(--codeBg);cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.qb-cmd{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px 5px;min-height:36px;padding:4px 10px 4px 5px;border-radius:9px}
+.qb-cmd b{padding:3px 7px;border-radius:6px;background:color-mix(in srgb,var(--accent) 20%,transparent);font-weight:700}
+.qb-cmd i{font-style:normal;font-size:12px;color:var(--muted)}
+.qb-cmd span{margin-left:3px}
+.qb-cmd b:last-child{margin-right:-5px}
+.qb-cmd u{text-decoration-color:var(--accent);text-underline-offset:4px}
+.qb-cmd.is-suffix{padding-left:7px;color:var(--muted)}
+.qb-cmd.is-suffix u{color:var(--ink);font-weight:700}
+.qb-ex button{min-height:28px;padding:3px 8px;border-radius:7px;background:transparent;font-size:12.5px;color:var(--muted)}
+.qb-cmd:hover,.qb-ex button:hover{border-color:var(--accent);color:var(--ink)}
+.qb-cmd:focus-visible,.qb-ex button:focus-visible,.qb-nav a:focus-visible,.qb-list summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.qb-do{align-items:center}.qb-do small{font-size:12px;color:var(--muted)}
+.qb-build{display:grid;gap:8px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2)}
+.qb-field{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.qb-field[hidden]{display:none}
+.qb-field>span{flex:0 0 5.2em;font-size:12.5px;color:var(--muted)}
+.qb-field input,.qb-field select,.qb-chip{min-height:32px;border:1px solid var(--line);border-radius:7px;background:var(--bg3);color:var(--ink);font:500 13px/1.3 inherit;font-family:inherit}
+.qb-field input,.qb-field select{flex:1 1 120px;min-width:0;max-width:240px;padding:4px 8px}
+.qb-chip{padding:4px 9px;cursor:pointer}
+.qb-chip small{margin-left:5px;font-size:11.5px;color:var(--muted)}
+.qb-chip[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,transparent);font-weight:700}
+.qb-build-out{display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+.qb-build-out code{flex:1;min-width:0;font:700 14.5px/1.4 inherit;font-family:inherit;overflow-wrap:anywhere}
+.qb-build-copy{flex:none;min-height:34px;padding:4px 16px;border:0;border-radius:8px;background:var(--ink);color:var(--bg3);font:700 13px/1.3 inherit;font-family:inherit;cursor:pointer}
+.qb-chip:focus-visible,.qb-field input:focus-visible,.qb-field select:focus-visible,.qb-build-copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.qb-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg3);font-size:13.5px;font-weight:600;box-shadow:var(--shadow);opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s}
+.qb-toast.is-on{opacity:1;visibility:visible}
+@media(max-width:640px){.qb-list{grid-template-columns:minmax(0,1fr)}.qb-cmd{min-height:40px}.qb-ex button{min-height:34px}.qb-field input,.qb-field select{min-height:40px;font-size:16px}.qb-chip,.qb-build-copy{min-height:38px}}
 @media(max-width:480px){.qb-brand small,.qb-card-head small.qb-hide-sm{display:none}body{padding:0}main{border-radius:0;border-width:0;min-height:100vh}.qb-src-grid{grid-template-columns:1fr}.qb-body{padding:14px}.qb-top{padding:10px 14px}.qb-src-save{width:100%}}
 </style></head><body><main>
 <header class="qb-top">
@@ -1182,15 +1327,12 @@ main{width:min(760px,100%);align-self:flex-start;background:var(--card);border:1
  ${controls}
  <section class="qb-cmds" aria-label="指令">
   <h2>指令</h2>
-  <p>群聊、私聊都直接发送指令。在 QQ 发「help」可获取指令图。</p>
-  ${cmdGroup('公开查询','无需绑定',QQ_HELP_PUBLIC_CMDS)}
-  ${cmdGroup('个人查分','需绑定账号',QQ_HELP_PERSONAL_CMDS)}
-  ${cmdGroup('群聊与账号','群榜类指令仅群聊可用',QQ_HELP_GROUP_CMDS)}
-  <h3>常用参数</h3>
-  <div class="qb-params">${paramCards}</div>
+  <p>点一下指令就能复制，再发到群聊或私聊。色块里的词写哪个都行。想换歌名、区服、难度，点「调参数」选好再复制。</p>
+  <nav class="qb-nav" aria-label="指令分类">${cmdNav}</nav>
+  ${cmdSections}
  </section>
 </div>
-</main><script src="/qq-bot/client.js" defer></script></body></html>`;
+</main><div class="qb-toast" id="qbToast" role="status"></div><script src="/qq-bot/client.js?v=398" defer></script></body></html>`;
  return new Response(html,{headers:{...security,'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
 }
 
@@ -3442,6 +3584,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   })().catch(()=>{});
   if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(aJob);
  }
+ if(name==='sign_in')return qqSignInHandle(env,event);
  if(name==='group_config')return qq197HandleGroupConfig(env,event,input);
  if(name==='group_rank_opt')return qq199HandleGroupOpt(env,event,input);
  if(name==='group_rank')return qq199HandleGroupRank(env,event,input,false);
