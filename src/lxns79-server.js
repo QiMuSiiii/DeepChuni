@@ -352,7 +352,7 @@ async function lxns84Registration(request,env,url){
   throw new AppError('注册未完成，请重试；若落雪账号已关联，请重新使用落雪登录',409,'LXNS_REGISTRATION');
  }
  if(typeof reconcileChallengesAfterSync==='function')
-  await reconcileChallengesAfterSync(owner,payload.recents,sourceId,env,{source:{provider:'lxns',mode:'oauth'},payload,reusedCachedRecents:payload.meta?.recentsStatus==='stale'});
+  await reconcileChallengesAfterSync(owner,payload.recents,sourceId,env,{source:{provider:'lxns',mode:'oauth'},payload});
  try{await source79Success(sourceId,payload,env);}catch{console.warn('lxns84.registration_history_failed');}
  try{await syncSourceLeaderboardCharts107(sourceId,payload.scores,now,env);}catch{}
  try{await syncSampleAfterSourceChange(sourceId,owner,env);}catch{console.warn('lxns84.sample_enroll_failed');}

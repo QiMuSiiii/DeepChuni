@@ -370,9 +370,9 @@ const adminVault = (() => {
  function currencyPage(root,data,reload) {
   const currency=coinName(data);
   const who=r=>`<b>${esc(r.displayName||r.username||r.userId)}</b><small>${esc(r.userId)}</small>`;
-  const reasonLabels={daily_checkin:'每日签到 (daily_checkin)',daily_sync:'每日同步 (daily_sync)',daily_chartle:'每日猜歌 (daily_chartle)',shop:'商店兑换 (shop)',challenge:'挑战课题 (challenge)',duplicate_refund:'重复藏品返还 (duplicate_refund)'};
+  const reasonLabels={daily_checkin:'每日签到 (daily_checkin)',daily_streak:'连续签到奖励 (daily_streak)',daily_sync:'每日同步 (daily_sync)',daily_chartle:'每日猜歌 (daily_chartle)',shop:'商店兑换 (shop)',challenge:'挑战课题 (challenge)',duplicate_refund:'重复藏品返还 (duplicate_refund)'};
   const fmtReason=v=>reasonLabels[v]||v||'—';
-  const cs=data.checkinStats||{todayDayKey:'',todayCount:0,todayAwarded:0,totalCount:0,uniqueUsers:0,totalAwarded:0,rewardPerCheckin:10};
+  const cs=data.checkinStats||{todayDayKey:'',todayCount:0,todayAwarded:0,totalCount:0,uniqueUsers:0,totalAwarded:0,rewardMin:0,rewardMax:0};
   const checkins=data.recentCheckins||[];
   root.innerHTML=`<div class="vault-layout">
    <section class="panel"><h3>货币设置</h3><form>${field('货币名称','currencyName',currency,'required')}
@@ -385,7 +385,7 @@ const adminVault = (() => {
     <div class="stats-grid">
      <article class="stat accent-emerald"><span>今日签到人数</span><b>${esc(cs.todayCount)}</b><small class="stat-sub107">今日发放 +${esc(cs.todayAwarded)} ${esc(currency)}</small></article>
      <article class="stat accent-cyan"><span>累计签到人次</span><b>${esc(cs.totalCount)}</b><small class="stat-sub107">参与用户 ${esc(cs.uniqueUsers)} 人</small></article>
-     <article class="stat accent-amber"><span>累计签到发放</span><b>${esc(cs.totalAwarded)}</b><small class="stat-sub107">每次签到 +${esc(cs.rewardPerCheckin)} ${esc(currency)}</small></article>
+     <article class="stat accent-amber"><span>累计签到发放</span><b>${esc(cs.totalAwarded)}</b><small class="stat-sub107">每次随机 ${esc(cs.rewardMin)}～${esc(cs.rewardMax)} ${esc(currency)}</small></article>
     </div>
     ${checkins.length?table(['流水号','签到日期 (UTC+8)','签到时间','用户','奖励'],checkins.map(r=>
      `<tr><td>${esc(r.id)}</td><td>${esc(r.dayKey||'—')}</td><td>${esc(date(r.createdAt))}</td><td>${who(r)}</td><td>+${esc(r.delta)} ${esc(currency)}</td></tr>`),'最近签到记录'):'<p class="empty">暂无每日签到记录</p>'}

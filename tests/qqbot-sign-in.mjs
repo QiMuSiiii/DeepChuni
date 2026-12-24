@@ -54,15 +54,18 @@ try {
   const first = await send(a.qq, '签到');
   assert.match(first, /签到成功喵/);
   assert.match(first, /今日全站第 1 位/);
-  assert.match(first, /获得企鹅币：\+10/);
-  assert.match(first, /当前企鹅币：10(?!\d)/);
-  assert.equal((await siteStatus(a)).checkedIn, true, 'the website shows the same check-in');
+  const got = Number(first.match(/获得企鹅币：\+(\d+)（.+喵！）/)?.[1]);
+  assert.ok(got >= 2 && got <= 6, first);
+  assert.ok(first.includes(`当前企鹅币：${got}\n`), first);
+  const seen = await siteStatus(a);
+  assert.deepEqual([seen.checkedIn, seen.reward], [true, got], 'the website shows the same check-in');
 
   // Private chat, the other word, two messages at once: one claim, one position.
   const both = await Promise.all([send(b.qq, '打卡', false), send(b.qq, '打卡', false)]);
   assert.equal(both.filter((t) => /签到成功喵/.test(t)).length, 1);
   assert.equal(both.filter((t) => /已经签到过啦/.test(t)).length, 1);
-  for (const text of both) assert.match(text, /今日全站第 2 位[\s\S]*当前企鹅币：20(?!\d)/);
+  const balance = 10 + (await siteStatus(b)).reward;
+  for (const text of both) assert.ok(text.includes('今日全站第 2 位') && text.includes(`当前企鹅币：${balance}\n`), text);
   assert.equal(await claims(b), 1);
 
   // Checked in on the website first: the bot reports it and gives nothing more. The website has no position.
@@ -70,11 +73,26 @@ try {
   assert.equal(web.claimed, true);
   assert.ok(!('rank' in web) && !('rank' in await siteStatus(c)));
   const again = await send(c.qq, '@大肥鹅 签到', true, { atMe: true });
-  assert.match(again, /已经签到过啦[\s\S]*今日全站第 3 位[\s\S]*获得企鹅币：\+0[\s\S]*当前企鹅币：10(?!\d)/);
+  assert.match(again, /已经签到过啦[\s\S]*今日全站第 3 位[\s\S]*获得企鹅币：\+0/);
+  assert.ok(again.includes(`今天的 ${web.awarded} 枚已经领过了`) && again.includes(`当前企鹅币：${web.awarded}\n`), again);
   assert.equal(await claims(c), 1);
 
   // A later message keeps the original position.
   assert.match(await send(a.qq, '打卡'), /已经签到过啦[\s\S]*今日全站第 1 位/);
+
+  // Seventh day in a row: the bonus is listed separately and does not change the position.
+  assert.match(first, /连续签到：1 天（再签 6 天多领 6 枚喵）/);
+  const d = await player('signdave', '10000004', 'SGNDDD55');
+  for (let back = 1; back <= 6; back++) {
+    const day = new Date(Date.now() + 28800000 - back * 86400000).toISOString().slice(0, 10);
+    await server.DB.prepare("INSERT INTO dev_currency_ledger(user_id,delta,reason,ref_id,idem_key,created_at) VALUES(?,2,'daily_checkin',?,?,?)")
+      .bind(d.id, day, 'daily:' + d.id + ':' + day + ':daily_checkin', Date.now() - back * 86400000).run();
+  }
+  const seventh = await send(d.qq, '签到');
+  const paid = (await siteStatus(d)).reward;
+  assert.ok(seventh.includes('第 4 位') && seventh.includes('连续签到：7 天，达成喵！'), seventh);
+  assert.ok(seventh.includes(`获得企鹅币：+${paid + 6}（签到 ${paid} + 连签 6）`) && seventh.includes(`当前企鹅币：${12 + paid + 6}\n`), seventh);
+  assert.ok((await send(d.qq, '签到')).includes(`今天的 ${paid + 6} 枚已经领过了`));
 
   // Only the whole message counts.
   for (const text of ['签到了吗', '今天打卡', '打卡 机厅', '签到怎么用']) assert.equal(await send(a.qq, text), '', text);

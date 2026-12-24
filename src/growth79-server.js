@@ -417,7 +417,7 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
     const lbJob=()=>syncSourceLeaderboardCharts107(source.id,payload.scores,syncedNow,env).catch(()=>{});
     const sampleJob=()=>isPrivCard&&!elig?Promise.resolve():syncSampleAfterSourceChange(source.id,user,env).catch(()=>{});
     let completedTodos=[],completedChallenges=[];
-    const challengeJob=()=>typeof reconcileChallengesAfterSync==='function'?reconcileChallengesAfterSync(user,payload.recents,source.id,env,{source,payload,reusedCachedRecents:payload.meta.recentsStatus==='stale'}).catch(()=>[]):Promise.resolve([]);
+    const challengeJob=()=>typeof reconcileChallengesAfterSync==='function'?reconcileChallengesAfterSync(user,payload.recents,source.id,env,{source,payload}).catch(()=>[]):Promise.resolve([]);
     if(isEdgeCtx){
      ctx.waitUntil(Promise.all([snapJob(),lbJob(),sampleJob()]));
      [completedTodos,completedChallenges]=await Promise.all([reconcileTodosAfterSync(user,payload.scores,env).catch(()=>[]),challengeJob()]);
