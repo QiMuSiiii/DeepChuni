@@ -1880,16 +1880,8 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"
   background: rgba(16, 185, 129, 0.16);
   border-color: rgba(52, 211, 153, 0.40);
 }
-html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] dialog.encyc-dialog158 .trophy-song-btn158 {
-  color: var(--cu-accent-text);
-  background: var(--cu-accent-soft);
-  border-color: var(--cu-accent-border);
-}
-html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] dialog.encyc-dialog158 .trophy-song-btn158:hover {
-  background: var(--cu-accent);
-  color: var(--cu-accent-ink);
-  border-color: var(--cu-accent);
-}
+
+
 html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] dialog.encyc-dialog158 :is(.intel-list-item158.is-selected, .intel-orig158) {
   background: var(--cu-raised);
   border-color: var(--cu-accent-border);

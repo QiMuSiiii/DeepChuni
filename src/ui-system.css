@@ -5739,6 +5739,70 @@
     }
   }
 
+  /* 称号查询 */
+  .trophy-tools {
+    display: grid;
+    gap: 8px;
+  }
+
+  .trophy-tools > input,
+  .trophy-filters > select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    min-height: 36px;
+    margin: 0;
+    padding-block: 0;
+    font-size: 13px;
+  }
+
+  .trophy-filters {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .trophy-filters > select {
+    padding-inline: 8px 4px;
+  }
+
+  .trophy-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    font-size: 13px;
+  }
+
+  .trophy-status > span {
+    margin-right: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .trophy-tools > .trophy-hint {
+    margin: 0;
+    color: var(--ds-ink-muted);
+    font-size: 12px;
+  }
+
+  .trophy-songs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    margin-top: 6px;
+  }
+
+  .trophy-song {
+    min-height: 26px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ds-accent-text);
+    font-size: 13px;
+  }
+
   /* Collection Progress — 5-Tab Single-Row Guard */
   #versionPage .version-subtabs120 {
     flex-wrap: nowrap;

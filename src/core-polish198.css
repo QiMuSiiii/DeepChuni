@@ -2434,12 +2434,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .direct-lxns-hint.is-warn{
 }
 .direct-local-fold226 summary::-webkit-details-marker{display:none}
 .direct-local-body226{margin-top:8px}
-.trophy-own-seg224{
-  display:flex;
-  flex-wrap:wrap;
-  gap:6px;
-  margin:2px 0;
-}
+
 .trophy-equip-btn224{
   appearance:none;
   border:1px solid color-mix(in srgb,var(--ds-accent,#0284c7) 45%,transparent);
