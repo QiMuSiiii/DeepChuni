@@ -290,7 +290,8 @@ function challengePlay(r){
  if(![id,difficulty,score].every(Number.isSafeInteger)||id<0||difficulty<0||difficulty>5||score<0||score>1010000)return {invalid:true};
  const raw=String(r.full_combo??r.fullCombo??r.lamp??'').toLowerCase();
  const lamp=score===1010000?'alljusticecritical':Object.hasOwn(CHALLENGE_LAMP_RANK,raw)?raw:'';
- return {id,difficulty,score,lamp,playTime:r.play_time??r.playTime??r.user_play_date??r.userPlayDate??null,playMs:parseRecentTimestampMs(r)};
+ const playTime=r.play_time??r.playTime??r.user_play_date??r.userPlayDate??null;
+ return {id,difficulty,score,lamp,playTime,playMs:parseRecentTimestampMs(r),undated:playTime==null||String(playTime).trim()===''};
 }
 
 // One pool entry may satisfy only one play. Reassign duplicate charts when their individual rules differ.
@@ -320,7 +321,7 @@ function matchChallengePool(songs,win,strictOrder){
  return win.every(p=>assign(p,new Set()));
 }
 
-function evaluateChallengeRecents(challenge,recents){
+function evaluateChallengeRecents(challenge,recents,{undatedReadAt=null}={}){
  const songs=challenge?.songs||[],tiers=challenge?.tiers||[],k=challenge?.pickCount||songs.length;
  const plays=Array.isArray(recents)?Array.from(recents,challengePlay):[];
  const bestByTier=new Map();
@@ -330,10 +331,15 @@ function evaluateChallengeRecents(challenge,recents){
   if(win.some(p=>p.invalid)){breakReason||='游玩记录不完整';continue;}
   if(!matchChallengePool(songs,win,challenge.strictOrder)){breakReason||='曲目、难度、顺序或单曲条件不符';continue;}
   if((challenge.startsAt!=null||challenge.endsAt!=null)&&win.some(p=>p.playMs==null)){
-   breakReason='缺少游玩时间戳，请上传截图人工审核';
-   continue;
+   // Private-server GetUserRecentRatingApi has no play time. Such plays count only when
+   // the sync that read them happened inside the challenge window.
+   if(undatedReadAt==null||win.some(p=>p.playMs==null&&!p.undated)||
+      (challenge.startsAt!=null&&undatedReadAt<challenge.startsAt)||(challenge.endsAt!=null&&undatedReadAt>=challenge.endsAt)){
+    breakReason='缺少游玩时间戳，请上传截图人工审核';
+    continue;
+   }
   }
-  if(win.some(p=>(challenge.startsAt!=null&&p.playMs<challenge.startsAt)||(challenge.endsAt!=null&&p.playMs>=challenge.endsAt))){
+  if(win.some(p=>p.playMs!=null&&((challenge.startsAt!=null&&p.playMs<challenge.startsAt)||(challenge.endsAt!=null&&p.playMs>=challenge.endsAt)))){
    breakReason||='游玩时间不在课题时段内';
    continue;
   }
@@ -409,15 +415,16 @@ async function grantChallengeTiers(env,ch,userId,hits,{sourceId=null,submissionI
  }));
 }
 
-// Only server-side adapters establish ownership. In particular a direct push token
-// verifies the uploader, never the origin of the plays in the request body.
+// Server-side adapters establish ownership. Direct-sync uploads (push token or
+// session) are accepted for challenges by owner decision (2026-12-24); CSV/JSON
+// file imports stay untrusted.
 function trustedChallengeSource({provider,mode},payload){
  const meta=payload?.meta||{};
  if(!payload||meta.importRevision||meta.fileImport||meta.lookupOnly||
     [mode,meta.mode,meta.authMethod].some(m=>['developer','import','prod-snapshot'].includes(m)))return false;
  if(provider==='lxns')return ['oauth','personal'].includes(mode)&&!payload.partial&&(!meta.authMethod||meta.authMethod===mode);
  if(provider==='fish')return mode==='fish'||mode==='fish-oauth';
- if(provider==='direct')return meta.directRecentsVerified===true;
+ if(provider==='direct')return true;
  return ['rinnet','shironet','munet'].includes(provider)&&mode===provider;
 }
 
@@ -445,6 +452,13 @@ function challengeEvidence(provider,payload){
  return ordered;
 }
 
+// Time at which a private-server source last read its recents (null when unknown or stale-unknown).
+function challengeUndatedReadAt(payload){
+ const raw=payload?.meta?.recentsReadAt??payload?.meta?.readAt??null;
+ const ms=typeof raw==='number'?raw:Date.parse(String(raw??''));
+ return Number.isFinite(ms)&&ms>0?ms:null;
+}
+
 async function reconcileChallengesAfterSync(user,recents,sourceId,env,opts={}){
  if(!isChallengesEnabled(env)||!env?.DB||!user?.id||opts.trustedSource===false)return [];
  const achieved=[];
@@ -460,13 +474,14 @@ async function reconcileChallengesAfterSync(user,recents,sourceId,env,opts={}){
   if(!opts.reusedCachedRecents&&payload.meta?.recentsStatus!=='stale')
    await awardDailyActivityCoin(env,user.id,'daily_sync',sourceId);
   recents=challengeEvidence(source.provider,payload);
+  const undatedReadAt=['rinnet','shironet','munet'].includes(source.provider)?challengeUndatedReadAt(payload):null;
   if(!recents.length)return achieved;
   await ensureChallengesSchema(env);
   const now=Date.now();
   const rows=await env.DB.prepare(`SELECT * FROM dev_challenges WHERE status='active'
    AND (starts_at IS NULL OR starts_at<=?) AND (ends_at IS NULL OR ends_at>?) ORDER BY sort_order,created_at DESC`).bind(now,now).all();
   for(const row of rows.results){
-   const ch=parseChallengeRow(row),result=evaluateChallengeRecents(ch,recents);
+   const ch=parseChallengeRow(row),result=evaluateChallengeRecents(ch,recents,{undatedReadAt});
    if(result.matched)achieved.push(...await grantChallengeTiers(env,ch,user.id,result.qualifiedTiers,{sourceId}));
   }
  }catch(err){
