@@ -1165,7 +1165,7 @@ function mountOnboardingAndPreview197(profilePage,isPreview){
   <form class="onboard197-preview-form" id="onboardPreviewForm197">
    <div class="onboard197-provider-seg" role="group" aria-label="选择公开预览数据源">
     <button type="button" class="btn small${onboardingProvider197==='fish'?' gold':''}" data-preview-prov="fish">水鱼用户名</button>
-    <button type="button" class="btn small${onboardingProvider197==='lxns'?' gold':''}" data-preview-prov="lxns"${lxnsReady?'':' title="未配置落雪公开预览密钥时可先用水鱼或直接授权登录"'}>落雪好友码</button>
+    <button type="button" class="btn small${onboardingProvider197==='lxns'?' gold':''}" data-preview-prov="lxns"${lxnsReady?'':' title="落雪好友码预览现在用不了，可以先用水鱼用户名，或直接登录"'}>落雪好友码</button>
    </div>
    <div class="onboard197-input-wrap">
     <input type="text" id="previewQuery197" maxlength="64" autocomplete="off" placeholder="${onboardingProvider197==='lxns'?'输入 5–20 位落雪好友码（只读预览）':'输入水鱼用户名（免注册预览）'}" aria-label="输入水鱼用户名或落雪好友码">

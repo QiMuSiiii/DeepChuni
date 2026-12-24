@@ -741,7 +741,7 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
    }
   }).catch(()=>{
    if(viewport.dataset.loadToken!==loadToken)return;
-   statusEl.textContent='正在通过边缘缓存通道拼装谱面图层…';
+   statusEl.textContent='换一条线路重新加载谱面…';
    Promise.all([
     loadImg152(urls.fallbackBg,10000).catch(()=>null),
     loadImg152(urls.fallbackObj,10000),
@@ -759,7 +759,7 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
     cv.className='cv151-sheet-media';
     transformEl.innerHTML='';
     transformEl.appendChild(cv);
-    statusEl.textContent=`已就绪（边缘加速通道）· ${w}×${h}px · ${viewerState151.mirror?'镜像谱面':'标准谱面'} · 双指/滚轮可独立放大`;
+    statusEl.textContent=`已就绪（备用线路）· ${w}×${h}px · ${viewerState151.mirror?'镜像谱面':'标准谱面'} · 双指/滚轮可独立放大`;
     statusEl.classList.add('is-ready');
     const ctrl=bindChartPinchZoom152(viewport,transformEl,w,h,zoomUi);
     if(viewerState151.importedStudy?.bookmarks?.length&&ctrl){
