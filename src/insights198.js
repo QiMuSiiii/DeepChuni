@@ -389,16 +389,8 @@ async function renderAttendanceCanvas198(model,themeId=null){
  const jacketIds=[...new Set([model.mvp?.id,...topItems.map(x=>x.id)].filter(Boolean))];
  const rankKeys=[...new Set([model.mvp,...topItems].filter(Boolean).map(x=>attRankKey222(x.newScore)))];
  const lampKeys=[...new Set([model.mvp,...topItems].filter(Boolean).map(x=>x.newLamp).filter(x=>['fullcombo','alljustice','alljusticecritical'].includes(x)))];
- const avatarSrc=(()=>{
-  const domImg=document.getElementById('partnerArt');
-  if(domImg?.src)return domImg.src;
-  try{
-   const pref=typeof preferences==='function'?preferences():null;
-   if(pref?.avatarData)return pref.avatarData;
-   if(pref?.avatar&&typeof themeHeadURL==='function')return themeHeadURL(pref.avatar);
-  }catch{}
-  return '/theme/avatar-blue-whale-reference?head=1';
- })();
+ // The head crop, as on the other share images; #partnerArt on the page is the full-body art.
+ const avatarSrc=current&&!current.empty?avatarHeadURL(preferences()):themeHeadURL('avatar-blue-whale-reference');
  const logoUrl=th.id==='mate'?'/theme/mate-logo':th.id==='xvx'?'/theme/xvx-logo?v=xvx56':'';
 
  const jacketMap=new Map(),rankMap=new Map(),lampMap=new Map();
