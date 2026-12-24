@@ -273,7 +273,9 @@ function renderFilteredProgress(){
  }
  const regularPool=opEligible(pool);
  const cohort=personal?playerOPContributionRows101(regularPool,rows):regularPool,s=calculateProgress(cohort,personal);
- renderOverview(s,{weOnly:false});renderOPScopeComparison(s,cohort);
+ renderOverview(s,{weOnly:false});
+ // Same scope as the home page: the two lines would repeat the numbers right above.
+ if(!compareOPScope(s,rows).same)renderOPScopeComparison(s,cohort);
  $('#progress').innerHTML=progressPlates(s);
  $('#scopeNote').innerHTML='';
  lastFilteredProgress={rows,pool,scope,personal,overview:overview?.lastElementChild,plates:$('#progress').firstElementChild};
