@@ -79,14 +79,14 @@ function resolvePersonalDemoPreset(id){
 }
 // Progress-only records use local IDs. They never claim an official trophy ID or unlock.
 function versionProgressTrophies(original,source,region){
- const base=original.filter(t=>region==='jp'||!/^\w+ of X-VERSE(?:-X)?$/.test(t.name));
- if(region!=='jp'||!source)return base;
+ const base=original.filter(t=>region!=='cn'||!/^\w+ of X-VERSE(?:-X)?$/.test(t.name));
+ if(region==='cn'||!source)return base;
  const tiers=[['Spirit',{rank:'s'}],['Tribute',{rank:'sss'}],['Legend',{full_combo:'alljustice'}]];
  return [...base,...[24000,24500].flatMap(version=>{
   const name=version===24000?'X-VERSE':'X-VERSE-X';
   const songs=(source.songs||[]).filter(s=>s.version===version&&!s.disabled).map(s=>({id:s.id,title:s.title}));
   return tiers.filter(([tier])=>!base.some(t=>t.name===tier+' of '+name)).map(([tier,condition])=>({
-   id:'jp-progress-'+version+'-'+tier.toLowerCase(),name:tier+' of '+name,progressOnly:true,region:'jp',art:'trophy-'+(version===24000?'xverse':'xversex')+'-'+tier.toLowerCase(),
+   id:'jp-progress-'+version+'-'+tier.toLowerCase(),name:tier+' of '+name,progressOnly:true,region,art:'trophy-'+(version===24000?'xverse':'xversex')+'-'+tier.toLowerCase(),
    required:[{difficulties:[0,1,2,3],...condition,songs}],
    sourceURL:source.meta?.sourceURL,sourceVersion:source.meta?.version
   }));
