@@ -246,9 +246,9 @@ body[data-art-theme=mate] .course-track105{background:rgba(255,250,232,.52)}
 .course-track105-title small>:first-child{white-space:nowrap}
 .course-track-actions105{flex:0 0 auto;display:flex;gap:4px;align-items:center}
 .we-badge105{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:.68rem;font-weight:800;letter-spacing:.02em;color:#fff;background:linear-gradient(125deg,#27223a,#6938a8 55%,#cf4792);vertical-align:middle}
-.chunirec-subtabs108{margin:6px 0 2px!important}
-.stat-diff-pos108{color:#128061;font-weight:700}
-.stat-diff-neg108{color:#b63e3e;font-weight:700}
+
+
+
 
 @media (max-width:760px){
  .course-grid105{grid-template-columns:minmax(0,1fr)}

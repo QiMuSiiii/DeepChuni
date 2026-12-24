@@ -1300,13 +1300,10 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .statue-tile1
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPage .section-title h2,
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .feature-page:not(#profilePage) h2,
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .feature-page:not(#profilePage) h3,
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .public-stat-intro h3,
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .consent-headline {
   color: #fff8ec !important;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPage :is(
-  .public-stat-intro,
-  .public-stat-filters,
   .community-query-bar,
   .community-participate-card,
   .community-participate-fold,
@@ -1390,7 +1387,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#communit
   background-color: #36121d !important;
 }
 @media (max-width: 1023px) {
-  html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPage :is(#chunirecTable, #communityResult, #externalTableWrap) .community-responsive-table tbody td {
+  html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPage :is(#communityResult, #externalTableWrap) .community-responsive-table tbody td {
     background-color: transparent !important;
   }
 }
@@ -1406,20 +1403,18 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPag
   color: #fde047 !important;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPage .community-responsive-table .community-cell-label,
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPage :is(.sample-grade-rate > span, .sample-rank-item > span, .public-rate .community-mobile-copy, .sample-grade-rate small) {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPage :is(.sample-grade-rate > span, .sample-rank-item > span, .sample-grade-rate small) {
   color: #c4a892 !important;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPage :is(.community-responsive-table .community-value, .sample-grade-rate > b, .sample-rank-item > b) {
   color: #fff8ec !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPage :is(.sample-grade-rate, .sample-rank-item, .public-rate) {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPage :is(.sample-grade-rate, .sample-rank-item) {
   background: rgba(20, 7, 11, 0.76) !important;
   border: 1px solid rgba(228, 162, 146, 0.20) !important;
   color: #ebd8c2 !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPage .stat-rate-track {
-  background: #13050a !important;
-}
+
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPage .stat-diff {
   background: rgba(139, 92, 246, 0.26) !important;
   border: 1px solid rgba(192, 132, 252, 0.44) !important;
@@ -2167,8 +2162,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
   .local-sample-summary,
   .consent-caption,
   .community-datasource-note,
-  .public-stat-intro p,
-  .public-stat-intro small,
   .score-edit-chart > span,
   .detail-score-editor small,
   .score-delete-area p,

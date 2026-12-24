@@ -1,6 +1,5 @@
 /* v86: One responsive statistics row; no duplicate mobile data or sticky overlays. */
 .community-cell-label,
-.community-mobile-copy,
 .community-mobile-extra,
 .sample-diff-short {display:none}
 .sample-rank-grid {display:flex;flex-wrap:wrap;gap:0 7px}
@@ -11,7 +10,7 @@
   width:100%;max-width:100%;max-height:none;overflow:visible!important;
   background:transparent!important;border:0!important;border-radius:0;isolation:auto;
  }
- body #communityPage :is(#chunirecTable,#communityResult,#externalTableWrap) .community-responsive-table{
+ body #communityPage :is(#communityResult,#externalTableWrap) .community-responsive-table{
   display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
   background:transparent!important;table-layout:fixed;
  }
@@ -27,7 +26,7 @@
  body[data-art-theme="mate"] #communityPage .community-responsive-table tbody tr{
   background:linear-gradient(120deg,#fffdf6,#fff4dc);border-color:rgba(206,161,69,.36);
  }
- body #communityPage :is(#chunirecTable,#communityResult,#externalTableWrap) .community-responsive-table tbody td{
+ body #communityPage :is(#communityResult,#externalTableWrap) .community-responsive-table tbody td{
   display:block;grid-column:span 4;position:static!important;inset:auto!important;z-index:auto!important;
   width:auto!important;min-width:0!important;max-width:none!important;padding:0!important;
   border:0!important;background:transparent!important;box-shadow:none!important;
@@ -42,7 +41,7 @@
   color:#293c60;font-weight:750;white-space:normal!important;overflow-wrap:anywhere;
  }
  body[data-art-theme="mate"] #communityPage .community-responsive-table .community-value{color:#59451f}
- body #communityPage :is(#chunirecTable,#communityResult,#externalTableWrap) .community-responsive-table .sample-song{
+ body #communityPage :is(#communityResult,#externalTableWrap) .community-responsive-table .sample-song{
   grid-column:span 12;align-self:center;font-family:inherit;
  }
  #communityPage .community-responsive-table .sample-song :is(b,a){
@@ -75,15 +74,13 @@
  #communityPage .community-local-table .sample-range .community-cell-label{margin:0}
  #communityPage .community-local-table .sample-range .community-value{font-size:12px!important}
  body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-lamp-desktop{display:none}
- body #communityPage #chunirecTable .community-responsive-table .public-rate{
-  grid-column:span 3;padding:5px!important;background:#819acd12!important;border-radius:6px;
- }
- #communityPage .public-rate .community-value{font-size:13px!important;line-height:1.25}
- #communityPage .public-rate .community-mobile-copy{display:block;font-size:10px;line-height:1.3;color:#687c97;margin-top:3px;overflow-wrap:anywhere}
- #communityPage .public-rate .stat-rate-track{margin-top:4px;height:3px}
- #communityPage .community-mobile-copy{display:inline}
- #communityPage .community-desktop-copy{display:none}
- body #communityPage :is(#chunirecTable,#communityResult,#externalTableWrap) .community-responsive-table .community-empty{grid-column:span 12}
+ 
+ 
+ 
+ 
+ 
+ 
+ body #communityPage :is(#communityResult,#externalTableWrap) .community-responsive-table .community-empty{grid-column:span 12}
  body #communityPage .local-community-filters{
   grid-template-columns:repeat(3,minmax(0,1fr))!important;
  }
@@ -92,7 +89,7 @@
  #communityPage .local-community-filters :is(select,input){width:100%;min-width:0!important;max-width:100%;box-sizing:border-box}
 }
 @media(max-width:350px){
- body #communityPage #chunirecTable .community-responsive-table .public-rate{grid-column:span 4}
+ 
 }
 
 @media(min-width:680px) and (max-width:1023px){

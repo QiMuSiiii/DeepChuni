@@ -220,9 +220,6 @@ function lazyCall198(chunk,fn,fallback){
 for(const fn of ['ensureChunirec108','ensureSupportBand108']){
  if(typeof window[fn]!=='function')window[fn]=lazyCall198('community',fn);
 }
-if(typeof window.resetChunirecSearch91!=='function'){
- window.resetChunirecSearch91=function(){};
-}
 if(typeof window.renderCommunityPage!=='function'){
  const communityStub198=function(){
   if(typeof window.ensureLiveFittedConstantsClient188==='function')window.ensureLiveFittedConstantsClient188().catch(()=>{});
@@ -265,7 +262,6 @@ function refreshSearch198(){
  if(typeof searchIndex!=='undefined'&&searchIndex instanceof Map)searchIndex.clear();
  if(typeof musicQueries104!=='undefined'&&musicQueries104 instanceof Map)musicQueries104.clear();
  if(typeof aliasVersion173==='number')aliasVersion173++;
- if(typeof resetChunirecSearch91==='function')resetChunirecSearch91();
  if(typeof scheduleSearchWarm104==='function')scheduleSearchWarm104(true);
  // A search that is still waiting renders by itself.
  if(!searchWaiting104)musicWarmed104().then(()=>{if(!searchWaiting104&&$('#searchInput')?.value?.trim())render();});

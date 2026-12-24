@@ -1700,8 +1700,6 @@ body[data-art-theme="paradiselost"] .feature-page:not(#profilePage) h3 {
   color: var(--ds-ink, #f3fbfa);
 }
 body[data-art-theme="paradiselost"] #communityPage :is(
-  .public-stat-intro,
-  .public-stat-filters,
   .community-query-bar,
   .community-participate-card,
   .community-participate-fold,
@@ -1769,7 +1767,7 @@ html:root body[data-art-theme="paradiselost"] .record-table tbody tr:hover {
   background-color: #1f2b40 !important;
 }
 @media (max-width: 1023px) {
-  html:root body[data-art-theme="paradiselost"] #communityPage :is(#chunirecTable, #communityResult, #externalTableWrap) .community-responsive-table tbody td {
+  html:root body[data-art-theme="paradiselost"] #communityPage :is(#communityResult, #externalTableWrap) .community-responsive-table tbody td {
     background-color: transparent !important;
   }
 }
@@ -1790,12 +1788,12 @@ body[data-art-theme="paradiselost"] #communityPage .community-responsive-table .
 body[data-art-theme="paradiselost"] #communityPage .community-responsive-table .community-value {
   color: #f0faf8 !important;
 }
-body[data-art-theme="paradiselost"] #communityPage :is(.sample-grade-rate, .sample-rank-item, .public-rate) {
+body[data-art-theme="paradiselost"] #communityPage :is(.sample-grade-rate, .sample-rank-item) {
   background: rgba(14, 19, 28, 0.72) !important;
   border: 1px solid rgba(114, 160, 182, 0.18) !important;
   color: #d4e8ec !important;
 }
-body[data-art-theme="paradiselost"] #communityPage :is(.sample-grade-rate > span, .sample-rank-item > span, .public-rate .community-mobile-copy) {
+body[data-art-theme="paradiselost"] #communityPage :is(.sample-grade-rate > span, .sample-rank-item > span) {
   color: #88a6b4 !important;
 }
 body[data-art-theme="paradiselost"] #communityPage :is(.sample-grade-rate > b, .sample-rank-item > b) {
@@ -1804,9 +1802,7 @@ body[data-art-theme="paradiselost"] #communityPage :is(.sample-grade-rate > b, .
 body[data-art-theme="paradiselost"] #communityPage .sample-grade-rate small {
   color: #93b8c4 !important;
 }
-body[data-art-theme="paradiselost"] #communityPage .stat-rate-track {
-  background: #0d121c !important;
-}
+
 body[data-art-theme="paradiselost"] #communityPage .community-local-table .sample-value {
   border-top-color: rgba(114, 160, 182, 0.20) !important;
 }
