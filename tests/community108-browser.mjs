@@ -39,7 +39,7 @@ try{
  await page.locator('#externalSearch108').fill('Forsaken Tale');
  await page.waitForFunction(()=>document.querySelectorAll('#externalTableWrap tr[data-external-chart]').length<=5);
  await supportRow.waitFor();
- assert.match(await supportRow.locator('.sample-grade-rate').getByText('SSS',{exact:true}).locator('..').innerText(),/659/);
+ assert.match(await supportRow.locator('.sample-grade-rate').getByText('SSS',{exact:true}).locator('..').textContent(),/659/);
  await supportRow.locator('[data-view-chart]').click();
  await page.locator('#detailDialog[open]').waitFor();
  assert.equal(await page.locator('#detailTitle').textContent(),'Forsaken Tale');
@@ -52,9 +52,12 @@ try{
  await page.waitForSelector('#communityResult [data-sample-chart="3:3"]');
  const firstChart=page.locator('#communityResult [data-sample-chart="3:3"]');
  const grade=label=>firstChart.locator('.sample-grade-rate').getByText(label,{exact:true}).locator('..');
- assert.match(await grade('MAX').innerText(),/1\s+33\.33%/);
- assert.match(await grade('SSS+').innerText(),/2\s+66\.66%/);
- assert.match(await grade('SSS').innerText(),/3\s+100\.00%/);
+ assert.match(await grade('MAX').innerText(),/^MAX\s+33\.33%$/);
+ assert.equal(await grade('MAX').getAttribute('title'),'1 人');
+ assert.match(await grade('SSS+').innerText(),/^SSS\+\s+66\.66%$/);
+ assert.equal(await grade('SSS+').getAttribute('title'),'2 人');
+ assert.match(await grade('SSS').innerText(),/^SSS\s+100\.00%$/);
+ assert.equal(await grade('SSS').getAttribute('title'),'3 人');
  assert.equal(await firstChart.locator('.sample-grade-rate').count(),9);
  const localTitle=firstChart.locator('[data-view-local-chart]');
  const localName=await localTitle.textContent();
@@ -89,6 +92,9 @@ try{
   await page.setViewportSize({width,height});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+'px page overflow');
   if(width<1024){
+   // A resize can redraw the list: measure the row that stays.
+   await page.waitForFunction(()=>document.querySelector('#communityResult [data-sample-chart="3:3"] .sample-rank-item')?.getBoundingClientRect().width>0);
+   await page.waitForTimeout(150);
    const cells=await firstChart.locator('.sample-cumulative-grades').evaluate(grid=>{
     const rects=[...grid.children].map(cell=>cell.getBoundingClientRect()).filter(rect=>rect.width>0);
     return {total:rects.length,columns:new Set(rects.map(rect=>rect.x)).size,rows:new Set(rects.map(rect=>rect.y)).size};

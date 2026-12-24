@@ -189,15 +189,26 @@ try {
   await page.waitForFunction(() => document.querySelector('#restoreCommunity') && !document.querySelector('#restoreCommunity').hidden);
   assert.ok((await page.locator('#communityResult').innerText()).includes('2 个站内样本'));
 
-  // Reload page & verify withdrawal persisted + Account Center card shows restore button!
+  // Reload page & verify withdrawal persisted + the account center says so; 隐私设置 brings it back
   await page.reload();
   await page.waitForFunction(() => !!siteUser && !!current && !queryBusy);
   await page.locator('#siteAccountBtn').click();
-  await page.waitForSelector('#sourceHub79 [data-sample-restore106]');
-  assert.ok((await page.locator('#sourceHub79 .source105-sample-flag').innerText()).includes('已撤回样本'));
-  await page.locator('#sourceHub79 [data-sample-restore106]').click();
-  await page.waitForSelector('#sourceHub79 [data-sample-withdraw106]');
-  assert.ok((await page.locator('#sourceHub79 .source105-sample-flag').innerText()).includes('已纳入站内统计'));
+  assert.ok((await page.locator('#sourceHub79 .source105-sample-flag').innerText()).includes('已退出站内统计'));
+  await page.locator('#accountPrivacyBtn').click();
+  const sample = page.locator('#privacyDialog [data-privacy-sample]');
+  await sample.waitFor();
+  assert.equal(await sample.isChecked(), false);
+  await sample.check();
+  await page.waitForFunction(() => document.querySelector('#sourceHub79 .source105-sample-flag')?.textContent.includes('已纳入站内统计'));
+  // The choice is stored even when the refresh after it fails, so the switch must not turn back.
+  await page.route('**/api/session', (route) => route.fulfill({ status: 503, json: { error: 'busy' } }));
+  await sample.uncheck();
+  await page.waitForFunction(() => !document.querySelector('#privacyDialog [data-privacy-sample]').disabled);
+  assert.equal(await sample.isChecked(), false);
+  await page.unroute('**/api/session');
+  await sample.check();
+  await page.waitForFunction(() => !document.querySelector('#privacyDialog [data-privacy-sample]').disabled);
+  await page.locator('#privacyDialog .close').click();
 
   // Mobile overflow check at 390x844
   await page.locator('#siteAccountDialog .close').click();

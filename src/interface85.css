@@ -115,8 +115,6 @@ body #calculatorPage .calcpanel,
 body .calculator-grid .calcpanel,
 body #calculatorPage .calc-search-panel,
 body #communityPage.feature-page,
-body #communityPage .public-stat-intro,
-body #communityPage .public-stat-filters,
 body #communityPage .community-query-bar,
 body #communityPage .community-participate-card,
 body #communityParticipateFold .community-participate-card,
@@ -231,7 +229,6 @@ body.lowmotion .minigauge .gem-bar > i::before {
 .mascot-gallery-grid article {
   contain: layout style paint;
 }
-#chunirecTable tbody tr,
 #communityResult tbody tr {
   contain: layout style;
 }
@@ -279,8 +276,7 @@ body .insight-dialog .record-table {
 }
 body #communityPage .record-table thead,
 body .feature-page .record-table thead,
-body .insight-dialog .record-table thead,
-body .public-stat-table thead {
+body .insight-dialog .record-table thead {
   position: static !important;
   z-index: auto !important;
 }
@@ -311,8 +307,7 @@ body[data-art-theme="mate"] .insight-dialog .record-table thead th {
   border-bottom-color: rgba(214, 160, 44, .36) !important;
   box-shadow: 0 2px 6px rgba(138, 92, 16, .08);
 }
-body #communityPage .record-table thead th:first-child,
-body .public-stat-table thead th:first-child {
+body #communityPage .record-table thead th:first-child {
   position: sticky !important;
   left: 0 !important;
   top: 0 !important;
@@ -320,8 +315,7 @@ body .public-stat-table thead th:first-child {
   border-right: 1px solid rgba(118, 152, 214, .28) !important;
   box-shadow: 3px 2px 8px rgba(34, 66, 122, .10);
 }
-body[data-art-theme="mate"] #communityPage .record-table thead th:first-child,
-body[data-art-theme="mate"] .public-stat-table thead th:first-child {
+body[data-art-theme="mate"] #communityPage .record-table thead th:first-child {
   border-right-color: rgba(214, 160, 44, .32) !important;
 }
 body #communityPage .record-table td,
@@ -354,16 +348,14 @@ body[data-art-theme="mate"] #communityPage .record-table tbody tr:hover td,
 body[data-art-theme="mate"] .feature-page .record-table tbody tr:hover td {
   background-color: #ffefc8 !important;
 }
-body #communityPage .record-table tbody td:first-child,
-body .public-stat-table tbody td:first-child {
+body #communityPage .record-table tbody td:first-child {
   position: sticky !important;
   left: 0 !important;
   z-index: 4 !important;
   border-right: 1px solid rgba(118, 152, 214, .22) !important;
   box-shadow: 3px 0 8px rgba(34, 66, 122, .07);
 }
-body[data-art-theme="mate"] #communityPage .record-table tbody td:first-child,
-body[data-art-theme="mate"] .public-stat-table tbody td:first-child {
+body[data-art-theme="mate"] #communityPage .record-table tbody td:first-child {
   border-right-color: rgba(214, 160, 44, .26) !important;
 }
 body #communityPage .record-table th button,
@@ -513,22 +505,19 @@ body[data-art-theme="mate"] .filterpanel .filtervalues:not(:has(.chip input:chec
   border-color: #522902 !important;
   color: #fffaf0 !important;
 }
-body .filterpanel .statechoices label,
-body #rndFiltersDrawer .random-checks label {
+body .filterpanel .statechoices label {
   background: rgba(246, 250, 255, .95) !important;
   border: 1.5px solid rgba(116, 146, 206, .34) !important;
   color: #364563 !important;
   border-radius: 10px !important;
 }
-body .filterpanel .statechoices label:has(input:checked),
-body #rndFiltersDrawer .random-checks label:has(input:checked) {
+body .filterpanel .statechoices label:has(input:checked) {
   background: #254896 !important;
   border-color: #1a336e !important;
   color: #ffffff !important;
   font-weight: 800 !important;
 }
-body[data-art-theme="mate"] .filterpanel .statechoices label:has(input:checked),
-body[data-art-theme="mate"] #rndFiltersDrawer .random-checks label:has(input:checked) {
+body[data-art-theme="mate"] .filterpanel .statechoices label:has(input:checked) {
   background: #9c5308 !important;
   border-color: #6b3403 !important;
   color: #fffaf0 !important;
@@ -654,7 +643,6 @@ body[data-art-theme="mate"] #toolboxDialog {
   box-shadow: 0 22px 54px rgba(102, 68, 12, .22), inset 0 1px 0 rgba(255, 255, 255, .96) !important;
 }
 #toolboxDialog .toolbox-grid,
-#adviceResults,
-#randomSetResults {
+#adviceResults {
   contain: layout style;
 }

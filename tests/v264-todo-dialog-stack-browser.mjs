@@ -32,9 +32,11 @@ try {
   assert.deepEqual((await openIds(page)).sort(), ['todoQueueDialog105', 'toolboxDialog'], 'toolbox must stay open under the list');
 
   // --- Multi-select difficulty chips.
-  const cardDiffs = () => page.evaluate(() => [...document.querySelectorAll('#todoQueueDialog105 .todo-card107 .todo-jacket-wrap264')]
+  const cardDiffs = () => page.evaluate(() => [...document.querySelectorAll('#todoQueueDialog105 .todo-row .course-diff-pill107')]
     .map(el => Number((el.className.match(/diff-(\d)/) || [])[1])));
   const all = await cardDiffs();
+  assert.equal(await page.locator('.todo-diff-chip264').count(), 0, 'filters stay folded until asked for');
+  await page.locator('#todoFiltersToggle').click();
   assert.equal(await page.locator('.todo-diff-chip264').count(), 5, 'BAS–ULT chips must all be present');
   await page.locator('.todo-diff-chip264[data-todo-diff="3"]').click();
   assert.ok((await cardDiffs()).every(d => d === 3), 'MAS chip alone must show MAS only');

@@ -141,7 +141,7 @@ body[data-art-theme=mate] .head .brand>span{color:#5a410e}
 #rankingMode{max-width:280px!important}
 
 /* Frosted surfaces across Sidebar, Home, Filters, Categories, OP, Versions, Calculator, Community, Footer */
-.panel,.filterpanel,.guest-demo-tools,.record-segments,.mascot-panel,.achievement-console,.composite-folder,.public-stat-intro,.insight-panel,.insight-home,.source79-home-tools,#versionPage,.calculator-page .panel,.data-health,#appLoading,.footer{
+.panel,.filterpanel,.guest-demo-tools,.record-segments,.mascot-panel,.achievement-console,.composite-folder,.insight-panel,.insight-home,.source79-home-tools,#versionPage,.calculator-page .panel,.data-health,#appLoading,.footer{
  background:var(--glass-surface-strong)!important;
  backdrop-filter:blur(16px) saturate(1.28)!important;
  -webkit-backdrop-filter:blur(16px) saturate(1.28)!important;

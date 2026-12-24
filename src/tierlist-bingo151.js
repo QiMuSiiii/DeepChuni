@@ -42,7 +42,8 @@ const TIER_PRESETS151={
 };
 
 let tierState151=null;
-let tierSelectedKey151=null; // Tap-to-assign selection for mobile & desktop
+let tierSelectedKey151=null;
+let tierEditRows=false; // Tap-to-assign selection for mobile & desktop
 let tierJpFetchTask304=null,tierCnFetchTask304=null;
 const TIER_LEVEL_ORDER304=['16+','16','15+','15','14+','14','13+','13','12+','12','11+','11','10+','10','9+','9','8+','8','7+','7','6','5','4','3','2','1'];
 const TIER_DIFF_OPTIONS304=[
@@ -397,6 +398,7 @@ function renderTierListTab151(host){
   </div>`;
  };
 
+ const selected=[...st.tiers.flatMap(t=>t.items),...st.dock].find(it=>tierItemKey305(it)===tierSelectedKey151);
  host.innerHTML=`
   <div class="tl151-shell">
    <div class="tl151-topbar">
@@ -408,37 +410,41 @@ function renderTierListTab151(host){
       <option value="feel">T0–T4 体感难度</option>
       <option value="love">本命神曲榜</option>
      </select>
-     <button type="button" class="btn small" id="tlAddRow151">＋ 新增行</button>
-     <button type="button" class="btn small" id="tlExportJson151">导出 JSON</button>
-     <button type="button" class="btn small" id="tlImportJson151">导入 JSON</button>
-     <button type="button" class="btn gold small" id="tlExportPng151">导出高清 PNG</button>
+     <button type="button" class="btn small" id="tlEditRows" aria-pressed="${tierEditRows}">${tierEditRows?'完成':'编辑行'}</button>
+     <button type="button" class="btn gold small" id="tlExportPng151">导出图片</button>
     </div>
    </div>
 
-   <div class="tl151-options-bar">
-    <label><input type="checkbox" id="tlShowConst151"${st.showConst?' checked':''}>显示定数</label>
-    <label><input type="checkbox" id="tlShowScore151"${st.showScore?' checked':''}>叠加个人成绩</label>
-    <label><input type="checkbox" id="tlShowTitle151"${st.showTitle?' checked':''}>显示曲名</label>
-    <span class="tl151-tip">${tierSelectedKey151?'已选中 1 张谱面：点击任意梯度行即可放入！':'支持桌面拖拽排序，也支持点选曲绘 → 点选梯度行（手机友好）'}</span>
+   ${tierEditRows?`<div class="tl-edit">
+    ${st.tiers.map((t,idx)=>`<div class="tl-edit-row">
+     <input type="color" data-tl-color="${esc(t.id)}" value="${esc(t.color)}" aria-label="${esc(t.name)}的颜色">
+     <input type="text" data-tl-rename="${esc(t.id)}" value="${esc(t.name)}" maxlength="12" aria-label="这一行的名称">
+     <button type="button" class="btn small" data-tl-up="${idx}" aria-label="上移"${idx===0?' disabled':''}>↑</button>
+     <button type="button" class="btn small" data-tl-dn="${idx}" aria-label="下移"${idx===st.tiers.length-1?' disabled':''}>↓</button>
+     <button type="button" class="btn small" data-tl-delrow="${esc(t.id)}"${st.tiers.length<=1?' disabled':''}>删除</button>
+    </div>`).join('')}
+    <div class="tl-edit-acts">
+     <button type="button" class="btn small" id="tlAddRow151">新增一行</button>
+     <button type="button" class="btn small" id="tlExportJson151">复制备份</button>
+     <button type="button" class="btn small" id="tlImportJson151">粘贴备份</button>
+    </div>
+    <p>删除一行时，里面的谱面会回到候补池。</p>
+   </div>`:`<div class="tl151-options-bar">
+    <label><input type="checkbox" id="tlShowConst151"${st.showConst?' checked':''}>定数</label>
+    <label><input type="checkbox" id="tlShowScore151"${st.showScore?' checked':''}>我的成绩</label>
+    <label><input type="checkbox" id="tlShowTitle151"${st.showTitle?' checked':''}>曲名</label>
+    <span class="tl151-tip">点一张谱面，再选放到哪一行；电脑上也可以直接拖</span>
    </div>
 
    <div class="tl151-board" id="tlBoard151">
-    ${st.tiers.map((t,idx)=>`
+    ${st.tiers.map(t=>`
      <div class="tl151-row${tierSelectedKey151?' is-drop-ready':''}" data-tl-tier="${esc(t.id)}">
-      <div class="tl151-row-head" style="background:${esc(t.color)}">
-       <input type="text" class="tl151-row-name" data-tl-rename="${esc(t.id)}" value="${esc(t.name)}" maxlength="12" aria-label="梯度名称">
-       <div class="tl151-row-tools">
-        <input type="color" class="tl151-color" data-tl-color="${esc(t.id)}" value="${esc(t.color)}" title="修改行颜色">
-        <button type="button" data-tl-up="${idx}" title="上移"${idx===0?' disabled':''}>↑</button>
-        <button type="button" data-tl-dn="${idx}" title="下移"${idx===st.tiers.length-1?' disabled':''}>↓</button>
-        <button type="button" data-tl-delrow="${esc(t.id)}" title="删除此行"${st.tiers.length<=1?' disabled':''}>×</button>
-       </div>
-      </div>
+      <div class="tl151-row-head" style="background:${esc(t.color)}"><b class="tl-row-name">${esc(t.name)}</b></div>
       <div class="tl151-dropzone" data-tl-drop="${esc(t.id)}">
-       ${t.items.map(it=>tileHtml(it,false)).join('')||'<span class="tl151-empty-slot">拖拽或点选谱面放到这里</span>'}
+       ${t.items.map(it=>tileHtml(it,false)).join('')||'<span class="tl151-empty-slot">还没有谱面</span>'}
       </div>
      </div>`).join('')}
-   </div>
+   </div>`}
 
    <section class="tl151-dock-panel">
     <div class="tl151-dock-head">
@@ -489,13 +495,21 @@ function renderTierListTab151(host){
      ${st.dock.map(it=>tileHtml(it,true)).join('')||'<span class="tl151-empty-slot">从上方搜索曲目，或一键导入 B50 / 按等级批量导入</span>'}
     </div>
    </section>
+   ${selected&&!tierEditRows?`<div class="tl-assign" role="group" aria-label="把${esc(selected.title)}放到">
+    <span><b>${esc(selected.title)}</b>放到</span>
+    <div>
+     ${st.tiers.filter(t=>!t.items.includes(selected)).map(t=>`<button type="button" class="tl-assign-tier" data-tl-assign="${esc(t.id)}" style="--tier:${esc(t.color)}">${esc(t.name)}</button>`).join('')}
+     ${st.dock.includes(selected)?'':'<button type="button" class="btn small" data-tl-assign="dock">候补池</button>'}
+     <button type="button" class="btn small" data-tl-assign="">取消</button>
+    </div>
+   </div>`:''}
   </div>`;
 
  // Bind header controls
  host.querySelector('#tlTitleInput151').oninput=e=>{st.title=e.target.value;saveTierState151();};
- host.querySelector('#tlShowConst151').onchange=e=>{st.showConst=e.target.checked;saveTierState151();renderTierListTab151(host);};
- host.querySelector('#tlShowScore151').onchange=e=>{st.showScore=e.target.checked;saveTierState151();renderTierListTab151(host);};
- host.querySelector('#tlShowTitle151').onchange=e=>{st.showTitle=e.target.checked;saveTierState151();renderTierListTab151(host);};
+ if(!tierEditRows)host.querySelector('#tlShowConst151').onchange=e=>{st.showConst=e.target.checked;saveTierState151();renderTierListTab151(host);};
+ if(!tierEditRows)host.querySelector('#tlShowScore151').onchange=e=>{st.showScore=e.target.checked;saveTierState151();renderTierListTab151(host);};
+ if(!tierEditRows)host.querySelector('#tlShowTitle151').onchange=e=>{st.showTitle=e.target.checked;saveTierState151();renderTierListTab151(host);};
 
  host.querySelector('#tlPresetSel151').onchange=e=>{
   const p=TIER_PRESETS151[e.target.value];if(!p)return;
@@ -505,7 +519,12 @@ function renderTierListTab151(host){
   st.dock=[...keepItems,...st.dock];
   saveTierState151();renderTierListTab151(host);
  };
- host.querySelector('#tlAddRow151').onclick=()=>{
+ host.querySelector('#tlEditRows').onclick=()=>{tierEditRows=!tierEditRows;tierSelectedKey151=null;renderTierListTab151(host);host.querySelector('#tlEditRows').focus({preventScroll:true});};
+ host.querySelectorAll('[data-tl-assign]').forEach(b=>b.onclick=()=>{
+  if(b.dataset.tlAssign)moveTierItem151(st,tierSelectedKey151,b.dataset.tlAssign);
+  tierSelectedKey151=null;renderTierListTab151(host);
+ });
+ if(tierEditRows)host.querySelector('#tlAddRow151').onclick=()=>{
   st.tiers.push({id:'t'+Date.now(),name:'新梯度',color:'#6366f1',items:[]});
   saveTierState151();renderTierListTab151(host);
  };
@@ -513,7 +532,7 @@ function renderTierListTab151(host){
   inp.oninput=()=>{const row=st.tiers.find(t=>t.id===inp.dataset.tlRename);if(row){row.name=inp.value;saveTierState151();}};
  });
  host.querySelectorAll('[data-tl-color]').forEach(inp=>{
-  inp.oninput=()=>{const row=st.tiers.find(t=>t.id===inp.dataset.tlColor);if(row){row.color=inp.value;inp.closest('.tl151-row-head').style.background=inp.value;saveTierState151();}};
+  inp.oninput=()=>{const row=st.tiers.find(t=>t.id===inp.dataset.tlColor);if(row){row.color=inp.value;saveTierState151();}};
  });
  host.querySelectorAll('[data-tl-up]').forEach(b=>b.onclick=()=>{
   const i=Number(b.dataset.tlUp);if(i>0){[st.tiers[i-1],st.tiers[i]]=[st.tiers[i],st.tiers[i-1]];saveTierState151();renderTierListTab151(host);}
@@ -604,17 +623,17 @@ function renderTierListTab151(host){
 
  host.querySelector('#tlClearDock151').onclick=()=>{st.dock=[];tierSelectedKey151=null;saveTierState151();renderTierListTab151(host);};
  host.querySelector('#tlExportPng151').onclick=()=>exportTierListPng151();
- host.querySelector('#tlExportJson151').onclick=()=>core.copyText(JSON.stringify(st),'已复制梯度表 JSON 模板，可随时导入复原');
- host.querySelector('#tlImportJson151').onclick=()=>{
-  const raw=prompt('粘贴之前导出的梯度表 JSON：');
+ if(tierEditRows)host.querySelector('#tlExportJson151').onclick=()=>core.copyText(JSON.stringify(st),'已复制，找个地方存好；要恢复时点「粘贴备份」');
+ if(tierEditRows)host.querySelector('#tlImportJson151').onclick=()=>{
+  const raw=prompt('粘贴之前复制的备份：');
   if(!raw)return;
   try{
    const parsed=JSON.parse(raw);
    if(!Array.isArray(parsed.tiers)||!parsed.tiers.length)throw Error('invalid');
    tierState151={title:parsed.title||'导入的梯度表',tiers:parsed.tiers.map(t=>({...t,items:normalizeTierItems305(t?.items)})),dock:normalizeTierItems305(parsed.dock),showConst:parsed.showConst!==false,showScore:Boolean(parsed.showScore),showTitle:parsed.showTitle!==false,...normalizeTierImportFilters304(parsed)};
    saveTierState151();renderTierListTab151(host);
-   if(typeof toast==='function')toast('梯度表模板已导入');
-  }catch{if(typeof toast==='function')toast('JSON 格式无效');}
+   if(typeof toast==='function')toast('梯度表已恢复');
+  }catch{if(typeof toast==='function')toast('这不是梯度表的备份');}
  };
 
  // Drag-and-drop + universal tap-to-assign bindings
