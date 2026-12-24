@@ -1750,8 +1750,10 @@ const renderCardsPrevious=renderCards;renderCards=function(){
       }else if(!isRecents){
         const inversion=detectScoreInversion(r,rows);
         if(inversion){
-          el.classList.add('op-score-inversion');
-          badges.push(`<span class="op-inversion-badge" title="${esc(inversion.label)} · 推荐推分">★ ${esc(inversion.short)}</span>`);
+          // Not having played the higher chart is a plain fact; red is for a played one that is worth less.
+          const unplayed=inversion.short.match(/[^ ]未打/)?.[0];
+          if(!unplayed)el.classList.add('op-score-inversion');
+          badges.push(unplayed?`<span class="op-unplayed-tag" title="${esc(inversion.label)}">${unplayed}</span>`:`<span class="op-inversion-badge" title="${esc(inversion.label)} · 推荐推分">★ ${esc(inversion.short)}</span>`);
         }
         if(playerOPSelected()){
           const isCounted=isChartCountedInPlayerOP(r,rows);
