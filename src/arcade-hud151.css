@@ -1888,9 +1888,9 @@ body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme=
  color:#e2e8f0!important;
  border-color:rgba(148,163,184,.32)!important;
 }
-body[data-art-theme="paradiselost"] .bg257-preset-pill.is-active,
-body[data-art-theme="paradiselost"] .bg257-chip.is-on:not(.bg257-diff-chip),
-body[data-art-theme="paradiselost"] .bg257-seg-mini button.is-on{
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .bg257-preset-pill.is-active,
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .bg257-chip.is-on:not(.bg257-diff-chip),
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .bg257-seg-mini button.is-on{
  color:#052e2b!important;
 }
 body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .bg257-field-head,

@@ -1775,7 +1775,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(dialog, .
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog, #toolboxDialog, #storyArchiveDialog139, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #socialDetailDialog100, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(h2, h3, h4, b, strong) {
   color: #fff8ec !important;
 }
-html:root body[data-art-theme="origin"] :is(dialog, .insight-dialog, #toolboxDialog, #storyArchiveDialog139, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #socialDetailDialog100, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(p, label, small, span:not(.df-tag188):not(.source79-prov226), li, .note, .share-export-status, .appearance-theme p, .toolbox-intro) {
+html:root body[data-art-theme="origin"] :is(dialog, .insight-dialog, #toolboxDialog, #storyArchiveDialog139, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #socialDetailDialog100, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(p, label, small:not(:where(:is(.pg244-tab, .story-wv-tab139).is-active > *)), span:not(.df-tag188):not(.source79-prov226):not(:where(:is(.arcade-tab151, .story-wv-tab139).is-active > *)):not(:where(.course-tier-badge107)), li, .note, .share-export-status, .appearance-theme p, .toolbox-intro) {
   color: #e0c9b2;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog) :is(
@@ -2160,7 +2160,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
   .insight-body .note,
-  .advice-result .advice-song span,
+  .advice-result .advice-song span:not(:where(.advice-diff-badge127)),
   .advice-result > small,
   .advice-result .insight-gain small,
   .advice-result .insight-gain.is-muted,

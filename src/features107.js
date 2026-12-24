@@ -2701,7 +2701,7 @@ async function renderMyCharaLorePreview139(box,chara){
      <p class="net-chara-lore-desc139">${outfitLines.length?outfitLines.map(x=>esc(x)).join(' · '):esc(chara.obtain||'可在企鹅装扮中自由搭配服装、头饰、脸部、肤色、手持、前景与背景。')}</p>
     </div>
     <div class="net-chara-lore-actions139">
-     <button type="button" class="btn small primary" id="myCharaEquipPenguinBtn244">设为主页看板/头像</button>
+     <button type="button" class="btn small gold" id="myCharaEquipPenguinBtn244">设为主页看板/头像</button>
      <button type="button" class="btn small gold" id="myCharaEditPenguinBtn244">修改企鹅装扮</button>
     </div>
    </div>
