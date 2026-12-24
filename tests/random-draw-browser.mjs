@@ -1,0 +1,51 @@
+// Random draw: the choices narrow the pool, a tap on a row opens the chart, and its 待打 button is separate.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { previewServer } from './preview-server.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const server = await previewServer(), browser = await chromium.launch({ channel: 'chrome', headless: true });
+try {
+  const page = await (await browser.newContext({ viewport: { width: 375, height: 812 } })).newPage();
+  await page.goto(server.url);
+  await page.waitForFunction(() => current && !document.body.classList.contains('app-loading'));
+  await page.locator('#openToolboxBtn').click();
+  await page.locator('[data-toolbox-id="random"]').click();
+  const rows = page.locator('#randomSetResults .course-row');
+  await rows.first().waitFor();
+  assert.equal(await rows.count(), 3);
+  const todo = rows.first().locator('.todo-btn105');
+  await todo.waitFor();
+  assert.equal(await rows.first().locator('button').count(), 2);
+  const box = await todo.boundingBox();
+  assert.ok(box.height <= 30 && box.width <= 70, JSON.stringify(box));
+  await todo.click();
+  assert.equal(await todo.getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#detailDialog[open]').count(), 0);
+  const pool = async () => Number((await page.locator('#randomPoolCount').innerText()).match(/(\d+) 首符合/)?.[1] || 0);
+  const everything = await pool();
+  await page.locator('[data-rnd-level="14"]').click();
+  const level = await pool();
+  assert.ok(level > 0 && level < everything);
+  for (const pill of await rows.locator('.course-diff-pill107').allInnerTexts()) assert.match(pill, / 14$/);
+  await page.locator('#rndGoal').selectOption('fresh');
+  assert.equal(await pool(), 0, 'the demo player has played everything');
+  assert.match(await page.locator('#randomSetResults').innerText(), /没有符合条件/);
+  await page.locator('#rndGoal').selectOption('');
+  await page.locator('#rndCount').selectOption('4');
+  assert.equal(await rows.count(), 4);
+  const title = await rows.first().locator('.course-row-open').innerText();
+  await rows.first().click({ position: { x: 20, y: 20 } });
+  await page.locator('#detailDialog[open]').waitFor();
+  assert.ok((await page.locator('#detailDialog').innerText()).includes(title));
+  await page.locator('#detailDialog .close, #detailDialog button[value="close"]').first().click();
+  await page.locator('#randomSetDialog .close').click();
+  assert.equal(await page.locator('.rnd-page').isVisible(), false);
+  // A search left on 乐曲成绩 narrows the draw, and says so.
+  await page.evaluate(() => { document.querySelector('#searchInput').value = 'Fracture Ray'; openRandomSet(3); });
+  await page.locator('.rnd-page').waitFor();
+  await page.locator('[data-rnd-level="14"]').click();
+  assert.equal(await rows.count(), 1);
+  await page.locator('#rndPage').uncheck();
+  assert.equal(await rows.count(), 3);
+  console.log('PASS random-draw-browser');
+} finally { await browser.close(); await server.close(); }

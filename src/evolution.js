@@ -79,7 +79,7 @@ const HOME_TOOL_LIST=[
  {id:'challenges',homeId:'homeChallenges',shortLabel:'挑战课题',label:'挑战课题',icon:'',desc:'查看进行中的课题，同步成绩或上传截图即可完成',run:()=>typeof window.openChallengesDialog==='function'&&window.openChallengesDialog()},
  {id:'rating',homeId:'homeRatingAdvice',shortLabel:'推 Rating',label:'推 Rating',icon:'',desc:'按当前曲库与定数推荐高收益曲目',run:()=>openRecommendations('rating')},
  {id:'op',homeId:'homeOPAdvice',shortLabel:'补 OP',label:'补 OP',icon:'',desc:'排查低达成率与可冲 SSS+ / AJ 谱面',run:()=>openRecommendations('op')},
- {id:'random',homeId:'homeRandomTool',shortLabel:'随机抽曲',label:'随机抽曲',icon:'',desc:'按定数与范围抽取练习曲单',run:()=>openRandomSet(3)},
+ {id:'random',homeId:'homeRandomTool',shortLabel:'随机抽曲',label:'随机抽曲',icon:'',desc:'按难度、等级和自己的成绩随机抽几首',run:()=>openRandomSet(3)},
  {id:'lookup',homeId:'homeLookup79',shortLabel:'好友查分',label:'好友查分',icon:'',desc:'输入落雪好友码查看公开资料与 B50',run:()=>typeof openLookup79==='function'&&openLookup79()},
  {id:'growth',homeId:'homeGrowth79',shortLabel:'成长记录',label:'成长记录',icon:'',desc:'查看历次同步成长曲线，为每次成长生成战报图',run:()=>typeof openGrowth79==='function'&&openGrowth79(current?.sourceId)},
  {id:'versions',homeId:'homeVersionImpact',shortLabel:'定数变化',label:'定数变化',icon:'',desc:'对比国服/日服及版本间定数升降影响',run:()=>openVersionImpact()},
@@ -461,7 +461,7 @@ function renderEvolutionRecordTools(){
 
 let feedbackActiveTab='submit';
 // Wish board UI: wishes76.js.
-let randomSetCount=3,randomSetMinConst='',randomSetMaxConst='',randomSetDiffs=new Set(['2','3','4']),randomSetVersions=new Set(),randomFiltersOpen=false;
+let randomSetCount=3,randomSetDiffs=new Set(['2','3','4']),randomSetLevels=new Set(),randomSetGoal='',randomSetVersion='';
 
 function toleranceMarkup(r){
  const data=chartTolerance(r);

@@ -15,11 +15,16 @@ try{
   const tab=id=>page.locator('nav [data-tab="'+id+'"]').click();
   await tab('op');
   const stableOp=await page.evaluate(()=>{
+    // The comparison with the home page only shows once a filter makes the two differ.
+    const matching=document.querySelectorAll('.op-scope-comparison').length;
+    const level=document.querySelector('[data-group="diff"][value="2"]');level.checked=true;render();
     const comparison=document.querySelector('.op-scope-comparison details');
     comparison.open=true;
     const previous=document.querySelector('#progress').firstElementChild;
     render();
-    return comparison.isConnected&&comparison.open&&document.querySelector('#progress').firstElementChild===previous;
+    const kept=matching===0&&comparison.isConnected&&comparison.open&&document.querySelector('#progress').firstElementChild===previous;
+    document.querySelector('#useHomeOPScope').click();
+    return kept&&!document.querySelector('.op-scope-comparison');
   });
   assert.ok(stableOp,'An open summary survives an unrelated refresh.');
   await tab('community');

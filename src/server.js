@@ -2728,7 +2728,7 @@ footer a.cta{display:inline-flex;padding:9px 16px;border-radius:999px;background
     const clash=await env.DB.prepare('SELECT user_id FROM user_showcase199 WHERE handle=? AND user_id!=?').bind(rawHandle,user.id).first();
     if(clash)throw new AppError('该短链接名已被其他玩家使用，请换一个',409);
    }
-   if(showcaseEnabled&&!rawHandle)throw new AppError('开启公开个人展柜前请先设置专属短链名');
+   if(showcaseEnabled&&!rawHandle)throw new AppError('先设置短链名，才能公开展柜');
    const bio=String(b.bio??'').replace(/[\r\n\t]+/g,' ').trim().slice(0,120);
    const pinnedCharts=parsePinned199(JSON.stringify(Array.isArray(b.pinnedCharts)?b.pinnedCharts:[]));
    const now=Date.now();
@@ -2782,7 +2782,7 @@ footer a.cta{display:inline-flex;padding:9px 16px;border-radius:999px;background
    if(!targetUser)throw new AppError('未找到该玩家，请核对专属短链名或用户名',404);
    if(String(targetUser.id)===String(user.id))throw new AppError('不能将自己添加为劲敌哦');
    if(Number(targetUser.rival_enabled)!==1){
-    throw new AppError('对方尚未开启「允许劲敌 1v1 对比」，请先请对方在「工具箱 → 公开个人展柜」中打开劲敌授权开关',403);
+    throw new AppError('对方还没有允许别人把 TA 加为劲敌。请让对方在「账号中心 → 隐私设置」里打开',403);
    }
    const existing=await env.DB.prepare('SELECT 1 FROM user_rivals199 WHERE user_id=? AND rival_user_id=?').bind(user.id,targetUser.id).first();
    if(!existing){
@@ -2825,7 +2825,7 @@ footer a.cta{display:inline-flex;padding:9px 16px;border-radius:999px;background
   const rel=await env.DB.prepare('SELECT alias FROM user_rivals199 WHERE user_id=? AND rival_user_id=?').bind(user.id,rivalUserId).first();
   if(!rel)throw new AppError('尚未绑定该劲敌',404);
   const rvSc=await env.DB.prepare('SELECT handle,rival_enabled,showcase_enabled FROM user_showcase199 WHERE user_id=?').bind(rivalUserId).first();
-  if(Number(rvSc?.rival_enabled)!==1)throw new AppError('对方已关闭「允许劲敌 1v1 对比」授权',403);
+  if(Number(rvSc?.rival_enabled)!==1)throw new AppError('对方已不允许别人把 TA 加为劲敌',403);
   const [mePlayer,rvPlayer]=await Promise.all([
    qq199LoadPlayerByUserId(env,user.id),
    qq199LoadPlayerByUserId(env,rivalUserId)

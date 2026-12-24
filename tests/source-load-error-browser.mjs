@@ -47,6 +47,13 @@ try {
   await page.unroute(source);
   await ctx.request.delete(server.url + '/api/sources/' + ids[1], { headers });
 
+  // An expired login says so. It is not about another set of scores.
+  await page.evaluate(() => { window.said = []; const show = toast; toast = (text) => { said.push(text); show(text); }; });
+  await page.route(source, (route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"登录已过期，请重新登录"}' }));
+  await page.evaluate(async () => { await idbCache105.clearAllSources(); await selectSessionPlayer('cloud-' + cloudSources[0].id); });
+  assert.deepEqual([await page.evaluate(() => said.at(-1)), await page.evaluate(() => siteUser)], ['登录已过期，请重新登录', null]);
+  await page.unroute(source);
+
   // Deleting a source that cannot be read leaves an account without one, not the failure. A new browser has no cache.
   const other = await (await browser.newContext({ viewport: { width: 1100, height: 800 }, storageState: { cookies: await ctx.cookies(), origins: [] } })).newPage();
   other.on('dialog', (d) => d.accept());

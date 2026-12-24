@@ -32,8 +32,8 @@ try {
   await page.locator('#todoSearchResults164 .todo-search-item164').first().click();
   assert.ok((await page.locator('#todoDiffPick164 [data-todo-pick-diff]').count()) >= 4, 'Separate difficulty buttons must render');
   await page.locator('#todoQuickAddBtn105').click();
-  await page.locator('#todoQueueDialog105 .todo-card107').first().waitFor();
-  assert.ok((await page.locator('#todoQueueDialog105 .todo-card107 .todo-genre-pill164').count()) >= 1, 'Todo cards must show song genre badge');
+  await page.locator('#todoQueueDialog105 .todo-row').first().waitFor();
+  assert.ok((await page.locator('#todoQueueDialog105 .todo-row .course-diff-pill107').count()) >= 1, 'Todo rows must show the difficulty');
 
   // Inline target change on todo item
   const targetSel = page.locator('#todoQueueDialog105 [data-todo-target-sel]').first();
@@ -189,28 +189,28 @@ try {
     window.DeepChuni105.openTodoQueue();
     const openMs = performance.now() - tOpen0;
 
-    const countBefore = document.querySelectorAll('#todoQueueDialog105 .todo-card107').length;
+    const countBefore = document.querySelectorAll('#todoQueueDialog105 .todo-row').length;
     const tAdd0 = performance.now();
     document.getElementById('todoQuickAddBtn105').click();
     const addMs = performance.now() - tAdd0;
-    const countAfterAdd = document.querySelectorAll('#todoQueueDialog105 .todo-card107').length;
+    const countAfterAdd = document.querySelectorAll('#todoQueueDialog105 .todo-row').length;
 
     const tTgt0 = performance.now();
-    const sel = document.querySelector('#todoQueueDialog105 .todo-inline-target164');
+    const sel = document.querySelector('#todoQueueDialog105 [data-todo-target-sel]');
     sel.value = 'score:1009500';
     sel.dispatchEvent(new Event('change'));
     const targetMs = performance.now() - tTgt0;
-    const targetValAfter = document.querySelector('#todoQueueDialog105 .todo-inline-target164')?.value;
+    const targetValAfter = document.querySelector('#todoQueueDialog105 [data-todo-target-sel]')?.value;
 
     const tBatch0 = performance.now();
     document.getElementById('todoSmartRtBtn107').click();
     const batchMs = performance.now() - tBatch0;
-    const countAfterBatch = document.querySelectorAll('#todoQueueDialog105 .todo-card107').length;
+    const countAfterBatch = document.querySelectorAll('#todoQueueDialog105 .todo-row').length;
 
     const tDel0 = performance.now();
     document.querySelector('#todoQueueDialog105 [data-todo-del]').click();
     const delMs = performance.now() - tDel0;
-    const countAfterDel = document.querySelectorAll('#todoQueueDialog105 .todo-card107').length;
+    const countAfterDel = document.querySelectorAll('#todoQueueDialog105 .todo-row').length;
 
     document.getElementById('todoQueueDialog105')?.close();
     siteUser = prevUser;

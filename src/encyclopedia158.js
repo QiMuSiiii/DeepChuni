@@ -466,7 +466,6 @@ async function openTrophyGuide158(){
  const isOwnedItem=it=>(it.id!=null&&owned.ids.has(Number(it.id)))||owned.names.has(normalizeSearch158(it.n));
  const ownedInGuideCount=hasOwnedData?items.reduce((n,it)=>n+(isOwnedItem(it)?1:0),0):0;
  const unownedInGuideCount=items.length-ownedInGuideCount;
- const totalCloudOwnedCount=Array.isArray(cloudOwned)?cloudOwned.length:owned.ids.size;
  const canQuickEquip=Boolean(typeof siteUser!=='undefined'&&siteUser&&typeof current==='object'&&current?.sourceId&&hasOwnedData);
  const cloudByName224=new Map();
  for(const ct of (Array.isArray(cloudOwned)?cloudOwned:[])){
@@ -474,27 +473,17 @@ async function openTrophyGuide158(){
  }
  const body=dlg.querySelector('#trophyGuideBody158');
  body.innerHTML=`
-  <div class="encyc-toolbar158">
-   <div class="encyc-search-row158">
-    <input type="search" id="trophySearch158" placeholder="搜索称号、曲名或角色" autocomplete="off" aria-label="搜索称号">
-    <label class="encyc-toggle158"><input type="checkbox" id="trophyHideDisc158"><span>隐藏绝版</span></label>
+  <div class="encyc-toolbar158 trophy-tools">
+   <input type="search" id="trophySearch158" placeholder="搜索称号、曲名或角色" autocomplete="off" aria-label="搜索称号">
+   <div class="trophy-filters">
+    <select id="trophyCat" aria-label="分类">${TROPHY_CATS158.map(([id,label])=>`<option value="${id}">${esc(label)}</option>`).join('')}</select>
+    <select id="trophyRarity" aria-label="稀有度">${TROPHY_RARITIES158.filter(([id])=>id!=='special'||items.some(it=>it.r==='special')).map(([id,label])=>`<option value="${id}">${esc(label)}</option>`).join('')}</select>
+    ${hasFullInventory?`<select id="trophyOwned" aria-label="是否拥有"><option value="all">不限拥有</option><option value="owned">已拥有（${ownedInGuideCount.toLocaleString()}）</option><option value="unowned">未拥有（${unownedInGuideCount.toLocaleString()}）</option></select>`:''}
+   </div>
+   <div class="trophy-status"><span id="trophyHitCount158" role="status"></span>
     <label class="encyc-toggle158"><input type="checkbox" id="trophyCnOnly158"><span>仅国服可拿</span></label>
-   </div>
-   ${hasFullInventory?`<div class="trophy-own-seg224" id="trophyOwnSeg224" role="group" aria-label="已拥有与未拥有对比筛选">
-    <button type="button" class="encyc-chip158 is-active" data-tr-own="all">全部 (${items.length.toLocaleString()})</button>
-    <button type="button" class="encyc-chip158" data-tr-own="owned">✓ 已拥有 (${ownedInGuideCount.toLocaleString()})</button>
-    <button type="button" class="encyc-chip158" data-tr-own="unowned">未拥有 (${unownedInGuideCount.toLocaleString()})</button>
-   </div>`:''}
-   <div class="encyc-pills158" id="trophyRarityBar158" role="group" aria-label="按稀有度筛选">
-    ${TROPHY_RARITIES158.filter(([id])=>id!=='special'||items.some(it=>it.r==='special')).map(([id,label,dot])=>`<button type="button" class="encyc-chip158${id==='all'?' is-active':''}" data-tr-rarity="${id}">${dot?`<i class="r-dot158" style="background:${dot}"></i>`:''}${esc(label)}</button>`).join('')}
-   </div>
-   <div class="encyc-pills158 is-scroll158" id="trophyCatBar158" role="group" aria-label="按分类筛选">
-    ${TROPHY_CATS158.map(([id,label])=>`<button type="button" class="encyc-chip158${id==='all'?' is-active':''}" data-tr-cat="${id}">${esc(label)}</button>`).join('')}
-   </div>
-   <div class="encyc-stats-line158">
-    <span id="trophyHitCount158"></span>
-    <span>${hasFullInventory?`图鉴已拥有 ${ownedInGuideCount} / ${items.length}（账户共持有 ${totalCloudOwnedCount} 个称号，支持直接佩戴）`:'落雪仅提供当前佩戴称号，使用 DeepChuni 直连同步后即可全量对比已拥有/未拥有并一键佩戴'}</span>
-   </div>
+    <label class="encyc-toggle158"><input type="checkbox" id="trophyHideDisc158"><span>隐藏绝版</span></label></div>
+   ${hasFullInventory?'':'<p class="trophy-hint">想看自己有哪些称号，请用「DeepChuni 直连」同步一次。</p>'}
   </div>
   <div class="trophy-scroll158" id="trophyScroll158">
    <div class="trophy-grid158" id="trophyGrid158"></div>
@@ -513,7 +502,7 @@ async function openTrophyGuide158(){
   const songChips=(it.sids||[]).slice(0,4).map((sid,idx)=>{
    const sObj=songsMap.get(Number(sid));
    const label=sObj?.title||it.sn?.[idx]||('#'+sid);
-   return `<button type="button" class="trophy-song-btn158" data-tr-song="${Number(sid)}" title="查看 ${esc(label)} 详情">♪ ${esc(label)}</button>`;
+   return `<button type="button" class="trophy-song" data-tr-song="${Number(sid)}" title="查看 ${esc(label)} 详情">♪ ${esc(label)}</button>`;
   }).join('');
   return `<article class="trophy-item158 is-home-plate167" data-rarity="${esc(rNorm)}">
    <div class="trophy-item-top158 is-plate-top167">
@@ -528,7 +517,7 @@ async function openTrophyGuide158(){
    </div>
    <div class="trophy-cond-zh158">${esc(it.cz||it.cj||'条件见官方说明')}${it.nt?' · '+esc(it.nt):''}${it.guide?' · <a href="https://info-chunithm.sega.jp/8226/" target="_blank" rel="noopener noreferrer">官方适用范围</a>':''}</div>
    ${showJa?`<div class="trophy-cond-ja158" lang="ja">${esc(it.cj)}</div>`:''}
-   ${songChips?`<div class="trophy-songs158">${songChips}</div>`:''}
+   ${songChips?`<div class="trophy-songs">${songChips}</div>`:''}
   </article>`;
  };
 
@@ -549,7 +538,7 @@ async function openTrophyGuide158(){
    return true;
   });
   const hitEl=body.querySelector('#trophyHitCount158');
-  if(hitEl)hitEl.innerHTML=`共收录 <b>${items.length.toLocaleString()}</b> 个称号 · 当前命中 <b>${filtered.length.toLocaleString()}</b> 个`;
+  if(hitEl)hitEl.textContent=filtered.length.toLocaleString()+' 个称号';
   const rule=data.characterRule;
   if(rule&&state.rarity==='platina'&&(state.cat==='all'||state.cat==='chara')&&state.ownFilter!=='owned'){
    const text=normalizeSearch158([rule.n,rule.cz,rule.nt].join(' '));
@@ -674,28 +663,10 @@ async function openTrophyGuide158(){
  };
  body.querySelector('#trophyHideDisc158').onchange=e=>{state.hideDisc=e.target.checked;state.limit=80;renderList();};
  body.querySelector('#trophyCnOnly158').onchange=e=>{state.cnOnly=e.target.checked;state.limit=80;renderList();};
- body.querySelectorAll('[data-tr-own]').forEach(btn=>{
-  btn.onclick=()=>{
-   state.ownFilter=btn.dataset.trOwn||'all';state.limit=80;
-   body.querySelectorAll('[data-tr-own]').forEach(b=>b.classList.toggle('is-active',b===btn));
-   renderList();
-  };
- });
-
- body.querySelectorAll('[data-tr-rarity]').forEach(btn=>{
-  btn.onclick=()=>{
-   state.rarity=btn.dataset.trRarity;state.limit=80;
-   body.querySelectorAll('[data-tr-rarity]').forEach(b=>b.classList.toggle('is-active',b===btn));
-   renderList();
-  };
- });
- body.querySelectorAll('[data-tr-cat]').forEach(btn=>{
-  btn.onclick=()=>{
-   state.cat=btn.dataset.trCat;state.limit=80;
-   body.querySelectorAll('[data-tr-cat]').forEach(b=>b.classList.toggle('is-active',b===btn));
-   renderList();
-  };
- });
+ for(const [id,key] of [['trophyCat','cat'],['trophyRarity','rarity'],['trophyOwned','ownFilter']]){
+  const select=body.querySelector('#'+id);
+  if(select)select.onchange=()=>{state[key]=select.value;state.limit=80;renderList();};
+ }
  renderList();
 }
 

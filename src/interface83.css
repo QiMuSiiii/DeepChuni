@@ -161,8 +161,6 @@ body[data-art-theme="mate"] .calc-song-search-results {
 }
 
 /* Community sub-panels & inputs */
-body #communityPage .public-stat-intro,
-body #communityPage .public-stat-filters,
 body #communityPage .community-query-bar,
 body #communityPage .community-participate-card,
 body #communityPage .community-participate-fold,
@@ -177,8 +175,6 @@ body #communityPage .feature-controls {
  -webkit-backdrop-filter: blur(10px) saturate(1.22) !important;
 }
 
-body[data-art-theme="mate"] #communityPage .public-stat-intro,
-body[data-art-theme="mate"] #communityPage .public-stat-filters,
 body[data-art-theme="mate"] #communityPage .community-query-bar,
 body[data-art-theme="mate"] #communityPage .community-participate-card,
 body[data-art-theme="mate"] #communityPage .community-participate-fold,
@@ -282,58 +278,21 @@ body #communityPage {
  margin: 0 !important;
 }
 
-#communityPage .public-stat-compact {
- padding: 9px 11px !important;
- margin-bottom: 8px !important;
- border-radius: 13px !important;
- border-left: 3px solid rgba(94, 148, 232, .56) !important;
-}
 
-body[data-art-theme="mate"] #communityPage .public-stat-compact {
- border-left-color: rgba(214, 156, 36, .62) !important;
-}
 
-#communityPage .public-stat-compact .public-stat-head {
- display: flex;
- align-items: center;
- justify-content: space-between;
- gap: 6px 10px;
- flex-wrap: nowrap;
-}
 
-#communityPage .public-stat-compact .public-stat-meta {
- display: flex;
- align-items: baseline;
- flex-wrap: wrap;
- gap: 3px 8px;
- min-width: 0;
- flex: 1 1 0;
- font-size: 11.5px;
- color: var(--muted);
-}
 
-#communityPage .public-stat-compact .public-stat-meta b {
- font-size: 14.5px;
- color: var(--ink);
-}
 
-#communityPage .public-stat-compact .public-stat-meta small {
- font-size: 11px;
- color: var(--muted);
-}
 
-#communityPage .public-stat-compact .public-stat-actions {
- flex: 0 0 auto;
-}
 
-#communityPage .public-stat-compact .public-stat-actions .btn.small {
- min-height: 26px !important;
- height: 26px !important;
- padding: 0 9px !important;
- font-size: 11px !important;
- border-radius: 999px !important;
- white-space: nowrap !important;
-}
+
+
+
+
+
+
+
+
 
 .community-help-fold {
  margin-top: 6px;
@@ -510,32 +469,27 @@ body #communityPage .community-status-pill {
 }
 
 /* Compact community filter bars so table/results appear near the top */
-body #communityPage .local-community-filters,
-body #communityPage .public-stat-filters {
+body #communityPage .local-community-filters {
  gap: 7px !important;
  padding: 8px 10px !important;
  margin-bottom: 8px !important;
  border-radius: 13px !important;
 }
 
-#communityPage .local-community-filters label,
-#communityPage .public-stat-filters label {
+#communityPage .local-community-filters label {
  gap: 3px !important;
  font-size: 11.5px !important;
  min-width: 96px !important;
 }
 
 #communityPage .local-community-filters select,
-#communityPage .local-community-filters input,
-#communityPage .public-stat-filters select,
-#communityPage .public-stat-filters input {
+#communityPage .local-community-filters input {
  min-height: 35px !important;
  font-size: 13px !important;
  padding: 4px 8px !important;
 }
 
-#communityPage .local-community-filters button,
-#communityPage .public-stat-filters button {
+#communityPage .local-community-filters button {
  min-height: 35px !important;
  font-size: 12px !important;
 }
@@ -550,11 +504,7 @@ body #communityPage .public-stat-filters {
  #communityPage .community-tabs {
   margin-bottom: 8px;
  }
- #communityPage .public-stat-compact {
-  padding: 7px 9px !important;
-  margin-bottom: 6px !important;
- }
- body #communityPage .public-stat-filters,
+ 
  body #communityPage .local-community-filters {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -563,13 +513,11 @@ body #communityPage .public-stat-filters {
   padding: 7px 8px !important;
   margin-bottom: 6px !important;
  }
- #communityPage .public-stat-filters .stat-search,
  #communityPage .local-community-filters label:last-of-type {
   grid-column: auto !important;
   min-width: 0 !important;
   width: 100% !important;
  }
- #communityPage .public-stat-filters > button,
  #communityPage .local-community-filters > button {
   grid-column: auto !important;
   min-width: 0 !important;

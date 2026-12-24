@@ -1,45 +1,8 @@
 // Public source statistics stay separate from the opt-in, version-isolated site sample.
 var chunirecData=globalThis.chunirecData??null,communityMode=globalThis.communityMode||'chunirec';
-let chunirecLoading=null,chunirecPage=1,chunirecSort='players',chunirecDirection=-1,chunirecSubView108='records',chunirecBestBand108='';
+let chunirecLoading=null;
 let externalSource108='merged',externalBand108='all',externalDiff108='all',externalLevel108='',externalSearch108='',externalPage108=1,externalPageSize108=50,externalSort108='players',externalSortDir108=-1;
 const chunisupportBandCache107=new Map();
-const CHUNIREC_METRICS=[['s','S'],['ss','SS'],['ssp','SS+'],['sss','SSS'],['sssp','SSS+'],['aj','AJ'],['fc','FC'],['max','MAX']];
-function chunirecRate(row,metric){return row.players>0&&Number.isFinite(row.counts?.[metric])?row.counts[metric]/row.players*100:null;}
-let chunirecSearchState91=null;
-function resetChunirecSearch91(){chunirecSearchState91=null;}
-function chunirecSearchMatch91(row,query){
- const normFn=typeof searchNorm173==='function'?searchNorm173:normalizedAliasText;
- const q=normFn(query);if(!q)return true;
- const direct=[row.title,row.reading,...(row.aliases||[])].join(' ');
- if(normFn(direct).includes(q))return true;
- const sources=[typeof baseCatalog==='undefined'?null:baseCatalog,typeof queryCatalog==='undefined'?null:queryCatalog,typeof catalog==='undefined'?null:catalog];
- if(!chunirecSearchState91||sources.some((s,i)=>s!==chunirecSearchState91.sources[i])){
-  const titles=new Map(),songs=new Map();
-  for(const source of sources)for(const song of source?.songs||[]){const title=normalizedAliasText(song.title);if(!titles.has(title))titles.set(title,new Set());titles.get(title).add(Number(song.id));songs.set(Number(song.id),song);}
-  chunirecSearchState91={sources,titles,songs,cache:new Map()};
- }
- const state=chunirecSearchState91,k=String(row.title)+'\0'+String(row.reading||'')+'\0'+String(row.difficulty);let entry=state.cache.get(k);
- if(!entry){
-  const title=normalizedAliasText(row.title),ids=new Set([...(state.titles.get(title)||[]),...(typeof CHUNIREC_SONG_IDS91==='object'?CHUNIREC_SONG_IDS91[title]||[]:[])]),terms=[direct];
-  for(const id of ids){terms.push(...(aliasIndex.get(id)||[]),...(pinyinData[id]||[]));if(typeof BUILTIN_JP_ALIASES!=='undefined')terms.push(...(BUILTIN_JP_ALIASES.find(s=>s.id===id)?.aliases||[]));}
-  const credits=[];
-  for(const id of ids){const song=state.songs.get(id);if(!song)continue;const chart=song.difficulties?.find(d=>Number(d.difficulty)===Number(row.difficulty));credits.push({artist:song.artist||'',note_designer:chart?.note_designer||''});}
-  const creators=[];
-  if(credits.length&&credits.length===ids.size){const common={};for(const field of ['artist','note_designer']){const values=new Set(credits.map(r=>normalizedAliasText(r[field])));common[field]=values.size===1?credits[0][field]:'';}creators.push(common);terms.push(common.artist,common.note_designer);if(typeof creatorSearchTerms103==='function')terms.push(creatorSearchTerms103(common,'all',false));}
-  entry={plain:normFn(terms.join(' ')),source:terms.join(' '),roman:null,creators};state.cache.set(k,entry);
- }
- const scoped=typeof creatorQuery103==='function'?creatorQuery103(query):null;
- if(scoped)return entry.creators.some(r=>creatorSearchMatch103(r,scoped.value,scoped.role));
- if(entry.plain.includes(q))return true;
- const tokens=typeof searchTokens173==='function'?searchTokens173(query):[q];
- if(tokens.length>1&&tokens.every(tok=>entry.plain.includes(tok)))return true;
- if(typeof creatorSearchMatch103==='function'&&entry.creators.some(r=>creatorSearchMatch103(r,query)))return true;
- if(!/[a-z]/i.test(q)||!globalThis.pinyinPro?.pinyin)return false;
- if(entry.roman===null)entry.roman=normFn(globalThis.pinyinPro.pinyin(entry.source,{toneType:'none'})+' '+globalThis.pinyinPro.pinyin(entry.source,{pattern:'first',toneType:'none'}));
- return entry.roman.includes(q);
-}
-function chunirecFilter(all,{difficulty='3',level='',search=''}={}){return all.filter(r=>(difficulty==='all'||String(r.difficulty)===difficulty)&&(!level||r.level===level)&&(!search.trim()||chunirecSearchMatch91(r,search)));}
-function chunirecSorted(all,metric,direction){return [...all].sort((a,b)=>{if(metric==='title')return a.title.localeCompare(b.title,'ja')*direction;const av=metric==='players'?a.players:chunirecRate(a,metric),bv=metric==='players'?b.players:chunirecRate(b,metric);return av==null?bv==null?0:1:bv==null?-1:(av-bv)*direction||a.title.localeCompare(b.title,'ja');});}
 function externalBandKeys108(){
  const out=[];
  for(let b=150;b<=177;b++)out.push((b/10).toFixed(1));
@@ -407,88 +370,6 @@ function renderCommunityPage(){
  if(!$('#externalTableWrap'))setupExternalPanel108();
  else if(externalRecData108||externalSupData108)renderExternalTable108();
 }
-function chunirecBestBandKeys108(d=chunirecData){
- const bands=d?.bestStats?.bands;if(!bands||typeof bands!=='object')return [];
- return Object.keys(bands).filter(k=>Array.isArray(bands[k])&&bands[k].length>0).sort((a,b)=>Number(a)-Number(b));
-}
-function defaultChunirecBestBand108(keys){
- if(!keys.length)return '';
- const r=Number(current?.player?.rating);
- if(Number.isFinite(r)){
-  const fk=(Math.floor(Math.max(0,r)*10+1e-7)/10).toFixed(1);
-  if(keys.includes(fk))return fk;
-  if(r<Number(keys[0]))return keys[0];
-  if(r>Number(keys[keys.length-1]))return keys[keys.length-1];
- }
- return keys.includes('16.5')?'16.5':keys[Math.floor(keys.length/2)];
-}
-function setupChunirec(){
- const d=chunirecData;if(!d||!$('#chunirecPanel'))return;
- const levels=[...new Set(d.charts.map(c=>c.level).filter(Boolean))].sort((a,b)=>(parseFloat(b)+(b.includes('+')?.5:0))-(parseFloat(a)+(a.includes('+')?.5:0)));
- const bestKeys=chunirecBestBandKeys108(d),hasBest=bestKeys.length>0;
- if(!hasBest)chunirecSubView108='records';
- if(!chunirecBestBand108||!bestKeys.includes(chunirecBestBand108))chunirecBestBand108=defaultChunirecBestBand108(bestKeys);
- const isBest=chunirecSubView108==='best'&&hasBest;
- const sourceHref=isBest?`https://chunirec.net/stat/best?rc=${Math.round(Number(chunirecBestBand108)*10)}&region=jp2`:'https://chunirec.net/stat/records/mas';
- $('#chunirecPanel').innerHTML=externalSourceTabs108()+`<div class="public-stat-intro public-stat-compact"><div class="public-stat-head"><div class="public-stat-meta"><span class="source-tag">chunirec · ${esc(d.meta.region)} · 归档</span><b>${isBest?'同分段 BEST 热门统计':'全谱面达成率'}</b><small>${isBest?`${bestKeys[0]}0～${bestKeys.at(-1)}9 · ${Number(d.bestStats?.totalRows||0).toLocaleString()} 条 (${esc(d.bestStats?.updatedAt||'')})`:`${d.charts.length.toLocaleString()} 张 · ${safeDate(d.meta.retrievedAt)}`}</small></div><div class="public-stat-actions"><a class="btn small" href="${sourceHref}" target="_blank" rel="noopener noreferrer">源站</a></div></div>${hasBest?`<div class="v105-subtabs chunirec-subtabs108" role="group" aria-label="chunirec 统计视图"><button type="button" class="btn small ${!isBest?'gold':''}" data-chunirec-view="records" aria-pressed="${!isBest}">全谱面达成率 (${d.charts.length.toLocaleString()})</button><button type="button" class="btn small ${isBest?'gold':''}" data-chunirec-view="best" aria-pressed="${isBest}">同分段 BEST</button></div>`:''}<details class="community-help-fold"><summary>统计口径与更新时间说明</summary><div class="community-help-body"><p>${isBest?'来自 chunirec 公开同分段 BEST 构成统计（MATE 版本）：按 0.1 Rating 区间统计玩家 BEST 榜最常见的前 60 首曲目、平均分数、平均评级及单曲 Rating。':esc(d.meta.scope)+'。分母是该谱面有成绩的玩家数；S～SSS+ 为该评级及以上，AJ 包含 MAX，FC 包含 AJ。零样本显示 —。'}</p><small>${esc(d.meta.updateSchedule)}；各维度分别采集，统计不随演示档案变化。</small></div></details></div><div class="feature-controls public-stat-filters">${isBest?`<label>目标 Rating 分段<select id="chunirecBestBand108">${bestKeys.slice().reverse().map(k=>`<option value="${k}" ${k===chunirecBestBand108?'selected':''}>${k}0 ~ ${k}9 (${d.bestStats.bands[k].length} 首)</option>`).join('')}</select></label>`:''}<label>谱面难度<select id="chunirecDifficulty"><option value="all" ${isBest?'selected':''}>全部难度</option>${['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA',"WORLD’S END"].map((v,i)=>`<option value="${i}" ${!isBest&&i===3?'selected':''}>${v}</option>`).join('')}</select></label><label>等级<select id="chunirecLevel"><option value="">全部等级</option>${levels.map(l=>`<option>${esc(l)}</option>`).join('')}</select></label><label class="stat-search">搜索曲目<input id="chunirecSearch" type="search" placeholder="曲名 / 曲师 / 谱师 / 别名 / 拼音" autocomplete="off"></label><button class="btn" id="chunirecExport">导出筛选结果 CSV</button></div><p id="chunirecSummary" class="note" aria-live="polite"></p><div id="chunirecTable"></div><div id="chunirecPagination" class="group-pagination"></div>`;
- bindExternalSourceTabs108();
- $$('[data-chunirec-view]').forEach(b=>b.onclick=()=>{chunirecSubView108=b.dataset.chunirecView;chunirecPage=1;setupChunirec();});
- if($('#chunirecBestBand108'))$('#chunirecBestBand108').onchange=e=>{chunirecBestBand108=e.target.value;setupChunirec();};
- for(const id of ['chunirecDifficulty','chunirecLevel'])$('#'+id).onchange=()=>{chunirecPage=1;renderChunirec()};
- let searchTimer;$('#chunirecSearch').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{chunirecPage=1;renderChunirec()},160)};
- $('#chunirecExport').onclick=exportChunirec;
- renderChunirec();
-}
-function filteredChunirecBest108(){
- const raw=chunirecData?.bestStats?.bands?.[chunirecBestBand108]||[];
- const diff=$('#chunirecDifficulty')?.value??'all',level=$('#chunirecLevel')?.value??'',search=$('#chunirecSearch')?.value??'';
- return chunirecFilter(raw,{difficulty:diff,level,search});
-}
-function renderChunirecBest108(){
- const all=filteredChunirecBest108(),band=chunirecBestBand108;
- const playerByTitleDiff=new Map();
- const normFn=t=>typeof normChunirecTitle==='function'?normChunirecTitle(t):String(t||'').trim();
- for(const row of (typeof rows==='object'&&Array.isArray(rows)?rows:[])){
-  const k=normFn(row.title)+':'+row.level_index;
-  if(!playerByTitleDiff.has(k)||(row.played&&!playerByTitleDiff.get(k).played))playerByTitleDiff.set(k,row);
- }
- $('#chunirecSummary').innerHTML=`chunirec ${band}0 ~ ${band}9 分段热门 BEST 构成 · 共 ${all.length} 首 · 我的差值仅供参考`;
- $('#chunirecTable').innerHTML=`<div class="table-scroll public-stat-scroll community-stat-scroll" tabindex="0" role="group" aria-label="chunirec 同分段 BEST 统计"><table class="record-table public-stat-table community-responsive-table" aria-label="chunirec 同分段 BEST 表"><thead><tr><th>#</th><th>曲目</th><th>难度</th><th>等级</th><th>定数</th><th>同段均分</th><th>平均评级</th><th>单曲 Rating</th><th>我的成绩</th></tr></thead><tbody>${all.map(r=>{
-  const mine=playerByTitleDiff.get(normFn(r.title)+':'+r.difficulty);
-  const myScore=mine?.played&&Number.isInteger(mine.score)?mine.score:null;
-  const diff=myScore!=null?myScore-r.avgScore:null;
-  const diffHtml=diff==null?'<small class="muted">未游玩</small>':`<small class="${diff>=0?'stat-diff-pos108':'stat-diff-neg108'}">${diff>=0?'+':''}${diff.toLocaleString()}</small>`;
-  return `<tr data-best-chart="${esc(r.id)}:${r.difficulty}"><td class="public-meta"><span class="community-cell-label">顺位</span><b class="community-value">#${r.rank}</b></td><td class="sample-song"><a href="https://db.chunirec.net/music/${encodeURIComponent(r.id)}" target="_blank" rel="noopener noreferrer"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</a></td><td class="public-meta"><span class="community-cell-label">难度</span><span class="stat-diff stat-diff-${r.difficulty}">${['BAS','ADV','EXP','MAS','ULT','WE'][r.difficulty]}</span></td><td class="public-meta"><span class="community-cell-label">等级</span><span class="community-value">${esc(r.level||'—')}</span></td><td class="public-meta"><span class="community-cell-label">定数</span><span class="community-value">${Number.isFinite(r.constant)?r.constant.toFixed(1):'—'}</span></td><td class="public-meta"><span class="community-cell-label">同段均分</span><b class="community-value">${r.avgScore.toLocaleString()}</b></td><td class="public-meta"><span class="community-cell-label">平均评级</span><b class="community-value">${esc(r.avgRank||'—')}</b></td><td class="public-meta"><span class="community-cell-label">单曲 Rating</span><b class="community-value">${Number(r.playRating||0).toFixed(2)}</b></td><td class="public-meta"><span class="community-cell-label">我的成绩</span><b class="community-value">${myScore!=null?myScore.toLocaleString():'—'}</b> ${diffHtml}</td></tr>`;
- }).join('')||'<tr><td class="community-empty" colspan="9">当前筛选没有匹配曲目</td></tr>'}</tbody></table></div>`;
- $('#chunirecPagination').innerHTML=`<span>共 ${all.length} 首（本分段无翻页）</span>`;
-}
-function filteredChunirec(){return chunirecSorted(chunirecFilter(chunirecData.charts,{difficulty:$('#chunirecDifficulty').value,level:$('#chunirecLevel').value,search:$('#chunirecSearch').value}),chunirecSort,chunirecDirection);}
-function renderChunirec(){
- if(!$('#chunirecTable'))return;
- if(chunirecSubView108==='best'&&chunirecBestBandKeys108().length){renderChunirecBest108();return;}
- const all=filteredChunirec(),size=50,pages=Math.max(1,Math.ceil(all.length/size));chunirecPage=Math.min(chunirecPage,pages);
- const sortLabel=field=>chunirecSort===field?(chunirecDirection===1?' ↑':' ↓'):'';
- $('#chunirecSummary').innerHTML=`筛选 ${all.length.toLocaleString()} 张 / 总计 ${chunirecData.charts.length.toLocaleString()} 张 · <span class="community-desktop-copy">点击列名排序 · 百分比为累计值，悬停查看人数</span><span class="community-mobile-copy">百分比为累计达成率，下方为对应人数</span>`;
- $('#chunirecTable').innerHTML=`<div class="community-mobile-sort"><label>排序<select id="chunirecSort86">${[['players','样本人数'],['title','曲名'],...CHUNIREC_METRICS].map(([id,label])=>`<option value="${id}"${chunirecSort===id?' selected':''}>${esc(label)}</option>`).join('')}</select></label><button type="button" class="btn small" id="chunirecDirection86" aria-label="切换公开统计排序方向">${chunirecDirection===1?'↑ 升序':'↓ 降序'}</button></div>
- <div class="table-scroll public-stat-scroll community-stat-scroll" tabindex="0" role="group" aria-label="chunirec 全谱面达成率"><table class="record-table public-stat-table community-responsive-table" aria-label="chunirec 公开谱面统计"><thead><tr><th><button data-stat-sort="title">曲目${sortLabel('title')}</button></th><th>难度</th><th>等级</th><th><button data-stat-sort="players">玩家数${sortLabel('players')}</button></th>${CHUNIREC_METRICS.map(([key,label])=>`<th><button data-stat-sort="${key}">${label}${sortLabel(key)}</button></th>`).join('')}</tr></thead><tbody>${all.slice((chunirecPage-1)*size,chunirecPage*size).map(r=>`<tr data-public-chart="${esc(r.id)}:${r.difficulty}"><td class="sample-song"><a href="https://db.chunirec.net/music/${encodeURIComponent(r.id)}" target="_blank" rel="noopener noreferrer"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</a></td><td class="public-meta"><span class="community-cell-label">难度</span><span class="stat-diff stat-diff-${r.difficulty}">${['BAS','ADV','EXP','MAS','ULT','WE'][r.difficulty]}</span></td><td class="public-meta"><span class="community-cell-label">等级</span><span class="community-value">${esc(r.level||'—')}</span></td><td class="public-meta"><span class="community-cell-label">样本人数</span><span class="community-value">${r.players.toLocaleString()}</span></td>${CHUNIREC_METRICS.map(([key,label])=>{const rate=chunirecRate(r,key),count=r.counts[key];return `<td class="public-rate" data-stat="${key}" title="${count.toLocaleString()} / ${r.players.toLocaleString()} 人"><span class="community-cell-label">${label}</span><b class="community-value">${rate==null?'—':rate.toFixed(2)+'%'}</b><small class="community-mobile-copy">${count.toLocaleString()} 人</small><span class="stat-rate-track stat-rate-${key}"><i style="width:${rate??0}%"></i></span></td>`}).join('')}</tr>`).join('')||'<tr><td class="community-empty" colspan="12">没有符合条件的谱面</td></tr>'}</tbody></table></div>`;
- $('#chunirecPagination').innerHTML=`<button id="chunirecPrev" class="btn small" ${chunirecPage===1?'disabled':''}>上一页</button><span>${chunirecPage} / ${pages} · 每页 ${size} 张</span><button id="chunirecNext" class="btn small" ${chunirecPage===pages?'disabled':''}>下一页</button>`;
- $('#chunirecPrev').onclick=()=>{chunirecPage--;renderChunirec()};$('#chunirecNext').onclick=()=>{chunirecPage++;renderChunirec()};
- $('#chunirecSort86').onchange=e=>{chunirecSort=e.target.value;chunirecPage=1;renderChunirec();};
- $('#chunirecDirection86').onclick=()=>{chunirecDirection=-chunirecDirection;chunirecPage=1;renderChunirec();};
- $$('[data-stat-sort]').forEach(b=>b.onclick=()=>{const key=b.dataset.statSort;chunirecDirection=key===chunirecSort?-chunirecDirection:key==='title'?1:-1;chunirecSort=key;chunirecPage=1;renderChunirec()});
-}
-
-function chunirecCSV(all){const cell=value=>{let v=String(value??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'},headers=['曲目','难度','等级','Players',...CHUNIREC_METRICS.flatMap(([,label])=>[label+'人数',label+'率(%)'])];return '\ufeff'+[headers,...all.map(r=>[r.title,['BAS','ADV','EXP','MAS','ULT','WE'][r.difficulty],r.level,r.players,...CHUNIREC_METRICS.flatMap(([key])=>[r.counts[key],chunirecRate(r,key)?.toFixed(6)??''])])].map(row=>row.map(cell).join(',')).join('\r\n');}
-function exportChunirec(){
- const isBest=chunirecSubView108==='best'&&chunirecBestBandKeys108().length>0;
- const cell=value=>{let v=String(value??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'};
- const csv=isBest
-  ?'\ufeff'+[['顺位','曲目','难度','等级','定数','同段均分','平均评级','单曲Rating'],...filteredChunirecBest108().map(r=>[r.rank,r.title,['BAS','ADV','EXP','MAS','ULT','WE'][r.difficulty],r.level,r.constant,r.avgScore,r.avgRank,r.playRating])].map(row=>row.map(cell).join(',')).join('\r\n')
-  :chunirecCSV(filteredChunirec());
- const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
- a.href=url;a.download=isBest?`chunirec-best-${chunirecBestBand108}.csv`:'chunirec-MATE-rates.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-}
-
 function showCommunity(){
  const d=communityData,root=$('#communityResult'),filterBox=$('#communityFilterBox');if(!root||!d)return;
  if(d.sampleCount<d.minimum){

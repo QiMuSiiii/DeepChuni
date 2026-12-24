@@ -895,597 +895,197 @@ async function openAttendanceReport198(opts={}){
 }
 
 // ============================================================================
-// PART C · v199 RIVAL 1v1 HEAD-TO-HEAD COMPARE (SVG DIAGONAL SCATTER + REVENGE)
+// PART C · 劲敌对比: score by score against a friend who allows it (隐私设置)
 // ============================================================================
-function ensureRivalDialog199(){
- let dlg=document.getElementById('rivalDialog199');
- if(dlg)return dlg;
- dlg=document.createElement('dialog');
- dlg.id='rivalDialog199';
- dlg.className='insight198-dialog rival199-dialog';
- dlg.setAttribute('aria-labelledby','rivalTitle199');
- dlg.innerHTML=`
-  <form method="dialog" class="dialoghead insight198-head">
-   <div>
-    <h2 id="rivalTitle199">劲敌 1v1 踩头对比</h2>
-    <p class="insight198-sub" id="rivalSub199">对角散点图一眼定位胜负分布与险败复仇谱面，最多绑定 10 位授权劲敌</p>
-   </div>
-   <button class="btn small insight198-close" value="close" aria-label="关闭">关闭</button>
-  </form>
-  <div class="insight198-body" id="rivalBody199"></div>`;
- dlg.addEventListener('close',()=>{dlg.returnValue='';});
- document.body.appendChild(dlg);
- return dlg;
-}
+const RIVAL_LEVELS=['10','10+','11','11+','12','12+','13','13+','14','14+','15','15+'];
 
-function buildDemoRivalCompare199(filterLevel=''){
- const allRows=getScopedRows198().filter(r=>r.played&&Number.isInteger(r.score)&&r.level_index<5);
- const scope=typeof ratingScope==='function'?ratingScope(libraryRegion,constantVersion):{version:24500,newVersions:[24000,24500],legacy:false};
- const myPr=profileRating(allRows,scope.version,scope.newVersions);
- const myOp=calculateOP(allRows,true);
- let wins=0,ties=0,losses=0,deltaSum=0;
- const pairs=[],closeLosses=[],biggestWins=[];
- const pool=allRows.filter(r=>!filterLevel||String(r.level||'')===filterLevel).slice(0,120);
- for(let i=0;i<pool.length;i++){
-  const r=pool[i];
-  // Deterministic realistic spread around player's score so diagonal scatter & close losses are genuinely informative
-  const h=((r.id*2654435761)^(r.level_index*1013904223))>>>0;
-  const bucket=h%10;
-  let shift=0;
-  if(bucket<3)shift=(h%1900)+120;         // close loss (-120..-2020)
-  else if(bucket<5)shift=(h%4200)+2100;   // larger loss
-  else if(bucket===5)shift=0;             // tie
-  else shift=-((h%3600)+180);             // win
-  const rvScore=Math.max(965000,Math.min(1010000,r.score+shift));
-  const delta=r.score-rvScore;
-  deltaSum+=delta;
-  const entry={
-   id:r.id,title:r.title,level_index:r.level_index,level:r.level,
-   constant:Number.isFinite(r.constant)?r.constant:null,
-   myScore:r.score,rivalScore:rvScore,delta,
-   myLamp:r.full_combo||'',rivalLamp:rvScore===1010000?'alljusticecritical':rvScore>=1008500?'alljustice':''
-  };
-  pairs.push(entry);
-  if(delta>0){wins++;biggestWins.push(entry);}
-  else if(delta<0){losses++;closeLosses.push(entry);}
-  else ties++;
- }
- closeLosses.sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta));
- biggestWins.sort((a,b)=>b.delta-a.delta);
- const total=wins+ties+losses;
- const myRt=Number(fixed198(myPr?.value??0,2));
- const rvRt=Number(fixed198(Math.max(0,myRt+0.08),2));
- return {
-  isDemo:true,
-  scope:{region:libraryRegion||'cn',version:constantVersion||24527,label:'演示劲敌对比',level:filterLevel},
-  me:{name:current?.player?.name||'当前玩家',rating:myRt,op:Number(opFixed198(myOp?.op??0,2)),opPct:Number(opFixed198(myOp?.pct??0,2)),playedCount:allRows.length},
-  rival:{userId:'demo-rival',alias:'演示劲敌',handle:'demo-rival',showcaseEnabled:false,name:'演示劲敌',rating:rvRt,op:Number(opFixed198((myOp?.op??0)+12.5,2)),opPct:Number(opFixed198(Math.min(100,(myOp?.pct??0)+0.15),2)),playedCount:allRows.length},
-  summary:{total,wins,ties,losses,avgDelta:total?Math.round(deltaSum/total):0},
-  pairs,
-  closeLosses:closeLosses.slice(0,20),
-  biggestWins:biggestWins.slice(0,10)
- };
-}
-
-function renderRivalScatterSvg199(cmp){
- const W=540,H=360,padL=58,padR=24,padT=20,padB=44;
- const plotW=W-padL-padR,plotH=H-padT-padB;
- const pairs=Array.isArray(cmp.pairs)?cmp.pairs:[];
- let lowest=1010000;
- for(const p of pairs){
-  if(p.myScore<lowest)lowest=p.myScore;
-  if(p.rivalScore<lowest)lowest=p.rivalScore;
- }
- const maxS=1010000;
- let minS=975000,ticks=[
-  {s:975000,lb:'975k'},{s:985000,lb:'985k'},{s:995000,lb:'995k'},{s:1005000,lb:'1005k'},{s:1010000,lb:'1010k'}
- ];
- if(pairs.length&&lowest>=1004500){
-  minS=1004000;
-  ticks=[{s:1004000,lb:'1004k'},{s:1005500,lb:'1005.5k'},{s:1007500,lb:'SSS'},{s:1009000,lb:'SSS+'},{s:1010000,lb:'1010k'}];
- }else if(pairs.length&&lowest>=998000){
-  minS=998000;
-  ticks=[{s:998000,lb:'998k'},{s:1001000,lb:'1001k'},{s:1004000,lb:'1004k'},{s:1007500,lb:'SSS'},{s:1010000,lb:'1010k'}];
- }else if(pairs.length&&lowest>=988000){
-  minS=988000;
-  ticks=[{s:988000,lb:'988k'},{s:994000,lb:'994k'},{s:1000000,lb:'SS'},{s:1005000,lb:'SS+'},{s:1010000,lb:'1010k'}];
- }
- const span=maxS-minS;
- const clampX=s=>padL+Math.max(0,Math.min(1,(s-minS)/span))*plotW;
- const clampY=s=>padT+(1-Math.max(0,Math.min(1,(s-minS)/span)))*plotH;
- const gridLines=ticks.map(t=>{
-  const x=clampX(t.s).toFixed(1),y=clampY(t.s).toFixed(1);
-  return `
-   <line x1="${x}" y1="${padT}" x2="${x}" y2="${padT+plotH}" class="rv199-grid"/>
-   <line x1="${padL}" y1="${y}" x2="${padL+plotW}" y2="${y}" class="rv199-grid"/>
-   <text x="${x}" y="${padT+plotH+16}" text-anchor="middle" class="rv199-axis-txt">${t.lb}</text>
-   <text x="${padL-8}" y="${(Number(y)+4).toFixed(1)}" text-anchor="end" class="rv199-axis-txt">${t.lb}</text>`;
- }).join('');
- const dotOrder=pairs.map((p,idx)=>({p,idx,kind:p.delta>0?'win':p.delta===0?'tie':(Math.abs(p.delta)<=2500?'close':'loss')}))
-  .sort((a,b)=>({win:0,tie:1,loss:2,close:3}[a.kind]-{win:0,tie:1,loss:2,close:3}[b.kind]));
- const dots=dotOrder.map(({p,idx,kind})=>{
-  const cx=clampX(p.rivalScore).toFixed(1);
-  const cy=clampY(p.myScore).toFixed(1);
-  const r=kind==='close'?4.8:4.0;
-  const label=`${p.title} [${DIFF_SHORT198[p.level_index]||'MAS'}] 我方 ${p.myScore} vs 对手 ${p.rivalScore} (${p.delta>=0?'+':''}${p.delta})`;
-  return `<circle cx="${cx}" cy="${cy}" r="${r}" class="rv199-dot is-${kind}" data-rv-idx="${idx}" tabindex="0" aria-label="${esc198(label)}"><title>${esc198(label)}</title></circle>`;
- }).join('');
- return `
-  <figure class="rival199-scatter-fig">
-   <svg class="rival199-scatter" viewBox="0 0 ${W} ${H}" role="img" aria-label="我方与劲敌 ${esc198(cmp.rival.name)} 同谱成绩对角散点图：对角线左上方共 ${cmp.summary.wins} 谱胜出，右下方共 ${cmp.summary.losses} 谱待复仇">
-    <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" rx="8" class="rv199-plot-bg"/>
-    ${gridLines}
-    <line x1="${padL}" y1="${padT+plotH}" x2="${padL+plotW}" y2="${padT}" class="rv199-diag"/>
-    <text x="${padL+10}" y="${padT+18}" class="rv199-zone-win">↖ 我方胜出区 (${cmp.summary.wins})</text>
-    <text x="${padL+plotW-10}" y="${padT+plotH-10}" text-anchor="end" class="rv199-zone-loss">对手领先 / 复仇区 (${cmp.summary.losses}) ↘</text>
-    ${dots}
-    <text x="${padL+plotW/2}" y="${H-6}" text-anchor="middle" class="rv199-axis-title">对手分数 (${esc198(cmp.rival.name)}) →</text>
-    <text x="15" y="${padT+plotH/2}" text-anchor="middle" transform="rotate(-90 15 ${padT+plotH/2})" class="rv199-axis-title">我方分数 →</text>
-   </svg>
-   <figcaption class="rival199-caption">
-    <span><i class="rv199-sw is-win"></i>胜出</span>
-    <span><i class="rv199-sw is-tie"></i>打平</span>
-    <span><i class="rv199-sw is-close"></i>2,500 分内险败（重点复仇）</span>
-    <span><i class="rv199-sw is-loss"></i>较大分差</span>
-    <span class="rv199-cap-hint">点击或聚焦散点查看曲目详情</span>
-   </figcaption>
-  </figure>`;
+// Every shared chart as a dot: above the diagonal the player is ahead, below it the rival is.
+function rivalScatterSvg(cmp){
+ const W=360,H=320,padL=42,padR=10,padT=10,padB=34,plotW=W-padL-padR,plotH=H-padT-padB;
+ // A few very low scores would squeeze the rest into a corner; they are drawn on the edge.
+ const scores=cmp.pairs.flatMap(p=>[p.myScore,p.rivalScore]).sort((a,b)=>a-b),lowest=scores[Math.floor(scores.length*0.05)];
+ const steps=[[1004000,2000],[998000,4000],[990000,5000],[970000,10000],[900000,30000]],[min,step]=steps.find(([m])=>lowest>=m)||[800000,50000],max=1010000;
+ const at=s=>Math.max(0,Math.min(1,(s-min)/(max-min))),x=s=>padL+at(s)*plotW,y=s=>padT+(1-at(s))*plotH;
+ const ticks=[];for(let s=min;s<=max;s+=step)ticks.push(s);
+ return `<svg class="rival-scatter" viewBox="0 0 ${W} ${H}" role="img" aria-label="共同打过的谱面：${cmp.summary.wins} 张我更高，${cmp.summary.losses} 张对方更高">
+  ${ticks.map(s=>`<path class="rival-grid" d="M${x(s).toFixed(1)} ${padT}V${padT+plotH}M${padL} ${y(s).toFixed(1)}H${padL+plotW}"/><text x="${x(s).toFixed(1)}" y="${padT+plotH+14}" text-anchor="middle">${s/1000}k</text><text x="${padL-5}" y="${(y(s)+4).toFixed(1)}" text-anchor="end">${s/1000}k</text>`).join('')}
+  <path class="rival-diagonal" d="M${padL} ${padT+plotH}L${padL+plotW} ${padT}"/>
+  ${cmp.pairs.map((p,i)=>`<circle class="${p.delta>0?'is-win':p.delta<0?'is-loss':'is-tie'}" cx="${x(p.rivalScore).toFixed(1)}" cy="${y(p.myScore).toFixed(1)}" r="4" data-rival-dot="${i}"/>`).join('')}
+  <text x="${padL+plotW/2}" y="${H-4}" text-anchor="middle">对方的分数</text>
+  <text x="${padL+6}" y="${padT+14}" class="is-win">我更高</text><text x="${padL+plotW-6}" y="${padT+plotH-8}" text-anchor="end" class="is-loss">对方更高</text>
+ </svg>`;
 }
 
 async function openRivalCompare199(opts={}){
- const dlg=ensureRivalDialog199();
- const body=dlg.querySelector('#rivalBody199');
- if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
- body.innerHTML='<p class="insight198-loading">正在加载劲敌列表…</p>';
-
- const state={
-  loggedIn:Boolean(typeof siteUser!=='undefined'&&siteUser),
-  rivals:[],
-  self:{handle:'',rivalEnabled:false,showcaseEnabled:false},
-  selectedId:opts.rivalUserId||'',
-  demoMode:Boolean(opts.demoMode),
-  level:'',
-  region:'cn',
-  compare:null,
-  loading:false,
-  err:''
- };
-
- async function loadList(){
-  if(!state.loggedIn){
-   state.rivals=[];
-   if(!state.demoMode&&getScopedRows198().some(r=>r.played))state.demoMode=true;
-   return;
-  }
-  try{
-   const res=await api('/api/rivals');
-   state.rivals=Array.isArray(res?.rivals)?res.rivals:[];
-   state.self=res?.self||state.self;
-   if(!state.selectedId&&state.rivals.length){
-    const active=state.rivals.find(r=>r.rivalEnabled)||state.rivals[0];
-    state.selectedId=active.userId;
-   }
-  }catch(e){
-   state.err=e?.message||'加载劲敌列表失败';
-  }
+ const dlg=insightDialog('rivalDialog','劲敌对比'),body=dlg.querySelector('.insight-body');
+ if(!siteUser){
+  body.innerHTML='<div class="rival-empty"><p>和好友逐首比较成绩，找出差一点就能赢的歌。登录后使用。</p><button type="button" class="btn gold">登录 / 注册</button></div>';
+  body.querySelector('button').onclick=()=>document.getElementById('siteAccountBtn')?.click();
+  return;
  }
+ body.innerHTML='<p class="insight198-loading">正在读取…</p>';
+ const region=parseLibraryRegion164(libraryRegion).base==='cn'?'cn':'jp';
+ let rivals=[],selected=opts.rivalUserId||'',level='',view='behind',compare=null,problem='',busy=false,request=0;
+ const nameOf=r=>r.alias||r.name;
 
+ async function loadRivals(){
+  rivals=(await api('/api/rivals')).rivals||[];
+  if(!rivals.some(r=>r.userId===selected))selected=(rivals.find(r=>r.rivalEnabled)||rivals[0])?.userId||'';
+ }
  async function loadCompare(){
-  state.err='';
-  if(state.demoMode){
-   state.compare=buildDemoRivalCompare199(state.level);
-   return;
-  }
-  if(!state.selectedId){state.compare=null;return;}
-  state.loading=true;
-  paint();
-  try{
-   const qs=new URLSearchParams({region:state.region,...(state.level?{level:state.level}:{})});
-   state.compare=await api(`/api/rivals/${encodeURIComponent(state.selectedId)}/compare?${qs.toString()}`);
-  }catch(e){
-   state.compare=null;
-   state.err=e?.message||'无法读取对比数据';
-  }finally{
-   state.loading=false;
-  }
+  const mine=++request;compare=null;problem='';
+  if(!selected)return paint();
+  busy=true;paint();
+  let next=null,failed='';
+  try{next=await api(`/api/rivals/${encodeURIComponent(selected)}/compare?${new URLSearchParams({region,...(level?{level}:{})})}`);}
+  catch(error){failed=error.message;}
+  if(mine!==request)return;
+  busy=false;compare=next;problem=failed;paint();
  }
 
+ function rowHTML(it,rows){
+  const k=`${it.id}:${it.level_index}`,row=rows.get(k),added=Boolean(window.DeepChuni105?.isInTodo(it.id,it.level_index));
+  return `<article class="course-row"><img class="course-track-jacket107" src="/jacket/${row?.jacket??it.id}" width="38" height="38" loading="lazy" decoding="async" alt=""><div class="course-row-main"><b>${row?`<button type="button" class="course-row-open" data-rival-open="${k}"${songTitleLangAttr200(it.title)}>${esc198(it.title)}</button>`:`<span>${esc198(it.title)}</span>`}</b><small><span class="course-diff-pill107 diff-${it.level_index}">${DIFF[it.level_index]} ${esc198(it.level)}</span><span class="rival-scores">我 ${it.myScore.toLocaleString()} <em class="${it.delta<0?'is-loss':'is-win'}">${it.delta>0?'+':'−'}${Math.abs(it.delta).toLocaleString()}</em></span></small></div>${it.delta<0?`<button type="button" class="btn small todo-btn105 course-row-todo${added?' is-added':''}" data-rival-todo="${k}" aria-pressed="${added}" title="目标：超过对方的 ${it.rivalScore.toLocaleString()}">${added?'已待打':'+ 待打'}</button>`:''}</article>`;
+ }
+ function compareHTML(rows){
+  if(busy)return '<p class="insight198-loading">正在比较…</p>';
+  if(problem)return `<p class="insight198-empty" role="alert">${esc198(problem)}</p>`;
+  if(!compare)return '';
+  const {me,rival,summary}=compare,line=(label,a,b,format)=>`<div><b class="${a>=b?'is-ahead':''}">${format(a)}</b><span>${label}</span><b class="${b>=a?'is-ahead':''}">${format(b)}</b></div>`;
+  const list=view==='behind'?compare.closeLosses:compare.biggestWins;
+  return `<section class="rival-board" aria-label="总比分">
+    <div class="rival-names"><b>我</b><span>${summary.total} 张共同打过</span><b title="${esc198(rival.name)}">${esc198(rival.alias||rival.name)}</b></div>
+    ${line('胜 / 负',summary.wins,summary.losses,n=>n)}
+    <div class="rival-bar" aria-hidden="true"><i class="is-win" style="flex:${summary.wins}"></i><i class="is-tie" style="flex:${summary.ties}"></i><i class="is-loss" style="flex:${summary.losses}"></i></div>
+    ${line('Rating',me.rating,rival.rating,n=>fixed198(n,2))}
+    ${line('玩家 OP',me.op,rival.op,n=>opFixed198(n,2))}
+   </section>
+   <div class="rival-views"><div class="ui-seg" role="group" aria-label="查看">${[['behind','能反超'],['ahead','我领先'],['all','分布图']].map(([v,label])=>`<button type="button" data-rival-view="${v}" aria-pressed="${v===view}">${label}</button>`).join('')}</div><select id="rivalLevel" aria-label="等级"><option value="">全部等级</option>${RIVAL_LEVELS.map(v=>`<option${v===level?' selected':''}>${v}</option>`).join('')}</select></div>
+   ${view==='all'?(summary.total?`${rivalScatterSvg(compare)}<div class="course-rows" id="rivalDot"><p class="note">点一个圆点，看是哪首歌。${summary.total>compare.pairs.length?`只画出分数最高的 ${compare.pairs.length} 张。`:''}</p></div>`:'<p class="insight198-empty">没有共同打过的谱面。</p>')
+    :list.length?`<div class="course-rows">${list.map(it=>rowHTML(it,rows)).join('')}</div>${view==='behind'&&list.length>1?`<button type="button" class="btn small" id="rivalTodoAll">前 ${Math.min(5,list.length)} 首加入待打</button>`:''}`
+    :`<p class="insight198-empty">${!summary.total?'没有共同打过的谱面。':view==='behind'?'这里没有输给对方的谱面。':'这里还没有赢过对方的谱面。'}</p>`}`;
+ }
  function paint(){
-  const rowMap=new Map(getScopedRows198().map(r=>[chartKey(r),r]));
-  const cmp=state.compare;
-  const levels=['','13','13+','14','14+','15','15+'];
-  const rivalTabs=state.rivals.map(r=>`
-   <div class="rv199-chip ${!state.demoMode&&state.selectedId===r.userId?'is-active':''}">
-    <button type="button" class="rv199-chip-main" data-rv-select="${esc198(r.userId)}">
-     <b>${esc198(r.alias||r.name)}</b>
-     <small>${esc198(r.handle||r.username)}${r.rivalEnabled?'':' · 已暂停'}</small>
-    </button>
-    <button type="button" class="rv199-chip-del" data-rv-del="${esc198(r.userId)}" aria-label="移除劲敌 ${esc198(r.name)}">×</button>
-   </div>`).join('');
-
-  let mainHtml='';
-  if(state.loading){
-   mainHtml='<p class="insight198-loading">正在计算 1v1 同谱对角对比…</p>';
-  }else if(state.err){
-   mainHtml=`<p class="insight198-empty">${esc198(state.err)}</p>`;
-  }else if(!cmp){
-   mainHtml=`
-    <div class="rv199-empty-box">
-     <p>${state.loggedIn?'还没有绑定劲敌。输入已开启「劲敌授权」好友的专属短链名或用户名即可添加（最多 10 位）；也可以先点击上方「演示模式」预览对角散点图！':'登录后即可绑定最多 10 位好友进行跨账号 1v1 踩头对比；点击「演示模式」即可用当前成绩体验散点图与一键复仇待打。'}</p>
-     <button type="button" class="btn gold small" id="rvEnterDemoBtn199">用当前成绩体验演示劲敌</button>
-    </div>`;
-  }else{
-   const rtDiff=cmp.me.rating-cmp.rival.rating;
-   const opDiff=cmp.me.op-cmp.rival.op;
-   const top5Revenge=(cmp.closeLosses||[]).slice(0,5);
-   const todoKeys=new Set((window.DeepChuni105?.getTodos?.()||[]).filter(t=>t.status==='pending').map(t=>`${t.songId}:${t.difficulty}`));
-   mainHtml=`
-    <div class="insight198-kpi-grid">
-     <div class="insight198-kpi"><small>共同游玩</small><b>${cmp.summary.total} 谱</b><em>${esc198(cmp.scope.label)}${cmp.scope.level?' · LV '+esc198(cmp.scope.level):''}</em></div>
-     <div class="insight198-kpi"><small>胜 / 平 / 负</small><b>${cmp.summary.wins} / ${cmp.summary.ties} / ${cmp.summary.losses}</b><em class="${cmp.summary.wins>=cmp.summary.losses?'is-up':''}">均差 ${cmp.summary.avgDelta>=0?'+':''}${cmp.summary.avgDelta.toLocaleString()}</em></div>
-     <div class="insight198-kpi"><small>Rating 对比</small><b>${fixed198(cmp.me.rating,2)} vs ${fixed198(cmp.rival.rating,2)}</b><em class="${rtDiff>=0?'is-up':''}">${rtDiff>=0?'+':''}${opFixed198(rtDiff,2)}</em></div>
-     <div class="insight198-kpi"><small>玩家 OP 对比</small><b>${opFixed198(cmp.me.op,2)}</b><em class="${opDiff>=0?'is-up':''}">${opDiff>=0?'+':''}${opFixed198(opDiff,2)} OP</em></div>
-    </div>
-    <div class="rv199-content-grid">
-     <div class="rv199-scatter-col">
-      ${renderRivalScatterSvg199(cmp)}
-      <div class="rv199-inspector" id="rivalInspector199">点击散点图中的任意圆点，可查看该谱面具体分差并加入待打清单。</div>
-     </div>
-     <div class="rv199-revenge-col">
-      <div class="rv199-revenge-head">
-       <h3>险败复仇榜单（按最易翻盘排序）</h3>
-       ${top5Revenge.length?`<button type="button" class="btn gold small" id="rvBatchTodoBtn199">一键加前 ${top5Revenge.length} 首进待打</button>`:''}
-      </div>
-      ${(cmp.closeLosses||[]).length?`
-       <div class="rv199-table-wrap">
-        <table class="rv199-table">
-         <caption>与 ${esc198(cmp.rival.name)} 同谱落败且分差最小的谱面（2,500 分内标记为重点复仇）</caption>
-         <thead><tr><th scope="col">曲目</th><th scope="col" class="num">我方</th><th scope="col" class="num">对手</th><th scope="col" class="num">分差</th><th scope="col">操作</th></tr></thead>
-         <tbody>
-          ${cmp.closeLosses.slice(0,12).map(it=>{
-           const k=`${it.id}:${it.level_index}`;
-           const added=todoKeys.has(k);
-           const isClose=Math.abs(it.delta)<=2500;
-           return `<tr class="${isClose?'is-close-loss':''}">
-            <td><span class="att198-diff" style="--dc:${DIFF_COLOR198[it.level_index]||'#a855f7'}">${DIFF_SHORT198[it.level_index]||'MAS'}</span> <span class="rv199-song-name" title="${esc198(it.title)}">${esc198(it.title)}</span></td>
-            <td class="num">${it.myScore.toLocaleString()}</td>
-            <td class="num">${it.rivalScore.toLocaleString()}</td>
-            <td class="num rv199-neg">${it.delta.toLocaleString()}</td>
-            <td><button type="button" class="btn small rv199-todo-btn ${added?'is-added':''}" data-rv-todo="${k}">${added?'已待打':'+ 待打'}</button></td>
-           </tr>`;
-          }).join('')}
-         </tbody>
-        </table>
-       </div>`:'<p class="insight198-empty">当前筛选范围内没有落败谱面，全面压制！</p>'}
-     </div>
-    </div>`;
-  }
-
-  body.innerHTML=`
-   <div class="rv199-toolbar">
-    ${state.loggedIn?`
-     <form class="rv199-add-form" id="rvAddForm199">
-      <input type="text" id="rvTargetInput199" aria-label="好友专属短链名或用户名" maxlength="40" autocomplete="off">
-      <button type="submit" class="btn gold small">+ 添加劲敌 (${state.rivals.length}/10)</button>
-      <button type="button" class="btn small" id="rvOpenShowcaseBtn199">隐私与展柜（${state.self.rivalEnabled?'已开':'未开'}）</button>
-     </form>`:''}
-    <div class="rv199-filters">
-     <select id="rvLevelSel199" aria-label="按等级筛选">
-      ${levels.map(lv=>`<option value="${lv}" ${state.level===lv?'selected':''}>${lv?'LV '+lv:'全部等级'}</option>`).join('')}
-     </select>
-     <button type="button" class="btn small ${state.demoMode?'gold':''}" id="rvToggleDemoBtn199">${state.demoMode?'退出演示':'演示模式'}</button>
-    </div>
-   </div>
-   ${rivalTabs?`<div class="rv199-chips">${rivalTabs}</div>`:''}
-   ${mainHtml}`;
-
-  body.querySelector('#rvAddForm199')?.addEventListener('submit',async ev=>{
-   ev.preventDefault();
-   const input=body.querySelector('#rvTargetInput199');
-   const target=String(input?.value||'').trim();
-   if(!target){toast('请输入对方的专属短链名或用户名');return;}
+  if(!dlg.open)return;
+  const rows=new Map(getScopedRows198().map(r=>[chartKey(r),r])),draft=body.querySelector('#rivalTarget')?.value||'';
+  body.innerHTML=`<form class="rival-add"><input id="rivalTarget" aria-label="好友的用户名或展柜短链名" placeholder="好友的用户名" maxlength="40" autocomplete="off" autocapitalize="none" value="${esc198(draft)}"><button type="submit" class="btn${rivals.length?'':' gold'}">添加</button></form>
+   ${rivals.length?`<div class="rival-picks" role="group" aria-label="选择劲敌">${rivals.map(r=>`<button type="button" class="rival-pick" data-rival="${esc198(r.userId)}" aria-pressed="${r.userId===selected}">${esc198(nameOf(r))}</button>`).join('')}<button type="button" class="textbtn" id="rivalRemove">移除</button></div>`
+    :'<div class="rival-empty"><p>添加一位好友，就能逐首比较成绩，找出差一点就能赢的歌。</p><p class="note">对方要先在「账号中心 → 隐私设置」里打开「允许别人把我加为劲敌」。想让好友加你，也在那里打开。</p><button type="button" class="btn small" id="rivalPrivacy">隐私设置</button></div>'}
+   ${compareHTML(rows)}`;
+  body.querySelector('.rival-add').onsubmit=async event=>{
+   event.preventDefault();
+   const input=body.querySelector('#rivalTarget'),target=input.value.trim(),button=event.submitter;
+   if(!target){input.focus();return;}
+   if(button)button.disabled=true;
    try{
-    const res=await api('/api/rivals',{method:'POST',body:JSON.stringify({target})});
-    state.demoMode=false;
-    await loadList();
-    if(res?.rival?.userId)state.selectedId=res.rival.userId;
-    await loadCompare();
-    paint();
-    toast(`已添加劲敌 ${res?.rival?.name||target}`);
-   }catch(e){
-    toast(e?.message||'添加劲敌失败');
-   }
-  });
-  body.querySelector('#rvOpenShowcaseBtn199')?.addEventListener('click',()=>{
-   openShowcaseSettings199();
-  });
-  body.querySelector('#rvLevelSel199')?.addEventListener('change',async ev=>{
-   state.level=ev.target.value;
-   await loadCompare();
-   paint();
-  });
-  body.querySelector('#rvToggleDemoBtn199')?.addEventListener('click',async()=>{
-   state.demoMode=!state.demoMode;
-   await loadCompare();
-   paint();
-  });
-  body.querySelector('#rvEnterDemoBtn199')?.addEventListener('click',async()=>{
-   state.demoMode=true;
-   await loadCompare();
-   paint();
-  });
-  body.querySelectorAll('[data-rv-select]').forEach(btn=>{
-   btn.onclick=async()=>{
-    state.demoMode=false;
-    state.selectedId=btn.dataset.rvSelect;
-    await loadCompare();
-    paint();
-   };
-  });
-  body.querySelectorAll('[data-rv-del]').forEach(btn=>{
-   btn.onclick=async()=>{
-    const id=btn.dataset.rvDel;
-    try{
-     await api('/api/rivals/'+encodeURIComponent(id),{method:'DELETE'});
-     if(state.selectedId===id)state.selectedId='';
-     await loadList();
-     await loadCompare();
-     paint();
-     toast('已移除劲敌');
-    }catch(e){toast(e?.message||'移除失败');}
-   };
-  });
-  if(cmp){
-   const insp=body.querySelector('#rivalInspector199');
-   const showPoint=idx=>{
-    const p=cmp.pairs?.[idx];
-    if(!p||!insp)return;
-    const sign=p.delta>0?'+':'';
-    insp.innerHTML=`
-     <div class="rv199-insp-row">
-      <span class="att198-diff" style="--dc:${DIFF_COLOR198[p.level_index]||'#a855f7'}">${DIFF_SHORT198[p.level_index]||'MAS'}</span>
-      <b>${esc198(p.title)}</b>
-      <span>我方 <strong>${p.myScore.toLocaleString()}</strong> vs 对手 <strong>${p.rivalScore.toLocaleString()}</strong> (<em class="${p.delta>=0?'rv199-pos':'rv199-neg'}">${sign}${p.delta.toLocaleString()}</em>)</span>
-      ${rowMap.has(`${p.id}:${p.level_index}`)?`<button type="button" class="btn small" data-rv-open-detail="${p.id}:${p.level_index}">看详情</button>`:''}
-     </div>`;
-    insp.querySelector('[data-rv-open-detail]')?.addEventListener('click',ev=>{
-     const r=rowMap.get(ev.currentTarget.dataset.rvOpenDetail);
-     if(r&&typeof detail==='function'){detail(r);}
-    });
-   };
-   body.querySelectorAll('[data-rv-idx]').forEach(el=>{
-    const idx=Number(el.dataset.rvIdx);
-    el.addEventListener('click',()=>showPoint(idx));
-    el.addEventListener('focus',()=>showPoint(idx));
-   });
-   const lossMap=new Map((cmp.closeLosses||[]).map(it=>[`${it.id}:${it.level_index}`,it]));
-   body.querySelectorAll('[data-rv-todo]').forEach(btn=>{
-    btn.onclick=()=>{
-     const it=lossMap.get(btn.dataset.rvTodo);
-     if(!it)return;
-     const row=rowMap.get(btn.dataset.rvTodo)||{id:it.id,level_index:it.level_index,title:it.title,score:it.myScore,full_combo:it.myLamp};
-     const targetScore=Math.min(1010000,it.rivalScore+1);
-     if(typeof window.DeepChuni105?.addTodo==='function'){
-      window.DeepChuni105.addTodo(row,{targetType:'score',targetValue:targetScore},`劲敌复仇·追超 ${cmp.rival.name}（差 ${Math.abs(it.delta)}）`);
-      btn.textContent='已待打';
-      btn.classList.add('is-added');
-     }
-    };
-   });
-   body.querySelector('#rvBatchTodoBtn199')?.addEventListener('click',()=>{
-    const top5=(cmp.closeLosses||[]).slice(0,5);
-    if(!top5.length)return;
-    const entries=top5.map(it=>({
-     row:rowMap.get(`${it.id}:${it.level_index}`)||{id:it.id,level_index:it.level_index,title:it.title,score:it.myScore,full_combo:it.myLamp},
-     target:{targetType:'score',targetValue:Math.min(1010000,it.rivalScore+1)},
-     note:`劲敌复仇·追超 ${cmp.rival.name}（差 ${Math.abs(it.delta)}）`
-    }));
-    if(typeof window.DeepChuni105?.addTodoBatch==='function'){
-     window.DeepChuni105.addTodoBatch(entries);
-     paint();
-    }else if(typeof window.DeepChuni105?.addTodo==='function'){
-     for(const e of entries)window.DeepChuni105.addTodo(e.row,e.target,e.note);
-     paint();
-    }
-   });
-  }
- }
-
- await loadList();
- await loadCompare();
- paint();
-}
-
-// ============================================================================
-// PART D · v199 PUBLIC SHOWCASE (/u/{handle}) & RIVAL OPT-IN SETTINGS DIALOG
-// ============================================================================
-function ensureShowcaseDialog199(){
- let dlg=document.getElementById('showcaseDialog199');
- if(dlg)return dlg;
- dlg=document.createElement('dialog');
- dlg.id='showcaseDialog199';
- dlg.className='insight198-dialog showcase199-dialog';
- dlg.setAttribute('aria-labelledby','showcaseTitle199');
- dlg.innerHTML=`
-  <form method="dialog" class="dialoghead insight198-head">
-   <div>
-    <h2 id="showcaseTitle199">公开个人展柜 &amp; 劲敌隐私设置</h2>
-    <p class="insight198-sub">默认完全隐私关闭；主动开启后可分享专属个人展柜链接，或允许好友进行 1v1 成绩对比</p>
-   </div>
-   <button class="btn small insight198-close" value="close" aria-label="关闭">关闭</button>
-  </form>
-  <div class="insight198-body" id="showcaseBody199"></div>`;
- dlg.addEventListener('close',()=>{dlg.returnValue='';});
- document.body.appendChild(dlg);
- return dlg;
-}
-
-async function openShowcaseSettings199(){
- const dlg=ensureShowcaseDialog199();
- const body=dlg.querySelector('#showcaseBody199');
- if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
- const loggedIn=Boolean(typeof siteUser!=='undefined'&&siteUser);
- if(!loggedIn){
-  body.innerHTML=`
-   <div class="rv199-empty-box">
-    <p>请先登录本站账号，再配置公开个人展柜与劲敌 1v1 授权；所有隐私开关默认关闭。</p>
-    <button type="button" class="btn gold small" id="scLoginBtn199">去登录 / 注册</button>
-   </div>`;
-  body.querySelector('#scLoginBtn199')?.addEventListener('click',()=>{
-   document.getElementById('siteAccountBtn')?.click();
-  });
-  return;
- }
- body.innerHTML='<p class="insight198-loading">正在读取展柜与隐私配置…</p>';
- let settings={handle:'',showcaseEnabled:false,rivalEnabled:false,bio:'',pinnedCharts:[]};
- try{
-  const res=await api('/api/showcase/settings');
-  if(res?.settings)settings=res.settings;
- }catch(e){
-  body.innerHTML=`<p class="insight198-empty">${esc198(e?.message||'读取失败，请重试')}</p>`;
-  return;
- }
-
- const playedRows=getScopedRows198()
-  .filter(r=>r.played&&Number.isInteger(r.score)&&r.level_index<5)
-  .sort((a,b)=>(b.rating||0)-(a.rating||0)||(b.score||0)-(a.score||0));
- const rowMap=new Map(playedRows.map(r=>[chartKey(r),r]));
- let pinned=[...(settings.pinnedCharts||[])];
- let query='';
-
- function paintForm(){
-  const origin=window.location.origin;
-  const cleanHandle=String(settings.handle||'').trim().toLowerCase();
-  const shareUrl=cleanHandle?`${origin}/u/${encodeURIComponent(cleanHandle)}`:'';
-  const filtered=query
-   ?playedRows.filter(r=>String(r.title||'').toLowerCase().includes(query.toLowerCase())).slice(0,12)
-   :playedRows.slice(0,8);
-
-  body.innerHTML=`
-   <div class="sc199-privacy-note">隐私保护原则：公开个人展柜与劲敌 1v1 对比均默认关闭；关闭后外部链接会立即失效，且不允许好友拉取对比成绩。</div>
-   <form class="sc199-form" id="scForm199">
-    <label class="sc199-toggle">
-     <input type="checkbox" id="scShowcaseToggle199" ${settings.showcaseEnabled?'checked':''}>
-     <span><b>开启公开个人展柜（只读页）</b><small>允许任何拥有你专属链接的人浏览 Rating、OP、3 首生涯代表作与 B50 前 10 曲</small></span>
-    </label>
-    <label class="sc199-toggle">
-     <input type="checkbox" id="scRivalToggle199" ${settings.rivalEnabled?'checked':''}>
-     <span><b>允许好友将我设为劲敌（1v1 成绩对比）</b><small>开启后，好友可凭你的专属短链名或账号用户名绑定你，进行同谱成绩对比</small></span>
-    </label>
-    <div class="sc199-field-row">
-     <label class="sc199-field">
-      <span>专属短链名（3–24位小写字母、数字、下划线或短横线）</span>
-      <input type="text" id="scHandleInput199" value="${esc198(settings.handle||'')}" maxlength="24" autocomplete="off">
-     </label>
-     <label class="sc199-field">
-      <span>个人展柜签名（选填，120字内）</span>
-      <input type="text" id="scBioInput199" value="${esc198(settings.bio||'')}" maxlength="120">
-     </label>
-    </div>
-    ${shareUrl?`
-     <div class="sc199-share-bar">
-      <code>${esc198(shareUrl)}</code>
-      <button type="button" class="btn small" id="scCopyUrl199">复制链接</button>
-      ${settings.showcaseEnabled?`<a class="btn small" href="/u/${encodeURIComponent(cleanHandle)}" target="_blank" rel="noopener">预览展柜</a>`:'<span class="sc199-off-tag">当前未公开</span>'}
-     </div>`:''}
-    <div class="sc199-pins">
-     <div class="sc199-pins-head">
-      <h3>生涯代表作置顶（${pinned.length} / 3）</h3>
-      <input type="search" id="scPinSearch199" value="${esc198(query)}" aria-label="筛选已游玩曲目">
-     </div>
-     <div class="sc199-pin-selected">
-      ${pinned.length?pinned.map((p,idx)=>{
-       const r=rowMap.get(`${p.id}:${p.level_index}`);
-       return `<div class="sc199-pin-chip">
-        <span class="att198-diff" style="--dc:${DIFF_COLOR198[p.level_index]||'#a855f7'}">${DIFF_SHORT198[p.level_index]||'MAS'}</span>
-        <b>${esc198(r?.title||('曲目 #'+p.id))}</b>
-        <input type="text" class="sc199-pin-note" data-pin-note="${idx}" value="${esc198(p.note||'')}" aria-label="代表作评语" maxlength="40">
-        <button type="button" class="btn small" data-pin-rm="${idx}">移除</button>
-       </div>`;
-      }).join(''):'<p class="insight198-empty">暂未选择代表作，从下方列表点击即可置顶（最多 3 首）。</p>'}
-     </div>
-     <div class="sc199-pin-picker">
-      ${filtered.map(r=>{
-       const k=chartKey(r);
-       const chosen=pinned.some(p=>`${p.id}:${p.level_index}`===k);
-       return `<button type="button" class="sc199-pick-item ${chosen?'is-chosen':''}" data-pin-add="${k}" ${chosen||pinned.length>=3?'disabled':''}>
-        <span class="att198-diff" style="--dc:${DIFF_COLOR198[r.level_index]||'#a855f7'}">${DIFF_SHORT198[r.level_index]||'MAS'}</span>
-        <span class="sc199-pick-title">${esc198(r.title)}</span>
-        <small>${Number(r.score||0).toLocaleString()}</small>
-       </button>`;
-      }).join('')}
-     </div>
-    </div>
-    <div class="sc199-actions">
-     <button type="submit" class="btn gold" id="scSaveBtn199">保存展柜与隐私设置</button>
-    </div>
-   </form>`;
-
-  const syncDraft=()=>{
-   settings.showcaseEnabled=Boolean(body.querySelector('#scShowcaseToggle199')?.checked);
-   settings.rivalEnabled=Boolean(body.querySelector('#scRivalToggle199')?.checked);
-   settings.handle=String(body.querySelector('#scHandleInput199')?.value||'').trim().toLowerCase();
-   settings.bio=String(body.querySelector('#scBioInput199')?.value||'');
-   body.querySelectorAll('[data-pin-note]').forEach(inp=>{
-    const idx=Number(inp.dataset.pinNote);
-    if(pinned[idx])pinned[idx].note=inp.value;
-   });
+    const {rival}=await api('/api/rivals',{method:'POST',body:JSON.stringify({target})});
+    if(input.isConnected)input.value='';
+    selected=rival.userId;await loadRivals();toast(`已添加 ${nameOf(rival)}`);await loadCompare();
+   }catch(error){toast(error.message);if(button)button.disabled=false;}
   };
-  body.querySelector('#scPinSearch199')?.addEventListener('input',ev=>{
-   syncDraft();
-   query=ev.target.value;
-   paintForm();
-   const nextInput=body.querySelector('#scPinSearch199');
-   if(nextInput){nextInput.focus();nextInput.setSelectionRange(query.length,query.length);}
-  });
-  body.querySelectorAll('[data-pin-add]').forEach(btn=>{
-   btn.onclick=()=>{
-    syncDraft();
-    if(pinned.length>=3)return;
-    const [idStr,liStr]=btn.dataset.pinAdd.split(':');
-    const id=Number(idStr),li=Number(liStr);
-    if(!pinned.some(p=>p.id===id&&p.level_index===li))pinned.push({id,level_index:li,note:''});
-    paintForm();
-   };
-  });
-  body.querySelectorAll('[data-pin-rm]').forEach(btn=>{
-   btn.onclick=()=>{
-    syncDraft();
-    pinned.splice(Number(btn.dataset.pinRm),1);
-    paintForm();
-   };
-  });
-  body.querySelector('#scCopyUrl199')?.addEventListener('click',async()=>{
-   try{await navigator.clipboard.writeText(shareUrl);toast('已复制展柜链接');}
-   catch{toast(shareUrl);}
-  });
-  body.querySelector('#scForm199')?.addEventListener('submit',async ev=>{
-   ev.preventDefault();
-   syncDraft();
-   const saveBtn=body.querySelector('#scSaveBtn199');
-   if(saveBtn)saveBtn.disabled=true;
-   try{
-    const res=await api('/api/showcase/settings',{
-     method:'PUT',
-     body:JSON.stringify({
-      handle:settings.handle,
-      showcaseEnabled:settings.showcaseEnabled,
-      rivalEnabled:settings.rivalEnabled,
-      bio:settings.bio,
-      pinnedCharts:pinned
-     })
-    });
-    if(res?.settings){settings=res.settings;pinned=[...(settings.pinnedCharts||[])];}
-    paintForm();
-    toast(settings.showcaseEnabled?'展柜已公开，可点击上方按钮复制分享链接':'已保存展柜与隐私设置');
-   }catch(e){
-    toast(e?.message||'保存失败');
-    if(saveBtn)saveBtn.disabled=false;
-   }
+  if(body.querySelector('#rivalPrivacy'))body.querySelector('#rivalPrivacy').onclick=()=>window.openPrivacySettings();
+  body.querySelectorAll('[data-rival]').forEach(b=>b.onclick=()=>{selected=b.dataset.rival;loadCompare();});
+  if(rivals.length)body.querySelector('#rivalRemove').onclick=async()=>{
+   const rival=rivals.find(r=>r.userId===selected);
+   if(!rival||!confirm(`移除劲敌「${nameOf(rival)}」？`))return;
+   try{await api('/api/rivals/'+encodeURIComponent(rival.userId),{method:'DELETE'});selected='';await loadRivals();await loadCompare();}
+   catch(error){toast(error.message);}
+  };
+  if(!compare)return;
+  body.querySelector('#rivalLevel').onchange=event=>{level=event.target.value;loadCompare();};
+  body.querySelectorAll('[data-rival-view]').forEach(b=>b.onclick=()=>{view=b.dataset.rivalView;paint();body.querySelector(`[data-rival-view="${view}"]`).focus();});
+  const wireRows=root=>{
+   root.querySelectorAll('[data-rival-open]').forEach(b=>b.onclick=()=>detail(rows.get(b.dataset.rivalOpen)));
+   root.querySelectorAll('[data-rival-todo]').forEach(b=>b.onclick=()=>{addTodos([compare.pairs.concat(compare.closeLosses).find(it=>`${it.id}:${it.level_index}`===b.dataset.rivalTodo)]);b.textContent='已待打';b.classList.add('is-added');b.setAttribute('aria-pressed','true');});
+  };
+  const addTodos=items=>window.DeepChuni105.addTodoBatch(items.map(it=>({
+   row:rows.get(`${it.id}:${it.level_index}`)||{id:it.id,level_index:it.level_index,title:it.title,score:it.myScore,full_combo:it.myLamp},
+   target:{targetType:'score',targetValue:Math.min(1010000,it.rivalScore+1)},
+   note:`劲敌复仇·追超 ${compare.rival.name}（差 ${Math.abs(it.delta)}）`
+  })));
+  wireRows(body);
+  const all=body.querySelector('#rivalTodoAll');if(all)all.onclick=()=>{addTodos(compare.closeLosses.slice(0,5));paint();};
+  body.querySelectorAll('[data-rival-dot]').forEach(dot=>dot.onclick=()=>{
+   body.querySelector('.rival-scatter .is-picked')?.classList.remove('is-picked');dot.classList.add('is-picked');
+   const host=body.querySelector('#rivalDot');host.innerHTML=rowHTML(compare.pairs[Number(dot.dataset.rivalDot)],rows);wireRows(host);
   });
  }
+ try{await Promise.all([loadRivals(),window.DeepChuni105.loadTodos()]);await loadCompare();}
+ catch(error){body.innerHTML=`<p class="insight198-empty" role="alert">${esc198(error.message)}</p>`;}
+}
 
- paintForm();
+// ============================================================================
+// PART D · 个人展柜: what the public page /u/<name> shows. Whether it is public is set in 隐私设置
+// ============================================================================
+async function openShowcaseSettings199(){
+ const dlg=insightDialog('showcaseDialog','个人展柜'),body=dlg.querySelector('.insight-body');
+ if(!siteUser){
+  body.innerHTML='<div class="rival-empty"><p>登录后可以做一个自己的展柜，把链接发给朋友看。</p><button type="button" class="btn gold">登录 / 注册</button></div>';
+  body.querySelector('button').onclick=()=>document.getElementById('siteAccountBtn')?.click();
+  return;
+ }
+ body.innerHTML='<p class="insight198-loading">正在读取…</p>';
+ const read=async()=>(await api('/api/showcase/settings')).settings;
+ let settings;
+ try{settings=await read();}catch(error){body.innerHTML=`<p class="insight198-empty" role="alert">${esc198(error.message)}</p>`;return;}
+ if(!dlg.open)return;
+
+ const played=getScopedRows198().filter(r=>r.played&&Number.isInteger(r.score)&&r.level_index<5).sort((a,b)=>(b.rating||0)-(a.rating||0)||b.score-a.score);
+ const rows=new Map(played.map(r=>[chartKey(r),r])),keyOf=p=>`${p.id}:${p.level_index}`;
+ const pins=settings.pinnedCharts;
+ body.innerHTML=`<div class="showcase-state" id="scState"></div>
+  <form class="showcase-form">
+   <label>展柜链接<span class="showcase-link"><i>${esc198(location.host)}/u/</i><input id="scHandle" value="${esc198(settings.handle)}" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${esc198(siteUser.username.toLowerCase())}"></span><small>3–24 位小写字母、数字、下划线或短横线</small></label>
+   <label>签名<input id="scBio" value="${esc198(settings.bio)}" maxlength="120" placeholder="写一句话，可不填"></label>
+   <h3>代表作 <small id="scPinCount"></small></h3>
+   <div class="course-rows" id="scPins"></div>
+   <input type="search" id="scSearch" aria-label="搜索打过的歌" placeholder="搜索打过的歌，选为代表作">
+   <div class="course-rows" id="scPicker"></div>
+   <div class="showcase-save"><button type="submit" class="btn gold">保存</button></div>
+  </form>`;
+ const $in=selector=>body.querySelector(selector);
+ const row=(r,key,action)=>`<article class="course-row"><img class="course-track-jacket107" src="/jacket/${r.jacket??r.id}" width="38" height="38" loading="lazy" decoding="async" alt=""><div class="course-row-main"><b><span${songTitleLangAttr200(r.title)}>${esc198(r.title)}</span></b><small><span class="course-diff-pill107 diff-${r.level_index}">${DIFF[r.level_index]} ${esc198(r.level||'')}</span>${r.score!=null?`<span class="course-score-meta107">${r.score.toLocaleString()}</span>`:''}</small></div>${action}</article>`;
+
+ function paintState(){
+  const url=`${location.origin}/u/${encodeURIComponent(settings.handle)}`,on=settings.showcaseEnabled;
+  $in('#scState').innerHTML=`<span>${on?'公开中，拿到链接的人都能看到。':'还没有公开，只有你能看到这里的内容。'}</span><div>${on?`<button type="button" class="btn small" data-copy>复制链接</button><a class="btn small" href="${esc198(url)}" target="_blank" rel="noopener">查看</a>`:''}<button type="button" class="btn small" data-privacy-open>${on?'隐私设置':'去公开'}</button></div>`;
+  $in('[data-privacy-open]').onclick=async()=>{
+   await window.openPrivacySettings({handle:$in('#scHandle').value.trim()});
+   document.getElementById('privacyDialog')?.addEventListener('close',async()=>{
+    const now=await read().catch(()=>null);if(!now||!dlg.open)return;
+    settings={...settings,showcaseEnabled:now.showcaseEnabled,rivalEnabled:now.rivalEnabled,handle:now.handle};
+    if(!$in('#scHandle').value)$in('#scHandle').value=now.handle;
+    paintState();
+   },{once:true});
+  };
+  if(on)$in('[data-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('已复制链接');}catch{toast(url);}};
+ }
+ function paintPins(){
+  $in('#scPinCount').textContent=`${pins.length} / 3`;
+  $in('#scPins').innerHTML=pins.map((p,i)=>row(rows.get(keyOf(p))||{id:p.id,level_index:p.level_index,title:'曲目 #'+p.id},keyOf(p),`<button type="button" class="textbtn" data-unpin="${i}">移除</button><input class="showcase-note" data-note="${i}" value="${esc198(p.note||'')}" maxlength="40" aria-label="${esc198(rows.get(keyOf(p))?.title||'')} 的评语" placeholder="评语，可不填">`)).join('')||'<p class="note">在下面选最多 3 首，会放在展柜最上面。</p>';
+  $in('#scPins').querySelectorAll('[data-note]').forEach(input=>{input.oninput=()=>{pins[Number(input.dataset.note)].note=input.value;};});
+  $in('#scPins').querySelectorAll('[data-unpin]').forEach(b=>{b.onclick=()=>{pins.splice(Number(b.dataset.unpin),1);paintPins();paintPicker();};});
+ }
+ function paintPicker(){
+  const query=$in('#scSearch').value.trim().toLowerCase(),free=played.filter(r=>!pins.some(p=>keyOf(p)===chartKey(r)));
+  const found=(query?free.filter(r=>searchMatch(r,query)):free).slice(0,query?8:4),full=pins.length>=3;
+  $in('#scSearch').hidden=$in('#scPicker').hidden=full;
+  $in('#scPicker').innerHTML=full?'':found.map(r=>row(r,chartKey(r),`<button type="button" class="btn small" data-pin="${chartKey(r)}">选用</button>`)).join('')||`<p class="note">${played.length?'没有找到打过的歌。':'同步成绩后才能选代表作。'}</p>`;
+  $in('#scPicker').querySelectorAll('[data-pin]').forEach(b=>{b.onclick=()=>{const r=rows.get(b.dataset.pin);pins.push({id:r.id,level_index:r.level_index,note:''});paintPins();paintPicker();};});
+ }
+ $in('#scSearch').oninput=paintPicker;
+ $in('form').onsubmit=async event=>{
+  event.preventDefault();
+  const save=$in('.showcase-save .btn');save.disabled=true;
+  try{
+   // The two switches may have changed in 隐私设置 since this was opened.
+   const now=await read();
+   settings=(await api('/api/showcase/settings',{method:'PUT',body:JSON.stringify({handle:$in('#scHandle').value.trim().toLowerCase(),showcaseEnabled:now.showcaseEnabled,rivalEnabled:now.rivalEnabled,bio:$in('#scBio').value,pinnedCharts:pins})})).settings;
+   $in('#scHandle').value=settings.handle;paintState();toast('展柜已保存');
+  }catch(error){toast(error.message);}
+  finally{save.disabled=false;}
+ };
+ paintState();paintPins();paintPicker();
 }
 
 window.DeepChuniInsights198={

@@ -712,13 +712,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .encyc-chip158.is-active {
   color: var(--ds-on-accent, #ffffff);
   font-weight: 700;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) .encyc-chip158 .r-dot158 {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  display: inline-block;
-  flex: 0 0 auto;
-}
+
 html:root body:not(#_):not(#__):not(#___):not(#____) .encyc-toggle158 {
   display: inline-flex !important;
   align-items: center;
@@ -849,30 +843,9 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .trophy-cond-ja158 {
   color: var(--ds-ink-muted);
   overflow-wrap: anywhere;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) .trophy-songs158 {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 2px;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) .trophy-song-btn158 {
-  appearance: none;
-  padding: 2px 7px;
-  border-radius: var(--us-r-tag);
-  border: 1px solid color-mix(in oklab, var(--ds-accent) 30%, var(--ds-border-ctrl));
-  background: color-mix(in oklab, var(--ds-accent) 9%, var(--ds-l3-bg));
-  color: var(--ds-accent-text);
-  font: 600 11px/1.3 inherit;
-  cursor: pointer;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) .trophy-song-btn158:hover {
-  background: var(--ds-accent);
-  color: var(--ds-on-accent, #ffffff);
-}
+
+
+
 
 /* --- 6. Song Intel Explorer Master-Detail Layout (#songIntelDialog158) --- */
 html:root body:not(#_):not(#__):not(#___):not(#____) .intel-split158 {
