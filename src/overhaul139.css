@@ -171,9 +171,7 @@ html:root body[data-art-theme="paradiselost"] #opLocksDialog #saveOPLocks {
 
 /* 2c. Modals, Cards, Tables & Badges in PARADISE LOST */
 html:root body[data-art-theme="paradiselost"] :is(
-  .todo-summary-head107,
   .todo-add-bar107,
-  .todo-card107,
   .course-summary-bar107,
   .course-card105,
   .course-track105,
@@ -194,7 +192,6 @@ html:root body[data-art-theme="paradiselost"] :is(
 html:root body[data-art-theme="paradiselost"] :is(
   .course-rule-line107,
   .course-summary-tip107,
-  .todo-metrics-line107,
   .growth-chart-axis107 small,
   .growth-snap-metrics107 small,
   .cs-result-head108,

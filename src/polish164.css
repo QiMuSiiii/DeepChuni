@@ -243,41 +243,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .todo-rt-preview231.is-err
   border: 1px solid rgba(14, 165, 233, 0.24);
   white-space: nowrap;
 }
-#todoQueueDialog105 .todo-target-line164 {
-  --todo-ctrl-h231: 32px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 4px 0 3px;
-}
-#todoQueueDialog105 .todo-inline-target-wrap164 {
-  display: inline-flex;
-  align-items: center;
-  margin: 0;
-}
-#todoQueueDialog105 .todo-inline-target164 {
-  height: var(--todo-ctrl-h231) !important;
-  min-height: var(--todo-ctrl-h231) !important;
-  box-sizing: border-box !important;
-  padding: 0 26px 0 10px !important;
-  border-radius: 8px !important;
-  font-size: 12px !important;
-  font-weight: 750 !important;
-  line-height: calc(var(--todo-ctrl-h231) - 2px) !important;
-  border: 1px solid rgba(245, 158, 11, 0.44) !important;
-  background-color: rgba(254, 249, 195, 0.78) !important;
-  color: #854d0e !important;
-  width: auto !important;
-  max-width: 210px;
-  margin: 0 !important;
-  cursor: pointer;
-}
-#todoQueueDialog105 .todo-inline-target164.is-done {
-  border-color: rgba(16, 185, 129, 0.44) !important;
-  background-color: rgba(209, 250, 229, 0.80) !important;
-  color: #065f46 !important;
-}
+
 #todoQueueDialog105 .todo-custom-edit164 {
   display: inline-flex;
   align-items: center;
@@ -1109,16 +1075,8 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
   border-color: rgba(56, 189, 248, 0.34) !important;
   color: #7dd3fc !important;
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___) .todo-inline-target164 {
-  background-color: rgba(251, 191, 36, 0.16) !important;
-  border-color: rgba(251, 191, 36, 0.44) !important;
-  color: #fde68a !important;
-}
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___) .todo-inline-target164.is-done {
-  background-color: rgba(16, 185, 129, 0.18) !important;
-  border-color: rgba(52, 211, 153, 0.44) !important;
-  color: #6ee7b7 !important;
-}
+
+
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___) .todo-custom-num164,
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___) #todoCustomTargetInput164 {
   background: rgba(14, 20, 34, 0.95) !important;

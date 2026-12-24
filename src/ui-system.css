@@ -5529,6 +5529,165 @@
     text-decoration: underline;
   }
 
+  /* 待打清单 */
+  .todo-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .todo-actions > .btn,
+  .todo-tabs > .btn {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    height: 34px;
+    min-height: 34px;
+    margin: 0;
+    padding: 0 6px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .todo-outlook {
+    margin: 8px 0 0;
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .todo-tabs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0;
+  }
+
+  .todo-tabs > .btn {
+    padding-inline: 12px;
+  }
+
+  .todo-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 10px;
+    padding: 10px 0;
+    border-top: 1px solid var(--ds-border-2);
+  }
+
+  .todo-row.is-batch {
+    grid-template-columns: auto 38px minmax(0, 1fr);
+  }
+
+  .todo-row.is-selected {
+    background: color-mix(in srgb, var(--ds-accent) 9%, transparent);
+  }
+
+  .todo-row.is-done .course-row-open {
+    color: var(--ds-ink-2);
+  }
+
+  .todo-row-main > .todo-row-score {
+    gap: 2px 10px;
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .todo-row-score em {
+    color: var(--ds-accent-text);
+    font-style: normal;
+    font-weight: 700;
+  }
+
+  .todo-mark {
+    color: var(--ds-accent-text);
+    font-weight: 700;
+  }
+
+  .todo-row-note {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ds-ink-2);
+    font: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  .todo-row :is(.todo-row-bar, .todo-row-edit, .todo-batch-chk264, .todo-card-tag264, .todo-row-note) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .todo-row-bar {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: 5px;
+    margin-top: 8px;
+  }
+
+  .todo-row-bar > :where(select, .btn) {
+    flex: none;
+    width: auto;
+    height: 32px;
+    min-height: 32px;
+    margin: 0;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+
+  .todo-row-bar > select {
+    flex: 1 1 0;
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+
+  .todo-row-bar > .todo-row-icon {
+    min-width: 30px;
+    padding: 0;
+  }
+
+  .todo-row-icon.is-on {
+    color: var(--ds-accent-text);
+  }
+
+  .todo-row-edit {
+    grid-column: 1 / -1;
+  }
+
+  .todo-row-edit > * {
+    margin-top: 8px;
+  }
+
+  @media (min-width: 760px) {
+    .todo-actions > .btn {
+      flex: none;
+      padding-inline: 14px;
+    }
+
+    .todo-row {
+      grid-template-columns: 38px minmax(0, 1fr) auto;
+    }
+
+    .todo-row.is-batch {
+      grid-template-columns: auto 38px minmax(0, 1fr) auto;
+    }
+
+    .todo-row-bar {
+      grid-column: auto;
+      margin-top: 0;
+    }
+
+    .todo-row-bar > select {
+      flex: none;
+      width: 190px;
+    }
+  }
+
   /* 难度行：「难度」+ 五个难度 + 末尾的全选 / 紫+黑；窄屏难度芯片另起一行铺满。 */
   #shareExportDialog .export-diff-quick143 {
     order: 2;
