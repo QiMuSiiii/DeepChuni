@@ -757,17 +757,45 @@ async function hydrateChallengeRewards(env,challenges,vault=null){
  for(const tier of tiers)tier.collectibles=tier.collectibleIds.map(id=>byId.get(id)).filter(Boolean);
 }
 
-async function challengeWallPlayerAvatars(env,userIds){
- const avatars=new Map();
- if(!userIds.length)return avatars;
- const sourcesRes=await env.DB.prepare(`SELECT s.id,s.user_id,s.synced_at,u.active_source_id,
+function challengeWallPickMetric(...vals){
+ for(const value of vals){
+  if(value===null||value===undefined||value==='')continue;
+  const n=Number(value);
+  if(Number.isFinite(n))return n;
+ }
+ return null;
+}
+function challengeWallBoardFromSource(s,liveMaxOp){
+ const meta=s?.meta||{};
+ const cnOp=challengeWallPickMetric(meta?.cnOp,s?.payload_cn_op);
+ const rawOpMax=challengeWallPickMetric(meta?.cnOpMax,s?.payload_cn_op_max);
+ const opMaxBase=challengeWallPickMetric(meta?.cnOpMaxBase);
+ const cnOpMax=(liveMaxOp>0)?(opMaxBase!=null&&rawOpMax!=null?Math.max(0,liveMaxOp+(rawOpMax-opMaxBase)):liveMaxOp):rawOpMax;
+ const cnOpPct=(cnOp!=null&&cnOpMax>0)?(cnOp/cnOpMax)*100:challengeWallPickMetric(meta?.cnOpPct,s?.payload_cn_op_pct);
+ const cnRating=challengeWallPickMetric(meta?.cnRating,meta?.player?.rating,s?.payload_cn_rating);
+ if(typeof resolveLeaderboardBoard108!=='function'||typeof leaderboardDisplay267!=='function')return 'none';
+ const display=leaderboardDisplay267(s.provider,meta,{board:resolveLeaderboardBoard108(meta?.player?.rating_possession,cnOpPct,cnRating,meta?.earnedBoard),cnOp,cnOpPct});
+ return display?.board||'none';
+}
+
+async function challengeWallPlayerSources(env,userIds){
+ const avatars=new Map(),boards=new Map();
+ if(!userIds.length)return {avatars,boards};
+ const [{maxOp:liveMaxOp},sourcesRes]=await Promise.all([
+  typeof ensureCnStandardCatalog107==='function'?ensureCnStandardCatalog107(env).catch(()=>({maxOp:0})):Promise.resolve({maxOp:0}),
+  env.DB.prepare(`SELECT s.id,s.user_id,s.provider,s.synced_at,u.active_source_id,
   json_object('avatar',json_extract(s.preferences,'$.avatar'),'quickSyncPriority',json_extract(s.preferences,'$.quickSyncPriority')) preferences,
   CASE WHEN json_extract(s.preferences,'$.avatarData') LIKE 'data:image/%;base64,%' THEN 1 ELSE 0 END custom_avatar,
   COALESCE(json_extract(s.summary_meta,'$.player.characterId'),json_extract(s.payload,'$.player.character.id'),json_extract(s.payload,'$.player.characterId')) AS equipped_character_id,
   COALESCE(json_extract(s.summary_meta,'$.player.characterName'),json_extract(s.payload,'$.player.character.name')) AS character_name,
+  CASE WHEN json_extract(s.summary_meta,'$.cnOp') IS NULL THEN json_extract(s.payload,'$.meta.cnOp') END AS payload_cn_op,
+  CASE WHEN json_extract(s.summary_meta,'$.cnOpMax') IS NULL THEN json_extract(s.payload,'$.meta.cnOpMax') END AS payload_cn_op_max,
+  CASE WHEN json_extract(s.summary_meta,'$.cnOpPct') IS NULL THEN json_extract(s.payload,'$.meta.cnOpPct') END AS payload_cn_op_pct,
+  CASE WHEN json_extract(s.summary_meta,'$.cnRating') IS NULL THEN json_extract(s.payload,'$.meta.cnRating') END AS payload_cn_rating,
   s.summary_meta
   FROM sources s JOIN users u ON u.id=s.user_id
-  WHERE s.user_id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(userIds)).all();
+  WHERE s.user_id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(userIds)).all()
+ ]);
  const byUser=new Map();
  for(const s of sourcesRes.results||[]){
   let meta={},pref={};
@@ -784,8 +812,9 @@ async function challengeWallPlayerAvatars(env,userIds){
   list.sort((a,b)=>(a.id===activeId?-1:b.id===activeId?1:0)||(b.priority-a.priority)||(b.syncedAt-a.syncedAt)||String(a.id).localeCompare(String(b.id)));
   const s=list[0];
   avatars.set(userId,resolveLeaderboardSourceAvatarUrl(s,s.pref,s.meta));
+  boards.set(userId,challengeWallBoardFromSource(s,Number(liveMaxOp)||0));
  }
- return avatars;
+ return {avatars,boards};
 }
 
 async function challengeClearWall(env,challengeId,currentUser=null){
@@ -795,11 +824,13 @@ async function challengeClearWall(env,challengeId,currentUser=null){
  const rows=await env.DB.prepare(`SELECT c.*,u.display_name,u.username FROM dev_challenge_completions c
   JOIN users u ON u.id=c.user_id WHERE c.challenge_id=? AND c.user_id NOT IN (SELECT value FROM json_each(?))
   ORDER BY c.best_score DESC,c.first_clear_at ASC,c.id LIMIT 100`).bind(challengeId,JSON.stringify(excluded)).all();
+ const wallUserIds=rows.results.map(r=>r.user_id);
  const publicUserIds=rows.results.filter(r=>mode(r.user_id)==='public').map(r=>r.user_id);
- const [equipment,playerAvatars]=await Promise.all([
+ const [equipment,playerSources]=await Promise.all([
   hydrateEquippedCollectibles(publicUserIds,env),
-  challengeWallPlayerAvatars(env,publicUserIds.filter(id=>privacy.get(id)?.hideAvatar!==true))
+  challengeWallPlayerSources(env,wallUserIds)
  ]);
+ const playerAvatars=playerSources.avatars,playerBoards=playerSources.boards;
  const entries=rows.results.map((r,i)=>{
   const settings=privacy.get(r.user_id),anonymous=mode(r.user_id)==='anonymous';
   const equipped=publicCollectibleSlots(equipment.get(r.user_id),settings,mode(r.user_id));
@@ -809,7 +840,9 @@ async function challengeClearWall(env,challengeId,currentUser=null){
   const fallback=hideAvatar?(character?.id||DEFAULT_AVATAR_ID):null;
   const playerAvatar=hideAvatar?'/theme/'+encodeURIComponent(fallback)+'?head=1':(playerAvatars.get(r.user_id)||'/theme/'+encodeURIComponent(DEFAULT_AVATAR_ID)+'?head=1');
   const isMe=Boolean(currentUser?.id&&r.user_id===currentUser.id);
-  return {rank:i+1,isMe,displayName,avatarUrl:equipped?.avatar?.assetUrl||playerAvatar,
+  // 匿名上榜仍显示底板；隐藏底板时按无底板发布。
+  const board=settings?.hideBoard?'none':(playerBoards.get(r.user_id)||'none');
+  return {rank:i+1,isMe,displayName,avatarUrl:equipped?.avatar?.assetUrl||playerAvatar,board,
    bestScore:r.best_score,firstClearAt:r.first_clear_at,bestUpdatedAt:r.best_updated_at,clearedTierCount:r.cleared_tier_count,
    highestTierName:r.tier_name,equipped};
  });

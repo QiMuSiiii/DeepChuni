@@ -2129,7 +2129,8 @@ function renderChallengeLbRow107(row){
   ?`<strong class="lb-main-val107 scorevalue">${Number(row.bestScore).toLocaleString('en-US')}</strong>`
   :`<strong class="lb-main-val107 is-manual">人工认证</strong>`;
  const clearTime=formatLbDateTime107(row.firstClearAt||row.bestUpdatedAt);
- return `<article class="lb-row107 lb-challenge-row board-none ${row.isMe?'is-me107':''}">
+ const board=['none','silver','gold','platina','rainbow','kiwami'].includes(row.board)?row.board:'none';
+ return `<article class="lb-row107 lb-challenge-row board-${board} ${row.isMe?'is-me107':''}">
   ${lbRankBadgeMarkup107(Number(row.rank)||1,false)}
   ${leaderboardPlayerAvatar138(row.avatarUrl,38,'',eq)}
   <div class="lb-player-info107">

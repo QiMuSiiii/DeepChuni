@@ -6072,6 +6072,15 @@
     color: var(--cu-accent-text, var(--cu-ink));
   }
 
+  /* Colored possession boards stay light metallic on every theme, including dark ones. */
+  #leaderboardPage .lb-challenge-row:is(.board-silver, .board-gold, .board-platina, .board-rainbow, .board-kiwami) .lb-ch-tier-pill,
+  body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #leaderboardPage .lb-challenge-row:is(.board-silver, .board-gold, .board-platina, .board-rainbow, .board-kiwami) .lb-ch-tier-pill,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #leaderboardPage .lb-challenge-row:is(.board-silver, .board-gold, .board-platina, .board-rainbow, .board-kiwami) .lb-ch-tier-pill {
+    background: rgba(255, 255, 255, 0.72);
+    border-color: rgba(45, 35, 65, 0.22);
+    color: #2e2442;
+  }
+
   #leaderboardPage .lb-ch-metric .lb-main-val107.is-manual {
     font-size: 14px;
     font-weight: 800;
