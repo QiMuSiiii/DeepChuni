@@ -2663,6 +2663,10 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] :is(.source79-prov226.prov
   margin:0!important;
 }
 #siteAccountBody .source79-card .source79-del226:hover{color:#dc2626!important}
+@media(max-width:360px){
+  #siteAccountBody .source79-card .source79-card-acts226{gap:4px!important}
+  #siteAccountBody .source79-card .source79-card-acts226 :is(.btn,.source-export-toggle){padding:0 5px!important}
+}
 
 /* 4. Profile Editor clickable bound source cards (1-tap direct switch!) */
 .profile-bound-item.is-clickable226{

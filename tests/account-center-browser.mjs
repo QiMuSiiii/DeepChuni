@@ -8,7 +8,7 @@ try {
   const page = await (await browser.newContext({ viewport: { width: 375, height: 812 } })).newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(server.url);
-  await page.waitForFunction(() => !!current && !document.body.classList.contains('app-loading'));
+  await page.waitForFunction(() => !!current && !!session79 && !document.body.classList.contains('app-loading'));
   await page.evaluate(() => {
     const source = (id, provider, name) => ({ id, provider, mode: 'personal', displayName: name, friend_code: '1', syncedAt: Date.now(), health: { status: 'ready', lastSuccess: Date.now() }, sampleEligible: true });
     siteUser = { id: 'u1', username: 'tester', display_name: 'tester' };
