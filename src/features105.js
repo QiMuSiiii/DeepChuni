@@ -3689,7 +3689,9 @@ function attachQuickTodoButtons(container){
   btn.title=added?'再次点击可取消待打标记':'加入待打清单';
   btn.textContent=added?'已待打':'+ 待打';
   btn.onclick=async e=>{e.stopPropagation();e.preventDefault();await toggleTodoItem105(r);};
-  if(openBtn===card&&card.tagName==='BUTTON'){
+  if(openBtn.matches('.course-row-open')){
+   btn.classList.add('course-row-todo');card.append(btn);
+  }else if(openBtn===card&&card.tagName==='BUTTON'){
    card.insertAdjacentElement('afterend',btn);
   }else if(openBtn&&openBtn!==card){
    const wrap=document.createElement('div');
@@ -3726,17 +3728,6 @@ function wrapTools105(){
   const wrappedRnd=function(n){
    const res=rndBase(n);
    observeQuickTodo105('#randomSetResults');
-   const dlg=$('#randomSetDialog');
-   const controls=dlg?.querySelector('.random-primary-controls');
-   if(controls&&!$('#rndCoursePoolJump105')){
-    const btn=document.createElement('button');
-    btn.type='button';
-    btn.id='rndCoursePoolJump105';
-    btn.className='btn small';
-    btn.textContent='段位随机曲目';
-    btn.onclick=()=>{openCourseRandomDialog105();};
-    controls.append(btn);
-   }
    return res;
   };
   wrappedRnd.__dcWrapped105=true;

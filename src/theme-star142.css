@@ -1432,8 +1432,6 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
   .todo-summary-head107,
   .todo-add-bar107,
   .todo-card107,
-  .rnd-drawer107,
-  .rnd-card107,
   .growth-kpi107,
   .growth-chart107,
   .growth-snap-row107,
@@ -1794,7 +1792,6 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(dialog, .in
   .insight-result,
   .insight-empty,
   .score-edit-chart,
-  .random-set-filters,
   .op-lock-song,
   .oplock-card108,
   .oplock-kpi108,
@@ -2468,8 +2465,6 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):not(#____) dial
     background: linear-gradient(180deg, #16060b 0%, #260b14 100%) !important;
   }
 }
-
-
 
 /* v227: Zero-flicker scroll pause & mobile static backdrop */
 html:root body[data-art-theme="star"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,

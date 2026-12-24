@@ -19,85 +19,74 @@ function snapshotRecordPredicate(){
   return bounds.every(b=>{const v=b.field==='pct'?(r.op===null?null:100*r.op/r.maxOp):r.score;return v!==null&&b.dir*(v-Number(b.value))>=0;});
  };
 }
+const RANDOM_LEVELS=['1–9','10','10+','11','11+','12','12+','13','13+','14','14+','15','15+'];
+const RANDOM_DIFFS=['BAS','ADV','EXP','MAS','ULT'];
+const randomLevelOf=r=>parseInt(r.level)<10?'1–9':String(r.level);
+const RANDOM_GOALS={
+ '':['不限',()=>true],
+ fresh:['没打过',r=>!r.played],
+ sss:['没到 SSS',r=>r.played&&!(r.score>=1007500)],
+ sssp:['没到 SSS+',r=>r.played&&!(r.score>=1009000)],
+ fc:['没 FC',r=>r.played&&!fc(r)],
+ aj:['没 AJ',r=>r.played&&!aj(r)]
+};
 function openRandomSet(initialCount=null){
  if(initialCount)randomSetCount=Math.max(1,Math.min(50,Number(initialCount)||3));
- const d=insightDialog('randomSetDialog','随机抽曲工具'),body=d.querySelector('.insight-body'),allVersions=catalog?.versions||CONSTANT_VERSIONS;
+ const d=insightDialog('randomSetDialog','随机抽曲'),body=d.querySelector('.insight-body'),versions=catalog?.versions||CONSTANT_VERSIONS;
  d.classList.add('v105-dialog');
- let sourceStamp='',sourcePool=[],poolStamp='',groups=[],poolCount=0,inputTimer;
- const presets=[['','',['全部定数']],['13.5','13.9',['13+ (13.5~13.9)']],['14.0','14.4',['14 (14.0~14.4)']],['14.5','14.9',['14+ (14.5~14.9)']],['15.0','16.5',['15+ 高难 (15.0+)']]];
- body.innerHTML=`<div class="course-summary-bar107"><span>${esc(scopeCaption())}</span><span>候选池：<b id="randomPoolCount" role="status"></b></span></div>
- <div class="random-set-filters rnd-toolbar107">
-  <div class="random-primary-controls rnd-primary-row107">
-   <label class="rnd-count-label107">抽选曲数<input type="number" id="rndCount" min="1" max="50" value="${randomSetCount}"></label>
-   <button type="button" class="btn small" id="toggleRndFilters">${randomFiltersOpen?'收起条件 ▴':'筛选条件 ▾'}</button>
-   <button type="button" class="btn gold small" id="redrawSet">抽取乐曲</button>
+ const option=(value,label,now)=>`<option value="${esc(value)}"${String(value)===String(now)?' selected':''}>${esc(label)}</option>`;
+ const picks=(name,label,values,labels,set)=>`<fieldset class="rnd-picks rnd-picks-${name}"><legend>${label}</legend>${values.map((v,i)=>`<button type="button" class="rnd-pick${name==='diff'?' diff-'+v:''}" data-rnd-${name}="${v}" aria-pressed="${set.has(v)}"${name==='diff'?` aria-label="${DIFF[i]}"`:''}>${labels[i]}</button>`).join('')}</fieldset>`;
+ body.innerHTML=`<div class="rnd-form">
+  ${picks('diff','难度',RANDOM_DIFFS.map((_,i)=>String(i)),RANDOM_DIFFS,randomSetDiffs)}
+  ${picks('level','等级',RANDOM_LEVELS,RANDOM_LEVELS,randomSetLevels)}
+  <div class="rnd-selects">
+   <label>我的成绩<select id="rndGoal">${Object.entries(RANDOM_GOALS).map(([v,[label]])=>option(v,label,randomSetGoal)).join('')}</select></label>
+   <label>版本<select id="rndVersion">${option('','全部版本',randomSetVersion)}${option('new','Rating 新曲',randomSetVersion)}${option('old','Rating 旧曲',randomSetVersion)}${[...versions].reverse().map(v=>option(v.version,versionLabel(v),randomSetVersion)).join('')}</select></label>
   </div>
-  <div class="rnd-preset-strip107" role="group" aria-label="定数快捷区间">
-   ${presets.map(([lo,hi,[lbl]])=>`<button type="button" class="btn small combo-pill107 ${randomSetMinConst===lo&&randomSetMaxConst===hi?'is-active':''}" data-rnd-preset="${lo}:${hi}">${esc(lbl)}</button>`).join('')}
-  </div>
-  <div id="rndFiltersDrawer" class="rnd-drawer107" ${randomFiltersOpen?'':'hidden'}>
-   <div class="random-range rnd-range-grid107">
-    <label>最低定数<input type="number" id="rndMinConst" min="1" max="17" step="0.1" value="${randomSetMinConst}" placeholder="10.0"></label>
-    <label>最高定数<input type="number" id="rndMaxConst" min="1" max="17" step="0.1" value="${randomSetMaxConst}" placeholder="16.5"></label>
-   </div>
-   <div class="random-checks">${DIFF.map((n,i)=>`<label><input type="checkbox" class="rnd-diff-cb" value="${i}" ${randomSetDiffs.has(String(i))?'checked':''}>${n}</label>`).join('')}<button type="button" class="btn small" id="rndDiffToggle">全选 / 清空</button></div>
-   <div class="random-checks">${allVersions.map(v=>`<label><input type="checkbox" class="rnd-ver-cb" value="${v.version}" ${randomSetVersions.has(String(v.version))?'checked':''}>${esc(versionLabel(v))}</label>`).join('')}<button type="button" class="btn small" id="rndVerToggle">全选 / 清空</button></div>
-   <small class="note">难度或版本清空时不限该条件；默认继承当前页面的筛选状态。</small>
+  <label class="rnd-page" hidden><input type="checkbox" id="rndPage" checked><span>只从「乐曲成绩」当前的筛选结果里抽</span></label>
+  <div class="rnd-go">
+   <select id="rndCount" aria-label="抽几首">${[...new Set([1,2,3,4,5,6,8,10,15,20,30,50,randomSetCount])].sort((a,b)=>a-b).map(n=>option(n,n+' 首',randomSetCount)).join('')}</select>
+   <button type="button" class="btn gold" id="redrawSet">换一批</button>
   </div>
  </div>
- <div id="randomSetResults" class="insight-home-goals rnd-results-list107"></div>`;
- const syncPresetHighlight=()=>{
-  body.querySelectorAll('[data-rnd-preset]').forEach(btn=>{
-   const [lo,hi]=btn.dataset.rndPreset.split(':');
-   btn.classList.toggle('is-active',String(randomSetMinConst)===lo&&String(randomSetMaxConst)===hi);
-  });
- };
+ <p class="rnd-pool" id="randomPoolCount" role="status"></p>
+ <div id="randomSetResults" class="course-rows"></div>`;
+ let context='',all=[],page=[];
  const draw=()=>{
   if(!d.open)return;
-  syncPresetHighlight();
   const activeCat=(libraryRegion!=='cn'&&(queryCatalogCache.get(libraryRegion+':'+constantVersion)||queryCatalog?.meta?.libraryRegion===libraryRegion&&queryCatalog))||(queryCatalog?.meta?.queryKey===libraryRegion+':'+constantVersion?queryCatalog:baseCatalog||catalog);
-  const context=analysisContextKey()+'|'+(activeCat?.meta?.queryKey||'base');
-  if(context!==sourceStamp){const f=filterState(),accept=snapshotRecordPredicate();sourcePool=analysisRows(activeCat).filter(r=>!r.opLocked&&matchesCategory(r,f)&&accept(r));sourceStamp=context;poolStamp='';}
-  const min=randomSetMinConst===''?10:Number(randomSetMinConst),max=randomSetMaxConst===''?17:Number(randomSetMaxConst),stamp=JSON.stringify([min,max,[...randomSetDiffs],[...randomSetVersions]]);
-  if(stamp!==poolStamp){const map=new Map();poolCount=0;for(const r of sourcePool){if(!Number.isFinite(r.constant)||r.constant<min||r.constant>max||randomSetDiffs.size&&!randomSetDiffs.has(String(r.level_index))||randomSetVersions.size&&!randomSetVersions.has(String(r.version)))continue;if(!map.has(r.id))map.set(r.id,[]);map.get(r.id).push(r);poolCount++;}groups=[...map.values()];poolStamp=stamp;}
-  const picked=min<=max?sampleRandomSongs(groups,randomSetCount):[];$('#randomPoolCount').textContent=`${poolCount} 谱面 / ${groups.length} 首乐曲`;
-  const results=$('#randomSetResults');
-  results.innerHTML=picked.map((r,i)=>{
-   const fcTxt=r.full_combo==='alljusticecritical'?'AJC':r.full_combo==='alljustice'?'AJ':r.full_combo==='fullcombo'?'FC':'';
-   const rkTxt=r.played&&r.score!=null?(RANKS.find(x=>r.score>=x[1])?.[2]||''):'';
-   const scoreTxt=r.played&&r.score!=null?`${r.score.toLocaleString()}${rkTxt?' · '+rkTxt:''}${fcTxt?' · '+fcTxt:''}${r.rating!=null?' · RT '+fixed(r.rating):''}`:'未游玩';
-   return `<article class="insight-result rnd-card107">
-    <img class="jacket rnd-card-jacket107" src="/jacket/${r.jacket??r.id}" width="54" height="54" loading="lazy" decoding="async" alt="">
-    <div class="rnd-card-meta107">
-     <div class="rnd-card-top107">
-      <small class="course-track-idx107">TRACK ${i+1}</small>
-      <span class="course-diff-pill107 diff-${r.level_index}">${DIFF[r.level_index]} ${esc(r.level)} · 定数 ${r.constant.toFixed(1)}</span>
-     </div>
-     <b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b>
-     <small class="rnd-card-score107"><span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.artist):''}>${esc(r.artist||'')}</span> · <span class="course-score-meta107">${esc(scoreTxt)}</span></small>
-    </div>
-    <div class="rnd-card-actions107">${insightRowButton(r,'详情')}</div>
-   </article>`;
-  }).join('')||'<p class="empty">没有符合条件的歌曲，请调整定数或筛选。</p>';
+  const now=analysisContextKey()+'|'+(activeCat?.meta?.queryKey||'base');
+  if(now!==context){
+   context=now;all=analysisRows(activeCat).filter(r=>!r.opLocked&&r.level_index<5&&Number.isFinite(r.constant));
+   const f=filterState(),accept=snapshotRecordPredicate();page=all.filter(r=>matchesCategory(r,f)&&accept(r));
+   body.querySelector('.rnd-page').hidden=page.length===all.length;
+  }
+  const newVersions=ratingScope(libraryRegion,constantVersion).newVersions.map(String),isNew=r=>newVersions.includes(String(r.version));
+  const inVersion=!randomSetVersion?()=>true:randomSetVersion==='new'?isNew:randomSetVersion==='old'?r=>!isNew(r):r=>String(r.version)===randomSetVersion;
+  const inGoal=RANDOM_GOALS[randomSetGoal][1],groups=new Map();
+  for(const r of $('#rndPage').checked?page:all){
+   if(randomSetDiffs.size&&!randomSetDiffs.has(String(r.level_index))||randomSetLevels.size&&!randomSetLevels.has(randomLevelOf(r))||!inVersion(r)||!inGoal(r))continue;
+   if(!groups.has(r.id))groups.set(r.id,[]);groups.get(r.id).push(r);
+  }
+  const picked=sampleRandomSongs([...groups.values()],randomSetCount),results=$('#randomSetResults');
+  $('#randomPoolCount').textContent=groups.size?`${scopeCaption().split(' · ')[0]} ${groups.size} 首符合条件`:'';
+  results.innerHTML=picked.map(r=>{
+   const rank=r.played&&r.score!=null?(RANKS.find(x=>r.score>=x[1])?.[2]||''):'',lamp={alljusticecritical:'AJC',alljustice:'AJ',fullcombo:'FC'}[r.full_combo]||'';
+   return `<article class="course-row"><img class="course-track-jacket107" src="/jacket/${r.jacket??r.id}" width="38" height="38" loading="lazy" decoding="async" alt=""><div class="course-row-main"><b><button type="button" class="course-row-open" data-insight-chart="${key(r)}"${songTitleLangAttr200(r.title)}>${esc(r.title)}</button></b><small><span class="course-diff-pill107 diff-${r.level_index}">${DIFF[r.level_index]} ${esc(r.level)}</span><span>${r.constant.toFixed(1)}</span><span class="course-score-meta107">${r.played&&r.score!=null?[r.score.toLocaleString(),rank,lamp].filter(Boolean).join(' · '):'没打过'}</span></small></div></article>`;
+  }).join('')||'<p class="empty">没有符合条件的歌，请少选几个条件。</p>';
   bindInsightRows(results,picked);
  };
- body.querySelectorAll('[data-rnd-preset]').forEach(btn=>btn.onclick=()=>{
-  const [lo,hi]=btn.dataset.rndPreset.split(':');
-  randomSetMinConst=lo;randomSetMaxConst=hi;
-  if($('#rndMinConst'))$('#rndMinConst').value=lo;
-  if($('#rndMaxConst'))$('#rndMaxConst').value=hi;
-  draw();
+ for(const [name,set] of [['diff',randomSetDiffs],['level',randomSetLevels]])body.querySelectorAll(`[data-rnd-${name}]`).forEach(b=>b.onclick=()=>{
+  const v=b.getAttribute('data-rnd-'+name);set.has(v)?set.delete(v):set.add(v);b.setAttribute('aria-pressed',String(set.has(v)));draw();
  });
- $('#toggleRndFilters').onclick=()=>{randomFiltersOpen=!randomFiltersOpen;$('#rndFiltersDrawer').hidden=!randomFiltersOpen;$('#toggleRndFilters').textContent=randomFiltersOpen?'收起条件 ▴':'筛选条件 ▾';};
- if(typeof DialogStack!=='undefined')DialogStack.registerLayer(d,()=>{if(!randomFiltersOpen)return false;randomFiltersOpen=false;const dr=$('#rndFiltersDrawer'),tg=$('#toggleRndFilters');if(dr)dr.hidden=true;if(tg)tg.textContent='筛选条件 ▾';return true;});
- $('#rndCount').onchange=e=>{randomSetCount=Math.max(1,Math.min(50,parseInt(e.target.value)||3));e.target.value=randomSetCount;draw();};
- for(const [id,set]of [['rndMinConst',v=>randomSetMinConst=v],['rndMaxConst',v=>randomSetMaxConst=v]])$('#'+id).oninput=e=>{set(e.target.value);clearTimeout(inputTimer);inputTimer=setTimeout(draw,100);};
- for(const [cls,get]of [['rnd-diff-cb',()=>randomSetDiffs],['rnd-ver-cb',()=>randomSetVersions]])body.querySelectorAll('.'+cls).forEach(cb=>cb.onchange=()=>{cb.checked?get().add(cb.value):get().delete(cb.value);draw();});
- for(const [id,cls,get,values]of [['rndDiffToggle','rnd-diff-cb',()=>randomSetDiffs,DIFF.map((_,i)=>String(i))],['rndVerToggle','rnd-ver-cb',()=>randomSetVersions,allVersions.map(v=>String(v.version))]])$('#'+id).onclick=()=>{const set=get(),clear=set.size>=values.length;set.clear();if(!clear)values.forEach(v=>set.add(v));body.querySelectorAll('.'+cls).forEach(cb=>cb.checked=set.has(cb.value));draw();};
- const onRndClose=()=>{if(d.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(d))){d.addEventListener('close',onRndClose,{once:true});return;}clearTimeout(inputTimer);document.removeEventListener('chuni:score-change',draw);};
+ $('#rndGoal').onchange=e=>{randomSetGoal=e.target.value;draw();};
+ $('#rndVersion').onchange=e=>{randomSetVersion=e.target.value;draw();};
+ $('#rndPage').onchange=draw;
+ $('#rndCount').onchange=e=>{randomSetCount=Number(e.target.value);draw();};
+ const onRndClose=()=>{if(d.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(d))){d.addEventListener('close',onRndClose,{once:true});return;}document.removeEventListener('chuni:score-change',draw);};
  $('#redrawSet').onclick=draw;document.addEventListener('chuni:score-change',draw);d.addEventListener('close',onRndClose,{once:true});
  if(libraryRegion!=='cn'&&!queryCatalogCache.has(libraryRegion+':'+constantVersion)&&typeof fetchQueryCatalog==='function'){
-  fetchQueryCatalog(libraryRegion,constantVersion).then(()=>{sourceStamp='';draw();}).catch(()=>{});
+  fetchQueryCatalog(libraryRegion,constantVersion).then(()=>{context='';draw();}).catch(()=>{});
  }
  draw();
 }

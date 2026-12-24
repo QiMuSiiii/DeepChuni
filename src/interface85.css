@@ -513,22 +513,19 @@ body[data-art-theme="mate"] .filterpanel .filtervalues:not(:has(.chip input:chec
   border-color: #522902 !important;
   color: #fffaf0 !important;
 }
-body .filterpanel .statechoices label,
-body #rndFiltersDrawer .random-checks label {
+body .filterpanel .statechoices label {
   background: rgba(246, 250, 255, .95) !important;
   border: 1.5px solid rgba(116, 146, 206, .34) !important;
   color: #364563 !important;
   border-radius: 10px !important;
 }
-body .filterpanel .statechoices label:has(input:checked),
-body #rndFiltersDrawer .random-checks label:has(input:checked) {
+body .filterpanel .statechoices label:has(input:checked) {
   background: #254896 !important;
   border-color: #1a336e !important;
   color: #ffffff !important;
   font-weight: 800 !important;
 }
-body[data-art-theme="mate"] .filterpanel .statechoices label:has(input:checked),
-body[data-art-theme="mate"] #rndFiltersDrawer .random-checks label:has(input:checked) {
+body[data-art-theme="mate"] .filterpanel .statechoices label:has(input:checked) {
   background: #9c5308 !important;
   border-color: #6b3403 !important;
   color: #fffaf0 !important;
@@ -654,7 +651,6 @@ body[data-art-theme="mate"] #toolboxDialog {
   box-shadow: 0 22px 54px rgba(102, 68, 12, .22), inset 0 1px 0 rgba(255, 255, 255, .96) !important;
 }
 #toolboxDialog .toolbox-grid,
-#adviceResults,
-#randomSetResults {
+#adviceResults {
   contain: layout style;
 }

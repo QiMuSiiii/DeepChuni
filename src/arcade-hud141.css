@@ -3522,16 +3522,8 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .map-reward-item1
 }
 
 /* 10E. Toolbox Sub-Dialogs, Recommend, Detail, Export, Account & Avatar Library Final White-Slab Eradication */
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #rndFiltersDrawer .random-checks label {
-  background: rgba(24, 33, 48, 0.94) !important;
-  border-color: rgba(100, 150, 178, 0.34) !important;
-  color: #dcefed !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #rndFiltersDrawer .random-checks label:has(input:checked) {
-  background: linear-gradient(135deg, #0ea58a, #7c3aed) !important;
-  border-color: rgba(46, 242, 184, 0.62) !important;
-  color: #ffffff !important;
-}
+
+
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .source79-lookup-profile {
   background: linear-gradient(135deg, rgba(18, 38, 48, 0.94), rgba(34, 24, 54, 0.94)) !important;
   border-color: rgba(46, 242, 184, 0.38) !important;
@@ -4812,9 +4804,4 @@ html:root body:not(#_):not(#__) #filterPanel .op-inv-toggle146 small {
     font-size: 12px;
   }
 }
-
-
-
-
-
 

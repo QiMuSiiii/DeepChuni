@@ -135,15 +135,15 @@
 #calculatorPage .target-tools{margin-top:16px;padding-top:15px;border-color:#dfd0e9}#calculatorPage .target-tools h3{font-size:15px;color:#74518d;margin:0 0 10px}
 #calculatorPage .target-tools .feature-controls{gap:10px;margin:8px 0}#calculatorPage .target-tools .feature-controls>label{min-width:120px;flex:1;font-size:12px;color:#7b648b}#calculatorPage .target-tools .btn{font-size:12px}
 #calculatorPage #targetResult{font-size:13px;line-height:1.8;color:#7e618f}#calculatorPage>.insight-actions{padding-top:15px;border-top:1px solid #e1d4ec;margin-top:16px}
-.random-set-filters{background:#f1ebf8aa!important;border-color:#d6c3e4!important;border-radius:10px!important}.random-set-filters label:has(input[type=checkbox]){border:1px solid #d8c7e5;border-radius:5px;padding:5px 7px;background:#ffffffc2;min-height:32px}
-.random-set-filters .btn{min-height:39px!important}.insight-home-goals>.insight-result{background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:10px;padding:13px}
+
+.insight-home-goals>.insight-result{background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:10px;padding:13px}
 :is(.player-home.compact-profile,.board-preview):not(.theoretical-profile)::after{will-change:opacity!important}
 
 @keyframes console-gloss67{from{opacity:.25}to{opacity:.72}}
 @media(min-width:1200px){.subrail[data-gauge=rank] .rail-legend{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
 @media(max-width:1000px){.subrail .rail-heading .rail-legend{grid-template-columns:repeat(2,minmax(0,1fr))!important}.subrail[data-gauge=rank] .rail-legend{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:760px){
- #calculatorPage{padding:14px;border-radius:14px}#calculatorPage .calculator-grid{grid-template-columns:1fr;gap:12px}#calculatorPage .panel{padding:13px!important}#calculatorPage>h2{font-size:21px;margin-bottom:12px}#calculatorPage .fieldtitle{font-size:13px}#calculatorPage .calcinputs>label{min-width:90px;font-size:11px}#calculatorPage .calcresult{font-size:33px}.insight-home .insight-heading h3{font-size:17px}.insight-body .random-set-filters .insight-home-goals{grid-template-columns:1fr}
+ #calculatorPage{padding:14px;border-radius:14px}#calculatorPage .calculator-grid{grid-template-columns:1fr;gap:12px}#calculatorPage .panel{padding:13px!important}#calculatorPage>h2{font-size:21px;margin-bottom:12px}#calculatorPage .fieldtitle{font-size:13px}#calculatorPage .calcinputs>label{min-width:90px;font-size:11px}#calculatorPage .calcresult{font-size:33px}.insight-home .insight-heading h3{font-size:17px}
  .subrail[data-gauge] .rail-legend>span :is(img.markimg,img.rankimg),.subrail[data-gauge=combo] .rail-legend>span:first-child img.markimg{width:66px!important;max-width:66px!important;height:13px!important;max-height:13px!important;flex-basis:66px!important}
  .insight-dialog{padding:14px;width:calc(100vw - 18px);border-radius:13px;max-height:92dvh}.insight-dialog .dialoghead{top:-14px;padding-top:5px}.insight-dialog h2{font-size:19px}.insight-dialog .dialoghead .btn{font-size:12px;padding:6px 11px;min-height:38px}
  .insight-controls{padding:10px;gap:9px!important}.advice-toolbar{grid-template-columns:minmax(0,1fr) 92px!important}.advice-range-inputs{grid-column:1/-1}.advice-toolbar .checkbox-row{grid-column:1/-1;min-height:30px;font-size:12px}.advice-kind-switch .btn{flex:1}.advice-result .advice-song b{font-size:14px}.insight-result.advice-result{padding:11px;gap:4px 9px}.advice-result .insight-gain{font-size:22px}.advice-result>p{font-size:12px;line-height:1.7}.advice-result>.btn{padding:5px 9px;min-height:36px}.advice-result>small{font-size:10px}.advice-result .insight-gain small{font-size:9px}.tool-pagination{gap:9px}
