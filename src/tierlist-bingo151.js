@@ -2064,14 +2064,14 @@ function renderBingoTab151(host){
       ${st.cells.map((cell,idx)=>{
        const ev=evals[idx],isLine=inBingoLine.has(idx),isSel=bingoSelectedIdx257===idx;
        const dCol=cell.diff!=null?((typeof COLORS!=='undefined'&&COLORS[cell.diff])||'#a855f7'):'#0ea5e9';
-       const diffTxt=cell.diff!=null?`${core.DIFF_SHORT[cell.diff]}${cell.constant!=null?' '+Number(cell.constant).toFixed(1):(cell.level?' '+cell.level:'')}`:'';
+       const level=cell.constant!=null?Number(cell.constant).toFixed(1):cell.level||'',diffTag=cell.diff!=null?`<i>${core.DIFF_SHORT[cell.diff]} </i>${esc(level)}`:esc(cell.tag||'目标');
        const opBadge=!ev.cleared&&Number.isFinite(ev.opGain)&&ev.opGain>=0.01&&(st.preset==='op'||cell.targetType==='op')?`+${ev.opGain.toFixed(2)}`:'';
-       const subLine=opBadge?`${bingoTargetCompact257(cell)} ${opBadge}OP`:bingoTargetShort257(cell);
+       const compact=bingoTargetCompact257(cell),subLine=opBadge?`${compact} ${opBadge}OP`:/w$/.test(compact)?Number(cell.targetScore).toLocaleString():compact;
        return `<div class="bg151-cell bg257-cell${ev.cleared?' is-cleared':''}${ev.auto?' is-auto':''}${isLine?' is-line':''}${idx===centerIdx&&cfg.centerMode!=='normal'?' is-center':''}${cell.locked?' is-locked':''}${isSel?' is-selected':''}" data-bg-cell="${idx}" style="--dc:${dCol}" tabindex="0" role="button" aria-label="第 ${idx+1} 格 ${esc(cell.title)}">
         ${cell.songId?`<img class="bg151-bg" src="/jacket/${Number(cell.jacket||cell.songId)}?v=90" loading="lazy" decoding="async" alt="">`:''}
         <div class="bg257-diff-bar"></div>
         <div class="bg151-cell-top">
-         <span class="bg151-tag">${esc(diffTxt||cell.tag||'目标')}</span>
+         <span class="bg151-tag">${diffTag}</span>
          <div class="bg257-cell-icons">
           ${cell.locked?'<span class="bg257-mini-lock" title="已锁定">🔒</span>':''}
           <button type="button" class="bg257-hover-btn" data-bg-qdone="${idx}" title="${cell.manualDone?'取消打卡':'快速打卡'}" aria-label="快速打卡">${cell.manualDone?'↺':'✓'}</button>
@@ -2088,7 +2088,7 @@ function renderBingoTab151(host){
      </div>
     </div>
 
-    ${inspectorHtml||`<div class="bg257-stage-hint">点击任意格子查看当前分差 / OP 增益，支持打卡、锁定、换曲、拉黑排除、加待打与看谱</div>`}
+    ${inspectorHtml||`<div class="bg257-stage-hint">点格子看曲名和分差，可以打卡、锁定、换曲或加待打</div>`}
    </main>
   </div>`;
 
