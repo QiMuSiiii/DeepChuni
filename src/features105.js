@@ -2680,7 +2680,7 @@ function openB50Sandbox105(){
   const sumDeltaStr=sim.deltaUnits>0?`+${fmtRating4(sim.deltaUnits)}`:sim.deltaUnits<0?`-${fmtRating4(-sim.deltaUnits)}`:'±0.00';
   body.innerHTML=`<div class="sb-console139">
    <div class="v105-kpis sb-kpis139">
-    <div class="v105-kpi"><small>当前 ${sim.scope?.legacy?'B30':'B50'}</small><b>${fmtRating2(sim.beforeRating)}</b><span>总和 ${(sim.beforeTotalUnits/100).toFixed(2)} · ${esc(sim.scope.label)}</span></div>
+    <div class="v105-kpi"><small>当前 ${sim.scope?.legacy?'B30':'B50'}</small><b>${fmtRating2(sim.beforeRating)}</b><span>总和 ${(sim.beforeTotalUnits/100).toFixed(2)}</span></div>
     <div class="v105-kpi sb-kpi-target139"><small>模拟后 ${sim.scope?.legacy?'B30':'B50'}</small><b class="${sim.deltaUnits>0?'is-up':sim.deltaUnits<0?'is-down':''}">${fmtRating2(sim.afterRating)}</b><span>净变 ${deltaStr} · 总和 ${sumDeltaStr}</span></div>
     <div class="v105-kpi"><small>B30 #30 门槛</small><b>${(sim.b30FloorUnits/100).toFixed(2)}</b><span>高于此值进入旧曲榜</span></div>
     <div class="v105-kpi"><small>N20 #20 门槛</small><b>${(sim.n20FloorUnits/100).toFixed(2)}</b><span>高于此值进入新曲榜</span></div>
