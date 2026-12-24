@@ -269,6 +269,7 @@ try {
   await page.waitForSelector('body:not(.app-loading)', { timeout: 15000 });
   await page.click('#emptyBind');
   await page.waitForSelector('#bindDialog[open]');
+  await page.locator('#bindDialog [data-bind-method="key"]').evaluate((d) => { d.open = true; });
   await page.click('#bindModeBtns [data-bind-mode="private"]');
   await page.click('#privateServerRow [data-private-server="munet"]');
 

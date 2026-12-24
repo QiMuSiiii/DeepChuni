@@ -2172,16 +2172,6 @@ dialog#detailDialog.detail-dialog223 .detail-fitted-strip188{
 /* ============================================================================
    DeepChuni v224 · Direct Sync Bind Card & Trophy Owned/Unowned Comparison
    ============================================================================ */
-.direct-sync-card224 .direct-badge224{
-  display:inline-flex;
-  align-items:center;
-  padding:2px 8px;
-  border-radius:999px;
-  font-size:11px;
-  font-weight:800;
-  background:color-mix(in srgb,var(--ds-accent,#0284c7) 14%,transparent);
-  color:var(--ds-accent-text);
-}
 .direct-status224{
   font-size:12px;
   font-weight:600;
@@ -2296,8 +2286,6 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .direct-lxns-hint.is-warn{
   margin-bottom:7px;
   font-size:13px;
 }
-.direct-cloud-head226 span{font-size:12px;color:var(--ds-ink-2,#475569)}
-.direct-cloud-steps226{margin:7px 0 0!important;font-size:12px!important;line-height:1.5!important}
 .direct-local-fold226{
   border:1px solid rgba(148,163,184,.32);
   border-radius:11px;
@@ -2898,24 +2886,6 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] #openApiCard228 .note{
 }
 
 /* v231: Direct Sync card header + manual link inside #bindDialog */
-#bindDialog .direct-head-row231{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:6px 8px;
-  flex-wrap:wrap;
-  margin:0 0 10px;
-}
-#bindDialog .direct-head-row231 h3{
-  margin:0!important;
-  flex:1 1 auto;
-  min-width:0;
-  white-space:nowrap;
-}
-#bindDialog .direct-head-row231 .direct-badge224{
-  flex:0 0 auto;
-  margin:0!important;
-}
 #bindDialog .direct-manual-link231{
   width:auto;
   flex:0 0 auto;

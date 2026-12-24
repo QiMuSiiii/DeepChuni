@@ -1278,19 +1278,77 @@
     fill-opacity: 1;
   }
 
+  /* Four ways to bind, one open at a time. */
   #bindDialog .bind-method93 {
+    margin: 0;
+    padding: 0;
     border: 0;
     border-top: 1px solid var(--ds-border-2);
     border-radius: 0;
     background: transparent;
     box-shadow: none;
-    padding: var(--ds-space-4) 0 var(--ds-space-1);
+  }
+
+  #bindDialog .bind-method93[open] {
+    padding-bottom: var(--ds-space-4);
+  }
+
+  #bindDialog .bind-method93 > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 12px 2px;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  #bindDialog .bind-method93 > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  #bindDialog .bind-method93 > summary > h3 {
     margin: 0;
   }
 
-  #bindDialog .bind-method93:first-of-type {
-    border-top: 0;
-    padding-top: var(--ds-space-1);
+  #bindDialog .bind-method93 > summary > h3::before {
+    display: none;
+  }
+
+  #bindDialog .bind-method93 > summary > small {
+    grid-row: 2;
+    margin-top: 2px;
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  #bindDialog .bind-method93 > summary::after {
+    content: "";
+    grid-area: 1 / 2 / 3;
+    width: 6px;
+    height: 6px;
+    margin: 0 4px 3px 12px;
+    border: solid var(--ds-ink-2);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+
+  #bindDialog .bind-method93[open] > summary::after {
+    margin-bottom: -3px;
+    transform: rotate(225deg);
+  }
+
+  #bindDialog .direct-steps {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  #bindDialog .direct-steps > li > div {
+    margin: 6px 0 0;
   }
 
   #bindDialog .direct-opt-toggle245 {
@@ -1462,7 +1520,7 @@
 
   /* base.css gives every dialog .btn margin-top:14px; inside these rows the flex gap is the only spacing,
      so the header link lines up with the title and the input/button stack keeps one height and rhythm. */
-  #bindDialog :is(.direct-head-row231, .direct-token-row224, .direct-actions224, .import-options) .btn {
+  #bindDialog :is(.direct-token-row224, .direct-actions224, .import-options) .btn {
     margin-top: 0;
   }
 

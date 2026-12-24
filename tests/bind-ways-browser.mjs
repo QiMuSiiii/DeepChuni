@@ -1,0 +1,30 @@
+// 绑定数据源: the four ways fit on one phone screen, one is open at a time, and a guide opens the way it is about.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { previewServer } from './preview-server.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const server = await previewServer(), browser = await chromium.launch({ channel: 'chrome', headless: true });
+try {
+  const page = await (await browser.newContext({ viewport: { width: 375, height: 812 } })).newPage(), errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(server.url);
+  await page.waitForFunction(() => !!current && 'user' in session79 && !document.body.classList.contains('app-loading'));
+  await page.evaluate(() => { siteUser = { id: 'u1', username: 'tester', display_name: 'tester' }; show('bindDialog'); });
+  const dialog = page.locator('#bindDialog'), open = () => dialog.locator('[data-bind-method][open]').evaluateAll((els) => els.map((e) => e.dataset.bindMethod));
+  assert.deepEqual(await open(), ['oauth']);
+  const last = await dialog.locator('[data-bind-method] > summary').last().boundingBox();
+  assert.ok(last.y + last.height <= 812, 'all four ways are on the first screen: ' + JSON.stringify(last));
+  await dialog.getByText('文件导入').click();
+  assert.deepEqual(await open(), ['file'], 'opening one way closes the other');
+  await page.evaluate(() => openDirectSyncGuide237());
+  assert.deepEqual(await open(), ['direct']);
+  assert.ok(await dialog.locator('#directGenCloudBtn226').isVisible());
+  await page.evaluate(() => updateAuthModeUI('fish'));
+  assert.deepEqual(await open(), ['key']);
+  for (const width of [320, 375, 812]) {
+    await page.setViewportSize({ width, height: 812 });
+    assert.ok(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth) <= 1, 'no sideways scroll at ' + width);
+  }
+  assert.deepEqual(errors, []);
+  console.log('PASS bind-ways-browser');
+} finally { await browser.close(); await server.close(); }

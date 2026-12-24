@@ -354,6 +354,7 @@ try {
   await page.waitForSelector('#bindDialog[open]');
 
   // Click 私服卡号直连 then switch to ShiroNet pill
+  await page.locator('#bindDialog [data-bind-method="key"]').evaluate((d) => { d.open = true; });
   await page.click('#bindModeBtns [data-bind-mode="private"]');
   await page.click('#privateServerRow [data-private-server="shironet"]');
 

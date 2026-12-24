@@ -365,6 +365,7 @@ async function main() {
       await page.click('#quickBindTopBtn226');
       await page.waitForSelector('#bindDialog[open]');
       await page.waitForFunction(() => document.querySelector('#directSyncLxnsHint')?.textContent?.includes('已就绪'));
+      await page.locator('#bindDialog [data-bind-method="direct"]').evaluate((d) => { d.open = true; });
       await snap(page.locator('#bindDialog'), 'bind-lxns-toggle.png');
       const checked = await page.isChecked('#directSyncLxnsToggle');
       assert.equal(checked, true, 'LXNS write-back toggle should be checked after write OAuth');

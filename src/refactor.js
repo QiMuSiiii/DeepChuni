@@ -1860,6 +1860,7 @@ function setupRefactor(){
   show('bindDialog');
   const dlg=$('#bindDialog');
   if(!dlg||!dlg.open)return;
+  openBindMethod('direct');
   if(typeof refreshDirectSyncUI224==='function')refreshDirectSyncUI224();
   const box=dlg.querySelector('.direct-cloud-box226')||dlg.querySelector('.direct-sync-card224');
   const genBtn=dlg.querySelector('#directGenCloudBtn226');
