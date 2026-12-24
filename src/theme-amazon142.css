@@ -336,7 +336,6 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) :is(
   .community-tabs,
   .source79-tabs,
   .lb-tabs107,
-  .advice-kind-switch,
   .social-tabs100
 ) {
   background: rgba(236, 252, 244, 0.88) !important;
@@ -347,7 +346,6 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) :is(
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) :is(
   .v105-subtabs,
   .lb-tabs107,
-  .advice-kind-switch,
   .social-tabs100
 ) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
@@ -697,7 +695,6 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___).lowmotion #mo
     will-change: auto !important;
   }
 }
-
 
 /* v227: Zero-flicker scroll pause & mobile static backdrop */
 html:root body[data-art-theme="amazon"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,

@@ -1,9 +1,5 @@
 /* Keep recommendation switches and reroll inside their own columns. */
-#recommendDialog .advice-topbar93{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;align-items:center}
-#recommendDialog .advice-topbar93 .advice-kind-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column:1;gap:6px;width:100%;min-width:0}
-#recommendDialog .advice-topbar93 .advice-kind-switch .btn{box-sizing:border-box;width:100%;min-width:0;margin:0;padding:7px 6px;white-space:normal;overflow-wrap:anywhere;line-height:1.4;letter-spacing:0}
-#recommendDialog .advice-topbar93 .advice-reroll{box-sizing:border-box;grid-column:2;width:auto;min-width:0;margin:0;padding:7px 10px;white-space:nowrap;line-height:1.4}
-#recommendDialog .advice-topbar93:has(.advice-reroll[hidden]){grid-template-columns:minmax(0,1fr)}
+
 /* Align each status with its button in the same grid. */
 body .player-home.compact-profile .profile-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;row-gap:3px!important;min-width:0}
 body .player-home.compact-profile .profile-actions>.btn{box-sizing:border-box;width:100%;min-width:0;margin:0}

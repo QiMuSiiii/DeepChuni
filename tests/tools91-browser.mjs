@@ -13,7 +13,12 @@ try{
    await page.locator('#adviceSort91').selectOption(mode);let dir=['title','scoreGap'].includes(mode)?1:-1;await verifySort(kind,mode,dir);await page.locator('#adviceDirection91').click();await verifySort(kind,mode,-dir);
   }
   await page.locator('#adviceSort91').selectOption('gain');const first=await keys();await page.locator('#adviceNext').click();await page.locator('#advicePrev').click();assert.deepEqual(await keys(),first);await page.locator('#adviceSearch').fill('does-not-exist91');assert.equal(await page.locator('#adviceResults article').count(),0);await page.locator('#adviceSearch').fill('');assert.deepEqual(await keys(),first);assert.ok(await page.locator('#adviceReroll').isHidden());
+  // A level narrows the list to what its option counts, and 待打 aims at the score on the row.
+  const level=await page.locator('#adviceLevel option').nth(1).evaluate(o=>[o.value,Number(o.textContent.match(/（(\d+)）/)[1])]);await page.locator('#adviceLevel').selectOption(level[0]);
+  assert.match(await page.locator('#adviceStatus').innerText(),new RegExp('^'+level[1].toLocaleString('en-US')+' 张谱面'));assert.ok((await page.locator('#adviceResults .course-diff-pill107').allInnerTexts()).every(t=>t.split(' ')[1]===level[0]));await page.locator('#adviceLevel').selectOption('');
   if(kind==='rating'){
+   const row=page.locator('#adviceResults article').first(),want=Number((await row.locator('.advice-score b').innerText()).replace(/\D/g,''));await row.locator('[data-quick-todo105]').click();
+   const goal=await page.evaluate(()=>window.DeepChuni105.loadTodos().then(all=>all[0].targetValue));assert.equal(goal,want);
    const chart=first[0];await page.locator('#adviceResults [data-insight-chart]').first().click();await page.locator('#detailDialog[open]').waitFor();const img=page.locator('#detailBody .detail-jacket91');await img.evaluate(e=>e.decode());assert.ok(await img.evaluate(e=>e.naturalWidth>0&&!e.src.includes('placeholder')));report.cover={chart,src:await img.getAttribute('src'),alt:await img.getAttribute('alt')};await page.locator('#detailDialog .dialoghead button').click();
   }
   await page.locator('#adviceSort91').selectOption('random');assert.ok(await page.locator('#adviceDirection91').isDisabled());assert.ok(await page.locator('#adviceReroll').isVisible());await page.locator('#recommendDialog .dialoghead button').click();

@@ -257,7 +257,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs .tab.active::after
 }
 
 /* Unified Segmented Sub-Tabs across ALL modules (replaces hardcoded purple-blue gradient!) */
-html:root body:not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) {
+html:root body:not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .social-tabs100) {
   background: color-mix(in oklab, var(--ds-ink) 5%, transparent) !important;
   border: 1px solid var(--ds-border-2) !important;
   border-radius: 12px !important;
@@ -265,16 +265,16 @@ html:root body:not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs
   gap: 4px !important;
   box-shadow: none !important;
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) {
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .social-tabs100) {
   background: rgba(255, 255, 255, 0.04) !important;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn {
+html:root body:not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .social-tabs100) > .btn {
   margin: 0 !important;
   border-radius: 8px !important;
   font-weight: 600 !important;
   transition: border-color 140ms var(--us-ease) !important;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
+html:root body:not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
 html:root body:not(#_):not(#__):not(#___):not(#____) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
 html:root body:not(#_):not(#__):not(#___):not(#____) .b50-scope-filter .btn.active,
 html:root body:not(#_):not(#__):not(#___):not(#____) .metric-switch .btn[aria-pressed="true"],
@@ -286,7 +286,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .social-actions100 .btn[ari
   font-weight: 700 !important;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.16) !important;
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(:where([data-ui-style="clean"])):not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(:where([data-ui-style="clean"])):not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(:where([data-ui-style="clean"])):not(#_):not(#__):not(#___):not(#____) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(:where([data-ui-style="clean"])):not(#_):not(#__):not(#___):not(#____) .b50-scope-filter .btn.active {
   background: var(--ds-accent) !important;
@@ -294,7 +294,7 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
   color: #0b151a !important;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.32) !important;
 }
-html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]) {
+html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]) {
   color: #1c0c04 !important;
 }
 

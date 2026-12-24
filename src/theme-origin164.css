@@ -375,17 +375,17 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #mobileFilter
 }
 
 /* Active Segmented Pills & Hollywood Crimson-Gold Controls */
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100, .version-subtabs120, .course-ver-tabs107, #recordsTools .record-segments, #communityPage .community-tabs) {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .social-tabs100, .version-subtabs120, .course-ver-tabs107, #recordsTools .record-segments, #communityPage .community-tabs) {
   background: rgba(19, 7, 11, 0.78) !important;
   border: 1px solid rgba(250, 204, 21, 0.26) !important;
   box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.48) !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100, .version-subtabs120, .course-ver-tabs107) > .btn:where(:not(.gold):not(.active):not(.is-active):not([aria-pressed="true"]):not([aria-selected="true"])):hover:not(:disabled) {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .social-tabs100, .version-subtabs120, .course-ver-tabs107) > .btn:where(:not(.gold):not(.active):not(.is-active):not([aria-pressed="true"]):not([aria-selected="true"])):hover:not(:disabled) {
   background: rgba(250, 204, 21, 0.14) !important;
   border-color: rgba(250, 204, 21, 0.34) !important;
   color: #ffffff !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100, .version-subtabs120, .course-ver-tabs107) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .social-tabs100, .version-subtabs120, .course-ver-tabs107) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .b50-scope-filter .btn.active,
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .metric-switch .btn[aria-pressed="true"],
@@ -1487,21 +1487,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .v105-chip.wa
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.cs-dist-card108 h4, .cs-band-table108 th) {
   color: #fde047 !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .advice-lamp-badge127.is-aj {
-  background: rgba(168, 85, 247, 0.24) !important;
-  color: #f3e8ff !important;
-  border-color: rgba(192, 132, 252, 0.50) !important;
-}
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .advice-lamp-badge127.is-fc {
-  background: rgba(245, 158, 11, 0.22) !important;
-  color: #fde68a !important;
-  border-color: rgba(250, 204, 21, 0.48) !important;
-}
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .advice-lamp-badge127:is(.is-none, .is-unplayed) {
-  background: rgba(148, 163, 184, 0.16) !important;
-  color: #cbd5e1 !important;
-  border-color: rgba(148, 163, 184, 0.34) !important;
-}
 
 /* Leaderboard (Dark-Style Only board-none; Preserve Authentic Metallic Silver/Gold/Platina/Rainbow Rows!) */
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):is(.board-none, .is-notice),
@@ -1701,7 +1686,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
   #siteAccountDialog,
   #bindDialog,
   #lxnsRegisterDialog,
-  #recommendDialog,
   #leaderboardSettings,
   #notificationsDialog100,
   #opLocksDialog,
@@ -1743,7 +1727,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
   #siteAccountDialog,
   #bindDialog,
   #lxnsRegisterDialog,
-  #recommendDialog,
   #leaderboardSettings,
   #notificationsDialog100,
   #opLocksDialog,
@@ -1760,15 +1743,15 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
   border-bottom: 1px solid rgba(250, 204, 21, 0.30) !important;
   color: #fff8ec !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog, #feedbackDialog, #socialDetailDialog100, #notificationsDialog100, #siteAccountDialog, #bindDialog, #recommendDialog, #storyArchiveDialog139) .dialoghead > button {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog, #feedbackDialog, #socialDetailDialog100, #notificationsDialog100, #siteAccountDialog, #bindDialog, #storyArchiveDialog139) .dialoghead > button {
   background: rgba(43, 14, 22, 0.96) !important;
   border: 1px solid rgba(250, 204, 21, 0.42) !important;
   color: #fff8ec !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog, #toolboxDialog, #storyArchiveDialog139, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #socialDetailDialog100, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(h2, h3, h4, b, strong) {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog, #toolboxDialog, #storyArchiveDialog139, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #feedbackDialog, #socialDetailDialog100, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(h2, h3, h4, b, strong) {
   color: #fff8ec !important;
 }
-html:root body[data-art-theme="origin"] :is(dialog, .insight-dialog, #toolboxDialog, #storyArchiveDialog139, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #socialDetailDialog100, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(p, label, small:not(:where(:is(.pg244-tab, .story-wv-tab139).is-active > *)), span:not(.df-tag188):not(.source79-prov226):not(:where(:is(.arcade-tab151, .story-wv-tab139).is-active > *)):not(:where(.course-tier-badge107)), li, .note, .share-export-status, .appearance-theme p, .toolbox-intro) {
+html:root body[data-art-theme="origin"] :is(dialog, .insight-dialog, #toolboxDialog, #storyArchiveDialog139, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #feedbackDialog, #socialDetailDialog100, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(p, label, small:not(:where(:is(.pg244-tab, .story-wv-tab139).is-active > *)), span:not(.df-tag188):not(.source79-prov226):not(:where(:is(.arcade-tab151, .story-wv-tab139).is-active > *)):not(:where(.course-tier-badge107)), li, .note, .share-export-status, .appearance-theme p, .toolbox-intro) {
   color: #e0c9b2;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog) :is(
@@ -1777,13 +1760,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(dialog, .
   .account-oauth93,
   .account-password-card,
   .import-options,
-  .advice-options93,
-  .advice-kpi-item127,
-  .advice-quick-filters127,
-  .advice-result,
-  .advice-card,
-  .advice-card127,
-  .advice-topbar93,
   .insight-card,
   .insight-result,
   .insight-empty,
@@ -2140,18 +2116,12 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
   .insight-body td,
   .insight-scope,
   .insight-controls label,
-  .advice-result > p,
-  .advice-result .advice-song b,
   .score-edit-chart b
 ) {
   color: #fff3df !important;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
   .insight-body .note,
-  .advice-result .advice-song span:not(:where(.advice-diff-badge127)),
-  .advice-result > small,
-  .advice-result .insight-gain small,
-  .advice-result .insight-gain.is-muted,
   .tool-pagination,
   .group-pagination,
   .local-sample-pagination,
@@ -2165,9 +2135,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
 ) {
   color: #c4a892 !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.advice-result .insight-gain) {
-  color: #fde047 !important;
-}
+
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.import-review-grid > div, .insight-tags span, .insight-scope, .insight-controls) {
   background: rgba(36, 12, 19, 0.92) !important;
   border-color: rgba(250, 204, 21, 0.32) !important;

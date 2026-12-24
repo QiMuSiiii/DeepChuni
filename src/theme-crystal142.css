@@ -337,7 +337,7 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .op-target-i
 }
 
 /* Active Segmented Subtabs & Toggles (Crystal Sky → Glacial Teal Prism Gradient) */
-html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .b50-scope-filter .btn.active,
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .metric-switch .btn[aria-pressed="true"],
@@ -520,7 +520,6 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___).lowmotion #m
     will-change: auto !important;
   }
 }
-
 
 /* v227: Zero-flicker scroll pause & mobile static backdrop */
 html:root body[data-art-theme="crystal"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,
