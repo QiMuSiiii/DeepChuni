@@ -329,9 +329,22 @@ try {
   await userPage.waitForFunction(() => !document.body.classList.contains('app-loading') && typeof siteUser !== 'undefined' && Boolean(siteUser));
 
   await userPage.locator('#activityTabBtn').click();
-  await userPage.locator('#activityPage:not([hidden]) .ah-card').first().waitFor({ timeout: 15000 });
-  const cardDescMetrics = await userPage.evaluate(() => {
-    const card = [...document.querySelectorAll('#activityPage .ah-card')].find(c => (c.querySelector('.ah-card-title')?.textContent || '').includes('第一期 · 正式站连打挑战'));
+  await userPage.locator('#activityPage:not([hidden]) .ah-course-nav .ah-course-tab').first().waitFor({ timeout: 15000 });
+  const courseTabsMeta = await userPage.locator('#activityPage .ah-course-nav .ah-course-tab').evaluateAll(els =>
+    els.map(e => ({ id: e.dataset.ahCourse, title: e.querySelector('.ah-course-tab-title')?.textContent?.trim() || '', selected: e.getAttribute('aria-selected') }))
+  );
+  assert.equal(courseTabsMeta.length, 2, 'Challenges submenu must list both seeded courses');
+  assert.ok(courseTabsMeta.some(t => t.id === chCreate.json.id && t.title === '第一期 · 正式站连打挑战'), 'Submenu must show course 1 title');
+  assert.ok(courseTabsMeta.some(t => t.id === reqChallengeId && t.title === '单曲要求完整展示测试课题'), 'Submenu must show course 2 title');
+  assert.equal(await userPage.locator('#activityPage .ah-card').count(), 1, 'Focused course panel shows only the selected course');
+  // Select course 1 via the submenu and verify sections (说明 / 组曲 / 各档位 / 通关墙) + multi-line description
+  await userPage.locator(`#activityPage .ah-course-tab[data-ah-course="${chCreate.json.id}"]`).click();
+  await userPage.locator(`#activityPage .ah-card[data-ah-ch-card="${chCreate.json.id}"]`).waitFor({ timeout: 10000 });
+  const sectionTitles = await userPage.locator('#activityPage .ah-section-head h4').allTextContents();
+  assert.deepEqual(sectionTitles.map(s => s.trim()), ['课题说明', '组曲', '各档位'], 'Course detail must list 说明, 组曲, 各档位');
+  assert.equal(await userPage.locator('#activityPage .ah-wall').isVisible(), true, 'Clear wall must be visible for the selected course');
+  const cardDescMetrics = await userPage.evaluate(chId => {
+    const card = document.querySelector(`#activityPage .ah-card[data-ah-ch-card="${chId}"]`);
     const desc = card?.querySelector('.ah-challenge-desc');
     if (!card || !desc) return null;
     const cs = getComputedStyle(desc);
@@ -346,7 +359,7 @@ try {
       overflowCardRight: dr.right > cr.right + 1,
       text: desc.textContent || ''
     };
-  });
+  }, chCreate.json.id);
   assert.ok(cardDescMetrics, 'Challenge card description element must render');
   assert.equal(cardDescMetrics.whiteSpace, 'pre-wrap', 'Challenge card description must use white-space: pre-wrap');
   assert.equal(cardDescMetrics.overflowWrap, 'anywhere', 'Challenge card description must use overflow-wrap: anywhere');
@@ -448,6 +461,9 @@ try {
     }
   };
 
+  // Switch to the 4-song requirement course via the Course Submenu, then verify across Desktop & Mobile
+  await userPage.locator(`#activityPage .ah-course-tab[data-ah-course="${reqChallengeId}"]`).click();
+  await userPage.locator(`#activityPage .ah-card[data-ah-ch-card="${reqChallengeId}"]`).waitFor({ timeout: 10000 });
   await verifySongReqsAt('desktop-1440', 1440, 900);
   await verifySongReqsAt('mobile-390', 390, 844);
 
