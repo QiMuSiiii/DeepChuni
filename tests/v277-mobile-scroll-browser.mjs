@@ -35,11 +35,12 @@ try{
    document.body.append(strip);
    window.scrollTo(100,0);
    strip.scrollLeft=100;
-   const result={x:window.scrollX,visualX:window.visualViewport.pageLeft,width:document.documentElement.clientWidth,overscroll:getComputedStyle(document.documentElement).overscrollBehaviorX,strip:strip.scrollLeft};
+   // Mobile Chromium can enlarge innerWidth and pan the visual viewport even with scrollX === 0.
+   const result={x:window.scrollX,visualX:window.visualViewport.pageLeft,width:document.documentElement.clientWidth,innerWidth,scrollWidth:document.documentElement.scrollWidth,overscroll:getComputedStyle(document.documentElement).overscrollBehaviorX,strip:strip.scrollLeft};
    wide.remove();strip.remove();window.scrollTo(0,0);
    return result;
   });
-  assert.deepEqual(limit,{x:0,visualX:0,width,overscroll:'none',strip:100},`${width}×${height}: stop viewport scrolling and keep nested scroll`);
+  assert.deepEqual(limit,{x:0,visualX:0,width,innerWidth:width,scrollWidth:width,overscroll:'none',strip:100},`${width}×${height}: stop viewport scrolling and keep nested scroll`);
  }
  console.log('PASS v277 mobile scrolling: eight tabs, six viewports, and nested scroll preserved.');
 }finally{

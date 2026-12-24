@@ -722,6 +722,9 @@ async function refresh(){
   const errs=[];
   if(chRes.status==='fulfilled'&&chRes.value){
    state.challenges=chRes.value.challenges||[];
+   if(chRes.value.summary&&typeof window.__updateHomeChallengeBadge==='function'){
+    window.__updateHomeChallengeBadge(chRes.value.summary,state.challenges);
+   }
    if(chRes.value.currencyName)state.currencyName=chRes.value.currencyName;
    if(chRes.value.balance!=null)state.balance=Number(chRes.value.balance)||0;
   }else if(chRes.status==='rejected')errs.push('课题数据加载失败');
