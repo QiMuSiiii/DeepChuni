@@ -71,14 +71,13 @@ async function openRecommendations(kind='op'){
  const rating=kind==='rating';
  let context=analysisContextKey(),all=analysisRows(),pageNumber=1,pageSize=20,useFilters=false,minValue=String(opAdviceMinConst(all)),maxValue='16',search='',diff='',level='',pool='',cacheKey='',cache=[],orderKeys=new Map(),sortMode='random',sortDirection=-1;
  body.innerHTML=`<div class="advice-top"><div class="ui-seg" role="group" aria-label="推荐目标"><button type="button" data-recommend-kind="op" aria-pressed="${!rating}">补 OP</button><button type="button" data-recommend-kind="rating" aria-pressed="${rating}">推 Rating</button></div><button class="btn" id="adviceReroll" type="button">换一批</button></div>
-  <div class="advice-filters"><select id="adviceLevel" aria-label="等级"></select><select id="adviceDiff" aria-label="难度"></select>${rating?'<select id="advicePool" aria-label="分表"></select>':''}</div>
-  <details class="advice-more" id="adviceOptions93"><summary>更多筛选与排序<small id="adviceSettingsHint93"></small></summary><div>
+  <div class="advice-bar"><div class="advice-filters"><select id="adviceLevel" aria-label="等级"></select><select id="adviceDiff" aria-label="难度"></select>${rating?'<select id="advicePool" aria-label="分表"></select>':''}</div>
+  <details class="advice-more" id="adviceOptions93"><summary aria-label="更多筛选与排序">更多</summary><div>
    <label class="advice-search">搜索乐曲<input type="search" id="adviceSearch" placeholder="曲名、拼音、别名或 ID"></label>
    ${rating?'':`<label>最低定数<input type="text" inputmode="decimal" id="adviceMinConst" value="${minValue}"></label><label>最高定数<input type="text" inputmode="decimal" id="adviceMaxConst" value="16"></label><label class="checkbox-row"><input type="checkbox" id="adviceUseFilters">使用「乐曲成绩」页的筛选</label>`}
-   <div class="advice-order"><label>排序<select id="adviceSort91"></select></label><button id="adviceDirection91" class="btn" type="button" disabled>↓ 降序</button></div>
-   <label>每页<select id="advicePageSize"><option value="20">20 首</option><option value="50">50 首</option><option value="100">100 首</option></select></label>
-  </div></details>
-  <p id="adviceStatus" role="status">正在分析…</p><div id="adviceResults" class="course-rows"></div><nav id="advicePagination" class="tool-pagination" aria-label="建议列表分页"></nav>`;
+   <div class="advice-order"><label>排序<select id="adviceSort91"></select></label><button id="adviceDirection91" class="btn" type="button" disabled>↓ 降序</button><label>每页<select id="advicePageSize"><option value="20">20 首</option><option value="50">50 首</option><option value="100">100 首</option></select></label></div>
+  </div></details></div>
+  <p id="adviceStatus" role="status">正在分析…</p><p id="adviceSettingsHint93"></p><div id="adviceResults" class="course-rows"></div><nav id="advicePagination" class="tool-pagination" aria-label="建议列表分页"></nav>`;
  d.scrollTop=0;
  if(typeof DialogStack!=='undefined')DialogStack.registerLayer(d,()=>{const opt=d.querySelector('#adviceOptions93');if(opt?.open){opt.open=false;return true;}return false;});
  const sortChoices=[['random','随机推荐'],['gain',kind==='rating'?'Rating 收益':'本次 OP 收益'],...(kind==='op'?[['opGap','距理论 OP']]:[]),['scoreGap','目标分差'],['constant','谱面定数'],['score','当前分数'],['title','曲名']];
@@ -108,9 +107,9 @@ async function openRecommendations(kind='op'){
    $(id).innerHTML=`<option value="">${name}</option>`+values(count).map(v=>`<option value="${v}"${v===kept?' selected':''}>${label(v)}（${count.get(v)}）</option>`).join('');
    return kept;
   };
-  if(rating)pool=fill('#advicePool','pool',pool,'全部分表',c=>['B30','N20'].filter(v=>c.has(v)),v=>v,r=>r.group);
-  diff=fill('#adviceDiff','diff',diff,'全部难度',c=>['0','1','2','3','4'].filter(v=>c.has(v)),v=>DIFF[v],r=>r.level_index);
-  level=fill('#adviceLevel','level',level,'全部等级',c=>[...c.keys()].sort((a,b)=>adviceLevelRank127(b)-adviceLevelRank127(a)),v=>v,r=>r.level);
+  if(rating)pool=fill('#advicePool','pool',pool,'分表',c=>['B30','N20'].filter(v=>c.has(v)),v=>v,r=>r.group);
+  diff=fill('#adviceDiff','diff',diff,'难度',c=>['0','1','2','3','4'].filter(v=>c.has(v)),v=>DIFF[v],r=>r.level_index);
+  level=fill('#adviceLevel','level',level,'等级',c=>[...c.keys()].sort((a,b)=>adviceLevelRank127(b)-adviceLevelRank127(a)),v=>v,r=>r.level);
  }
  function adviceScope(){
   if(!rating){const op=calculateOP(all,true);return op.max>0?` · 玩家 OP ${opFixed(op.pct)}%`:'';}

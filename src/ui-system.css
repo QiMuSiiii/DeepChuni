@@ -5757,72 +5757,86 @@
 
   .advice-top > .btn {
     width: auto;
-    min-height: 36px;
+    min-height: 34px;
     margin: 0;
     padding: 0 12px;
     font-size: 13px;
+  }
+
+  /* One row: the drop-downs, and 「更多」 whose fields open below. */
+  .advice-bar {
+    position: relative;
+    margin-top: 6px;
   }
 
   .advice-filters {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
-    gap: 8px;
-    margin: 10px 0;
+    gap: 6px;
+    padding-right: 62px;
   }
 
   .advice-filters > select {
     width: 100%;
     min-width: 0;
-    height: 36px;
-    min-height: 36px;
+    height: 32px;
+    min-height: 32px;
     margin: 0;
-    padding-block: 0;
-    font-size: 13px;
+    padding: 0 4px 0 8px;
+    font-size: 12px;
   }
 
   .advice-more > summary {
+    position: absolute;
+    top: 0;
+    right: 0;
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 32px;
+    justify-content: center;
+    gap: 6px;
+    width: 56px;
+    height: 32px;
     color: var(--ds-ink-2);
-    font-size: 13px;
+    font-size: 12px;
     cursor: pointer;
   }
 
-  .advice-more > summary::before {
+  .advice-more > summary::after {
     content: "";
-    width: 6px;
-    height: 6px;
-    margin: 0 2px 2px;
+    width: 5px;
+    height: 5px;
+    margin-bottom: 3px;
     border: solid currentColor;
     border-width: 0 1.5px 1.5px 0;
     transform: rotate(45deg);
   }
 
-  .advice-more[open] > summary::before {
-    margin-bottom: -4px;
+  .advice-more[open] > summary::after {
+    margin-bottom: -3px;
     transform: rotate(225deg);
-  }
-
-  .advice-more > summary > small {
-    margin-left: auto;
-    color: var(--ds-ink-muted);
-    font-size: 12px;
-    text-align: right;
   }
 
   .advice-more > div {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: end;
-    gap: 10px;
-    padding: 6px 0 12px;
+    gap: 8px;
+    padding: 8px 0 6px;
   }
 
   .advice-more :is(.advice-search, .advice-order, .checkbox-row) {
     grid-column: 1 / -1;
+  }
+
+  .advice-order > .btn {
+    padding-inline: 8px;
+  }
+
+  .advice-more .checkbox-row {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
   }
 
   .advice-more label:not(.checkbox-row) {
@@ -5835,8 +5849,8 @@
   .advice-more :is(input:not([type="checkbox"]), select, .btn) {
     box-sizing: border-box;
     width: 100%;
-    height: 36px;
-    min-height: 36px;
+    height: 34px;
+    min-height: 34px;
     margin: 0;
     padding-block: 0;
     font-size: 13px;
@@ -5844,16 +5858,25 @@
 
   .advice-order {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto 72px;
     align-items: end;
-    gap: 8px;
+    gap: 6px;
   }
 
-  #adviceStatus {
-    margin: 6px 0;
+  #adviceStatus,
+  #adviceSettingsHint93 {
+    margin: 6px 0 4px;
     color: var(--ds-ink-muted);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
+  }
+
+  #adviceSettingsHint93 {
+    margin-top: 0;
+  }
+
+  #adviceSettingsHint93:empty {
+    display: none;
   }
 
   .advice-row .advice-score {
