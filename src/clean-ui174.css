@@ -1779,7 +1779,6 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) dialog 
   .export-diff-quick-btn143,
   .export-preview-stage108,
   .cv151-diff-btn,
-  .encyc-chip158,
   .trophy-tag158,
   .intel-item158,
   .intel-src-tag158,
@@ -1817,7 +1816,6 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) dialog 
 /* Dialog active pills & buttons — crisp accent fill with white text */
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) dialog :is(
   .export-diff-quick-btn143.is-active,
-  .encyc-chip158.is-active,
   .todo-diff-btn164.is-active,
   .cv151-diff-btn.is-active
 ) {
