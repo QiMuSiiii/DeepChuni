@@ -271,4 +271,39 @@ assert.ok(xmasXss.includes('&lt;img src=x onerror=alert(1)&gt;'));
  assert.equal(emptyNameSpec.xmasText,'寒夜极渊松影');
 }
 
-console.log('PASS site-trophy-render: 100% Prism + 30 Xmas studio canvas engines, plateTone priority, zero SVG/raster fallbacks, exactOnly guard, fxEnabled/compact/dense, XSS guard.');
+// 9. All 60 curated shop pure-code titles (shop-cg-01..30 + shop-gm-01..30)
+{
+ assert.equal(typeof win.drawGeminiShopTrophy,'function','exports window.drawGeminiShopTrophy');
+ for(let i=1;i<=30;i++){
+  const code='shop-cg-'+String(i).padStart(2,'0');
+  const spec=win.resolveSiteTrophySpec({id:'v-cg-'+i,type:'site_trophy',name:'',plateTone:code,rarity:'rare',sourceTag:'shop'});
+  assert.equal(spec.theme,'prism',`${code} renders through Prism engine`);
+  assert.equal(spec.renderer,'shop-cg',`${code} renderer is shop-cg`);
+  assert.equal(spec.matchKind,'exact',`${code} matchKind is exact`);
+  assert.equal(spec.shopCode,code,`${code} carries shopCode`);
+  assert.ok(spec.shopCgId>=1&&spec.shopCgId<=66,`${code} maps to valid shopCgId`);
+  assert.ok(spec.prismText.length>0,`${code} falls back to default name`);
+  const html=win.renderSiteTrophyHtml({id:'v-cg-'+i,type:'site_trophy',name:spec.prismText,plateTone:code,rarity:'rare',sourceTag:'shop'});
+  assert.ok(html.includes(`data-shop-cg="${spec.shopCgId}"`),`${code} emits data-shop-cg`);
+  assert.ok(html.includes('<canvas class="dc-st-prism-canvas"'),`${code} renders canvas`);
+  assert.ok(!/<img\b|<svg\b/i.test(html),`${code} emits zero raster/svg`);
+ }
+ for(let i=1;i<=30;i++){
+  const code='shop-gm-'+String(i).padStart(2,'0');
+  const spec=win.resolveSiteTrophySpec({id:'v-gm-'+i,type:'site_trophy',name:'',plateTone:code,rarity:'epic',sourceTag:'shop'});
+  assert.equal(spec.theme,'shop-gm',`${code} resolves to shop-gm theme`);
+  assert.equal(spec.renderer,'shop-gm',`${code} renderer is shop-gm`);
+  assert.equal(spec.matchKind,'exact',`${code} matchKind is exact`);
+  assert.equal(spec.gmIndex,i,`${code} gmIndex matches`);
+  assert.equal(spec.gmSeries,Math.floor((i-1)/3),`${code} gmSeries matches`);
+  assert.equal(spec.gmTier,((i-1)%3)+1,`${code} gmTier matches`);
+  assert.ok(spec.prismText.length>0,`${code} falls back to default name`);
+  const html=win.renderSiteTrophyHtml({id:'v-gm-'+i,type:'site_trophy',name:'自定义'+i,plateTone:code,rarity:'epic',sourceTag:'shop'});
+  assert.ok(html.includes(`data-shop-gm="${i}"`),`${code} emits data-shop-gm`);
+  assert.ok(html.includes('data-prism-text="自定义'+i+'"'),`${code} preserves custom name`);
+  assert.ok(html.includes('<canvas class="dc-st-prism-canvas"'),`${code} renders canvas`);
+  assert.ok(!/<img\b|<svg\b/i.test(html),`${code} emits zero raster/svg`);
+ }
+}
+
+console.log('PASS site-trophy-render: 100% Prism + 30 Xmas + 60 Shop pure-canvas engines, plateTone priority, zero SVG/raster fallbacks, exactOnly guard, fxEnabled/compact/dense, XSS guard.');
