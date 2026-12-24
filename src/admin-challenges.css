@@ -813,10 +813,95 @@ details.ch-reward-note > summary {
   font-size: 13px;
 }
 
+.ch-review-score {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 180px;
+  min-width: min(180px, 100%);
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ad-ink-2);
+}
+
+.ch-review-score input[type="number"] {
+  width: 100%;
+  min-height: 36px;
+  height: 36px;
+  padding: 6px 11px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
 .ch-review-bar button {
   min-height: 36px;
   padding: 6px 13px;
   font-size: 13px;
+}
+
+.ch-rereview-ops {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+.ch-rereview-bar {
+  align-items: flex-end;
+}
+
+.ch-review-decision {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 100%;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--ad-border-soft);
+  background: var(--ad-accent-soft);
+}
+
+.ch-review-decision > .ch-check {
+  flex: 1 1 0;
+  justify-content: center;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ad-ink);
+  white-space: nowrap;
+}
+
+.ch-review-decision input[type="radio"] {
+  width: 17px;
+  min-width: 17px;
+  height: 17px;
+  min-height: 17px;
+  padding: 0;
+  margin: 0;
+  flex: none;
+  accent-color: var(--ad-accent);
+}
+
+.ch-review-decision > .ch-check:has(input:checked) {
+  background: #ffffff;
+  box-shadow: var(--ad-shadow-2);
+}
+
+.ch-rereview-bar.is-reject .ch-review-tiers {
+  opacity: 0.55;
+}
+
+.ch-grant-toast.is-warn {
+  background: linear-gradient(135deg, #9a3412 0%, #c2410c 100%);
+  border-color: rgba(254, 215, 170, 0.5);
+  box-shadow: 0 12px 28px -8px rgba(154, 52, 18, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-proof-thumb-btn:hover:not(:disabled) {
+    transform: none;
+  }
 }
 
 #challengeProofZoomDialog {
@@ -896,5 +981,24 @@ details.ch-reward-note > summary {
 
   .ch-song-res-diffs {
     justify-content: flex-start;
+  }
+
+  .ch-review-bar,
+  .ch-rereview-bar {
+    align-items: stretch;
+  }
+
+  .ch-review-score,
+  .ch-review-bar input[type="text"] {
+    flex: 1 1 100%;
+  }
+
+  .ch-rereview-ops {
+    justify-content: stretch;
+  }
+
+  .ch-rereview-ops button,
+  .ch-review-bar button {
+    flex: 1 1 auto;
   }
 }

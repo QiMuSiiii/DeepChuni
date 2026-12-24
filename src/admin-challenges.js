@@ -16,7 +16,8 @@ const chAdminState={
  searchRequest:0,
  editorSongs:[],
  editorTiers:[],
- searchTimer:null
+ searchTimer:null,
+ reReviewId:null
 };
 
 const CH_ADMIN_DIFFS=['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA',"WORLD'S END"];
@@ -527,21 +528,29 @@ function renderAdminChallengesContent(){
    ?'<div class="panel"><p class="empty">当前筛选下暂无玩家上传的游玩截图记录。</p></div>'
    :'<div class="ch-admin-list">'+chAdminState.submissions.map(sub=>{
     const imgsHtml=(sub.images||[]).map(img=>`<button type="button" class="ch-proof-thumb-btn" data-ch-zoom="${esc(img.url)}" aria-label="查看游玩截图大图"><img src="${esc(img.thumbUrl)}" alt="游玩截图缩略图" loading="lazy"></button>`).join('');
-    const tiers=chReviewTiers(sub);
-    const tierOpts=tiers.map(t=>{
-     const target=t.id===sub.targetTierId, linked=sub.dominatedTierIds?.includes(t.id);
-     return `<label class="ch-check"><input type="checkbox" data-rev-tier value="${esc(t.id)}" ${target||linked?'checked':''}>
-      <span>${esc(t.name)}${target?' (申请档)':linked?' (低门槛自动联动)':''}<small>${esc(chFormatTierCondition(t,sub.challengeSongs))} · ${esc(chRewards(t))}</small></span></label>`;
-    }).join('');
+    const maxScore=chReviewMaxScore(sub);
+    const scoreField=`<label class="ch-review-score">连打总分<input type="number" data-rev-score min="0" max="${maxScore}" step="1" inputmode="numeric" placeholder="可选，0 ~ ${maxScore.toLocaleString('en-US')}" value="${sub.totalScore!=null?esc(sub.totalScore):''}"></label>`;
+    const editing=chAdminState.reReviewId===sub.id;
     const reviewControls=sub.status==='pending'
      ?`<div class="ch-review-bar" data-review-box="${esc(sub.id)}">
-       <div class="ch-review-tiers" role="group" aria-label="核定档位">${tierOpts}</div>
+       <div class="ch-review-tiers" role="group" aria-label="核定档位">${chReviewTierChecks(sub,false)}</div>
+       ${scoreField}
        <input type="text" data-rev-note maxlength="240" placeholder="审核备注（可选；驳回建议写明原因）">
        <button type="button" class="primary" data-rev-decide="approve" data-rev-id="${esc(sub.id)}">通过并发放奖励</button>
        <button type="button" class="danger" data-rev-decide="reject" data-rev-id="${esc(sub.id)}">驳回</button>
       </div>`
-     :`<div class="ch-admin-meta"><span>审核人：<b>${esc(sub.reviewedBy||'管理员')}</b></span><span>时间：${esc(date(sub.reviewedAt))}</span>${sub.reviewNote?`<span>备注：${esc(sub.reviewNote)}</span>`:''}</div>`;
-    return `<article class="ch-sub-card">
+     :`${chReviewedMeta(sub)}${editing?`<div class="ch-review-bar ch-rereview-bar" data-review-box="${esc(sub.id)}" data-rereview="1">
+       <div class="ch-review-decision" role="radiogroup" aria-label="复核结果">
+        <label class="ch-check"><input type="radio" name="ch-re-decision-${esc(sub.id)}" data-rev-decision value="approve" ${sub.status==='approved'?'checked':''}>通过</label>
+        <label class="ch-check"><input type="radio" name="ch-re-decision-${esc(sub.id)}" data-rev-decision value="reject" ${sub.status==='rejected'?'checked':''}>驳回</label>
+       </div>
+       <div class="ch-review-tiers" role="group" aria-label="核定档位">${chReviewTierChecks(sub,true)}</div>
+       ${scoreField}
+       <input type="text" data-rev-note maxlength="240" placeholder="审核备注（可选；驳回建议写明原因）" value="${esc(sub.reviewNote||'')}">
+       <button type="button" class="primary" data-rev-save="${esc(sub.id)}">保存复核</button>
+       <button type="button" data-rev-cancel="${esc(sub.id)}">取消</button>
+      </div>`:`<div class="ch-rereview-ops"><button type="button" data-rev-edit="${esc(sub.id)}">复核 / 编辑</button></div>`}`;
+    return `<article class="ch-sub-card" data-sub-id="${esc(sub.id)}">
      <div class="ch-sub-head">
       <div class="ch-sub-who">
        <span class="ch-pill is-${esc(sub.status)}">${esc(CH_SUB_STATUS_LABELS[sub.status]||sub.status)}</span>
@@ -569,20 +578,62 @@ function chReviewTiers(sub){
  return ch?.tiers?.length?ch.tiers:sub.challengeTiers||[];
 }
 
+function chReviewMaxScore(sub){
+ const ch=chAdminState.challenges.find(c=>c.id===sub.challengeId);
+ const k=Number(sub.pickCount||ch?.pickCount||sub.challengeSongs?.length||ch?.songs?.length||1);
+ return Math.max(1,k)*1010000;
+}
+
+function chReviewTierChecks(sub,reReview){
+ const granted=new Set(sub.grantedTierIds||[]);
+ return chReviewTiers(sub).map(t=>{
+  const target=t.id===sub.targetTierId, linked=sub.dominatedTierIds?.includes(t.id), owned=granted.has(t.id);
+  const checked=reReview?(sub.status==='approved'?owned||target:target||linked):target||linked;
+  const tag=target?' (申请档)':linked?' (低门槛自动联动)':owned?' (已核定)':'';
+  return `<label class="ch-check"><input type="checkbox" data-rev-tier value="${esc(t.id)}" ${checked?'checked':''}>
+      <span>${esc(t.name)}${tag}<small>${esc(chFormatTierCondition(t,sub.challengeSongs))} · ${esc(chRewards(t))}</small></span></label>`;
+ }).join('');
+}
+
+function chReviewedMeta(sub){
+ const granted=(sub.grantedTiers||[]).map(g=>g.tierName||g.tierId).filter(Boolean);
+ return `<div class="ch-admin-meta">
+  <span>审核人：<b>${esc(sub.reviewedBy||'管理员')}</b></span>
+  <span>时间：${esc(date(sub.reviewedAt))}</span>
+  <span>连打总分：<b>${sub.totalScore!=null?Number(sub.totalScore).toLocaleString('en-US'):'—'}</b></span>
+  ${granted.length?`<span>核定档位：<b>${esc(granted.join('、'))}</b></span>`:''}
+  ${sub.reviewNote?`<span>备注：${esc(sub.reviewNote)}</span>`:''}
+ </div>`;
+}
+
+function chReadReviewScore(box,sub){
+ const raw=box?.querySelector('[data-rev-score]')?.value?.trim()??'';
+ if(raw==='')return null;
+ if(!/^\d+$/.test(raw))throw new Error('连打总分须为合法非负整数');
+ const n=Number(raw),max=chReviewMaxScore(sub);
+ if(!Number.isSafeInteger(n)||n<0||n>max)throw new Error(`连打总分须为 0–${max.toLocaleString('en-US')} 的整数`);
+ return n;
+}
+
+function chReviewToast(text,warn=false){
+ status(text,warn);
+ const toast=document.createElement('div');
+ toast.className='ch-grant-toast'+(warn?' is-warn':'');
+ toast.setAttribute('role','status');
+ toast.textContent=text;
+ document.body.append(toast);
+ setTimeout(()=>toast.remove(),6500);
+}
+
 function chGrantToast(result,sub,ids){
  const tiers=chReviewTiers(sub);
  const granted=result.grantedTiers||result.grantedTierIds||ids;
  const names=granted.map(t=>t.tierName||t.name||tiers.find(x=>x.id===(t.tierId||t))?.name||t.tierId||t);
  const items=(result.grantedCollectibles||[]).map(i=>i.name||i.id);
  const delta=Number(result.currencyDelta||0);
- const text=`已通过 · 档位：${names.join('、')||'无新增'} · 收藏品：${items.join('、')||'无新增'} · ${chAdminState.currencyName} ${delta>=0?'+':''}${delta}（含重复返还 ${Number(result.refundedCurrency||0)}）`;
- status(text);
- const toast=document.createElement('div');
- toast.className='ch-grant-toast';
- toast.setAttribute('role','status');
- toast.textContent=text;
- document.body.append(toast);
- setTimeout(()=>toast.remove(),6500);
+ const score=result.totalScore!=null?' · 连打总分 '+Number(result.totalScore).toLocaleString('en-US'):'';
+ const extra=(result.warnings||[]).length?' · '+result.warnings.join(' '):'';
+ chReviewToast(`已通过 · 档位：${names.join('、')||'无新增'} · 收藏品：${items.join('、')||'无新增'} · ${chAdminState.currencyName} ${delta>=0?'+':''}${delta}（含重复返还 ${Number(result.refundedCurrency||0)}）${score}${extra}`,Boolean(extra));
 }
 
 function bindAdminChallengesEvents(){
@@ -595,12 +646,14 @@ function bindAdminChallengesEvents(){
  root.querySelectorAll('[data-ch-subtab]').forEach(btn=>{
   btn.addEventListener('click',()=>{
    chAdminState.subTab=btn.dataset.chSubtab;
+   chAdminState.reReviewId=null;
    challengesView(state.request,true);
   });
  });
  root.querySelectorAll('[data-ch-subfilter]').forEach(btn=>{
   btn.addEventListener('click',()=>{
    chAdminState.subStatus=btn.dataset.chSubfilter;
+   chAdminState.reReviewId=null;
    challengesView(state.request,true);
   });
  });
@@ -651,13 +704,67 @@ function bindAdminChallengesEvents(){
    const tierIds=[...box.querySelectorAll('[data-rev-tier]:checked')].map(input=>input.value);
    if(action==='approve'&&!tierIds.length){status('请至少选择一个核定档位',true);return;}
    const reviewNote=box?.querySelector('[data-rev-note]')?.value?.trim()||'';
+   let totalScore=null;
+   try{totalScore=chReadReviewScore(box,sub);}catch(err){status(err.message,true);return;}
    const btns=[...(box?.querySelectorAll('button')||[btn])];
    btns.forEach(b=>b.disabled=true);
    try{
-    const body=action==='approve'?{action,tierIds,reviewNote}:{action,reviewNote};
+    const body=action==='approve'?{action,tierIds,reviewNote,totalScore}:{action,reviewNote,totalScore};
     const result=await api('/api/admin/console/challenges/submissions/'+encodeURIComponent(id)+'/review','POST',body);
     if(action==='approve')chGrantToast(result,sub,tierIds);
-    else status('已驳回该条截图审核');
+    else chReviewToast('已驳回该条截图审核');
+    await challengesView(state.request,true);
+   }catch(err){
+    status(err.message,true);
+    btns.forEach(b=>b.disabled=false);
+   }
+  });
+ });
+ root.querySelectorAll('[data-rev-edit]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+   chAdminState.reReviewId=btn.dataset.revEdit;
+   renderAdminChallengesContent();
+  });
+ });
+ root.querySelectorAll('[data-rev-decision]').forEach(input=>{
+  input.addEventListener('change',()=>{
+   const box=input.closest('[data-review-box]');
+   if(!box)return;
+   const reject=box.querySelector('[data-rev-decision]:checked')?.value==='reject';
+   box.classList.toggle('is-reject',reject);
+   box.querySelectorAll('[data-rev-tier]').forEach(tier=>{tier.disabled=reject;});
+  });
+  input.dispatchEvent(new Event('change'));
+ });
+ root.querySelectorAll('[data-rev-cancel]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+   chAdminState.reReviewId=null;
+   renderAdminChallengesContent();
+  });
+ });
+ root.querySelectorAll('[data-rev-save]').forEach(btn=>{
+  btn.addEventListener('click',async()=>{
+   const box=btn.closest('[data-review-box]');
+   const id=btn.dataset.revSave;
+   const sub=chAdminState.submissions.find(s=>s.id===id);
+   const action=box?.querySelector('[data-rev-decision]:checked')?.value||'';
+   const tierIds=[...box.querySelectorAll('[data-rev-tier]:checked')].map(input=>input.value);
+   if(action==='approve'&&!tierIds.length){status('请至少选择一个核定档位',true);return;}
+   if(!['approve','reject'].includes(action)){status('请选择复核结果',true);return;}
+   const reviewNote=box?.querySelector('[data-rev-note]')?.value?.trim()||'';
+   let totalScore=null;
+   try{totalScore=chReadReviewScore(box,sub);}catch(err){status(err.message,true);return;}
+   const btns=[...(box?.querySelectorAll('button')||[btn])];
+   btns.forEach(b=>b.disabled=true);
+   try{
+    const body={reReview:true,action,reviewNote,totalScore,...(action==='approve'?{tierIds}:{})};
+    const result=await api('/api/admin/console/challenges/submissions/'+encodeURIComponent(id)+'/review','POST',body);
+    chAdminState.reReviewId=null;
+    if(action==='approve')chGrantToast(result,sub,tierIds);
+    else{
+     const extra=(result.warnings||[]).length?' '+result.warnings.join(' '):'';
+     chReviewToast((result.completionDeleted?'已驳回并回退本次人工通关记录。':'已驳回该条截图审核。')+(result.rewardsRetained?' 已发放的收藏品与企鹅币不会自动撤回。':'')+extra,Boolean(extra||result.rewardsRetained));
+    }
     await challengesView(state.request,true);
    }catch(err){
     status(err.message,true);
