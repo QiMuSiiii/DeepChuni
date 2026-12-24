@@ -1780,11 +1780,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(dialog, .
   .avatar-card,
   .mascot-card,
   .feedback-item,
-  .accountitem,
-  .sb-card139,
-  .sb-toolbar139,
-  .sb-empty139
-) {
+  .accountitem) {
   background: linear-gradient(150deg, rgba(39, 13, 20, 0.94) 0%, rgba(26, 9, 14, 0.94) 100%) !important;
   border-color: rgba(250, 204, 21, 0.30) !important;
   color: #fff8ec !important;

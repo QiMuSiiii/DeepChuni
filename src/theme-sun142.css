@@ -414,7 +414,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .op-target-inlin
 }
 
 /* Leaderboard, Insights, Calculator, Filter Panel & Empty States */
-html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .sb-empty139 span, .story-no-ep139, .story-empty-roster139) {
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .story-no-ep139, .story-empty-roster139) {
   color: #4b6e94 !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-refresh-tag108 {

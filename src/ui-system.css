@@ -2849,6 +2849,104 @@
      Leaderboard privacy dialog: per-board modes and per-field visibility
      -------------------------------------------------------------------------- */
   /* Setting rows: what it does on the left, a switch or a button on the right. */
+  /* B50 模拟沙盒 */
+  .sb-total {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    color: var(--ds-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sb-total > b {
+    font-size: 26px;
+    line-height: 1.2;
+  }
+
+  .sb-total > :is(small, i, span) {
+    color: var(--ds-ink-2);
+    font-size: 14px;
+    font-style: normal;
+  }
+
+  #b50SandboxDialog105 .is-up {
+    color: color-mix(in srgb, #059669 72%, var(--ds-ink));
+  }
+
+  #b50SandboxDialog105 .is-down {
+    color: color-mix(in srgb, #f43f5e 78%, var(--ds-ink));
+  }
+
+  #b50SandboxDialog105 .note {
+    margin: 4px 0 8px;
+    font-size: 12px;
+  }
+
+  #sbSearch105 {
+    width: 100%;
+    height: 40px;
+    margin: 4px 0 0;
+  }
+
+  #sbHint:empty {
+    display: none;
+  }
+
+  .sb-mod {
+    border-top: 1px solid var(--ds-border-2);
+  }
+
+  .sb-mod > .course-row {
+    border-bottom: 0;
+  }
+
+  .sb-target {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sb-target > label {
+    display: flex;
+    flex: 1 1 130px;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .sb-target input {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    min-height: 36px;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sb-target > .ui-seg {
+    flex: 1 1 150px;
+  }
+
+  .sb-actions {
+    display: flex;
+    gap: 8px;
+    padding: 0 0 10px;
+  }
+
+  #b50SandboxDialog105 :is(.course-row, .sb-actions) > .btn {
+    position: relative;
+    z-index: 1;
+    width: auto;
+    min-height: 34px;
+    margin: 0;
+    padding-block: 0;
+    white-space: nowrap;
+  }
+
   .ui-switch-row {
     display: flex;
     align-items: center;

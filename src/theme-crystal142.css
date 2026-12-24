@@ -370,7 +370,7 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .lb-rank-chi
   border-color: rgba(14, 165, 233, 0.36) !important;
   color: #0369a1 !important;
 }
-html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .sb-empty139 span, .story-no-ep139, .story-empty-roster139) {
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .story-no-ep139, .story-empty-roster139) {
   color: #4d6e96 !important;
 }
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #mobileFilterBtn #filterCount {

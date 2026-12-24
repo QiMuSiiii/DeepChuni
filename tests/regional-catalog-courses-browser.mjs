@@ -80,7 +80,7 @@ try {
     const scope = ratingScope(libraryRegion, constantVersion);
     window.DeepChuni105.openB50Sandbox();
     const dialog = document.querySelector('#b50SandboxDialog105');
-    const shown = dialog.querySelector('.v105-kpi b').textContent;
+    const shown = dialog.querySelector('[data-sb-before]').textContent;
     dialog.close();
     const own = profileRating(analysisRows(queryCatalog), scope.version, scope.newVersions).value;
     const hasJpSong = rows.some(r => Number(r.id) === 3075);

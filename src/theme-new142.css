@@ -335,7 +335,7 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) #calculatorPage 
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(#profilePage .insight-home h2, #profilePage .insight-home h3, #calculatorPage h2, #calculatorPage h3, #calculatorPage .fieldtitle, .stat b, .listheader h3, .feature-page h2, .section-title h2, #opModeAnnotation) {
   color: #0c2238 !important;
 }
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .sb-empty139 span, .story-no-ep139, .story-empty-roster139, .calculator-result-detail, .calcpanel .note, .calcpanel small, .stat small, .note) {
+html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .story-no-ep139, .story-empty-roster139, .calculator-result-detail, .calcpanel .note, .calcpanel small, .stat small, .note) {
   color: #52708a !important;
 }
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) #selectedFilters.selected > span {

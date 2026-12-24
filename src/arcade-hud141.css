@@ -290,7 +290,7 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) .footer-actions :is(a, bu
   border-color: transparent;
   color: var(--ds-accent-text);
 }
-html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .sb-empty139 span, .story-no-ep139, .story-empty-roster139) {
+html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .story-no-ep139, .story-empty-roster139) {
   color: #5c5672 !important;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .lb-refresh-tag108 {

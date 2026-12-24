@@ -2646,100 +2646,56 @@ async function openTodoQueue105(opts={}){
  }
 }
 
-// 6. B50 What-If Sandbox
+// 6. B50 What-If Sandbox: up to five charts with a score of the player's choice, and what the B50 becomes.
 function openB50Sandbox105(){
  if(!requireScores())return;
- const d=insightDialog('b50SandboxDialog105','B50 模拟沙盒');
- d.classList.add('v105-dialog');
- const body=d.querySelector('.insight-body');
- const renderSandbox=()=>{
-  const sim=typeof simulateB50WhatIf==='function'?simulateB50WhatIf(rows,sandboxMods105,libraryRegion,constantVersion):null;
-  if(!sim){body.innerHTML='<p class="empty">请先载入玩家成绩档案。</p>';return;}
-  const deltaStr=sim.deltaUnits>0?`+${fmtB50Delta108(sim)}`:sim.deltaUnits<0?`-${fmtB50Delta108(sim)}`:'±0.0000';
-  const sumDeltaStr=sim.deltaUnits>0?`+${fmtRating4(sim.deltaUnits)}`:sim.deltaUnits<0?`-${fmtRating4(-sim.deltaUnits)}`:'±0.00';
-  body.innerHTML=`<div class="sb-console139">
-   <div class="v105-kpis sb-kpis139">
-    <div class="v105-kpi"><small>当前 ${sim.scope?.legacy?'B30':'B50'}</small><b>${fmtRating2(sim.beforeRating)}</b><span>总和 ${(sim.beforeTotalUnits/100).toFixed(2)}</span></div>
-    <div class="v105-kpi sb-kpi-target139"><small>模拟后 ${sim.scope?.legacy?'B30':'B50'}</small><b class="${sim.deltaUnits>0?'is-up':sim.deltaUnits<0?'is-down':''}">${fmtRating2(sim.afterRating)}</b><span>净变 ${deltaStr} · 总和 ${sumDeltaStr}</span></div>
-    <div class="v105-kpi"><small>B30 #30 门槛</small><b>${(sim.b30FloorUnits/100).toFixed(2)}</b><span>高于此值进入旧曲榜</span></div>
-    <div class="v105-kpi"><small>N20 #20 门槛</small><b>${(sim.n20FloorUnits/100).toFixed(2)}</b><span>高于此值进入新曲榜</span></div>
-   </div>
-   <div class="v105-toolbar sb-toolbar139">
-    <input id="sbSearch105" type="search" placeholder="搜索曲名 / 别名 / 拼音…" aria-label="搜索曲名加入模拟">
-    <select id="sbPick105" aria-label="选择要模拟的谱面"></select>
-    <div class="sb-toolbar-btns139">
-     <button type="button" class="btn gold small" id="sbAdd105" ${sandboxMods105.length>=5?'disabled':''}>+ 添加模拟 (${sandboxMods105.length}/5)</button>
-     ${sandboxMods105.length?'<button type="button" class="btn small" id="sbTodoAll105">转入待打清单</button><button type="button" class="btn small sb-clear-btn139" id="sbClear105">清空</button>':''}
-    </div>
-   </div>
-   <div class="v105-list sb-list139">${sandboxMods105.map((m,i)=>{
-    const r=rowByKey105(m.id,m.level_index);
-    const dIdx=r?.level_index??m.level_index??3;
-    const beforeSingle=r?.played&&Number.isFinite(r.constant)?floorUnits105(rating(r.constant,r.score||0,constantVersion)):0;
-    const afterSingle=r&&Number.isFinite(r.constant)?floorUnits105(rating(r.constant,m.score,constantVersion)):0;
-    const gainUnits=afterSingle-beforeSingle;
-    const simRank=RANKS.find(x=>m.score>=x[1])?.[2]||'';
-    return `<article class="v105-row sb-card139 diff-accent-${dIdx}">
-     <img class="sb-jacket139" src="/jacket/${r?.jacket||m.id}" alt="" width="52" height="52" loading="lazy" decoding="async">
-     <div class="v105-row-meta sb-meta139">
-      <div class="sb-title-row139">
-       <span class="course-diff-pill107 diff-${dIdx}">${DIFF[dIdx]||'MAS'} ${esc(r?.level||'')}${r?.constant!=null?' · '+r.constant.toFixed(1):''}</span>
-       <b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r?.title):''}>${esc(r?.title||('曲目 #'+m.id))}</b>
-       ${simRank?`<span class="sb-rank-tag139">${m.score===1010000?'AJC':esc(simRank)}</span>`:''}
-      </div>
-      <div class="sb-metrics-row139">
-       <span>原成绩 <b>${r?.played&&r?.score!=null?r.score.toLocaleString():'未游玩'}</b></span>
-       <span>单曲 RT ${(beforeSingle/100).toFixed(2)} → <b>${(afterSingle/100).toFixed(2)}</b></span>
-       ${gainUnits>0?`<span class="todo-gain-pill107">+${(gainUnits/100).toFixed(2)}</span>`:''}
-      </div>
-     </div>
-     <div class="v105-row-actions sb-actions139">
-      <input type="number" class="sb-score-input139" min="0" max="1010000" step="100" value="${m.score}" data-sb-score="${i}" aria-label="模拟分数">
-      <div class="sb-presets139">
-       <button type="button" class="btn small ${m.score===1007500?'gold':''}" data-sb-preset="${i}" data-val="1007500">SSS</button>
-       <button type="button" class="btn small ${m.score===1009000?'gold':''}" data-sb-preset="${i}" data-val="1009000">SSS+</button>
-       <button type="button" class="btn small ${m.score===1010000?'gold':''}" data-sb-preset="${i}" data-val="1010000">AJC</button>
-      </div>
-      <button type="button" class="btn small sb-del-btn139" data-sb-del="${i}" title="移除该模拟槽">移除</button>
-     </div>
-    </article>`;
-   }).join('')||'<div class="sb-empty139"><b>尚未添加模拟谱面</b><span>在上方搜索并加入 1～5 张谱面，即可实时试算进榜阈值与总分变化。</span></div>'}</div>
-   ${(sim.entered.length||sim.displaced.length)?`<div class="sb-displacement139"><b>榜单席位变动</b><span>${sim.entered.length?`新进榜：${sim.entered.map(x=>`${esc(x.title)} (${DIFF[x.level_index]})`).join('、')}`:''}${sim.entered.length&&sim.displaced.length?' · ':''}${sim.displaced.length?`挤出榜外：${sim.displaced.map(x=>`${esc(x.title)} (${DIFF[x.level_index]})`).join('、')}`:''}</span></div>`:''}
-  </div>`;
-
-  const fillPick=()=>{
-   const raw=($('#sbSearch105')?.value||'').trim();
-   const pool=(typeof rows!=='undefined'?rows:[]).filter(r=>!r.opLocked&&Number.isFinite(r.constant)&&(!raw||searchMatch(r,raw))).sort((a,b)=>(raw?todoSongTitleMatches164(b,raw)-todoSongTitleMatches164(a,raw):0)||(b.constant||0)-(a.constant||0)).slice(0,30);
-   $('#sbPick105').innerHTML=pool.map(r=>`<option value="${r.id}:${r.level_index}"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)} (${DIFF[r.level_index]} · ${r.constant.toFixed(1)})</option>`).join('')||'<option value="">无匹配谱面</option>';
-  };
-  fillPick();
-  $('#sbSearch105').oninput=fillPick;
-  $('#sbAdd105').onclick=()=>{
-   if(sandboxMods105.length>=5)return;
-   const v=$('#sbPick105').value;if(!v)return;
-   const [id,level_index]=v.split(':').map(Number),r=rowByKey105(id,level_index);if(!r)return;
-   if(sandboxMods105.some(x=>x.id===id&&x.level_index===level_index)){toast('该谱面已在模拟槽中');return;}
-   const target=r.score&&r.score>=1007500?Math.min(1010000,r.score>=1009000?1010000:1009000):1007500;
-   sandboxMods105.push({id,level_index,score:target});renderSandbox();
-  };
-  if($('#sbClear105'))$('#sbClear105').onclick=()=>{sandboxMods105=[];renderSandbox();};
-  if($('#sbTodoAll105'))$('#sbTodoAll105').onclick=async()=>{
-   const batchEntries=sandboxMods105.map(m=>{const r=rowByKey105(m.id,m.level_index);return r?{row:r,target:{targetType:'score',targetValue:m.score},note:'来自 B50 沙盒'}:null;}).filter(Boolean);
-   if(batchEntries.length)addTodoBatch171(batchEntries);
+ const d=insightDialog('b50SandboxDialog105','B50 模拟沙盒'),body=d.querySelector('.insight-body'),LIMIT=5;
+ const keyOf=r=>r.id+':'+r.level_index,lamp=r=>HOME_LAMP_LABEL[r.full_combo]?' '+HOME_LAMP_LABEL[r.full_combo]:'';
+ const nextTarget=r=>r.score>=1009000?1010000:r.score>=1007500?1009000:1007500;
+ body.innerHTML='<div id="sbSummary"></div><div id="sbMods" class="course-rows"></div><input id="sbSearch105" type="search" placeholder="搜索曲名、别名或拼音，点一下加入" aria-label="搜索要模拟的乐曲"><p class="note" id="sbHint"></p><div id="sbResults" class="course-rows"></div>';
+ let suggested=null;
+ const row=(r,score,end,act='open')=>`<article class="course-row"><img class="course-track-jacket107" src="/jacket/${r.jacket||r.id}?v=90" width="38" height="38" loading="lazy" decoding="async" alt=""><div class="course-row-main"><b><button type="button" class="course-row-open" data-sb-${act}="${keyOf(r)}"${songTitleLangAttr200(r.title)}>${esc(r.title)}</button></b><small><span class="course-diff-pill107 diff-${r.level_index}">${DIFF[r.level_index]} ${esc(r.level||'')} · ${r.constant.toFixed(1)}</span>${score}</small></div>${end}</article>`;
+ const mine=r=>r.played&&Number.isInteger(r.score)?r.score.toLocaleString()+lamp(r):'未打过';
+ function paintMods(){
+  const sim=simulateB50WhatIf(rows,sandboxMods105,libraryRegion,constantVersion),legacy=sim.scope?.legacy,name=legacy?'B30':'B50',units=r=>floorUnits105(r.rating);
+  const inAfter=new Set([...sim.afterSel.bests,...sim.afterSel.new_bests].map(chartKey)),floor=(label,value,count,size)=>count<size?`${label} ${count}/${size} 首`:`${label} 末位 ${(value/100).toFixed(2)}`;
+  body.querySelector('#sbSummary').innerHTML=`<div class="sb-total"><small>${name}</small><b data-sb-before>${fmtRating2(sim.beforeRating)}</b>${sandboxMods105.length?`<i>→</i><b class="${sim.deltaUnits>0?'is-up':sim.deltaUnits<0?'is-down':''}" data-sb-after>${fmtRating2(sim.afterRating)}</b><span>${sim.deltaUnits>0?'+':sim.deltaUnits<0?'−':'±'}${fmtB50Delta108(sim)}</span>`:''}</div>
+   <p class="note">${floor('B30',sim.b30FloorUnits,sim.beforeSel.bests.length,30)}${legacy?'':' · '+floor('N20',sim.n20FloorUnits,sim.beforeSel.new_bests.length,20)}${sim.displaced.length?`<br>挤出：${sim.displaced.map(x=>`${esc(x.title)}（${(units(x)/100).toFixed(2)}）`).join('、')}`:''}</p>`;
+  const list=body.querySelector('#sbMods');
+  list.innerHTML=sandboxMods105.map((m,i)=>{
+   const r=rowByKey105(m.id,m.level_index);if(!r||!Number.isFinite(r.constant))return '';
+   const before=r.played?floorUnits105(rating(r.constant,r.score||0,constantVersion)):0,after=floorUnits105(rating(r.constant,m.score,constantVersion));
+   return `<div class="sb-mod">${row(r,`<span>${mine(r)}</span>`,`<button type="button" class="btn small" data-sb-del="${i}" aria-label="移除 ${esc(r.title)}">移除</button>`)}
+    <div class="sb-target"><label>打到<input type="number" inputmode="numeric" min="0" max="1010000" step="100" value="${m.score}" data-sb-score="${i}" aria-label="${esc(r.title)} 的模拟分数"></label><div class="ui-seg" role="group" aria-label="常用分数">${[[1007500,'SSS'],[1009000,'SSS+'],[1010000,'AJC']].map(([v,l])=>`<button type="button" data-sb-preset="${i}" data-val="${v}" aria-pressed="${m.score===v}">${l}</button>`).join('')}</div></div>
+    <p class="note">单曲 ${(before/100).toFixed(2)} → <b>${(after/100).toFixed(2)}</b> · ${inAfter.has(chartKey(r))?'在 '+name+' 里':'进不了 '+name}</p></div>`;
+  }).join('')+(sandboxMods105.length?'<div class="sb-actions"><button type="button" class="btn small" id="sbTodoAll105">全部加入待打</button><button type="button" class="btn small" id="sbClear105">清空</button></div>':'');
+  const set=(i,score)=>{sandboxMods105[i].score=score;paint();};
+  list.querySelectorAll('[data-sb-score]').forEach(el=>{el.onchange=()=>set(Number(el.dataset.sbScore),Math.max(0,Math.min(1010000,Math.round(Number(el.value)||0))));});
+  list.querySelectorAll('[data-sb-preset]').forEach(el=>{el.onclick=()=>set(Number(el.dataset.sbPreset),Number(el.dataset.val));});
+  list.querySelectorAll('[data-sb-del]').forEach(el=>{el.onclick=()=>{sandboxMods105.splice(Number(el.dataset.sbDel),1);paint();};});
+  if($('#sbClear105'))$('#sbClear105').onclick=()=>{sandboxMods105=[];paint();};
+  if($('#sbTodoAll105'))$('#sbTodoAll105').onclick=()=>{
+   addTodoBatch171(sandboxMods105.map(m=>({row:rowByKey105(m.id,m.level_index),target:{targetType:'score',targetValue:m.score},note:'来自 B50 沙盒'})).filter(e=>e.row));
    toast('已全部加入待打清单');
   };
-  body.querySelectorAll('[data-sb-score]').forEach(inp=>inp.onchange=()=>{
-   const idx=Number(inp.dataset.sbScore),val=Math.max(0,Math.min(1010000,Math.round(Number(inp.value)||0)));
-   sandboxMods105[idx].score=val;renderSandbox();
-  });
-  body.querySelectorAll('[data-sb-preset]').forEach(b=>b.onclick=()=>{
-   sandboxMods105[Number(b.dataset.sbPreset)].score=Number(b.dataset.val);renderSandbox();
-  });
-  body.querySelectorAll('[data-sb-del]').forEach(b=>b.onclick=()=>{
-   sandboxMods105.splice(Number(b.dataset.sbDel),1);renderSandbox();
-  });
- };
- renderSandbox();
+ }
+ function paintResults(){
+  const raw=$('#sbSearch105').value.trim(),chosen=new Set(sandboxMods105.map(keyOf)),full=sandboxMods105.length>=LIMIT;
+  const usable=r=>!r.opLocked&&Number.isFinite(r.constant)&&!chosen.has(keyOf(r));
+  if(!raw)suggested??=ratingSongAdvice(analysisRows(),{region:libraryRegion,version:constantVersion,lazyStats:true,onlyB50Eligible:true}).slice(0,10);
+  const found=raw?rows.filter(r=>usable(r)&&searchMatch(r,raw)).sort((a,b)=>todoSongTitleMatches164(b,raw)-todoSongTitleMatches164(a,raw)||b.constant-a.constant).slice(0,12):suggested.filter(usable).slice(0,5);
+  $('#sbHint').textContent=full?`最多同时模拟 ${LIMIT} 张，先移除一张再加`:raw?(found.length?'':'没有找到，换个曲名、别名或拼音'):found.length?'容易涨分的几张':'';
+  $('#sbResults').innerHTML=full?'':found.map(r=>row(r,`<span>${mine(r)}</span>`,`<button type="button" class="btn small" data-sb-add="${keyOf(r)}" aria-label="加入 ${esc(r.title)}">+ 加入</button>`,'add')).join('');
+  $('#sbResults').querySelectorAll('[data-sb-add]').forEach(el=>{el.onclick=()=>{
+   const [id,level_index]=el.dataset.sbAdd.split(':').map(Number),r=rowByKey105(id,level_index);
+   if(!r||sandboxMods105.length>=LIMIT)return;
+   sandboxMods105.push({id,level_index,score:nextTarget(r)});$('#sbSearch105').value='';paint();d.scrollTop=0;
+  };});
+  body.querySelectorAll('[data-sb-open]').forEach(el=>{el.onclick=()=>{const [id,level]=el.dataset.sbOpen.split(':').map(Number),r=rowByKey105(id,level);if(r)detail(r);};});
+ }
+ function paint(){paintMods();paintResults();}
+ $('#sbSearch105').oninput=paintResults;
+ paint();
 }
 
 // Register To-Do, B50 Sandbox, Course Mode, and Course Random Pool into HOME_TOOL_LIST if available
