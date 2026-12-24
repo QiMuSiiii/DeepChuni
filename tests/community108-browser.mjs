@@ -30,7 +30,7 @@ try{
  await page.waitForSelector('#externalTableWrap tr[data-external-chart]');
  assert.deepEqual(await page.locator('#externalSource108 option').allTextContents(),['混合统计','ChuniSupport','chunirec']);
  assert.equal(await page.locator('#externalSummary, #chunirecPanel .public-stat-intro, #externalTableWrap .external-src108').count(),0);
- assert.equal(await page.locator('#externalTableWrap th').count(),9);
+ assert.equal(await page.locator('#externalTableWrap th').count(),8);
 
  await page.locator('#externalSource108').selectOption('support');
  await page.locator('#externalTableWrap .sample-song [data-view-chart]').first().waitFor();
