@@ -61,6 +61,17 @@ node scripts/catalog-update.mjs --region intl --from https://chunithm.sega.com/a
 
 ## 日服
 
+MATE PLUS 同一版本内只新增普通曲或给旧曲追加 ULTIMA 时，使用公告的实装日期。目录内放 [SEGA 曲目表](https://chunithm.sega.jp/storage/json/music.json) 保存为 `official-music.json`，以及 [ChuniSupport 曲目数据](https://static.chunisupport.net/v1/songs.json) 保存为 `support.json`。
+
+```bash
+node scripts/catalog-update.mjs --region jp --from .work/jp-20261224 --date 2026-12-24
+node scripts/catalog-update.mjs --region jp --from .work/jp-20261224 --date 2026-12-24 --write
+```
+
+先核对差异，特别是旧曲追加 ULTIMA 的日期需查官方公告。此模式只更新 25500 定数档案及来源清单，遇到删曲、等级变更或 WE 变动会中止。另行补齐曲绘、别名、乐曲情报和站外统计映射。缺少依据的物量、谱师或定数留空。
+
+旧版 MATE 刷新流程用于复核已有曲目，不能导入新增曲目。
+
 ```bash
 node scripts/catalog-update.mjs --region jp --from .work/<dir>
 ```

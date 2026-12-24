@@ -14,8 +14,8 @@ try {
   const response = await fetch(origin + '/api/catalog/query?region=jp&constantVersion=25000');
   assert.equal(response.status, 200);
   const jp = await response.json();
-  assert.equal(jp.songs.length, 1713);
-  assert.equal(jp.songs.reduce((count,song) => count + song.difficulties.length, 0), 6966);
+  assert.equal(jp.songs.length, 1716);
+  assert.equal(jp.songs.reduce((count,song) => count + song.difficulties.length, 0), 6979);
   assert.equal(jp.worldsEndSongs.length, 65);
   assert.equal(jp.meta.unknownConstants, 3);
   const jp255 = await (await fetch(origin + '/api/catalog/query?region=jp&constantVersion=25500')).json();
