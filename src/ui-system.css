@@ -857,7 +857,12 @@
     margin: 0;
   }
 
-  @media (min-width: 641px) {
+  /* The sidebar can leave less space here on a tablet than on a phone. */
+  #calculatorPage .target-tools {
+    container-type: inline-size;
+  }
+
+  @container (min-width: 561px) {
     #calculatorPage .calc-target-bar {
       display: grid;
       grid-template-columns: minmax(220px, 1.25fr) minmax(200px, 1fr) auto;
@@ -886,7 +891,7 @@
     }
   }
 
-  @media (max-width: 640px) {
+  @container (width < 561px) {
     #calculatorPage .calc-target-bar .calc-target-submit {
       margin-top: 0;
       width: 100%;
@@ -5429,39 +5434,123 @@
     --field-ring: rgba(116, 192, 252, 0.24);
   }
 
-  /* Compact single-row Activity & Shop entry bar on Home (#profilePage) */
-  #profilePage .home-challenge-entry {
+  /* Full-width festive Challenge Entry ribbon (placed directly below nav.tabs, above #recordsOptions88 / #constantTools) */
+  #homeChallengeEntry[hidden] {
+    display: none;
+  }
+
+  #homeChallengeEntry.home-challenge-entry {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: nowrap;
     gap: 10px;
     width: 100%;
-    min-height: 42px;
-    margin: 10px 0 0;
-    padding: 6px 12px;
-    border-radius: 13px;
-    border: 1px solid color-mix(in srgb, var(--ds-accent, #0284c7) 28%, var(--ds-border-2, rgba(118, 152, 214, 0.28)));
-    background: color-mix(in srgb, var(--ds-l2-bg, #ffffff) 82%, color-mix(in srgb, var(--ds-accent, #0284c7) 8%, transparent));
-    color: var(--ds-ink, #142038);
+    max-width: 100%;
+    min-height: 40px;
+    margin: 0 0 8px;
+    padding: 6px 12px 6px 15px;
+    box-sizing: border-box;
+    border-radius: 11px;
+    border: 1px solid rgba(180, 56, 62, 0.28);
+    background: linear-gradient(100deg, #fffaf6 0%, #ffffff 48%, #f1f8f4 100%);
+    color: #2d2023;
     font: inherit;
     text-align: left;
     cursor: pointer;
-    box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.10);
-    transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.12s ease;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      0 3px 12px -8px rgba(111, 20, 28, 0.22);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
   }
 
-  #profilePage .home-challenge-entry:hover {
-    border-color: color-mix(in srgb, var(--ds-accent, #0284c7) 58%, transparent);
+  #homeChallengeEntry.home-challenge-entry::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 6px;
+    bottom: 6px;
+    width: 3.5px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #c42530 0%, #c8962e 52%, #156647 100%);
+    pointer-events: none;
+  }
+
+  #homeChallengeEntry.home-challenge-entry:hover {
+    border-color: rgba(180, 35, 44, 0.52);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.96),
+      0 6px 16px -8px rgba(153, 27, 35, 0.28);
     transform: translateY(-1px);
   }
 
-  #profilePage .home-challenge-entry:focus-visible {
-    outline: 2px solid var(--ds-accent, #0284c7);
+  #homeChallengeEntry.home-challenge-entry:active {
+    transform: translateY(0);
+  }
+
+  #homeChallengeEntry.home-challenge-entry:focus-visible {
+    outline: 2px solid #b4232c;
     outline-offset: 2px;
   }
 
-  #profilePage .home-challenge-entry .hce-left {
+  #homeChallengeEntry .hce-fx {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+    color: #c28e2c;
+  }
+
+  #homeChallengeEntry .hce-snow-svg {
+    position: absolute;
+    right: 68px;
+    top: 0;
+    height: 100%;
+    width: auto;
+    opacity: 0.42;
+  }
+
+  #homeChallengeEntry .hce-fx::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -35%;
+    width: 32%;
+    background: linear-gradient(105deg, transparent 0%, rgba(255, 236, 188, 0.36) 50%, transparent 100%);
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+
+  @keyframes hceFrostSheen {
+    0% {
+      transform: translateX(-120%);
+      opacity: 0;
+    }
+    25% {
+      opacity: 0.9;
+    }
+    100% {
+      transform: translateX(460%);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    #homeChallengeEntry.home-challenge-entry:not([hidden]) .hce-fx::after {
+      animation: hceFrostSheen 1.4s ease-out 0.15s 1;
+    }
+
+    #homeChallengeEntry.home-challenge-entry:hover .hce-arrow {
+      transform: translateX(2px);
+    }
+  }
+
+  #homeChallengeEntry .hce-left {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     flex-wrap: nowrap;
@@ -5471,19 +5560,41 @@
     overflow: hidden;
   }
 
-  #profilePage .home-challenge-entry .hce-title {
-    font-size: 13.5px;
-    font-weight: 800;
-    line-height: 1;
-    white-space: nowrap;
-    flex: 0 0 auto;
-    color: var(--ds-ink, #142038);
-  }
-
-  #profilePage .home-challenge-entry .hce-badge {
+  #homeChallengeEntry .hce-ico {
     display: inline-flex;
     align-items: center;
-    height: 20px;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+  }
+
+  #homeChallengeEntry .hce-holly-leaf {
+    color: #156647;
+  }
+
+  #homeChallengeEntry .hce-holly-berry {
+    color: #c42530;
+  }
+
+  #homeChallengeEntry .hce-star {
+    color: #b58118;
+  }
+
+  #homeChallengeEntry .hce-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    line-height: 1.15;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    color: #6f141c;
+    letter-spacing: 0.01em;
+  }
+
+  #homeChallengeEntry .hce-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 21px;
     padding: 0 7px;
     border-radius: 999px;
     font-size: 11px;
@@ -5492,95 +5603,273 @@
     white-space: nowrap;
     flex: 0 0 auto;
     font-variant-numeric: tabular-nums;
-    background: color-mix(in srgb, var(--ds-accent, #0284c7) 12%, transparent);
-    color: var(--ds-accent-text, #0284c7);
+    background: rgba(21, 102, 71, 0.11);
+    border: 1px solid rgba(21, 102, 71, 0.24);
+    color: #0f5132;
   }
 
-  #profilePage .home-challenge-entry .hce-badge[data-state="done"] {
-    background: color-mix(in srgb, #10b981 16%, transparent);
-    color: #047857;
+  #homeChallengeEntry .hce-badge[data-state="done"] {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(16, 185, 129, 0.30);
+    color: #065f46;
   }
 
-  #profilePage .home-challenge-entry .hce-badge[data-state="pending"] {
-    background: color-mix(in srgb, #f59e0b 18%, transparent);
-    color: #b45309;
+  #homeChallengeEntry .hce-badge[data-state="pending"] {
+    background: rgba(217, 119, 6, 0.16);
+    border-color: rgba(217, 119, 6, 0.32);
+    color: #92400e;
   }
 
-  #profilePage .home-challenge-entry .hce-sub {
+  #homeChallengeEntry .hce-sub {
     font-size: 12px;
-    color: var(--ds-ink-muted);
+    font-weight: 500;
+    line-height: 1.2;
+    color: #3d3436;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 0;
+    flex: 1 1 auto;
   }
 
-  #profilePage .home-challenge-entry .hce-cta {
+  #homeChallengeEntry .hce-sub[hidden] {
+    display: none;
+  }
+
+  #homeChallengeEntry .hce-cta {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: 3px;
     height: 26px;
     padding: 0 10px;
-    border-radius: 8px;
+    border-radius: 7px;
     font-size: 12px;
     font-weight: 750;
     line-height: 1;
     white-space: nowrap;
     flex: 0 0 auto;
-    background: color-mix(in srgb, var(--ds-accent, #0284c7) 12%, transparent);
-    color: var(--ds-accent-text, #0284c7);
+    background: #b4232c;
+    border: 1px solid rgba(212, 166, 74, 0.42);
+    color: #ffffff;
+    transition: background-color 0.14s ease;
   }
 
-  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profilePage .home-challenge-entry .hce-badge[data-state="done"],
-  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #profilePage .home-challenge-entry .hce-badge[data-state="done"] {
+  #homeChallengeEntry .hce-arrow {
+    display: inline-block;
+    transition: transform 0.14s ease;
+  }
+
+  #homeChallengeEntry.home-challenge-entry:hover .hce-cta {
+    background: #981b23;
+  }
+
+  /* Dark art themes (paradiselost / star / origin) and Clean Dark scheme */
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #homeChallengeEntry.home-challenge-entry,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #homeChallengeEntry.home-challenge-entry {
+    border-color: rgba(232, 194, 118, 0.38);
+    background: linear-gradient(100deg, rgba(56, 22, 30, 0.94) 0%, rgba(24, 34, 40, 0.94) 52%, rgba(18, 44, 37, 0.94) 100%);
+    color: #f8fafc;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 245, 225, 0.12),
+      0 6px 18px -10px rgba(0, 0, 0, 0.55);
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #homeChallengeEntry.home-challenge-entry::before,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #homeChallengeEntry.home-challenge-entry::before {
+    background: linear-gradient(180deg, #f87171 0%, #f6d380 52%, #34d399 100%);
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #homeChallengeEntry.home-challenge-entry:hover,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #homeChallengeEntry.home-challenge-entry:hover {
+    border-color: rgba(246, 211, 128, 0.62);
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #homeChallengeEntry.home-challenge-entry:focus-visible,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #homeChallengeEntry.home-challenge-entry:focus-visible {
+    outline-color: #f6d380;
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #homeChallengeEntry .hce-fx,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #homeChallengeEntry .hce-fx {
+    color: #fde68a;
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #homeChallengeEntry .hce-fx::after,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #homeChallengeEntry .hce-fx::after {
+    background: linear-gradient(105deg, transparent 0%, rgba(255, 244, 214, 0.16) 50%, transparent 100%);
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #homeChallengeEntry .hce-holly-leaf,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #homeChallengeEntry .hce-holly-leaf {
     color: #34d399;
   }
 
-  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profilePage .home-challenge-entry .hce-badge[data-state="pending"],
-  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #profilePage .home-challenge-entry .hce-badge[data-state="pending"] {
-    color: #fbbf24;
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #homeChallengeEntry .hce-holly-berry,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #homeChallengeEntry .hce-holly-berry {
+    color: #f87171;
   }
 
-  body.lowmotion #profilePage .home-challenge-entry,
-  [data-low-motion="1"] #profilePage .home-challenge-entry {
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #homeChallengeEntry .hce-star,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #homeChallengeEntry .hce-star {
+    color: #f6d380;
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #homeChallengeEntry .hce-title,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #homeChallengeEntry .hce-title {
+    color: #fff3de;
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #homeChallengeEntry .hce-badge,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #homeChallengeEntry .hce-badge {
+    background: rgba(245, 198, 102, 0.16);
+    border-color: rgba(245, 198, 102, 0.34);
+    color: #fde68a;
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #homeChallengeEntry .hce-badge[data-state="done"],
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #homeChallengeEntry .hce-badge[data-state="done"] {
+    background: rgba(16, 185, 129, 0.20);
+    border-color: rgba(52, 211, 153, 0.36);
+    color: #6ee7b7;
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #homeChallengeEntry .hce-badge[data-state="pending"],
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #homeChallengeEntry .hce-badge[data-state="pending"] {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: rgba(251, 191, 36, 0.38);
+    color: #fcd34d;
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #homeChallengeEntry .hce-sub,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #homeChallengeEntry .hce-sub {
+    color: #e8eef5;
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #homeChallengeEntry .hce-cta,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #homeChallengeEntry .hce-cta {
+    background: #c52b36;
+    border-color: rgba(246, 211, 128, 0.48);
+    color: #fffaf5;
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #homeChallengeEntry.home-challenge-entry:hover .hce-cta,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #homeChallengeEntry.home-challenge-entry:hover .hce-cta {
+    background: #d83440;
+  }
+
+  /* Motion safeguards: disable all animations & transforms under lowmotion and reduced motion */
+  body.lowmotion #homeChallengeEntry.home-challenge-entry,
+  [data-low-motion="1"] #homeChallengeEntry.home-challenge-entry,
+  body.lowmotion #homeChallengeEntry .hce-cta,
+  [data-low-motion="1"] #homeChallengeEntry .hce-cta,
+  body.lowmotion #homeChallengeEntry .hce-arrow,
+  [data-low-motion="1"] #homeChallengeEntry .hce-arrow {
     transition: none;
   }
 
-  body.lowmotion #profilePage .home-challenge-entry:hover,
-  [data-low-motion="1"] #profilePage .home-challenge-entry:hover {
+  body.lowmotion #homeChallengeEntry .hce-fx::after,
+  [data-low-motion="1"] #homeChallengeEntry .hce-fx::after {
+    animation: none;
+    opacity: 0;
+  }
+
+  body.lowmotion #homeChallengeEntry.home-challenge-entry:hover,
+  [data-low-motion="1"] #homeChallengeEntry.home-challenge-entry:hover,
+  body.lowmotion #homeChallengeEntry.home-challenge-entry:hover .hce-arrow,
+  [data-low-motion="1"] #homeChallengeEntry.home-challenge-entry:hover .hce-arrow {
     transform: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    #profilePage .home-challenge-entry {
+    #homeChallengeEntry.home-challenge-entry,
+    #homeChallengeEntry .hce-cta,
+    #homeChallengeEntry .hce-arrow {
       transition: none;
     }
 
-    #profilePage .home-challenge-entry:hover {
+    #homeChallengeEntry .hce-fx::after {
+      animation: none;
+      opacity: 0;
+    }
+
+    #homeChallengeEntry.home-challenge-entry:hover,
+    #homeChallengeEntry.home-challenge-entry:hover .hce-arrow {
       transform: none;
     }
   }
 
+  @media (forced-colors: active) {
+    #homeChallengeEntry.home-challenge-entry {
+      background: ButtonFace;
+      color: ButtonText;
+      border: 1px solid ButtonBorder;
+      box-shadow: none;
+    }
+
+    #homeChallengeEntry .hce-title,
+    #homeChallengeEntry .hce-sub,
+    #homeChallengeEntry .hce-badge,
+    #homeChallengeEntry .hce-cta {
+      color: ButtonText;
+      background: ButtonFace;
+      border-color: ButtonBorder;
+    }
+  }
+
   @media (max-width: 720px) {
-    #profilePage .home-challenge-entry {
-      min-height: 38px;
-      margin: 8px 0 0;
-      padding: 5px 10px;
-      gap: 8px;
+    #homeChallengeEntry.home-challenge-entry {
+      min-height: 36px;
+      margin: 0 0 8px;
+      padding: 5px 10px 5px 13px;
+      gap: 7px;
+      border-radius: 10px;
     }
 
-    #profilePage .home-challenge-entry .hce-sub {
-      display: none;
+    #homeChallengeEntry .hce-left {
+      gap: 6px;
     }
 
-    #profilePage .home-challenge-entry .hce-title {
+    #homeChallengeEntry .hce-ico {
+      width: 15px;
+      height: 15px;
+    }
+
+    #homeChallengeEntry .hce-title {
       font-size: 13px;
     }
 
-    #profilePage .home-challenge-entry .hce-cta {
+    #homeChallengeEntry .hce-badge {
+      height: 20px;
+      padding: 0 6px;
+      font-size: 10.5px;
+    }
+
+    #homeChallengeEntry .hce-sub {
+      font-size: 11.5px;
+    }
+
+    #homeChallengeEntry .hce-cta {
       height: 24px;
       padding: 0 8px;
       font-size: 11.5px;
+    }
+
+    #homeChallengeEntry .hce-snow-svg {
+      right: 52px;
+      opacity: 0.3;
+    }
+  }
+
+  @media (max-width: 360px) {
+    #homeChallengeEntry.home-challenge-entry {
+      padding: 5px 8px 5px 11px;
+      gap: 6px;
+    }
+
+    #homeChallengeEntry .hce-sub {
+      display: none;
     }
   }
 

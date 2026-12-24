@@ -451,6 +451,22 @@ try {
   await verifySongReqsAt('desktop-1440', 1440, 900);
   await verifySongReqsAt('mobile-390', 390, 844);
 
+  // Check the card itself so viewport clipping cannot mask unreadable challenge text.
+  const escapedText = await userPage.locator('#activityPage .ah-card').first().evaluate(card => {
+    const copy = card.cloneNode(true);
+    card.after(copy);
+    const note = document.createElement('span');
+    note.className = 'ah-pill';
+    copy.querySelector('.ah-card-foot .ah-card-desc').append(note);
+    const fields = [note, ...copy.querySelectorAll('.ah-card-title, .ah-tier-name, .ah-reward-chip')];
+    for (const field of fields) field.textContent = 'W'.repeat(48);
+    const overflow = fields.filter(field => field.scrollWidth > field.clientWidth ||
+      field.getBoundingClientRect().right > field.parentElement.getBoundingClientRect().right + 1);
+    copy.remove();
+    return overflow.map(field => field.className);
+  });
+  assert.deepEqual(escapedText, [], '390px: unbroken titles, tier names, rewards and review notes must fit');
+
   // Verify Clean theme (light & dark) keeps single-song requirement badges visible with zero clipping/overflow
   await userPage.evaluate(async () => {
     window.DeepChuniCleanUI174?.setStyle('clean');
