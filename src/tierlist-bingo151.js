@@ -2066,7 +2066,7 @@ function renderBingoTab151(host){
        const dCol=cell.diff!=null?((typeof COLORS!=='undefined'&&COLORS[cell.diff])||'#a855f7'):'#0ea5e9';
        const level=cell.constant!=null?Number(cell.constant).toFixed(1):cell.level||'',diffTag=cell.diff!=null?`<i>${core.DIFF_SHORT[cell.diff]} </i>${esc(level)}`:esc(cell.tag||'目标');
        const opBadge=!ev.cleared&&Number.isFinite(ev.opGain)&&ev.opGain>=0.01&&(st.preset==='op'||cell.targetType==='op')?`+${ev.opGain.toFixed(2)}`:'';
-       const compact=bingoTargetCompact257(cell),subLine=opBadge?`${compact} ${opBadge}OP`:/w$/.test(compact)?Number(cell.targetScore).toLocaleString():compact;
+       const compact=bingoTargetCompact257(cell),subLine=opBadge?`${esc(compact)} ${opBadge}<i>OP</i>`:esc(/w$/.test(compact)?Number(cell.targetScore).toLocaleString():compact);
        return `<div class="bg151-cell bg257-cell${ev.cleared?' is-cleared':''}${ev.auto?' is-auto':''}${isLine?' is-line':''}${idx===centerIdx&&cfg.centerMode!=='normal'?' is-center':''}${cell.locked?' is-locked':''}${isSel?' is-selected':''}" data-bg-cell="${idx}" style="--dc:${dCol}" tabindex="0" role="button" aria-label="第 ${idx+1} 格 ${esc(cell.title)}">
         ${cell.songId?`<img class="bg151-bg" src="/jacket/${Number(cell.jacket||cell.songId)}?v=90" loading="lazy" decoding="async" alt="">`:''}
         <div class="bg257-diff-bar"></div>
@@ -2080,7 +2080,7 @@ function renderBingoTab151(host){
         </div>
         <div class="bg151-cell-body">
          <b title="${esc(cell.title)}">${esc(cell.title)}</b>
-         <small title="${esc(cell.text||subLine)}">${esc(subLine)}</small>
+         <small title="${esc(cell.text||compact)}">${subLine}</small>
         </div>
         ${ev.cleared?`<span class="bg151-stamp${ev.auto?' is-auto':''}">${esc(ev.label||'CLEARED')}</span>`:''}
        </div>`;
