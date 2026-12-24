@@ -229,6 +229,14 @@ async function claimDailyCheckin(env,userId,now=Date.now()){
  };
 }
 
+// Position of the player's check-in among all check-ins of that day, in ledger order (rows are never deleted).
+async function getDailyCheckinRank(env,userId,dayKey){
+ const row=await env.DB.prepare(`SELECT COUNT(*) AS rank FROM dev_currency_ledger WHERE reason='daily_checkin' AND ref_id=?
+  AND id<=(SELECT id FROM dev_currency_ledger WHERE idem_key=?)`)
+  .bind(dayKey,'daily:'+userId+':'+dayKey+':daily_checkin').first();
+ return Number(row?.rank)||0;
+}
+
 async function awardDailyActivityCoin(env,userId,kind,refId){
  if(!isActivityEconomyEnabled(env)||!userId||!['daily_sync','daily_chartle'].includes(kind))return 0;
  await ensureCollectiblesSchema(env);
