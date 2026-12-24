@@ -1,3 +1,18 @@
+# v389 · 主页上下滑动流畅度优化
+
+2026-12-24，基于 v388。
+
+- 变更：
+  - **修复滚动暂停规则失效**：将 `performance104.css` 中 `body.is-scrolling227` 非法写在 `:is()` 内的伪元素拆为合法顶层选择器、去除通用 `*` 匹配，并同步补齐 `trophyGpuSheen227` 与站内圣诞称号的滚动暂停；防抖回弹从 140 ms 调整为 240 ms，避免连续滑动期间频繁触发全页样式重算。
+  - **背景合成层拍平与移动端降级恢复**：将 `.xvx-scene::before/::after` 的 `transform` 改为 `none` 使静态背景合为单层 GPU 纹理；补齐 X-VERSE-X 主题移动端（`mobile-render104` / `webview-render101`）装饰伪层降级，并去掉 `amazon`/`crystal` 背景全屏无限动画的 `!important` 强制覆盖。
+  - **资料卡与多称号 GPU 减负**：收紧 `.board-orbital-rim144::before` 桌面尺寸（`240% → 118%`）与资料卡光刃 `inset`（`-35% -80% → -16% -38%`），移除白金/虹底动态层上的实时 `drop-shadow` 高斯模糊；移除版本称号星芒逐颗 `drop-shadow`、降低移动端轮廓光晕模糊半径与圣诞称号 `mix-blend-mode` 开销。
+  - **主页企鹅单图缓存与区块渲染隔离**：主页「我的企鹅」优先渲染预合成单张 WebP（首次空闲自动缓存，避免 10–13 层叠加 `<img>` 持续重合成），收窄 `site-trophy-render.js` 的 DOM 监听与移动端 Canvas DPR，并为 `#homeNextGoals` / `.home-penguin-card297` / `.footer` 补齐 CSS `contain`。
+- 验证：
+  - 三端构建一致性 `verify-release.mjs`、`dx:doctor`、`debt-check.mjs`（结构债务净下降）均通过。
+  - `official-plate-colors-browser`、`v203-xvx-theme-and-rating-center`、`triple-trophy-home-penguin-browser`、`munet-rinnet-trophy-tierlist-browser`、`profile-title-centering-browser`、`community108-browser` 全量通过；桌面/移动端多主题 CDP 滚动压测与多视口截图复核无视觉降级。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站，并同步推送 `dev` 触发 `Deploy Dev` 更新测试站。无数据库迁移。
+- 已知限制：无。
+
 # v388 · 段位进度重新排版，统计数据更简洁，小字更清楚
 
 2026-12-24，基于 v387。
