@@ -1438,11 +1438,17 @@
   body.is-scrolling227 :is(.dc-fx-foil-sweep, .dc-fx-gilded-bevel, .dc-fx-holo-prism):not(.is-prism):not(.is-xmas)::after,
   body.is-scrolling227 .dc-fx-star-glint:not(.is-prism):not(.is-xmas)::before,
   body.is-scrolling227 .dc-fx-star-glint:not(.is-prism):not(.is-xmas)::after,
-  body.is-scrolling227 .dc-site-trophy.is-code.is-xmas .dc-xmas-fx :is(.dc-xmas-fx-sheen, .dc-xmas-fx-prism),
-  body.is-scrolling227 .dc-site-trophy.is-code.is-xmas .dc-xmas-fx .dc-xmas-fx-bevel::before,
-  body.is-scrolling227 .dc-site-trophy.is-code.is-xmas .dc-xmas-fx .dc-xmas-fx-bevel::after,
-  body.is-scrolling227 .dc-site-trophy.is-code.is-xmas .dc-xmas-sparkles .dc-xmas-spark {
+  body.is-scrolling227 .dc-site-trophy.is-xmas .dc-xmas-fx :is(.dc-xmas-fx-sheen, .dc-xmas-fx-prism),
+  body.is-scrolling227 .dc-site-trophy.is-xmas .dc-xmas-fx .dc-xmas-fx-bevel::before,
+  body.is-scrolling227 .dc-site-trophy.is-xmas .dc-xmas-fx .dc-xmas-fx-bevel::after,
+  body.is-scrolling227 .dc-site-trophy.is-xmas .dc-xmas-sparkles .dc-xmas-spark {
     animation-play-state: paused;
+  }
+
+  /* Avoid costly mobile blend-mode compositor readback on high-tier Xmas titles */
+  body.mobile-render104 .dc-site-trophy.is-xmas .dc-xmas-fx-prism {
+    mix-blend-mode: normal;
+    opacity: 0.62;
   }
 
   /* Strict static polish for body.lowmotion, [data-low-motion="1"], .lowmotion, and per-item .dc-st-fx-off */

@@ -159,6 +159,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .pg245-parts-head b{color:
 .trophy-slot-tab297.is-active small{color:#7c622b}
 
 .home-penguin-fallback{display:block;max-width:100%;max-height:160px;margin:auto;object-fit:contain}
+.home-penguin-cached389{display:block;width:272px;height:330px;object-fit:contain;pointer-events:none;position:relative;z-index:1}
 .home-penguin-card297{margin:12px auto 0;padding:12px 14px 14px;border-radius:16px;border:1px solid var(--ds-border-2,rgba(148,163,184,0.34));background:var(--ds-l1-bg,rgba(255,255,255,0.88));box-shadow:0 6px 20px rgba(30,41,59,0.08);box-sizing:border-box;width:100%}
 .home-penguin-head297{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;cursor:pointer}
 .home-penguin-head297 h3{margin:0;font-size:15px;font-weight:800;letter-spacing:.04em;color:var(--ds-ink,#1e293b)}
