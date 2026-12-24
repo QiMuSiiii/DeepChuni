@@ -4284,6 +4284,121 @@
   #homeNextGoals .home-title-todo-score small { font-size: 11px; }
 
   /* --------------------------------------------------------------------------
+     Tier list: picked chart → row buttons at the bottom, rows edited separately
+     -------------------------------------------------------------------------- */
+  .tl-row-name {
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    overflow-wrap: anywhere;
+  }
+
+  .tl151-dropzone:has(> .tl151-empty-slot) {
+    align-content: center;
+    min-height: 52px;
+  }
+
+  .tl151-dropzone > .tl151-empty-slot {
+    padding: 4px;
+  }
+
+  .tl151-options-bar > .tl151-tip {
+    margin-left: 0;
+    font-weight: 400;
+  }
+
+  .tl-edit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .tl-edit-row,
+  .tl-edit-acts {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .tl-edit-acts {
+    flex-wrap: wrap;
+  }
+
+  dialog.arcade-dialog151 .tl-edit :is(.btn, input) {
+    height: 34px;
+    padding: 0 11px;
+  }
+
+  dialog.arcade-dialog151 .tl-edit-row > input[type="color"] {
+    flex: none;
+    width: 40px;
+    padding: 3px;
+  }
+
+  dialog.arcade-dialog151 .tl-edit-row > input[type="text"] {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  dialog.arcade-dialog151 .tl-edit > p {
+    color: var(--ds-ink-muted);
+    font-size: 12px;
+  }
+
+  .tl-assign {
+    position: sticky;
+    z-index: 5;
+    bottom: 0;
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--ds-border-1);
+    border-radius: 12px;
+    background: var(--ds-menu-solid-bg);
+    box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.18);
+  }
+
+  .tl-assign > span {
+    overflow: hidden;
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tl-assign b {
+    margin-right: 6px;
+    color: var(--ds-ink);
+  }
+
+  .tl-assign > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  dialog.arcade-dialog151 .tl-assign button {
+    height: 36px;
+    padding: 0 12px;
+  }
+
+  dialog.arcade-dialog151 .tl-assign-tier {
+    min-width: 44px;
+    border: 1px solid rgba(0, 0, 0, 0.2);
+    border-radius: 8px;
+    background: var(--tier);
+    color: #fff;
+    font: 700 14px/1 var(--ui-font);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+  }
+
+  /* --------------------------------------------------------------------------
      8. Version Title VFX & Extensible Pluggable [data-title-fx] Architecture
      - Decoupled 4-layer stack:
        z-index 0: masked contour breathing halo (::before) + legacy .ver-fx-aura108

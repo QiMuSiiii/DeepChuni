@@ -63,7 +63,6 @@ html:root body dialog.arcade-dialog151 .cl151-ac-wrap input,
 html:root body dialog.arcade-dialog151 .cv151-search-box input,
 html:root body dialog.arcade-dialog151 .ac151-wrap input,
 html:root body dialog.arcade-dialog151 .tl151-title-inp,
-html:root body dialog.arcade-dialog151 .tl151-row-name,
 html:root body dialog.arcade-dialog151 .bg151-editor-grid input{
  width:100%!important;
 }
@@ -1014,10 +1013,10 @@ html:root body dialog.arcade-dialog151 .hl151-btns .btn{width:100%!important;jus
 }
 .tl151-row.is-drop-ready{border-color:var(--art-accent,#0ea5e9);}
 .tl151-row-head{padding:7px 6px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;}
-html:root body dialog.arcade-dialog151 .tl151-row-name{width:100%!important;text-align:center!important;border:0!important;background:rgba(0,0,0,.22)!important;color:#ffffff!important;font-size:14.5px!important;font-weight:900!important;border-radius:7px!important;padding:4px 5px!important;box-shadow:none!important;}
-.tl151-row-tools{display:flex;gap:3px;align-items:center;justify-content:center;}
-.tl151-row-tools button{border:0!important;border-radius:5px!important;background:rgba(0,0,0,.26)!important;color:#ffffff!important;font-size:11px!important;font-weight:900!important;padding:2px 5px!important;line-height:1.2!important;cursor:pointer;}
-html:root body dialog.arcade-dialog151 .tl151-color{width:20px!important;height:20px!important;border:1px solid rgba(255,255,255,.55)!important;border-radius:5px!important;background:transparent!important;padding:0!important;cursor:pointer;overflow:hidden;}
+
+
+
+
 .tl151-dropzone{
  min-height:84px;padding:7px;display:flex;flex-wrap:wrap;gap:7px;align-content:flex-start;
  background:color-mix(in srgb,var(--art-ink,#14213d) 4%,transparent);
