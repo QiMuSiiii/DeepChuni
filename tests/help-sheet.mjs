@@ -16,21 +16,25 @@ const {parse,allowBare}=new Function([
  slice('const qq154WebCodePattern','\n'),
  slice('function qq132Parse(','\nfunction ')
 ].join('\n')+';return {parse:qq132Parse,allowBare:qq195AllowBareGroup};')();
-const check=sent=>{
+const known=sent=>{
  const got=parse(sent);
- assert.ok(got?.name&&got.name!=='help','help image lists an unknown command: '+sent);
- assert.ok(allowBare(sent,got),'command on the help image needs a mention in groups: '+sent);
+ assert.ok(got?.name&&got.name!=='help','help lists an unknown command: '+sent);
  return got;
 };
 let n=0;
 for(const section of sheet.sections)for(const row of section.rows){
- const sent=row.cmds.map(cmd=>cmd.replace(/[‹›]/g,''));
- const main=sent.map(check)[0];
- n+=sent.length;
- for(const word of row.also||[]){
-  assert.deepEqual(check(sent[0].replace(/^[^ ]+/,word)),main,`${word} is not a synonym of ${sent[0]}`);
-  n++;
- }
+ const shown=sent=>{
+  const got=known(sent);
+  if(row.mention?.includes(sent))assert.ok(!allowBare(sent,got),sent+' works without a mention; remove it from mention');
+  else assert.ok(allowBare(sent,got),'command on the help image needs a mention in groups: '+sent);
+  n++;return got;
+ };
+ const sent=row.cmds.map(cmd=>cmd.replace(/[‹›]/g,'')),main=sent.map(shown)[0];
+ const withWord=word=>sent[0].replace(/^[^ ]+/,word);
+ for(const word of row.also||[])assert.deepEqual(shown(withWord(word)),main,`${word} is not a synonym of ${sent[0]}`);
+ // Shown on the /qq-bot page only.
+ for(const word of row.words||[])known(withWord(word));
+ for(const ex of row.ex||[])known(ex);
 }
 // Reads the character map (cmap format 4 or 12) of a WOFF2 file.
 function woff2Characters(buf){
@@ -63,4 +67,4 @@ for(const name of ['medium','bold']){
  const has=woff2Characters(readFileSync(new URL(`../src/assets/help-sc-${name}.woff2`,import.meta.url)));
  assert.deepEqual([...chars].filter(c=>!has.has(c.codePointAt(0))),[],`help-sc-${name}.woff2 lacks characters; run scripts/subset-help-font.mjs`);
 }
-console.log('PASS help sheet: '+n+' commands recognised, all usable without a mention');
+console.log('PASS help sheet: '+n+' commands on the image recognised, usable without a mention unless marked');

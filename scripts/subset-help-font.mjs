@@ -13,8 +13,8 @@ export async function helpSheetCharacters(){
  const source=await readFile(new URL('../src/qqbot-help-commands.js',import.meta.url),'utf8');
  const sheet=new Function(source+';return QQ_HELP_SHEET;')();
  const ascii=Array.from({length:95},(_,i)=>String.fromCharCode(32+i)).join('');
- const texts=[];
- (function collect(value){if(typeof value==='string')texts.push(value);else if(value&&typeof value==='object')Object.values(value).forEach(collect);})(sheet);
+ const texts=[],webOnly=new Set(['id','words','info','ex','mention']);
+ (function collect(value){if(typeof value==='string')texts.push(value);else if(value&&typeof value==='object')for(const [key,item] of Object.entries(value))if(!webOnly.has(key))collect(item);})(sheet);
  // 「或」 is drawn between synonyms by the renderer.
  return [...new Set(ascii+'或'+texts.join(''))].filter(c=>!'‹›'.includes(c)).join('');
 }
