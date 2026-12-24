@@ -451,7 +451,7 @@ async function paintStoryArchive139(dlg,idx){
    if(!fullStory){
     shardData=await ensureStoryShard139(activeStoryMeta.shard,true);
     fullStory=shardData?.stories?.[activeStoryMeta.id]||null;
-    if(!fullStory)shardError='故事分片数据未包含该角色章节，请点击重新加载';
+    if(!fullStory)shardError='没找到这个角色的章节，点下面的按钮再试一次';
    }
   }catch(err){
    shardError=err?.message||'故事章节加载失败，请重试';
@@ -579,7 +579,7 @@ async function paintStoryArchive139(dlg,idx){
      </div>
     `:(activeStoryMeta?`
      <div class="story-no-ep139 is-error141">
-      <p>${esc(shardError||'故事正文加载失败，请点击重试刷新缓存。')}</p>
+      <p>${esc(shardError||'故事没加载出来，点下面的按钮再试一次。')}</p>
       <button type="button" class="btn small gold" data-retry-story-shard="${esc(activeStoryMeta.shard||'')}">重新加载故事</button>
      </div>
     `:'')}
@@ -656,7 +656,7 @@ async function paintStoryArchive139(dlg,idx){
      </div>
     `:(activeStoryMeta?`
      <div class="story-no-ep139 is-error141">
-      <p>${esc(shardError||'故事章节加载失败，请点击重试刷新分片缓存。')}</p>
+      <p>${esc(shardError||'章节没加载出来，点下面的按钮再试一次。')}</p>
       <button type="button" class="btn small gold" data-retry-story-shard="${esc(activeStoryMeta.shard||'')}">重新加载章节</button>
      </div>
     `:`

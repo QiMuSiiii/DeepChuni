@@ -76,7 +76,7 @@ const HOME_SHORTCUTS_KEY='chuni-home-shortcuts';
 const HOME_DEFAULT_SHORTCUTS=['rating','op','random'];
 const HOME_TOOL_LIST=[
  {id:'annual-report',homeId:'homeAnnualReport',shortLabel:'年度报告',label:'年度报告',icon:'',desc:'把这一年的成绩和想说的话做成一张图片',run:()=>typeof window.openAnnualReportDialog==='function'&&window.openAnnualReportDialog()},
- {id:'challenges',homeId:'homeChallenges',shortLabel:'挑战课题',label:'挑战课题',icon:'',desc:'查看挑战课题，同步自动核验 Recent 连打记录或上传截图人工审核',run:()=>typeof window.openChallengesDialog==='function'&&window.openChallengesDialog()},
+ {id:'challenges',homeId:'homeChallenges',shortLabel:'挑战课题',label:'挑战课题',icon:'',desc:'查看进行中的课题，同步成绩或上传截图即可完成',run:()=>typeof window.openChallengesDialog==='function'&&window.openChallengesDialog()},
  {id:'rating',homeId:'homeRatingAdvice',shortLabel:'推 Rating',label:'推 Rating',icon:'',desc:'按当前曲库与定数推荐高收益曲目',run:()=>openRecommendations('rating')},
  {id:'op',homeId:'homeOPAdvice',shortLabel:'补 OP',label:'补 OP',icon:'',desc:'排查低达成率与可冲 SSS+ / AJ 谱面',run:()=>openRecommendations('op')},
  {id:'random',homeId:'homeRandomTool',shortLabel:'随机抽曲',label:'随机抽曲',icon:'',desc:'按定数与范围抽取练习曲单',run:()=>openRandomSet(3)},
@@ -581,7 +581,7 @@ function setupCalculatorSongAutocomplete(){
   results.innerHTML=matched.map(r=>{
    const al=aliasIndex.get(Number(r.id))||[];
    const chip=typeof bestMatchedAlias173==='function'?bestMatchedAlias173(al,raw,pinyinData[r.id]):(al[0]||'');
-   return `<div class="calc-song-item" data-chart-key="${key(r)}" tabindex="0" role="button"><div><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b> <span class="calc-diff-tag139 diff-${r.level_index}">[${DIFF[r.level_index]} ${r.level}]</span>${chip?` <em class="calc-alias-pill173">${esc(chip)}</em>`:''}</div><span>定数 ${r.constant?.toFixed(1)??'—'} · 个人成绩: ${r.score!=null?r.score.toLocaleString()+' ('+r.rank+')':'未游玩'}</span></div>`;
+   return `<div class="calc-song-item" data-chart-key="${key(r)}" tabindex="0" role="button"><div><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b> <span class="calc-diff-tag139 diff-${r.level_index}">[${DIFF[r.level_index]} ${r.level}]</span>${chip?` <em class="calc-alias-pill173">${esc(chip)}</em>`:''}</div><span>定数 ${r.constant?.toFixed(1)??'—'} · ${r.score!=null?r.score.toLocaleString()+' '+(RANKS.find(x=>r.score>=x[1])?.[2]||''):'未游玩'}</span></div>`;
   }).join('');
   results.classList.add('open');
   results.querySelectorAll('.calc-song-item').forEach(el=>{

@@ -76,7 +76,7 @@ const TOOLBOX_ICON_SHAPES={
 };
 // Tools that leave the toolbox for a page/route close it; every other tool opens its own dialog stacked
 // on top, so closing that dialog lands back in the toolbox instead of dropping the user to the page.
-const TOOLBOX_NAV_TOOLS=new Set(['mixed-b50','guess-hub','qq-bot']);
+const TOOLBOX_NAV_TOOLS=new Set(['mixed-b50','guess-hub','qq-bot','challenges']);
 
 function toolboxIconSvg(id){
  return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(TOOLBOX_ICON_SHAPES[id]||TOOLBOX_ICON_SHAPES._default)+'</svg>';

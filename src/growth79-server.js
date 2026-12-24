@@ -360,7 +360,7 @@ async function source79Failure(sourceId,error,env){
  // Never clobber healthy status with transient SOURCE_BUSY from concurrent/double-click syncs.
  if(error?.code==='SOURCE_BUSY')return;
  let authorizationLost=false;try{const source=await env.DB.prepare('SELECT credentials FROM sources WHERE id=?').bind(sourceId).first();const c=source?await unseal(source.credentials,env):{};authorizationLost=!!(c.needsReauthorize||(c.refreshPending&&(!Number.isFinite(c.refreshPendingAt)||Date.now()-c.refreshPendingAt<=60000)));}catch{}
- const status=authorizationLost||/REAUTHORIZE|ACCESS_EXPIRED|IDENTITY/.test(error.code||'')?'reauthorize':'error',message=authorizationLost?'授权续期未完成，请重新授权；原有成绩仍保留':error instanceof AppError?error.message:'同步暂时失败，已保留上次成绩';
+ const status=authorizationLost||/REAUTHORIZE|ACCESS_EXPIRED|IDENTITY/.test(error.code||'')?'reauthorize':'error',message=authorizationLost?'授权已经过期，请重新授权；原有成绩还在':error instanceof AppError?error.message:'这次没有同步成功，上次的成绩还在，请过几分钟再试';
  await env.DB.prepare('INSERT INTO source_health(source_id,status,attempted_at,error_code,error_message) VALUES(?,?,?,?,?) ON CONFLICT(source_id) DO UPDATE SET status=excluded.status,attempted_at=excluded.attempted_at,error_code=excluded.error_code,error_message=excluded.error_message').bind(sourceId,status,Date.now(),error.code||'SYNC_FAILED',message).run();
 }
 async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){

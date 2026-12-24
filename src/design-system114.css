@@ -2354,7 +2354,7 @@ html:root body[data-art-theme="paradiselost"] :is(
 html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #toolboxDialog, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(h2, h3, h4, b, strong) {
   color: #f4fbfa !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #toolboxDialog, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(p, label, small, span:not(.df-tag188):not(.source79-prov226), li, .note, .share-export-status, .appearance-theme p, .toolbox-intro) {
+html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #toolboxDialog, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(p, label, small:not(:where(:is(.pg244-tab, .story-wv-tab139).is-active > *)), span:not(.df-tag188):not(.source79-prov226):not(:where(:is(.arcade-tab151, .story-wv-tab139).is-active > *)):not(:where(.course-tier-badge107)), li, .note, .share-export-status, .appearance-theme p, .toolbox-intro) {
   color: #bfd6dc;
 }
 html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #toolboxDialog, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings, #courseModeDialog105, #mapExplorerDialog107, #b50SandboxDialog105, #todoQueueDialog105) :is(
@@ -4773,6 +4773,12 @@ html:root body #recommendDialog .advice-diff-badge127 {
 .advice-gap-pill127.is-op {
   background: rgba(99, 102, 241, 0.13);
   color: #4338ca;
+}
+body:is([data-art-theme="star"], [data-art-theme="origin"]) .advice-gap-pill127 {
+  color: #6ee7b7;
+}
+body:is([data-art-theme="star"], [data-art-theme="origin"]) .advice-gap-pill127.is-op {
+  color: #c7d2fe;
 }
 .advice-meter127 {
   height: 5px;

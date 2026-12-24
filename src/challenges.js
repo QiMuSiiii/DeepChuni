@@ -290,7 +290,7 @@ function openProofUploadDialog(ch,onSubmitted){
     note:body.querySelector('#chProofNoteInput').value.trim(),
     imageIds:uploadedIds
    });
-   if(typeof toast==='function')toast('游玩截图已提交，等待管理员人工审核');
+   if(typeof toast==='function')toast('截图已提交，等待审核');
    dlg.close();
    if(typeof onSubmitted==='function')await onSubmitted();
   }catch(err){
@@ -337,7 +337,7 @@ function renderChallengesDialogBody(dlg){
 
  let listHtml='';
  if(!filtered.length){
-  listHtml=`<p class="ch-empty">${(data.challenges||[]).length?'当前筛选条件下暂无课题':'暂未发布挑战课题，敬请期待管理员发布第一期课题。'}</p>`;
+  listHtml=`<p class="ch-empty">${(data.challenges||[]).length?'当前筛选条件下暂无课题':'还没有课题，有新课题时会显示在这里。'}</p>`;
  }else{
   listHtml='<div class="ch-list">'+filtered.map(ch=>{
    const comp=ch.myCompletion;

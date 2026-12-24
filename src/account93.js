@@ -43,7 +43,7 @@ function resumeLXNSLogin93(url){
    if(siteUser?.id!==owner)return;
    if(status.syncedAt>baseline){
     const stillCurrent=current?.sourceId===sourceId;await refreshSession();
-    if(stillCurrent&&siteUser?.id===owner&&current?.sourceId===sourceId){await loadCloud(sourceId);toast('成绩已更新');}
+    if(stillCurrent&&siteUser?.id===owner&&current?.sourceId===sourceId&&await loadCloud(sourceId))toast('成绩已更新');
     return;
    }
    if(['error','reauthorize'].includes(status.status)){toast('已登录，成绩暂未更新，可稍后同步');return;}

@@ -3515,13 +3515,21 @@ body #shareExportDialog[data-export-theme108="star"] .share-export-preview.expor
     #140b16 !important;
 }
 body #shareExportDialog .export-preview-stage108[data-loading="true"] {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   min-height: 220px !important;
+}
+body #shareExportDialog .export-preview-stage108[data-loading="true"] > * {
+  grid-area: 1 / 1;
 }
 body #shareExportDialog .export-preview-stage108[data-loading="true"]::after {
   content: '✦ 正在渲染高清分表海报…';
+  grid-area: 1 / 1;
+  place-self: start center;
+  position: sticky;
+  top: 80px;
+  margin-top: 80px;
+  z-index: 1;
   font-size: 13px;
   font-weight: 800;
   color: #6b5892;
