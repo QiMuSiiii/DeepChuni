@@ -3605,8 +3605,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .avatar-preview-c
   background: rgba(14, 21, 34, 0.94) !important;
   border-color: rgba(84, 198, 172, 0.26) !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .avatar-library-choose,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .avatar-library-card-actions :is(button, a) {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .avatar-library-choose {
   color: #7bfce0 !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .avatar-library-intro,
