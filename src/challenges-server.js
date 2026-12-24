@@ -584,8 +584,6 @@ async function reconcileChallengesAfterSync(user,recents,sourceId,env,opts={}){
    payload=JSON.parse(source.payload);
   }
   if(!trustedChallengeSource(source,payload))return [];
-  if(!opts.reusedCachedRecents&&payload.meta?.recentsStatus!=='stale')
-   await awardDailyActivityCoin(env,user.id,'daily_sync',sourceId);
   recents=challengeEvidence(source.provider,payload);
   const undatedReadAt=['rinnet','shironet','munet'].includes(source.provider)?challengeUndatedReadAt(payload):null;
   if(!recents.length)return achieved;
@@ -616,7 +614,7 @@ async function checkAllUserSourcesForChallenges(user,env){
   const recents=Array.isArray(payload?.recents)?payload.recents:[];
   scannedSources++;
   totalRecents+=recents.length;
-  if(recents.length)completedChallenges.push(...await reconcileChallengesAfterSync(user,recents,src.id,env,{source:src,payload,reusedCachedRecents:true}));
+  if(recents.length)completedChallenges.push(...await reconcileChallengesAfterSync(user,recents,src.id,env,{source:src,payload}));
  }
  return {completedChallenges,scannedSources,totalRecents};
 }

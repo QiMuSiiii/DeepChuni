@@ -451,8 +451,9 @@ function renderVaultView(){
 }
 
 function renderDailyTasksView(){
- const dc=state.dailyCheckin||{dayKey:'',checkedIn:false,reward:10,checkedInAt:null};
- const reward=Number(dc.reward||10);
+ const dc=state.dailyCheckin||{dayKey:'',checkedIn:false,reward:null,checkedInAt:null};
+ const coin=hEsc(state.currencyName),reward=Number(dc.reward||0);
+ const range=dc.rewardMax?`${dc.rewardMin}～${dc.rewardMax} `:'';
  const loggedIn=Boolean(typeof siteUser!=='undefined'&&siteUser);
  const checkedIn=loggedIn&&Boolean(dc.checkedIn);
  const dayText=dc.dayKey?`北京时间 ${dc.dayKey} · 每日 00:00 刷新`:'按北京时间（UTC+8）每日 00:00 刷新';
@@ -469,14 +470,14 @@ function renderDailyTasksView(){
   </div>`;
  }else{
   actionHtml=`<div class="ah-daily-action">
-   <button type="button" class="ah-btn is-primary" data-ah-daily-checkin ${state.checkingIn?'disabled':''}>${state.checkingIn?'签到中…':'每日签到 +' + reward + ' ' + hEsc(state.currencyName)}</button>
+   <button type="button" class="ah-btn is-primary" data-ah-daily-checkin ${state.checkingIn?'disabled':''}>${state.checkingIn?'签到中…':'签到领'+coin}</button>
   </div>`;
  }
  const metaNote=!loggedIn
   ?'请先登录本站账号后领取每日签到奖励。'
   :checkedIn
-  ?(dc.checkedInAt?`今日已于 ${fmtTime(dc.checkedInAt)} 领取 +${reward} ${state.currencyName}，明天 00:00 后可再次签到。`:`今日已完成签到，已发放 +${reward} ${state.currencyName}。`)
-  :`每天可领取一次，立即到账 +${reward} ${state.currencyName}。`;
+  ?(dc.checkedInAt?`今日已于 ${fmtTime(dc.checkedInAt)} 签到，获得 ${reward} ${state.currencyName}，明天 00:00 后可再次签到。`:`今日已签到，获得 ${reward} ${state.currencyName}。`)
+  :`每天可签到一次，随机获得 ${range}${state.currencyName}，立即到账。`;
  return `<section class="ah-daily-wrap" aria-label="每日任务">
   <div class="ah-daily-head">
    <h3>每日任务</h3>
@@ -489,7 +490,7 @@ function renderDailyTasksView(){
      <div class="ah-daily-info">
       <div class="ah-daily-title-row">
        <h4>每日签到</h4>
-       <span class="ah-reward-chip is-coin">+${reward} ${hEsc(state.currencyName)}</span>
+       <span class="ah-reward-chip is-coin">+${checkedIn?reward+' ':range}${coin}</span>
       </div>
       <p class="ah-card-desc">${hEsc(metaNote)}</p>
      </div>
@@ -751,17 +752,13 @@ function bindEvents(){
    if(typeof session79!=='undefined'&&session79){
     session79.devEconomy={...(session79.devEconomy||{}),balance:state.balance,currencyName:state.currencyName};
    }
-   state.dailyCheckin={
-    dayKey:res.dayKey||state.dailyCheckin?.dayKey||'',
-    checkedIn:Boolean(res.checkedIn),
-    reward:Number(res.reward||10),
-    checkedInAt:res.checkedInAt||Date.now()
-   };
+   const {dayKey,checkedIn,reward,rewardMin,rewardMax,checkedInAt}=res;
+   state.dailyCheckin={dayKey,checkedIn,reward,rewardMin,rewardMax,checkedInAt};
    if(res.claimed&&res.awarded>0){
     state.ledger=[{id:'checkin-'+res.dayKey,delta:res.awarded,reason:'daily_checkin',refId:res.dayKey,createdAt:res.checkedInAt||Date.now()},...(state.ledger||[])];
-    typeof toast==='function'&&toast(`签到成功！+${res.awarded} ${state.currencyName}`);
+    typeof toast==='function'&&toast(`签到成功，获得 ${res.awarded} ${state.currencyName} · ${res.luck}`);
    }else{
-    typeof toast==='function'&&toast('今日已完成签到');
+    typeof toast==='function'&&toast(`今日已签到，获得过 ${res.reward} ${state.currencyName}`);
    }
   }catch(err){
    typeof toast==='function'&&toast(err.message||'签到失败，请稍后重试');

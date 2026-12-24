@@ -125,7 +125,7 @@ try {
 
   const listing = await apiReq('/api/admin/console/shop', 'POST', {
     itemId: itemTrophy.json.item.id,
-    price: 10,
+    price: 2,
     stock: 99,
     active: true,
     sortOrder: 1
@@ -305,7 +305,7 @@ try {
   await guestCtx.close();
   console.log('✓ 1. Production guest mode verified (4 sub-tabs, login prompt on daily check-in, zero dev/Team leaks)');
 
-  // 2. Logged-in user flow: Check-in (+10 coins) -> buy trophy in shop (10 coins) -> equip in 我的站内收藏品 -> verify zero overflow
+  // 2. Logged-in user flow: Check-in (2-6 coins) -> buy trophy in shop (2 coins) -> equip in 我的站内收藏品 -> verify zero overflow
   const reg = await apiReq('/api/auth/register', 'POST', { username: 'prod_player1', password: 'ProdPassword123!', displayName: '正式站测试玩家' });
   assert.ok([200, 201].includes(reg.status), 'register failed: ' + reg.text);
   const [uName, uVal] = reg.cookie.split('=');
@@ -567,33 +567,37 @@ try {
   await userPage.keyboard.press('Escape');
   console.log('✓ 2a. Challenge song pool & tier songRules verified at 1440px, 390px, Clean light/dark, proof dialog & legacy dialog');
 
-  // Switch to Daily Tasks -> capture before check-in -> click check-in -> verify +10 balance & checked-in state -> capture after
+  // Switch to Daily Tasks -> capture before check-in -> click check-in -> verify the balance & checked-in state -> capture after
   await userPage.locator('#activityPage [data-ah-tab="daily"]').click();
   await userPage.locator('[data-ah-daily-checkin]').waitFor();
   assert.equal(await userPage.locator('#activityPage .ah-daily-card').count(), 1, 'Only daily check-in card shown');
   assert.equal(await userPage.locator('.ah-coin-pill b').innerText(), '0');
   if (SHOT_DIR) await userPage.screenshot({ path: path.join(SHOT_DIR, '04-prod-activity-daily-before.png') });
 
+  assert.match(await userPage.locator('.ah-daily-card').innerText(), /\+2～6 企鹅币[\s\S]*随机获得 2～6 企鹅币[\s\S]*签到领企鹅币/);
   await userPage.locator('[data-ah-daily-checkin]').click();
   await userPage.locator('[data-ah-daily-checkin-done]').waitFor();
-  assert.equal(await userPage.locator('.ah-coin-pill b').innerText(), '10', 'Coin balance pill must update immediately to 10');
-  assert.match(await userPage.locator('.ah-daily-card').innerText(), /今日已签到/);
+  const got = Number(await userPage.locator('.ah-coin-pill b').innerText());
+  assert.ok(got >= 2 && got <= 6, 'Coin balance pill must update immediately, got ' + got);
+  const doneText = await userPage.locator('.ah-daily-card').innerText();
+  assert.match(doneText, /今日已签到/);
+  assert.ok(doneText.includes(`+${got} 企鹅币`) && doneText.includes(`获得 ${got} 企鹅币`), 'Card must show the received amount: ' + doneText);
   if (SHOT_DIR) await userPage.screenshot({ path: path.join(SHOT_DIR, '05-prod-activity-daily-after.png') });
 
-  // Verify ledger modal shows 每日签到 +10
+  // Verify ledger modal shows 每日签到 with the received amount
   await userPage.locator('.ah-coin-pill').click();
   await userPage.locator('#activityLedgerDialog[open]').waitFor();
-  assert.match(await userPage.locator('#activityLedgerDialog').innerText(), /每日签到[\s\S]*\+10/);
+  assert.match(await userPage.locator('#activityLedgerDialog').innerText(), new RegExp('每日签到[\\s\\S]*\\+' + got));
   await userPage.keyboard.press('Escape');
 
-  // Shop tab -> screenshot -> buy trophy with 10 coins -> Vault tab -> equip -> screenshot
+  // Shop tab -> screenshot -> buy the 2-coin trophy -> Vault tab -> equip -> screenshot
   await userPage.locator('#activityPage [data-ah-tab="shop"]').click();
   await userPage.locator('#activityPage .ah-item-card').first().waitFor();
   if (SHOT_DIR) await userPage.screenshot({ path: path.join(SHOT_DIR, '02-prod-activity-shop.png') });
 
   await userPage.locator('[data-ah-buy]').first().click();
   await userPage.locator('[data-ah-buy-confirm]').first().click();
-  await userPage.waitForFunction(() => (document.querySelector('.ah-coin-pill b')?.textContent || '').trim() === '0');
+  await userPage.waitForFunction((left) => (document.querySelector('.ah-coin-pill b')?.textContent || '').trim() === String(left), got - 2);
 
   await userPage.locator('#activityPage [data-ah-tab="vault"]').click();
   await userPage.locator('[data-ah-equip]').first().waitFor();
@@ -622,7 +626,7 @@ try {
     }
   }
   await userCtx.close();
-  console.log('✓ 2. Production logged-in flow verified (daily check-in +10, shop buy, vault equip, 320/390/1440 zero overflow)');
+  console.log('✓ 2. Production logged-in flow verified (daily check-in, shop buy, vault equip, 320/390/1440 zero overflow)');
 
   // 3. Production Admin Console: challenges + collectibles + currency/check-in stats + 30 Xmas studio canvases, zero Team / dev banner
   const adminCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });

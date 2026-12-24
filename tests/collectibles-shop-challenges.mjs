@@ -488,7 +488,7 @@ const bob = await registerUser(env, 'bob_dev');
     assert.deepEqual(broken.recents.map(r => r.id), [61, 33, 7]);
     assert.deepEqual(broken.completedChallenges, [], 'Invalid play between A and B must break the window');
     assert.equal((await aliceChallenge(ch.id)).myCompletion, null);
-    assert.deepEqual(await credits('daily_sync'), [20]);
+    assert.deepEqual(await credits('daily_sync'), [], 'Syncing earns no coins');
 
     const syncUrl = `/api/sources/${broken.sourceId}/sync`;
     newestFirst = overlappingHighRecents.toReversed();
@@ -502,7 +502,7 @@ const bob = await registerUser(env, 'bob_dev');
     assert.deepEqual(cleared.myCompletion.matchedRuns.map(r => r.id), [33, 7, 61]);
     assert.equal((await aliceChallenge(strictId)).myCompletion, null, 'B,A,C must fail strict order');
     assert.deepEqual((await credits('challenge')).sort((a, b) => a - b), [50, 120]);
-    assert.deepEqual(await credits('daily_sync'), [20]);
+    assert.deepEqual(await credits('daily_sync'), [], 'Syncing earns no coins');
 
     // Move to 00:30 Beijing tomorrow (still yesterday in UTC). Today's
     // idempotency key must be unused so it cannot mask a replay award.
@@ -513,25 +513,27 @@ const bob = await registerUser(env, 'bob_dev');
     assert.equal(cached.scannedSources, 1);
     assert.equal(cached.totalRecents, 4);
     assert.deepEqual(cached.completedChallenges, []);
-    assert.deepEqual(await credits('daily_sync'), [20]);
+    assert.deepEqual(await credits('daily_sync'), [], 'Syncing earns no coins');
     newestFirst = null;
     const stale = await alicePost(syncUrl);
     assert.equal(stale.meta.recentsStatus, 'stale');
     assert.deepEqual(stale.recents, synced.recents);
     assert.deepEqual(stale.completedChallenges, []);
-    assert.deepEqual(await credits('daily_sync'), [20]);
+    assert.deepEqual(await credits('daily_sync'), [], 'Syncing earns no coins');
     assert.deepEqual((await credits('challenge')).sort((a, b) => a - b), [50, 120]);
 
     const claimUrl = '/api/collectibles/daily-claim';
     const claim = { kind: 'daily_chartle', dateKey: nextDay };
-    const wrong = await req(env, 'POST', claimUrl, {
-      cookie: alice.cookie, body: { ...claim, dateKey: new Date(nextTime).toISOString().slice(0, 10) }
-    });
+    const closed = await req(env, 'POST', claimUrl, { cookie: alice.cookie, body: claim });
+    assert.equal(closed.status, 404, 'The guess reward cannot be claimed on production');
+    assert.deepEqual(await credits('daily_chartle'), []);
+    const devEnv = { ...env, ENVIRONMENT: 'development', DEV_SITE: '1' };
+    const devClaim = (body) => req(devEnv, 'POST', claimUrl, { cookie: alice.cookie, body });
+    const wrong = await devClaim({ ...claim, dateKey: new Date(nextTime).toISOString().slice(0, 10) });
     assert.equal(wrong.status, 400);
     assert.equal(wrong.json.code, 'INVALID_DAILY_CLAIM');
-    assert.deepEqual(await credits('daily_chartle'), []);
-    assert.equal((await alicePost(claimUrl, claim)).awarded, 15);
-    assert.equal((await alicePost(claimUrl, claim)).awarded, 0);
+    assert.equal((await devClaim(claim)).json.awarded, 15);
+    assert.equal((await devClaim(claim)).json.awarded, 0);
     assert.deepEqual(await credits('daily_chartle'), [15]);
 
     newestFirst = [brokenRecents[3], brokenRecents[2], brokenRecents[0]];
@@ -539,7 +541,7 @@ const bob = await registerUser(env, 'bob_dev');
     assert.deepEqual(ordered.recents.map(r => r.id), [61, 33, 7]);
     assert.deepEqual(ordered.completedChallenges.map(t => t.tierId), ['ordered']);
     assert.deepEqual((await aliceChallenge(strictId)).myCompletion.matchedRuns.map(r => r.id), [7, 33, 61]);
-    assert.deepEqual(await credits('daily_sync'), [20, 20], 'Fresh sync must still earn the new day credit');
+    assert.deepEqual(await credits('daily_sync'), [], 'Syncing earns no coins');
   } finally {
     Date.now = realNow;
     lxns.restore();
@@ -581,7 +583,7 @@ const bob = await registerUser(env, 'bob_dev');
   console.log('✓ 2e. Cumulative multi-tier grants, partial-order manual review, freeze/clone, Clear Wall hydration & duplicate_refund verified!');
 }
 
-// 2f. Daily Check-in (+10 企鹅币): auth required, atomic idempotency under concurrency, independent of daily_sync/chartle cap, cross-day UTC+8 reset, admin stats
+// 2f. Daily Check-in (random 2-6 企鹅币, the received amount is what every later read reports): auth required, atomic idempotency under concurrency, cross-day UTC+8 reset, admin stats
 {
   // Unauthenticated check-in must be rejected
   const guestPost = await req(env, 'POST', '/api/collectibles/daily-checkin', { body: {} });
@@ -590,7 +592,9 @@ const bob = await registerUser(env, 'bob_dev');
   assert.equal(guestMe.status, 200);
   assert.equal(guestMe.json.guest, true);
   assert.equal(guestMe.json.dailyCheckin?.checkedIn, false);
-  assert.equal(guestMe.json.dailyCheckin?.reward, 10);
+  const inRange = (n) => Number.isInteger(n) && n >= 2 && n <= 6;
+  assert.equal(guestMe.json.dailyCheckin?.reward, null);
+  assert.deepEqual([guestMe.json.dailyCheckin?.rewardMin, guestMe.json.dailyCheckin?.rewardMax], [2, 6]);
 
   const carol = await registerUser(env, 'carol_checkin');
   // Non-admin user must be denied admin endpoints
@@ -608,7 +612,7 @@ const bob = await registerUser(env, 'bob_dev');
     assert.equal(beforeMe.json.dailyCheckin.dayKey, '2026-06-15');
     assert.equal(beforeMe.json.dailyCheckin.checkedIn, false);
 
-    // Concurrent check-ins on the same Beijing day: only ONE should award +10
+    // Concurrent check-ins on the same Beijing day: only ONE should award
     const burst = await Promise.all([
       req(env, 'POST', '/api/collectibles/daily-checkin', { cookie: carol.cookie, body: {} }),
       req(env, 'POST', '/api/collectibles/daily-checkin', { cookie: carol.cookie, body: {} }),
@@ -616,7 +620,11 @@ const bob = await registerUser(env, 'bob_dev');
     ]);
     assert.ok(burst.every(r => r.status === 200), 'All concurrent check-ins must respond 200');
     assert.equal(burst.filter(r => r.json.claimed === true).length, 1, 'Exactly one concurrent check-in may claim');
-    assert.equal(burst.reduce((sum, r) => sum + (r.json.awarded || 0), 0), 10, 'Total awarded on same day must be exactly 10');
+    const won = burst.find((r) => r.json.claimed).json, day1 = won.awarded;
+    assert.ok(inRange(day1), 'Reward out of range: ' + day1);
+    assert.ok(won.luck, 'A claim carries its luck line');
+    assert.equal(burst.reduce((sum, r) => sum + (r.json.awarded || 0), 0), day1, 'Only one amount may be awarded on the same day');
+    assert.ok(burst.every((r) => r.json.reward === day1), 'Every reply reports the amount actually received');
 
     // Follow-up check-in on same day is idempotent
     const dup = await req(env, 'POST', '/api/collectibles/daily-checkin', { cookie: carol.cookie, body: {} });
@@ -625,14 +633,16 @@ const bob = await registerUser(env, 'bob_dev');
     assert.equal(dup.json.alreadyCheckedIn, true);
     assert.equal(dup.json.checkedIn, true);
     assert.equal(dup.json.awarded, 0);
-    assert.equal(dup.json.balance, 10);
+    assert.equal(dup.json.reward, day1);
+    assert.equal(dup.json.balance, day1);
 
     const afterMe = await req(env, 'GET', '/api/collectibles/me', { cookie: carol.cookie });
-    assert.equal(afterMe.json.balance, 10);
+    assert.equal(afterMe.json.balance, day1);
+    assert.equal(afterMe.json.dailyCheckin.reward, day1);
     assert.equal(afterMe.json.dailyCheckin.checkedIn, true);
-    assert.ok(afterMe.json.ledger.some(l => l.reason === 'daily_checkin' && l.delta === 10 && l.refId === '2026-06-15'));
+    assert.ok(afterMe.json.ledger.some(l => l.reason === 'daily_checkin' && l.delta === day1 && l.refId === '2026-06-15'));
 
-    // Independence from daily_sync / daily_chartle cap: seed 50 coins of daily_sync on day 2, check-in must STILL award +10!
+    // Other ledger rows of the day (here 50 coins from the retired sync reward) do not affect the check-in.
     const day2Ms = Date.parse('2026-06-16T00:05:00+08:00');
     Date.now = () => day2Ms;
     await DB.prepare(`INSERT INTO dev_currency_ledger(user_id,delta,reason,ref_id,idem_key,created_at) VALUES(?,50,'daily_sync','cap-test','daily:cap-test:2026-06-16',?)`)
@@ -645,23 +655,24 @@ const bob = await registerUser(env, 'bob_dev');
     const day2Claim = await req(env, 'POST', '/api/collectibles/daily-checkin', { cookie: carol.cookie, body: {} });
     assert.equal(day2Claim.status, 200);
     assert.equal(day2Claim.json.claimed, true);
-    assert.equal(day2Claim.json.awarded, 10, 'Daily check-in +10 must NOT be blocked by daily_sync/chartle 50-coin cap');
-    assert.equal(day2Claim.json.balance, 70); // 10 (day1) + 50 (daily_sync) + 10 (day2)
+    const day2 = day2Claim.json.awarded;
+    assert.ok(inRange(day2), 'Reward out of range: ' + day2);
+    assert.equal(day2Claim.json.balance, day1 + 50 + day2); // day 1, daily_sync, day 2
 
     // Admin currency endpoint exposes check-in stats & daily_checkin ledger entries
     const adminCur = await req(env, 'GET', '/api/admin/console/currency', { cookie: adminCookie });
     assert.equal(adminCur.status, 200);
     assert.equal(adminCur.json.checkinStats.todayDayKey, '2026-06-16');
     assert.equal(adminCur.json.checkinStats.todayCount, 1);
-    assert.equal(adminCur.json.checkinStats.todayAwarded, 10);
+    assert.equal(adminCur.json.checkinStats.todayAwarded, day2);
     assert.equal(adminCur.json.checkinStats.totalCount, 2);
-    assert.equal(adminCur.json.checkinStats.totalAwarded, 20);
+    assert.equal(adminCur.json.checkinStats.totalAwarded, day1 + day2);
     assert.ok(adminCur.json.recentLedger.some(l => l.reason === 'daily_checkin' && l.userId === carol.user.id));
     assert.ok(adminCur.json.recentCheckins.some(c => c.dayKey === '2026-06-16' && c.userId === carol.user.id));
   } finally {
     Date.now = realNow;
   }
-  console.log('✓ 2f. Daily check-in (+10, atomic/idempotent, UTC+8 cross-day, cap-independent, admin stats) verified!');
+  console.log('✓ 2f. Daily check-in (random 2-6, atomic/idempotent, UTC+8 cross-day, admin stats) verified!');
 }
 
 // ---------------------------------------------------------------------------
