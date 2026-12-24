@@ -689,6 +689,7 @@ const bob = await registerUser(env, 'bob_dev');
     Date.now = () => Date.parse('2026-07-01T12:00:00+08:00');
     const missed = await req(env, 'POST', '/api/collectibles/daily-checkin', { cookie: carol.cookie, body: {} });
     assert.deepEqual([missed.json.streak, missed.json.bonus], [1, 0], 'A missed day restarts the streak');
+    balance += missed.json.awarded;
     await signIn('2026-07-02', 2, 0);
   } finally {
     Date.now = realNow;
