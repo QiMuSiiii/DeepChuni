@@ -832,23 +832,6 @@ body[data-art-theme="mate"] #snapshot79Dialog > .dialoghead {
 
 
 /* Growth Dialog (成长记录) */
-.growth-tabs107 {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 5px !important;
-  width: 100% !important;
-  margin: 0 0 10px !important;
-  box-sizing: border-box !important;
-}
-.growth-tabs107 > .btn {
-  width: 100% !important;
-  min-width: 0 !important;
-  min-height: 32px !important;
-  padding: 4px 6px !important;
-  font-size: 12px !important;
-  border-radius: 8px !important;
-  justify-content: center;
-}
 .growth-charts-grid107 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
@@ -878,20 +861,6 @@ body[data-art-theme="mate"] .growth-chart107 {
 .growth-chart107 figcaption small.is-down { color: #dc2626; margin-left: 4px; }
 .growth-chart-axis107 {
   font-size: 10.5px;
-  color: #6b5a82;
-}
-.growth-snap-metrics107 {
-  text-align: right;
-  flex-shrink: 0;
-}
-.growth-snap-metrics107 b {
-  display: block;
-  font-size: 13.5px;
-  color: #312249;
-}
-.growth-snap-metrics107 small {
-  display: block;
-  font-size: 11px;
   color: #6b5a82;
 }
 .growth-empty-card107 {

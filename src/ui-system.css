@@ -1685,6 +1685,118 @@
   }
 
   /* Compact #appearanceDialog layout & header reset action */
+  /* Growth records */
+  .growth-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-bottom: 12px;
+  }
+
+  .growth-bar > .ui-seg {
+    flex: 1 1 300px;
+    max-width: 420px;
+  }
+
+  .growth-acts {
+    display: flex;
+    gap: 6px;
+  }
+
+  .growth-acts .btn {
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .growth-kpis107 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0 0 12px;
+  }
+
+  :is(.growth-ranges, .growth-sources) {
+    max-width: 320px;
+    margin-bottom: 10px;
+  }
+
+  .growth-list-title {
+    margin: 14px 0 0;
+    font-size: 14px;
+  }
+
+  .growth-list-title small {
+    margin-left: 4px;
+    color: var(--ds-ink-muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .growth-history-list107 {
+    display: block;
+  }
+
+  .growth-snap-row222 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 9px 0;
+    border: 0;
+    border-top: 1px solid var(--ds-border-2);
+    border-radius: 0;
+    background: none;
+  }
+
+  .growth-snap-row222:first-child {
+    border-top: 0;
+  }
+
+  .growth-snap-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .growth-snap-info > b {
+    font-size: 13px;
+  }
+
+  .growth-snap-info > span {
+    color: var(--ds-ink-2);
+  }
+
+  .growth-snap-info em {
+    font-style: normal;
+    font-weight: 700;
+  }
+
+  /* Mixed with the ink, so both read on light and dark themes. */
+  .growth-snap-info .is-up {
+    color: color-mix(in srgb, #10b981 60%, var(--ds-ink));
+  }
+
+  .growth-snap-info .is-down {
+    color: color-mix(in srgb, #ef4444 65%, var(--ds-ink));
+  }
+
+  .growth-snap-actions222 {
+    grid-row: span 2;
+    display: flex;
+    gap: 6px;
+  }
+
+  .growth-snap-actions222 .btn {
+    min-height: 28px;
+    padding: 0 9px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
   #appearanceDialog > .dialoghead {
     margin-bottom: 8px;
     gap: 8px;
