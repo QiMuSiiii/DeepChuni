@@ -2255,23 +2255,64 @@
     }
   }
 
-  /* 使用说明: each paragraph opens with <b>小标题</b><br>; give that lead-in its
-     own line and weight so sections scan, and tighten the body leading. */
-  #helpDialog > p {
-    margin: 0 0 var(--ds-space-4);
-    color: inherit;
+  /* 使用说明: one question a line, its answer unfolds below. */
+  #helpDialog > details {
+    border-top: 1px solid var(--ds-border-2);
+    font-size: 14px;
     line-height: 1.7;
   }
 
-  #helpDialog > p > b:first-child {
-    display: block;
-    margin-bottom: var(--ds-space-1);
-    font-size: 15px;
-    font-weight: 700;
+  #helpDialog summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 2px;
+    color: var(--ds-ink);
+    font-size: 15px !important;
+    font-weight: 600;
+    line-height: 1.4;
+    list-style: none;
+    cursor: pointer;
   }
 
-  #helpDialog > p > b:first-child + br {
+  #helpDialog summary::-webkit-details-marker {
     display: none;
+  }
+
+  #helpDialog summary::after {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin: 0 4px 3px 0;
+    border: solid var(--ds-ink-2);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+
+  #helpDialog details[open] > summary::after {
+    margin-bottom: -3px;
+    transform: rotate(225deg);
+  }
+
+  #helpDialog details > :is(p, ul) {
+    font-size: 14px;
+    margin: 0 2px 10px;
+    color: var(--ds-ink-2);
+  }
+
+  #helpDialog ul {
+    padding-left: 18px;
+  }
+
+  #helpDialog li + li {
+    margin-top: 4px;
+  }
+
+  #helpDialog b {
+    color: var(--ds-ink);
+    font-weight: 600;
   }
 
   /* Native range/checkbox controls follow the theme accent instead of the
