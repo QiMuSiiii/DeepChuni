@@ -222,8 +222,6 @@
    if(tab==='submit'){
     if(!form){form=document.createElement('form');form.id='wishForm';form.className='social-wish-form100';form.innerHTML='<div class="social-form-card107"><label for="fbContent" class="fieldtitle">想让 DeepChuni 增加或改进什么？</label><textarea id="fbContent" rows="5" maxlength="2000" placeholder="写下新功能想法、曲库/定数修正建议或使用中遇到的问题（支持上传截图）…"></textarea><div class="social-wish-media100"></div></div><div class="social-form-settings107"><div class="social-form-setting-block107"><label class="social-form-option100"><input id="fbIsPublic" type="checkbox"><span><b>公开到「大家的心愿」</b></span></label></div><div class="social-wish-identity100"></div></div><div class="social-form-submit100"><p class="social-error100" role="alert"></p><button type="button" id="fbPreviewBtn282" class="btn small">预览</button><button type="submit" id="fbSubmitBtn" class="btn gold">送出心愿</button></div>';form.querySelector('textarea').value=wishDraft.content;form.querySelector('#fbIsPublic').checked=wishDraft.public;}
     panel.append(form);
-    if(!window.DeepRichTextEditor&&typeof ensureChunk198==='function')try{await ensureChunk198('rich-text-editor');}catch{}
-    if(window.DeepRichTextEditor){const field=form.querySelector('#fbContent');if(field&&!field.classList.contains('rte-surface'))DeepRichTextEditor.mount(field,{max:2000,label:'心愿内容',value:wishDraft.content});else if(field)DeepRichTextEditor.setFieldValue(field,wishDraft.content);}
     if(!identity){
      identity=S.identity(form.querySelector('.social-wish-identity100'),{selected:wishDraft.avatar,anonymous:wishDraft.anonymous,owner});
      form.querySelector('.wish-comment-anonymous96').id='fbIsAnon';
@@ -254,6 +252,7 @@
       }catch(ex){error.textContent=ex.message;}
       finally{submit.disabled=preview.disabled=false;}
      };
+     S.richField(form.querySelector('#fbContent'),{max:2000,label:'心愿内容'});
     }
     return;
    }

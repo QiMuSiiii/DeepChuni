@@ -30,6 +30,26 @@ try{
  await page.goto(server.url);
  await page.waitForFunction(()=>!!siteUser&&!!current&&!queryBusy);
 
+ // The editor arrives late: typing is kept, the caret too, and leaving the tab meanwhile is fine.
+ {
+  const slow=await context.newPage();let release;const held=new Promise(r=>{release=r;});
+  slow.on('pageerror',e=>report.errors.push(e.message));
+  await slow.route(/rich-text-editor/,async r=>{await held;await r.continue();});
+  await slow.goto(server.url);
+  await slow.waitForFunction(()=>!!siteUser&&!!current&&!queryBusy);
+  await slow.locator('#siteFeedbackBtn').click();
+  await slow.locator('#fbTabSubmit').click();
+  await slow.locator('textarea#fbContent').pressSequentially('先打的字');
+  await slow.locator('#fbTabBoard').click();
+  await slow.locator('#fbTabSubmit').click();
+  await slow.locator('textarea#fbContent').press('End');
+  release();
+  await slow.locator('#wishForm .rte-toolbar').waitFor();
+  await slow.keyboard.type('接着打');
+  assert.equal((await slow.locator('#fbContent').innerText()).trim(),'先打的字接着打');
+  await slow.close();
+ }
+
  await page.locator('#siteFeedbackBtn').click();
  await page.locator('#fbTabSubmit').click();
  await page.locator('#wishForm .rte-toolbar').waitFor();
@@ -102,7 +122,7 @@ try{
    assert.equal(await adminPage.locator('#challengeEditorDialog .rte-toolbar').count(),1);
    await adminPage.locator('#chDescInput').fill('课题说明支持加粗与换行\n第二行');
    await shot(adminPage,'1440-admin-challenge-editor.png');
-   await adminPage.locator('#challengeEditorDialog [data-ch-close]').click();
+   await adminPage.locator('#challengeEditorDialog [data-ch-close]').first().click();
   }
  }
 
