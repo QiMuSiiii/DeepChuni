@@ -1,5 +1,5 @@
 function openProfileCardMaker(options={}){
- if(!current||current.empty){toast('请先选择玩家档案');return;}
+ if(!requireScores())return;
  if($('#profileCardMaker')?.open){if(typeof DialogStack!=='undefined')DialogStack.open($('#profileCardMaker'));return;}
  const owner=current.key,user=siteUser?.id||'guest',version=constantVersion,region=libraryRegion;
  const draftKey='chuni-profile-card:'+user+':'+owner;

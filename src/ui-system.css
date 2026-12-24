@@ -4743,6 +4743,28 @@
   /* --------------------------------------------------------------------------
      9. Toolbox Dialog (#toolboxDialog), Records Tool Menu & Empty-Profile Actions
      -------------------------------------------------------------------------- */
+  .account-empty {
+    max-width: 690px;
+    margin: 0 auto;
+    padding: 24px;
+    border: 1px solid var(--ds-border-1);
+    border-radius: 16px;
+    background: var(--ds-l1-bg);
+    color: var(--ds-ink);
+  }
+
+  .account-empty h2 {
+    margin: 0 0 14px;
+    color: var(--ds-ink);
+    font-size: 22px;
+  }
+
+  .account-empty p {
+    margin: 0 0 10px;
+    color: var(--ds-ink-2);
+    line-height: 1.7;
+  }
+
   .account-empty .account-empty-actions {
     display: inline-flex;
     flex-wrap: wrap;

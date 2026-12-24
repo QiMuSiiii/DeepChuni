@@ -2648,6 +2648,7 @@ async function openTodoQueue105(opts={}){
 
 // 6. B50 What-If Sandbox
 function openB50Sandbox105(){
+ if(!requireScores())return;
  const d=insightDialog('b50SandboxDialog105','B50 模拟沙盒');
  d.classList.add('v105-dialog');
  const body=d.querySelector('.insight-body');

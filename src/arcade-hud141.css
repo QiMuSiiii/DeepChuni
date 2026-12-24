@@ -3603,8 +3603,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #shareExportDialo
   border: 1px solid rgba(46, 242, 184, 0.42) !important;
   color: #7bfce0 !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #siteAccountBody .account-quick-sync95,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .account-empty {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #siteAccountBody .account-quick-sync95 {
   background: linear-gradient(150deg, rgba(20, 29, 44, 0.94), rgba(15, 22, 35, 0.94)) !important;
   border-color: rgba(46, 242, 184, 0.30) !important;
   color: #f0faf8 !important;
