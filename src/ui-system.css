@@ -2810,21 +2810,109 @@
     font-size: 12px;
   }
 
-  dialog .sc199-state > .btn {
-    flex: none;
+  /* Personal showcase */
+  #showcaseDialog {
+    width: min(600px, calc(100vw - 20px));
+  }
+
+  .showcase-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+
+  .showcase-state > div {
+    display: flex;
+    gap: 6px;
+  }
+
+  .showcase-state .btn {
+    display: inline-flex;
+    align-items: center;
     width: auto;
     min-height: 34px;
     margin: 0;
-    padding-block: 0;
+    padding: 0 12px;
+    font-size: 13px;
   }
 
-  .sc199-state {
+  .showcase-form {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+  }
+
+  .showcase-form > label {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .showcase-form label small {
+    color: var(--ds-ink-muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .showcase-form input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    height: 40px;
+    margin: 0;
+  }
+
+  .showcase-link {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
+    gap: 6px;
+  }
+
+  .showcase-link > i {
+    flex: none;
+    color: var(--ds-ink-2);
+    font-style: normal;
+    font-weight: 400;
+  }
+
+  .showcase-form h3 {
+    margin: 6px 0 -6px;
+    font-size: 14px;
+  }
+
+  .showcase-form h3 small {
+    color: var(--ds-ink-muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .showcase-form .course-row > .btn {
+    min-height: 28px;
+    width: auto;
+    margin: 0;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  .showcase-form input.showcase-note {
+    grid-column: 2 / -1;
+    height: 34px;
+    min-height: 34px;
+    margin-top: 6px;
     font-size: 13px;
+  }
+
+  .showcase-save > .btn {
+    width: 100%;
+    min-height: 40px;
+    margin: 0;
   }
 
   #leaderboardSettings {

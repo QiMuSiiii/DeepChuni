@@ -2134,12 +2134,6 @@ body[data-ui-style="clean"] .footer-actions :is(a, button, .textbtn):hover {
 }
 
 /* v200: Clean Skin parity for v198/v199/v200 Dialogs & Skin Switcher */
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) :is(.sc199-field input, .sc199-pins-head input, .sc199-pin-note, .sc199-pick-item) {
-  background: var(--cu-raised) !important;
-  border-color: var(--cu-border-strong) !important;
-  color: var(--cu-ink) !important;
-}
-
 
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) :is(.skin-mode-card200, .skin-scheme-seg200, .skin-exit-btn200) {
   background: var(--cu-raised) !important;

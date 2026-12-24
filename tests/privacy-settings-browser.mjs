@@ -42,10 +42,30 @@ try {
   // Saving the showcase keeps the two switches.
   await dialog.locator('.close').click();
   await page.evaluate(() => openShowcaseSettings199());
-  await page.locator('#scBioInput199').fill('你好');
-  await page.locator('#scSaveBtn199').click();
-  await page.waitForFunction(() => !document.querySelector('#scSaveBtn199').disabled);
+  await page.locator('#scBio').fill('你好');
+  await page.locator('#showcaseDialog .showcase-save .btn').click();
+  await page.waitForFunction(() => !document.querySelector('#showcaseDialog .showcase-save .btn').disabled);
   assert.deepEqual([(await saved()).bio, (await saved()).rivalEnabled, (await saved()).showcaseEnabled], ['你好', true, false]);
+
+  // Three picks at most, with a note each, and the public page shows them.
+  await context.request.fetch(server.url + '/api/import/file', { method: 'POST', headers: { Origin: server.url }, data: { format: 'json', name: 'p', player: { name: 'p', rating: 15, level: 10 }, scores: [3, 6, 7, 19].map((id) => ({ id, level_index: 3, score: 1000000 + id, full_combo: null })) } });
+  await page.reload();
+  await page.waitForFunction(() => !!siteUser && !!current?.sourceId && !queryBusy && !document.body.classList.contains('app-loading'));
+  await page.evaluate(() => openShowcaseSettings199());
+  for (let i = 0; i < 3; i++) await page.locator('#scPicker [data-pin]').first().click();
+  assert.equal(await page.locator('#scSearch').isVisible(), false);
+  await page.locator('[data-note="1"]').fill('最喜欢的歌');
+  await page.locator('[data-unpin="0"]').click();
+  assert.equal(await page.locator('[data-note="0"]').inputValue(), '最喜欢的歌');
+  await page.locator('#showcaseDialog [data-privacy-open]').click();
+  await showcase.check();
+  await dialog.getByText('公开中').waitFor();
+  await dialog.locator('.close').click();
+  await page.locator('#showcaseDialog [data-copy]').waitFor();
+  await page.locator('#showcaseDialog .showcase-save .btn').click();
+  await page.waitForFunction(() => !document.querySelector('#showcaseDialog .showcase-save .btn').disabled);
+  assert.deepEqual([(await saved()).pinnedCharts.length, (await saved()).showcaseEnabled, (await saved()).handle], [2, true, 'privacy_player']);
+  assert.match(await (await context.request.get(server.url + '/u/privacy_player')).text(), /最喜欢的歌/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
   assert.deepEqual(errors, []);
   console.log('PASS privacy-settings-browser');

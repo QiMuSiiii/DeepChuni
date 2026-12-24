@@ -1015,191 +1015,77 @@ async function openRivalCompare199(opts={}){
 }
 
 // ============================================================================
-// PART D · v199 PUBLIC SHOWCASE (/u/{handle}) & RIVAL OPT-IN SETTINGS DIALOG
+// PART D · 个人展柜: what the public page /u/<name> shows. Whether it is public is set in 隐私设置
 // ============================================================================
-function ensureShowcaseDialog199(){
- let dlg=document.getElementById('showcaseDialog199');
- if(dlg)return dlg;
- dlg=document.createElement('dialog');
- dlg.id='showcaseDialog199';
- dlg.className='insight198-dialog showcase199-dialog';
- dlg.setAttribute('aria-labelledby','showcaseTitle199');
- dlg.innerHTML=`
-  <form method="dialog" class="dialoghead insight198-head">
-   <div>
-    <h2 id="showcaseTitle199">个人展柜</h2>
-   </div>
-   <button class="btn small insight198-close" value="close" aria-label="关闭">关闭</button>
-  </form>
-  <div class="insight198-body" id="showcaseBody199"></div>`;
- dlg.addEventListener('close',()=>{dlg.returnValue='';});
- document.body.appendChild(dlg);
- return dlg;
-}
-
 async function openShowcaseSettings199(){
- const dlg=ensureShowcaseDialog199();
- const body=dlg.querySelector('#showcaseBody199');
- if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
- const loggedIn=Boolean(typeof siteUser!=='undefined'&&siteUser);
- if(!loggedIn){
-  body.innerHTML=`
-   <div class="rv199-empty-box">
-    <p>登录后可以做一个自己的展柜，把链接发给朋友看。</p>
-    <button type="button" class="btn gold small" id="scLoginBtn199">去登录 / 注册</button>
-   </div>`;
-  body.querySelector('#scLoginBtn199')?.addEventListener('click',()=>{
-   document.getElementById('siteAccountBtn')?.click();
-  });
+ const dlg=insightDialog('showcaseDialog','个人展柜'),body=dlg.querySelector('.insight-body');
+ if(!siteUser){
+  body.innerHTML='<div class="rival-empty"><p>登录后可以做一个自己的展柜，把链接发给朋友看。</p><button type="button" class="btn gold">登录 / 注册</button></div>';
+  body.querySelector('button').onclick=()=>document.getElementById('siteAccountBtn')?.click();
   return;
  }
  body.innerHTML='<p class="insight198-loading">正在读取…</p>';
- let settings={handle:'',showcaseEnabled:false,rivalEnabled:false,bio:'',pinnedCharts:[]};
- try{
-  const res=await api('/api/showcase/settings');
-  if(res?.settings)settings=res.settings;
- }catch(e){
-  body.innerHTML=`<p class="insight198-empty">${esc198(e?.message||'读取失败，请重试')}</p>`;
-  return;
- }
+ const read=async()=>(await api('/api/showcase/settings')).settings;
+ let settings;
+ try{settings=await read();}catch(error){body.innerHTML=`<p class="insight198-empty" role="alert">${esc198(error.message)}</p>`;return;}
+ if(!dlg.open)return;
 
- const playedRows=getScopedRows198()
-  .filter(r=>r.played&&Number.isInteger(r.score)&&r.level_index<5)
-  .sort((a,b)=>(b.rating||0)-(a.rating||0)||(b.score||0)-(a.score||0));
- const rowMap=new Map(playedRows.map(r=>[chartKey(r),r]));
- let pinned=[...(settings.pinnedCharts||[])];
- let query='';
+ const played=getScopedRows198().filter(r=>r.played&&Number.isInteger(r.score)&&r.level_index<5).sort((a,b)=>(b.rating||0)-(a.rating||0)||b.score-a.score);
+ const rows=new Map(played.map(r=>[chartKey(r),r])),keyOf=p=>`${p.id}:${p.level_index}`;
+ const pins=settings.pinnedCharts;
+ body.innerHTML=`<div class="showcase-state" id="scState"></div>
+  <form class="showcase-form">
+   <label>展柜链接<span class="showcase-link"><i>${esc198(location.host)}/u/</i><input id="scHandle" value="${esc198(settings.handle)}" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${esc198(siteUser.username.toLowerCase())}"></span><small>3–24 位小写字母、数字、下划线或短横线</small></label>
+   <label>签名<input id="scBio" value="${esc198(settings.bio)}" maxlength="120" placeholder="写一句话，可不填"></label>
+   <h3>代表作 <small id="scPinCount"></small></h3>
+   <div class="course-rows" id="scPins"></div>
+   <input type="search" id="scSearch" aria-label="搜索打过的歌" placeholder="搜索打过的歌，选为代表作">
+   <div class="course-rows" id="scPicker"></div>
+   <div class="showcase-save"><button type="submit" class="btn gold">保存</button></div>
+  </form>`;
+ const $in=selector=>body.querySelector(selector);
+ const row=(r,key,action)=>`<article class="course-row"><img class="course-track-jacket107" src="/jacket/${r.jacket??r.id}" width="38" height="38" loading="lazy" decoding="async" alt=""><div class="course-row-main"><b><span${songTitleLangAttr200(r.title)}>${esc198(r.title)}</span></b><small><span class="course-diff-pill107 diff-${r.level_index}">${DIFF[r.level_index]} ${esc198(r.level||'')}</span>${r.score!=null?`<span class="course-score-meta107">${r.score.toLocaleString()}</span>`:''}</small></div>${action}</article>`;
 
- function paintForm(){
-  const origin=window.location.origin;
-  const cleanHandle=String(settings.handle||'').trim().toLowerCase();
-  const shareUrl=cleanHandle?`${origin}/u/${encodeURIComponent(cleanHandle)}`:'';
-  const filtered=query
-   ?playedRows.filter(r=>String(r.title||'').toLowerCase().includes(query.toLowerCase())).slice(0,12)
-   :playedRows.slice(0,8);
-
-  body.innerHTML=`
-   <div class="sc199-state"><span>${settings.showcaseEnabled?'公开中，拿到链接的人都能看到。':'还没有公开，只有你能看到这里的内容。'}</span><button type="button" class="btn small" id="scPrivacy199">${settings.showcaseEnabled?'隐私设置':'去公开'}</button></div>
-   <form class="sc199-form" id="scForm199">
-    <div class="sc199-field-row">
-     <label class="sc199-field">
-      <span>专属短链名（3–24位小写字母、数字、下划线或短横线）</span>
-      <input type="text" id="scHandleInput199" value="${esc198(settings.handle||'')}" maxlength="24" autocomplete="off">
-     </label>
-     <label class="sc199-field">
-      <span>个人展柜签名（选填，120字内）</span>
-      <input type="text" id="scBioInput199" value="${esc198(settings.bio||'')}" maxlength="120">
-     </label>
-    </div>
-    ${shareUrl?`
-     <div class="sc199-share-bar">
-      <code>${esc198(shareUrl)}</code>
-      <button type="button" class="btn small" id="scCopyUrl199">复制链接</button>
-      ${settings.showcaseEnabled?`<a class="btn small" href="/u/${encodeURIComponent(cleanHandle)}" target="_blank" rel="noopener">预览展柜</a>`:'<span class="sc199-off-tag">当前未公开</span>'}
-     </div>`:''}
-    <div class="sc199-pins">
-     <div class="sc199-pins-head">
-      <h3>生涯代表作置顶（${pinned.length} / 3）</h3>
-      <input type="search" id="scPinSearch199" value="${esc198(query)}" aria-label="筛选已游玩曲目">
-     </div>
-     <div class="sc199-pin-selected">
-      ${pinned.length?pinned.map((p,idx)=>{
-       const r=rowMap.get(`${p.id}:${p.level_index}`);
-       return `<div class="sc199-pin-chip">
-        <span class="att198-diff" style="--dc:${DIFF_COLOR198[p.level_index]||'#a855f7'}">${DIFF_SHORT198[p.level_index]||'MAS'}</span>
-        <b>${esc198(r?.title||('曲目 #'+p.id))}</b>
-        <input type="text" class="sc199-pin-note" data-pin-note="${idx}" value="${esc198(p.note||'')}" aria-label="代表作评语" maxlength="40">
-        <button type="button" class="btn small" data-pin-rm="${idx}">移除</button>
-       </div>`;
-      }).join(''):'<p class="insight198-empty">暂未选择代表作，从下方列表点击即可置顶（最多 3 首）。</p>'}
-     </div>
-     <div class="sc199-pin-picker">
-      ${filtered.map(r=>{
-       const k=chartKey(r);
-       const chosen=pinned.some(p=>`${p.id}:${p.level_index}`===k);
-       return `<button type="button" class="sc199-pick-item ${chosen?'is-chosen':''}" data-pin-add="${k}" ${chosen||pinned.length>=3?'disabled':''}>
-        <span class="att198-diff" style="--dc:${DIFF_COLOR198[r.level_index]||'#a855f7'}">${DIFF_SHORT198[r.level_index]||'MAS'}</span>
-        <span class="sc199-pick-title">${esc198(r.title)}</span>
-        <small>${Number(r.score||0).toLocaleString()}</small>
-       </button>`;
-      }).join('')}
-     </div>
-    </div>
-    <div class="sc199-actions">
-     <button type="submit" class="btn gold" id="scSaveBtn199">保存展柜</button>
-    </div>
-   </form>`;
-
-  const syncDraft=()=>{
-   settings.handle=String(body.querySelector('#scHandleInput199')?.value||'').trim().toLowerCase();
-   settings.bio=String(body.querySelector('#scBioInput199')?.value||'');
-   body.querySelectorAll('[data-pin-note]').forEach(inp=>{
-    const idx=Number(inp.dataset.pinNote);
-    if(pinned[idx])pinned[idx].note=inp.value;
-   });
+ function paintState(){
+  const url=`${location.origin}/u/${encodeURIComponent(settings.handle)}`,on=settings.showcaseEnabled;
+  $in('#scState').innerHTML=`<span>${on?'公开中，拿到链接的人都能看到。':'还没有公开，只有你能看到这里的内容。'}</span><div>${on?`<button type="button" class="btn small" data-copy>复制链接</button><a class="btn small" href="${esc198(url)}" target="_blank" rel="noopener">查看</a>`:''}<button type="button" class="btn small" data-privacy-open>${on?'隐私设置':'去公开'}</button></div>`;
+  $in('[data-privacy-open]').onclick=async()=>{
+   await window.openPrivacySettings();
+   document.getElementById('privacyDialog')?.addEventListener('close',async()=>{
+    const now=await read().catch(()=>null);if(!now||!dlg.open)return;
+    settings={...settings,showcaseEnabled:now.showcaseEnabled,rivalEnabled:now.rivalEnabled,handle:now.handle};
+    if(!$in('#scHandle').value)$in('#scHandle').value=now.handle;
+    paintState();
+   },{once:true});
   };
-  body.querySelector('#scPrivacy199').onclick=()=>{
-   window.openPrivacySettings().then(()=>document.getElementById('privacyDialog')?.addEventListener('close',async()=>{
-    const res=await api('/api/showcase/settings').catch(()=>null);
-    if(!res?.settings||!dlg.open)return;
-    syncDraft();Object.assign(settings,{showcaseEnabled:res.settings.showcaseEnabled,rivalEnabled:res.settings.rivalEnabled,handle:settings.handle||res.settings.handle});paintForm();
-   },{once:true}));
-  };
-  body.querySelector('#scPinSearch199')?.addEventListener('input',ev=>{
-   syncDraft();
-   query=ev.target.value;
-   paintForm();
-   const nextInput=body.querySelector('#scPinSearch199');
-   if(nextInput){nextInput.focus();nextInput.setSelectionRange(query.length,query.length);}
-  });
-  body.querySelectorAll('[data-pin-add]').forEach(btn=>{
-   btn.onclick=()=>{
-    syncDraft();
-    if(pinned.length>=3)return;
-    const [idStr,liStr]=btn.dataset.pinAdd.split(':');
-    const id=Number(idStr),li=Number(liStr);
-    if(!pinned.some(p=>p.id===id&&p.level_index===li))pinned.push({id,level_index:li,note:''});
-    paintForm();
-   };
-  });
-  body.querySelectorAll('[data-pin-rm]').forEach(btn=>{
-   btn.onclick=()=>{
-    syncDraft();
-    pinned.splice(Number(btn.dataset.pinRm),1);
-    paintForm();
-   };
-  });
-  body.querySelector('#scCopyUrl199')?.addEventListener('click',async()=>{
-   try{await navigator.clipboard.writeText(shareUrl);toast('已复制展柜链接');}
-   catch{toast(shareUrl);}
-  });
-  body.querySelector('#scForm199')?.addEventListener('submit',async ev=>{
-   ev.preventDefault();
-   syncDraft();
-   const saveBtn=body.querySelector('#scSaveBtn199');
-   if(saveBtn)saveBtn.disabled=true;
-   try{
-    const res=await api('/api/showcase/settings',{
-     method:'PUT',
-     body:JSON.stringify({
-      handle:settings.handle,
-      showcaseEnabled:settings.showcaseEnabled,
-      rivalEnabled:settings.rivalEnabled,
-      bio:settings.bio,
-      pinnedCharts:pinned
-     })
-    });
-    if(res?.settings){settings=res.settings;pinned=[...(settings.pinnedCharts||[])];}
-    paintForm();
-    toast('展柜已保存');
-   }catch(e){
-    toast(e?.message||'保存失败');
-    if(saveBtn)saveBtn.disabled=false;
-   }
-  });
+  if(on)$in('[data-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('已复制链接');}catch{toast(url);}};
  }
-
- paintForm();
+ function paintPins(){
+  $in('#scPinCount').textContent=`${pins.length} / 3`;
+  $in('#scPins').innerHTML=pins.map((p,i)=>row(rows.get(keyOf(p))||{id:p.id,level_index:p.level_index,title:'曲目 #'+p.id},keyOf(p),`<button type="button" class="textbtn" data-unpin="${i}">移除</button><input class="showcase-note" data-note="${i}" value="${esc198(p.note||'')}" maxlength="40" aria-label="${esc198(rows.get(keyOf(p))?.title||'')} 的评语" placeholder="评语，可不填">`)).join('')||'<p class="note">在下面选最多 3 首，会放在展柜最上面。</p>';
+  $in('#scPins').querySelectorAll('[data-note]').forEach(input=>{input.oninput=()=>{pins[Number(input.dataset.note)].note=input.value;};});
+  $in('#scPins').querySelectorAll('[data-unpin]').forEach(b=>{b.onclick=()=>{pins.splice(Number(b.dataset.unpin),1);paintPins();paintPicker();};});
+ }
+ function paintPicker(){
+  const query=$in('#scSearch').value.trim().toLowerCase(),free=played.filter(r=>!pins.some(p=>keyOf(p)===chartKey(r)));
+  const found=(query?free.filter(r=>searchMatch(r,query)):free).slice(0,query?8:4),full=pins.length>=3;
+  $in('#scSearch').hidden=$in('#scPicker').hidden=full;
+  $in('#scPicker').innerHTML=full?'':found.map(r=>row(r,chartKey(r),`<button type="button" class="btn small" data-pin="${chartKey(r)}">选用</button>`)).join('')||`<p class="note">${played.length?'没有找到打过的歌。':'同步成绩后才能选代表作。'}</p>`;
+  $in('#scPicker').querySelectorAll('[data-pin]').forEach(b=>{b.onclick=()=>{const r=rows.get(b.dataset.pin);pins.push({id:r.id,level_index:r.level_index,note:''});paintPins();paintPicker();};});
+ }
+ $in('#scSearch').oninput=paintPicker;
+ $in('form').onsubmit=async event=>{
+  event.preventDefault();
+  const save=$in('.showcase-save .btn');save.disabled=true;
+  try{
+   // The two switches may have changed in 隐私设置 since this was opened.
+   const now=await read();
+   settings=(await api('/api/showcase/settings',{method:'PUT',body:JSON.stringify({handle:$in('#scHandle').value.trim().toLowerCase(),showcaseEnabled:now.showcaseEnabled,rivalEnabled:now.rivalEnabled,bio:$in('#scBio').value,pinnedCharts:pins})})).settings;
+   $in('#scHandle').value=settings.handle;paintState();toast('展柜已保存');
+  }catch(error){toast(error.message);}
+  finally{save.disabled=false;}
+ };
+ paintState();paintPins();paintPicker();
 }
 
 window.DeepChuniInsights198={
