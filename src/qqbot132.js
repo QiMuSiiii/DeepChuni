@@ -312,6 +312,7 @@ function qq195AllowBareGroup(cleaned,cmd){
  if(n==='bind'){
   return qq154WebCodePattern.test(inp.toUpperCase())?cmd:null;
  }
+ if(n==='sign_in')return cmd;
  if(n==='sync'){
   return /^(?:同步(?:数据|成绩)?|刷新(?:数据|成绩)?|更新成绩|sync)(?:\s+(?:全部|所有|all|\*|\d{1,2}|落雪|水鱼|json))?$/i.test(norm)?cmd:null;
  }
@@ -612,6 +613,7 @@ function qq132Parse(value){
  if(/^\d{1,3}\s*页$/.test(content))return {name:'page',input:''};
  const preset=content.toLowerCase();
  if(Object.hasOwn(QQ133_MENU_PRESETS,preset))return QQ133_MENU_PRESETS[preset];
+ if(/^(?:签到|打卡)$/.test(content))return {name:'sign_in',input:''};
  const grpCfgMatch197=content.match(/^(?:大肥鹅\s*)?群设置(?:\s+([\s\S]*))?$/i);
  if(grpCfgMatch197)return {name:'group_config',input:(grpCfgMatch197[1]||'').trim()};
  if(/^(?:退群榜|退出群榜|退出内战榜|入群榜|加入群榜|加入内战榜)$/i.test(content)){
@@ -921,6 +923,24 @@ function qqSyncError(error){
  if(error instanceof AppError)return error.message;
  if(error?.code==='SOURCE_BUSY')return '该数据源正在同步，请稍后再试';
  return '同步暂时失败，请稍后再试';
+}
+async function qqSignInHandle(env,event){
+ if(!isActivityEconomyEnabled(env))return '签到暂时没有开放喵，过阵子再来看看吧～';
+ const linked=await qq154LookupLinkMemo(env.DB,event);
+ if(!linked?.user_id){
+  const entry=env.QQ_BOT_LINKS==='1'?qq132Origin(env)+'/qq-bot':'DeepChuni 页脚的「QQ 机器人绑定」';
+  return '签到失败喵…还不知道你是谁呢！\n登录 DeepChuni 打开 '+entry+'，复制「绑定 XXXXXXXX」发给我，绑定好再来签到喵～';
+ }
+ const result=await claimDailyCheckin(env,linked.user_id);
+ const rank=await getDailyCheckinRank(env,linked.user_id,result.dayKey);
+ const coin=result.currencyName;
+ return [
+  result.claimed?'✨ 签到成功喵！':'今天已经签到过啦喵～',
+  '签到位次：今日全站第 '+rank+' 位',
+  '获得'+coin+'：'+(result.claimed?'+'+result.awarded:'+0（今天的 '+result.reward+' 枚已经领过了喵）'),
+  '当前'+coin+'：'+result.balance,
+  result.claimed?'明天也要来找我玩喵～':'过了零点再来找我喵～'
+ ].join('\n');
 }
 async function qqSyncHandle(env,event,input,ctx=null){
  const ids=await qq132Identities(event);
@@ -3442,6 +3462,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   })().catch(()=>{});
   if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(aJob);
  }
+ if(name==='sign_in')return qqSignInHandle(env,event);
  if(name==='group_config')return qq197HandleGroupConfig(env,event,input);
  if(name==='group_rank_opt')return qq199HandleGroupOpt(env,event,input);
  if(name==='group_rank')return qq199HandleGroupRank(env,event,input,false);
