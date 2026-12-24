@@ -3310,11 +3310,11 @@ html:root body:not(#_):not(#__) #versionMapHost125 .map-toolbar107 input[type="s
     min-height: 32px !important;
     height: 32px !important;
     padding: 0 3px !important;
-    font-size: 10.5px !important;
+    font-size: clamp(9px, 2.8vw, 10.5px) !important;
     border-radius: 8px !important;
   }
   html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 {
-    grid-template-columns: 98px minmax(0, 1fr) auto !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto !important;
     gap: 6px !important;
   }
   html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 :is(select, input[type="search"], [data-course-custom], #customCourseBtn105, .btn) {

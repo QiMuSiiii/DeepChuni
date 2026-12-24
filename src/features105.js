@@ -2839,25 +2839,7 @@ async function openCourseRandomDialog105(presetVer=null,presetCourseId=null){
      <small class="course-rule-line107">LIFE ${course.ruleInfo?.life??'—'} (${esc(course.ruleInfo?.condition||'MISS')})${esc(avgTxt)}</small>
     </div>
    </div>
-   <div class="course-tracks105 v105-list">${ev.resolved.map((item,idx)=>{
-    const r=item.row,tr=item.track,isWE=(r?.level_index??tr.difficulty)===5;
-    const dIdx=r?.level_index??tr.difficulty??3;
-    const weLabel=isWE?`WORLD'S END${tr.level&&tr.level!=='-'?' '+tr.level:(r?.level&&r.level!=='0'&&r.level!=='WE'?' '+r.level:(r?.kanji?' '+r.kanji+'☆'+(r.star||''):''))}`:'';
-    const constTxt=r?.constant!=null?` (${r.constant.toFixed(1)})`:'';
-    const diffLabel=isWE?`<span class="we-badge105">${esc(weLabel)}</span>`:`<span class="course-diff-pill107 diff-${dIdx}">${esc(DIFF[dIdx]||'MASTER')}${r?.level||tr.level?' '+esc(r?.level||tr.level):''}${esc(constTxt)}</span>`;
-    const isWeak=ev.weakestIndex===idx;
-    const jacketSrc=courseJacketSrc142(tr,r,baseTitleMap);
-    return `<div class="course-track105 v105-row${isWeak?' is-weak':''}">
-     <img class="course-track-jacket107" src="${esc(jacketSrc)}" alt="" width="40" height="40" loading="lazy" decoding="async">
-     <div class="course-track105-title v105-row-meta">
-      <b><span class="course-track-idx107">TRACK ${idx+1}</span><span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r?.title||tr.title):''}>${esc(r?.title||tr.title)}</span>${isWeak?' <span class="v105-chip warn course-weak-tag142">弱项</span>':''}</b>
-      <small>${diffLabel} <span class="course-score-meta107">${courseTrackScoreHTML142(item,isWE)}</span></small>
-     </div>
-     <div class="course-track-actions105 v105-row-actions">
-      ${r?`<button type="button" class="btn small todo-btn105 ${isInTodo105(r.id,r.level_index)?'is-added':''}" data-cr-todo="${r.id}:${r.level_index}">${isInTodo105(r.id,r.level_index)?'已待打':'+ 待打'}</button><button type="button" class="btn small" data-cr-detail="${r.id}:${r.level_index}">详情</button>`:''}
-     </div>
-    </div>`;
-   }).join('')||'<p class="empty">当前曲库暂无匹配该随机曲池的谱面。</p>'}</div>
+   <div class="course-rows">${ev.resolved.map((item,idx)=>courseRowHTML105(ev,item,idx,'cr',baseTitleMap)).join('')||'<p class="empty">当前曲库暂无匹配该随机曲池的谱面。</p>'}</div>
   </article>`;
   body.querySelectorAll('[data-cr-ver]').forEach(b=>b.onclick=async()=>{
    verKey=b.dataset.crVer;selectedId='';
@@ -3368,8 +3350,24 @@ function courseTrackScoreHTML142(item,isWE){
   const lampImg=item.full_combo?`<img class="course-lamp-icon142" src="/asset/music_icon_${encodeURIComponent(item.full_combo)}" alt="${esc(fcTxt)}" width="58" height="12" style="width:58px;height:12px;object-fit:fill;vertical-align:-2px;margin-left:4px;flex:0 0 auto" decoding="async" loading="lazy">`:'';
   return `<strong class="course-score-num142">${esc(item.score.toLocaleString())}</strong>${rankImg}${lampImg}`;
  }
- if(isWE)return '未游玩 / 暂无 WE 成绩';
+ if(isWE)return '暂无成绩';
  return esc(item?.track?.jpOnly&&!item?.row?'日服/限时未收录':'未游玩');
+}
+// One track of a course: the whole row opens the chart. `attr` names the data attributes the caller binds (c-todo / cr-todo).
+function courseRowHTML105(ev,item,idx,attr,baseTitleMap,poolSize=0){
+ const r=item.row,tr=item.track,undrawn=tr.random&&!r,title=undrawn?String(tr.title||'随机曲目').replace(/^[(（](.*)[)）]$/,'$1'):r?.title||tr.title||('Track '+(idx+1));
+ const isWE=(r?.level_index??tr.difficulty)===5,dIdx=r?.level_index??tr.difficulty??3;
+ const weLevel=tr.level&&tr.level!=='-'?tr.level:r?.level&&r.level!=='0'&&r.level!=='WE'?r.level:r?.kanji?r.kanji+'☆'+(r.star||''):'';
+ const level=tr.level||r?.level,pill=isWE?`<span class="we-badge105">WORLD'S END${weLevel?' '+esc(weLevel):''}</span>`:`<span class="course-diff-pill107 diff-${dIdx}">${esc(DIFF[dIdx]||'MASTER')}${level?' '+esc(level):''}${r?.constant!=null?` (${r.constant.toFixed(1)})`:''}</span>`;
+ const lang=typeof songTitleLangAttr200==='function'?songTitleLangAttr200(title):'',id=r?r.id+':'+r.level_index:'',added=r&&isInTodo105(r.id,r.level_index);
+ return `<div class="course-row">
+  <img class="course-track-jacket107" src="${esc(courseJacketSrc142(tr,r,baseTitleMap))}" alt="" width="38" height="38" loading="lazy" decoding="async">
+  <div class="course-row-main">
+   <b><span class="course-track-idx107">#${idx+1}</span>${r?`<button type="button" class="course-row-open" data-${attr}-detail="${id}"${lang}>${esc(title)}</button>`:`<span${lang}>${esc(title)}</span>`}${ev.weakestIndex===idx?' <span class="v105-chip warn course-weak-tag142">弱项</span>':''}</b>
+   <small>${pill}<span class="course-score-meta107">${undrawn?`曲池 ${poolSize} 首`:courseTrackScoreHTML142(item,isWE)}</span></small>
+  </div>
+  ${r?`<button type="button" class="btn small todo-btn105 course-row-todo${added?' is-added':''}" data-${attr}-todo="${id}" aria-pressed="${Boolean(added)}" title="${added?'再次点击可取消待打标记':'加入待打清单'}">${added?'已待打':'+ 待打'}</button>`:''}
+ </div>`;
 }
 let courseRowsCache171=null;
 function courseRowsForVersion105(vk){
@@ -3453,7 +3451,7 @@ async function renderCourseSection105(targetPanel=null,options={}){
    <div class="v105-subtabs course-ver-tabs107" role="group" aria-label="段位版本">${verList.map(([k,n])=>`<button type="button" class="btn small ${courseVersionKey105===k?'gold':''}" data-c-ver="${k}" aria-pressed="${courseVersionKey105===k}">${esc(n)}</button>`).join('')}</div>
    <div class="course-filter-row107">
     <select data-course-tier ${inDialog?'id="courseTierSel105"':''} aria-label="段位档位筛选">${tiers.map(([t,l])=>`<option value="${t}" ${courseTierFilter105===t?'selected':''}>${esc(l)}</option>`).join('')}</select>
-    <input data-course-search ${inDialog?'id="courseSearch105"':''} type="search" value="${esc(courseSearch105)}" placeholder="搜索段位或曲目名…" aria-label="搜索段位或曲目名">
+    <input data-course-search ${inDialog?'id="courseSearch105"':''} type="search" value="${esc(courseSearch105)}" placeholder="段位、曲名" aria-label="搜索段位或曲目名">
     <button type="button" class="btn small" data-course-custom ${inDialog?'id="customCourseBtn105"':''}>3曲模拟</button>
    </div>
   </div>
@@ -3552,40 +3550,21 @@ function renderCourseCards105(targetPanel=null){
   const tierBadgeHTML=tierIdx>=1&&tierIdx<=6&&typeof classEmblemMarkup120==='function'?classEmblemMarkup120({base:tierIdx,medal:tierIdx},'course-card-emblem120'):`<span class="course-tier-badge107 ${tierCls}">${esc(tierTxt)}</span>`;
   const avgTxt=ev.avgScore!=null?` · 均分 ${ev.avgScore.toLocaleString()}${ev.minScore!=null?' · 最低 '+ev.minScore.toLocaleString():''}`:'';
   return `<article class="course-card105 ${tierCls}">
-   <div class="course-head105">
+   <div class="course-head105 course-head-grid">
+    ${tierBadgeHTML}
     <div class="course-title-wrap107">
      <div class="course-title-line107">
-      ${tierBadgeHTML}
       <h4${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(c.name):''}>${esc(c.name)}</h4>
       ${c.hasWE?'<span class="we-badge105">WORLD\'S END</span>':''}
       ${coursePassChip142(ev)}
      </div>
      <small class="course-rule-line107">LIFE ${c.ruleInfo?.life??'—'} (${esc(c.ruleInfo?.condition||'MISS')})${esc(avgTxt)}</small>
     </div>
-    ${hasRandom?`<div class="course-head-right105"><button type="button" class="btn small gold course-roll-btn105" data-course-roll="${esc(c.id)}">${hasAnyPick?'换一批':'曲池抽曲'}</button></div>`:''}
+    ${hasRandom?`<div class="course-head-right105"><button type="button" class="btn small gold course-roll-btn105" data-course-roll="${esc(c.id)}">${hasAnyPick?'换一批':'随机选曲'}</button></div>`:''}
    </div>
-   <div class="course-tracks105">${ev.resolved.map((item,idx)=>{
-    const tr=item.track,r=item.row;
-    const pool=tr.random?(Array.isArray(c.pools?.[idx])?c.pools[idx]:(typeof resolveCourseTrackPool==='function'?resolveCourseTrackPool(c,tr,allRows):[])):null;
-    const isWE=tr.difficulty===5||r?.level_index===5;
-    const dIdx=r?.level_index??tr.difficulty??3;
-    const weLabel=isWE?`WORLD'S END${tr.level&&tr.level!=='-'?' '+tr.level:(r?.level&&r.level!=='0'&&r.level!=='WE'?' '+r.level:(r?.kanji?' '+r.kanji+'☆'+(r.star||''):''))}`:'';
-    const constTxt=r?.constant!=null?` (${r.constant.toFixed(1)})`:'';
-    const diffLabel=isWE?`<span class="we-badge105">${esc(weLabel)}</span>`:`<span class="course-diff-pill107 diff-${dIdx}">${esc(DIFF[dIdx]||'MASTER')}${tr.level||r?.level?' '+esc(tr.level||r?.level):''}${esc(constTxt)}</span>`;
-    const isWeak=ev.weakestIndex===idx;
-    const jacketSrc=courseJacketSrc142(tr,r,baseTitleMap);
-    return `<div class="course-track105${isWeak?' is-weak':''}">
-     <img class="course-track-jacket107" src="${esc(jacketSrc)}" alt="" width="38" height="38" loading="lazy" decoding="async">
-     <div class="course-track105-title">
-      <b><span class="course-track-idx107">#${idx+1}</span>${tr.random?`[随机${tr.slotIndex!=null&&ev.resolved.length>1?'#'+(tr.slotIndex+1):'池'}] `:''}<span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r?.title||tr.title):''}>${esc(r?.title||tr.title||('Track '+(idx+1)))}</span>${isWeak?' <span class="v105-chip warn course-weak-tag142">弱项</span>':''}</b>
-      <small>${diffLabel} <span class="course-score-meta107">${courseTrackScoreHTML142(item,isWE)}</span></small>
-      ${pool&&pool.length?`<select class="course-pool-select105" data-pool-cid="${esc(c.id)}" data-pool-idx="${idx}"><option value="">从曲池选曲 (${pool.length} 首)</option>${pool.slice(0,120).map(p=>`<option value="${p.id}:${p.level_index??p.difficulty??3}" ${picks[idx]?.id===p.id?'selected':''}>${esc(p.title)} (${DIFF[p.level_index??p.difficulty??3]||'WE'}${p.score!=null?' · '+p.score.toLocaleString():''})</option>`).join('')}</select>`:''}
-     </div>
-     ${r?`<div class="course-track-actions105">
-      <button type="button" class="btn small todo-btn105 ${isInTodo105(r.id,r.level_index)?'is-added':''}" data-c-todo="${r.id}:${r.level_index}">${isInTodo105(r.id,r.level_index)?'已待打':'+ 待打'}</button>
-      <button type="button" class="btn small" data-c-detail="${r.id}:${r.level_index}">详情</button>
-     </div>`:''}
-    </div>`;
+   <div class="course-rows">${ev.resolved.map((item,idx)=>{
+    const tr=item.track,pool=tr.random&&!item.row?(Array.isArray(c.pools?.[idx])?c.pools[idx]:(typeof resolveCourseTrackPool==='function'?resolveCourseTrackPool(c,tr,allRows):[])):[];
+    return courseRowHTML105(ev,item,idx,'c',baseTitleMap,pool.length);
    }).join('')}</div>
   </article>`;
  }).join('')||'<p class="empty">没有匹配的段位。</p>';
@@ -3596,12 +3575,6 @@ function renderCourseCards105(targetPanel=null){
   const rolled=drawCoursePoolTracks(course,allRows);
   coursePoolPicks105.set(cid,rolled);
   renderCourseCards105(coursePanel);
- });
- grid.querySelectorAll('[data-pool-cid]').forEach(sel=>sel.onchange=()=>{
-  const cid=sel.dataset.poolCid,idx=Number(sel.dataset.poolIdx),cur={...(coursePoolPicks105.get(cid)||{})};
-  if(!sel.value)delete cur[idx];
-  else{const [id,level_index]=sel.value.split(':').map(Number);cur[idx]={id,level_index};}
-  coursePoolPicks105.set(cid,cur);renderCourseCards105(coursePanel);
  });
  grid.querySelectorAll('[data-c-todo]').forEach(b=>b.onclick=async()=>{
   const [sid,di]=b.dataset.cTodo.split(':').map(Number),r=rowMap.get(sid+':'+di)||rowByKey105(sid,di);

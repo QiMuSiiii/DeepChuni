@@ -2432,10 +2432,6 @@ html:root body[data-art-theme="paradiselost"] .course-card105 :is(h4, b, strong)
 html:root body[data-art-theme="paradiselost"] .course-card105 :is(.course-rule-line107, .course-score-meta107, small) {
   color: #9cb8c4 !important;
 }
-html:root body[data-art-theme="paradiselost"] .course-track105.is-weak {
-  background: rgba(68, 28, 36, 0.56) !important;
-  border-color: rgba(251, 113, 133, 0.48) !important;
-}
 html:root body[data-art-theme="paradiselost"] .social-hero-banner107,
 html:root body[data-art-theme="paradiselost"] .social-highlights105,
 html:root body[data-art-theme="paradiselost"] .social-highlight-chip105,

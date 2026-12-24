@@ -147,7 +147,7 @@ try {
 
   // 7. Verify CN Course Random draws exact per-track levels (CLASS V Random -> 14, 14+, 15) and only CN songs!
   await page.evaluate(() => window.DeepChuni105.openCourseRandom('cn', 'cn-31'));
-  await page.waitForSelector('#courseRandomDialog105[open] .course-track105');
+  await page.waitForSelector('#courseRandomDialog105[open] .course-row');
   const vRandomCheck = await page.evaluate(() => {
     const cnIds = new Set(baseCatalog.songs.map(s => Number(s.id)));
     const pills = [...document.querySelectorAll('#courseRandomDialog105 .course-diff-pill107')].map(el => el.textContent.trim());
@@ -195,6 +195,17 @@ try {
   // Test Course in-pool roll button on a Random course
   await page.locator('#courseModePanel105 [data-course-roll]').first().click();
   await page.waitForFunction(() => document.querySelector('#courseModePanel105 [data-course-roll]')?.textContent.includes('换一批'));
+  assert.equal(await page.locator('#courseModePanel105 select:not([data-course-tier])').count(), 0, 'random tracks are drawn, not picked from a list');
+  // A tap anywhere on a track opens the chart; 待打 stays its own button.
+  const row = page.locator('#courseModePanel105 .course-row:has(.course-row-open)').first();
+  const title = await row.locator('.course-row-open').innerText();
+  await row.click({ position: { x: 20, y: 20 } });
+  await page.waitForSelector('#detailDialog[open]');
+  assert.ok((await page.locator('#detailDialog').innerText()).includes(title));
+  await page.keyboard.press('Escape');
+  await row.locator('[data-c-todo]').click();
+  assert.equal(await row.locator('[data-c-todo]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#detailDialog[open]').count(), 0);
   await page.locator('#courseModeDialog105 .dialoghead button').click();
 
   // Switch to JP catalog ('jp') on profile & verify Course defaults to 'mate' and Random Set uses JP catalog (1,702 songs) + white pill text

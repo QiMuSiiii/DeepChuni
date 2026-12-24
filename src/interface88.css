@@ -5,9 +5,9 @@ body .op-main::after{content:'X';font:900 clamp(260px,35vw,460px)/1 XVerse,Arial
 /* Confirmation is a separate state; only full achievement restores title color. */
 #versionPage :is(.trophy-card,.selected-title):not(.title-achieved) :is(.trophy-sticker,.version-title-crop){filter:grayscale(1) contrast(.86)!important;opacity:.58!important}
 #versionPage :is(.trophy-card,.selected-title).title-achieved :is(.trophy-sticker,.version-title-crop){filter:drop-shadow(0 2px 5px #b49b6240)!important;opacity:1!important}
-.title-state88{font-size:11px!important;line-height:1.4;min-height:16px;color:#8b7a99!important;white-space:nowrap;letter-spacing:0!important}
+.title-state88{font-size:11px!important;line-height:1.4;min-height:16px;color:#6f5f7e!important;white-space:nowrap;letter-spacing:0!important}
 .title-confirmed .title-state88,.title-confirmation88{color:#76549a!important;font-size:11px;font-weight:700}
-.title-achieved .title-state88{color:#8d701f!important;font-weight:700}
+.title-achieved .title-state88{color:#7a5f14!important;font-weight:700}
 .title-confirmation88{display:inline-flex;align-items:center;border:1px solid #b89cd380;border-radius:6px;background:#f4eaff7a;padding:3px 7px;width:max-content}
 
 /* One primary view row and one B50 action row. */

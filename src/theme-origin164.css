@@ -1167,10 +1167,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .course-card1
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .course-summary-bar107 .course-summary-tip107 {
   color: #c4a892 !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .course-track105.is-weak {
-  background: rgba(74, 20, 36, 0.58) !important;
-  border-color: rgba(251, 113, 133, 0.50) !important;
-}
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .course-track-idx107 {
   background: rgba(250, 204, 21, 0.18) !important;
   color: #fef08a !important;
