@@ -239,7 +239,7 @@ function revealSelectedCourseTab(){
 
 function renderChallengesView(){
  if(!state.challenges.length){
-  return '<div class="ah-empty">当前暂无进行中的挑战课题，请等待管理员在后台发布。</div>';
+  return '<div class="ah-empty">现在没有进行中的课题，有新课题时会显示在这里。</div>';
  }
  if(!state.selectedChallengeId||!state.challenges.some(c=>c.id===state.selectedChallengeId)){
   state.selectedChallengeId=state.challenges[0].id;
@@ -570,7 +570,7 @@ function openProofDialog(ch){
  const uploads=[];
  const tierOpts=(ch.tiers||[]).map(t=>`<option value="${hEsc(t.id)}">${hEsc(t.name)}（${hEsc(tierCondText(t,ch.songs))}）</option>`).join('');
  body.innerHTML=`<form class="ah-upload-form" id="ahProofForm">
-  <label>申请核定档位（通过高档时后台将自动联动勾选低档位）<select class="select" id="ahProofTier">${tierOpts}</select></label>
+  <label>申请的档位（高档通过后，低档一起算完成）<select class="select" id="ahProofTier">${tierOpts}</select></label>
   <label>上传游玩结算截图（最多 3 张）<input type="file" id="ahProofFile" accept="image/jpeg,image/png,image/webp" multiple></label>
   <div class="ah-upload-thumbs" id="ahProofThumbs"></div>
   <label>补充说明（可选）<input type="text" id="ahProofNote" maxlength="200" placeholder="例如：落雪未拉到 Recent，附 3 连打结算图"></label>
@@ -609,7 +609,7 @@ function openProofDialog(ch){
     imageIds:uploads.map(u=>u.id)
    });
    dlg.close();
-   typeof toast==='function'&&toast('已提交游玩截图，等待管理员审核');
+   typeof toast==='function'&&toast('截图已提交，等待审核');
    refresh();
   }catch(err){statusEl.textContent=err.message;btn.disabled=false;}
  });
