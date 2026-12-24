@@ -290,7 +290,7 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) .footer-actions :is(a, bu
   border-color: transparent;
   color: var(--ds-accent-text);
 }
-html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .sb-empty139 span, .story-no-ep139, .story-empty-roster139) {
+html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .story-no-ep139, .story-empty-roster139) {
   color: #5c5672 !important;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .lb-refresh-tag108 {
@@ -298,7 +298,7 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) .lb-refresh-tag108 {
   border-color: rgba(0, 168, 186, 0.34) !important;
   color: #006f7d !important;
 }
-html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
+html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.v105-subtabs, .lb-tabs107, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
 html:root body[data-art-theme="mate"]:not(#_):not(#__) #pureCnToggle105:is(.is-active, [aria-pressed="true"]),
 html:root body[data-art-theme="mate"]:not(#_):not(#__) #communityPage .community-tabs .btn.gold {
   background: linear-gradient(135deg, #00b8cc 0%, #008ca8 100%) !important;
@@ -528,8 +528,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #filterPanel .chi
 
 /* PARADISE LOST Inner Cards inside #siteAccountDialog, #bindDialog & #recommendDialog (0 White Slabs!) */
 html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]):not(#_):not(#__) #siteAccountDialog :is(.account-oauth93, .source79-card, .source79-identity, .account-password-card),
-html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]):not(#_):not(#__) #bindDialog .import-options,
-html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]):not(#_):not(#__) #recommendDialog :is(.advice-options93, .advice-kpi-item127, .advice-quick-filters127, .advice-result, .advice-card127) {
+html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]):not(#_):not(#__) #bindDialog .import-options {
   background: linear-gradient(150deg, rgba(20, 29, 44, 0.94) 0%, rgba(15, 22, 35, 0.94) 100%) !important;
   border-color: rgba(46, 242, 184, 0.30) !important;
   color: #f0faf8 !important;
@@ -549,7 +548,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #siteAccountDialo
   border-color: rgba(46, 242, 184, 0.38) !important;
   color: #7bfce0 !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#siteAccountDialog, #bindDialog, #recommendDialog) .dialoghead > button {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#siteAccountDialog, #bindDialog) .dialoghead > button {
   background: rgba(24, 35, 52, 0.95);
   border-color: rgba(46, 242, 184, 0.38);
   color: #f0faf8;
@@ -2368,14 +2367,14 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(#feedbackDialog, #soc
   border-bottom-color: rgba(232, 168, 38, 0.36) !important;
   color: #232036 !important;
 }
-html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.social-hero-banner107, .social-highlights105) {
+html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.social-highlights105) {
   background: linear-gradient(135deg, rgba(255, 253, 242, 0.96) 0%, rgba(236, 251, 253, 0.92) 100%) !important;
   border-color: rgba(232, 168, 38, 0.42) !important;
 }
-html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.social-hero-copy107 strong, .social-highlights-head107 strong, .social-post-title107, .social-post-head100 b, .social-form-card107 .fieldtitle, .social-form-setting-block107 b, .social-empty100 b) {
+html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.social-highlights-head107 strong, .social-post-title107, .social-post-head100 b, .social-form-card107 .fieldtitle, .social-empty100 b) {
   color: #232036 !important;
 }
-html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.social-hero-copy107 span, .social-highlights-head107 span, .social-post-head100 small, .social-form-setting-block107 small, .social-empty100 small, .social-empty-comments101, .social-comment-compose-title101, .social-upload-note100, .social-pagination101 > .social-page-number101, .wish-identity-preview96 small) {
+html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.social-highlights-head107 span, .social-post-head100 small, .social-empty100 small, .social-empty-comments101, .social-comment-compose-title101, .social-upload-note100, .social-pagination101 > .social-page-number101, .wish-identity-preview96 small) {
   color: #5c5672 !important;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .social-text100 {
@@ -2460,7 +2459,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .social-post100.i
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .social-post100.is-announcement-post107 {
   border-color: rgba(46, 242, 184, 0.48) !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(.social-hero-banner107, .social-highlights105, .social-highlight-chip105, .social-form-card107, .social-form-settings107, .social-empty100) {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(.social-highlights105, .social-highlight-chip105, .social-form-card107, .social-form-settings107, .social-empty100) {
   background: linear-gradient(150deg, rgba(18, 27, 42, 0.94) 0%, rgba(13, 20, 32, 0.94) 100%) !important;
   border-color: rgba(46, 242, 184, 0.30) !important;
   box-shadow: inset 0 1px 0 rgba(128, 255, 224, 0.12) !important;
@@ -2485,10 +2484,8 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(.social-text1
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(
   .social-post-title107,
   .social-post-head100 b,
-  .social-hero-copy107 strong,
   .social-highlights-head107 strong,
   .social-form-card107 .fieldtitle,
-  .social-form-setting-block107 b,
   .social-empty100 b,
   .wish-identity-preview96 b,
   .social-dialog100 h2,
@@ -2498,9 +2495,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(
   .social-post-head100 small,
-  .social-hero-copy107 span,
   .social-highlights-head107 span,
-  .social-form-setting-block107 small,
   .social-empty100,
   .social-empty100 small,
   .social-empty-comments101,
@@ -2653,8 +2648,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(
   .insight-body td,
   .insight-scope,
   .insight-controls label,
-  .advice-result > p,
-  .advice-result .advice-song b,
   .consent-headline,
   .score-edit-chart b,
   #calculatorPage .fieldtitle,
@@ -2666,10 +2659,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(
   .insight-body .note,
-  .advice-result .advice-song span,
-  .advice-result > small,
-  .advice-result .insight-gain small,
-  .advice-result .insight-gain.is-muted,
   .tool-pagination,
   .group-pagination,
   .local-sample-pagination,
@@ -2690,7 +2679,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(
   color: #a8c7d4 !important;
 }
 html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) :is(
-  .advice-result .insight-gain,
   #calculatorPage .calcresult,
   #correctionScore,
   .community-participate-tag
@@ -3560,14 +3548,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .oplock-unplayed-
   background: rgba(167, 139, 250, 0.22) !important;
   color: #e9d5ff !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #recommendDialog .advice-pill127:hover:not(:disabled):not(.is-active) {
-  background: rgba(36, 50, 70, 0.98) !important;
-  border-color: rgba(46, 242, 184, 0.54) !important;
-  color: #f0faf8 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .advice-jacket127 {
-  background: #162032 !important;
-}
+
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .detail-extra {
   background: rgba(18, 26, 40, 0.92) !important;
   border-color: rgba(84, 198, 172, 0.28) !important;

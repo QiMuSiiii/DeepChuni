@@ -210,12 +210,12 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .workspace-headi
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) nav.tabs .tab.active {
   box-shadow: 0 3px 10px -3px rgba(0, 146, 179, 0.18), inset 0 1px 0 #ffffff !important;
 }
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) {
+html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .social-tabs100) {
   box-shadow: inset 0 1px 2px rgba(12, 34, 56, 0.06) !important;
 }
 
 /* Active Segmented Tabs & Toggle Pills — Crisp Electric Cyan-Azure (Replaces Legacy Indigo-Violet!) */
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
+html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .b50-scope-filter .btn.active,
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .metric-switch .btn[aria-pressed="true"],
@@ -335,7 +335,7 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) #calculatorPage 
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(#profilePage .insight-home h2, #profilePage .insight-home h3, #calculatorPage h2, #calculatorPage h3, #calculatorPage .fieldtitle, .stat b, .listheader h3, .feature-page h2, .section-title h2, #opModeAnnotation) {
   color: #0c2238 !important;
 }
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .sb-empty139 span, .story-no-ep139, .story-empty-roster139, .calculator-result-detail, .calcpanel .note, .calcpanel small, .stat small, .note) {
+html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .story-no-ep139, .story-empty-roster139, .calculator-result-detail, .calcpanel .note, .calcpanel small, .stat small, .note) {
   color: #52708a !important;
 }
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) #selectedFilters.selected > span {
@@ -393,14 +393,14 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(#feedbackDia
   border-bottom-color: rgba(0, 180, 216, 0.34) !important;
   color: #0c2238 !important;
 }
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(.social-hero-banner107, .social-highlights105) {
+html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(.social-highlights105) {
   background: linear-gradient(135deg, rgba(244, 253, 255, 0.96) 0%, rgba(244, 255, 228, 0.92) 100%) !important;
   border-color: rgba(0, 180, 216, 0.38) !important;
 }
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(.social-hero-copy107 strong, .social-highlights-head107 strong, .social-post-title107, .social-post-head100 b, .social-form-card107 .fieldtitle, .social-form-setting-block107 b, .social-empty100 b) {
+html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(.social-highlights-head107 strong, .social-post-title107, .social-post-head100 b, .social-form-card107 .fieldtitle, .social-empty100 b) {
   color: #0c2238 !important;
 }
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(.social-hero-copy107 span, .social-highlights-head107 span, .social-post-head100 small, .social-form-setting-block107 small, .social-empty100 small, .social-empty-comments101, .social-comment-compose-title101, .social-upload-note100, .social-pagination101 > .social-page-number101, .wish-identity-preview96 small) {
+html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(.social-highlights-head107 span, .social-post-head100 small, .social-empty100 small, .social-empty-comments101, .social-comment-compose-title101, .social-upload-note100, .social-pagination101 > .social-page-number101, .wish-identity-preview96 small) {
   color: #52708a !important;
 }
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .social-text100 {
@@ -539,7 +539,6 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___).lowmotion #motio
     will-change: auto !important;
   }
 }
-
 
 /* v227: Zero-flicker scroll pause & mobile static backdrop */
 html:root body[data-art-theme="new"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,

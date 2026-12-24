@@ -213,6 +213,8 @@ try {
         gridRightOk: gR.right <= dlg.getBoundingClientRect().right + 2,
         cellCount: cells.length,
         maxCellOverlap: Math.round(maxCellOverlap),
+        targetFontPx: Math.min(...cells.map((c) => parseFloat(getComputedStyle(c.querySelector('small')).fontSize))),
+        cutTargets: cells.filter((c) => { const s = c.querySelector('small'); return s.scrollWidth > s.clientWidth + 1; }).length,
       };
     });
     assert.equal(vpRes.dlgOverflow, false, `${vp.name}: dialog must have zero horizontal overflow`);
@@ -223,6 +225,7 @@ try {
     assert.ok(vpRes.toggleFontPx <= 13, `${vp.name}: toggle label font must stay compact <=13px (got ${vpRes.toggleFontPx}px)`);
     assert.equal(vpRes.gridRightOk, true, `${vp.name}: grid must stay inside dialog`);
     assert.equal(vpRes.cellCount, 25, `${vp.name}: 5x5 grid must have 25 cells`);
+    assert.ok(vpRes.targetFontPx >= 10 && !vpRes.cutTargets, `${vp.name}: targets must be readable (${vpRes.targetFontPx}px, ${vpRes.cutTargets} cut off)`);
     assert.ok(vpRes.maxCellOverlap <= 1, `${vp.name}: cell tag must not overlap cell body text (overlap ${vpRes.maxCellOverlap}px)`);
   }
 

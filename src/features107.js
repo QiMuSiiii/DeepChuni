@@ -179,6 +179,8 @@ const EXTRA_DESIGNER_ALIASES107={
  'sskr':['sasakure.uk','sskr','ささくれ']
 };
 
+// 「更多条件」 open or closed: the player's choice once made, before that open where there is room.
+let comboMoreOpen=null;
 let comboState107={
  open:false,
  command:'',
@@ -806,6 +808,7 @@ function renderComboQueryPanel107(){
   return false;
  };
 
+ const moreCount=[s.fittedMode,s.genre,s.version,s.diff,s.level,s.constant,s.designer,s.ach,s.exactScore,s.song50Key,s.poolMode==='withNew',![30,50].includes(cnt)].filter(Boolean).length;
  const availLevels=['16','15+','15','14+','14','13+','13','12+','12','11+','11','10+','10'];
  const regInfo164=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion):{base:'cn',includeDeleted:libraryRegion==='jp_all'};
  const activeCutoff114=Number(comboScope107(regInfo164.base,constantVersion).version||constantVersion);
@@ -843,12 +846,14 @@ function renderComboQueryPanel107(){
     </div>
    </div>
    <form class="combo-cmd-row107" id="comboCmdForm107">
-    <input type="search" id="comboCmdInput107" value="${esc(s.command)}" placeholder="快捷筛选指令（例：拟合50、拟合站内50、拟合站外30、1JUSTICE30、东方紫寸50、AJ30）" aria-label="自定义分表快捷指令">
-    <button type="submit" class="btn gold small">应用指令</button>
-    <button type="button" class="btn small" id="comboClearBtn107">清空条件</button>
+    <input type="search" id="comboCmdInput107" value="${esc(s.command)}" placeholder="如 东方紫寸50、AJ30" aria-label="自定义分表快捷指令">
+    <button type="submit" class="btn gold small">应用</button>
+    <button type="button" class="btn small" id="comboClearBtn107">清空</button>
    </form>
+   <details class="combo-more" id="comboMore"${comboMoreOpen??matchMedia('(min-width:761px)').matches?' open':''}>
+   <summary>更多条件${moreCount?` <b>已选 ${moreCount} 项</b>`:''}</summary>
    <div class="combo-grid107">
-    <label class="combo-field107" style="grid-column:1 / -1">使用定数
+    <label class="combo-field107">使用定数
      <select id="comboFitted188">
       <option value="" ${s.fittedMode===''?'selected':''}>官方定数（默认）</option>
       <option value="hyb" ${s.fittedMode==='hyb'?'selected':''}>拟合定数 · 混合统计（站内+站外）</option>
@@ -899,14 +904,9 @@ function renderComboQueryPanel107(){
     <label class="combo-field107">指定分数
      <input type="number" id="comboExactScore107" min="0" max="1010000" step="1" value="${esc(s.exactScore)}" placeholder="如 1007499">
     </label>
-    <div class="combo-field107" style="grid-column:1 / -1">
-     <span>分表曲目数</span>
-     <div style="display:flex;gap:6px;align-items:center">
-      <input type="number" id="comboLimitInput107" min="1" max="200" step="1" value="${cnt}" title="1～200 首" style="flex:1;min-width:68px">
-      <button type="button" class="btn small ${cnt===30?'gold':''}" data-combo-limit="30" style="width:auto;min-width:52px">30首</button>
-      <button type="button" class="btn small ${cnt===50?'gold':''}" data-combo-limit="50" style="width:auto;min-width:52px">50首</button>
-     </div>
-    </div>
+    <label class="combo-field107">分表曲目数（1～200）
+     <input type="number" id="comboLimitInput107" min="1" max="200" step="1" value="${cnt}">
+    </label>
     <label class="combo-field107">分池策略
      <select id="comboPoolMode107">
       <option value="all50" ${s.poolMode==='all50'?'selected':''}>完整填满 (按 Rating 降序取前 ${cnt} 首)</option>
@@ -920,6 +920,7 @@ function renderComboQueryPanel107(){
      </select>
     </label>
    </div>
+   </details>
    <div class="combo-summary-bar107">
     <span>当前分表条件：<b>${esc(comboSummaryLabel107())}</b></span>
     <div style="display:flex;gap:6px">
@@ -929,6 +930,8 @@ function renderComboQueryPanel107(){
   </div>`:''}
  `;
 
+ const more=panel.querySelector('#comboMore>summary');
+ if(more)more.onclick=()=>{comboMoreOpen=!more.parentElement.open;};
  panel.querySelectorAll('[data-combo-preset]').forEach(btn=>{
   btn.onclick=()=>{
    const pid=btn.dataset.comboPreset;

@@ -337,7 +337,7 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .op-target-i
 }
 
 /* Active Segmented Subtabs & Toggles (Crystal Sky → Glacial Teal Prism Gradient) */
-html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .b50-scope-filter .btn.active,
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .metric-switch .btn[aria-pressed="true"],
@@ -370,7 +370,7 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .lb-rank-chi
   border-color: rgba(14, 165, 233, 0.36) !important;
   color: #0369a1 !important;
 }
-html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .sb-empty139 span, .story-no-ep139, .story-empty-roster139) {
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .story-no-ep139, .story-empty-roster139) {
   color: #4d6e96 !important;
 }
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #mobileFilterBtn #filterCount {
@@ -392,14 +392,14 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(#feedbac
   border-bottom-color: rgba(56, 189, 248, 0.34) !important;
   color: #102340 !important;
 }
-html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.social-hero-banner107, .social-highlights105) {
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.social-highlights105) {
   background: linear-gradient(135deg, rgba(246, 253, 255, 0.96) 0%, rgba(230, 251, 252, 0.92) 56%, rgba(242, 240, 255, 0.94) 100%) !important;
   border-color: rgba(56, 189, 248, 0.40) !important;
 }
-html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.social-hero-copy107 strong, .social-highlights-head107 strong, .social-post-title107, .social-post-head100 b, .social-form-card107 .fieldtitle, .social-form-setting-block107 b, .social-empty100 b) {
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.social-highlights-head107 strong, .social-post-title107, .social-post-head100 b, .social-form-card107 .fieldtitle, .social-empty100 b) {
   color: #102340 !important;
 }
-html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.social-hero-copy107 span, .social-highlights-head107 span, .social-post-head100 small, .social-form-setting-block107 small, .social-empty100 small, .social-empty-comments101, .social-comment-compose-title101, .social-upload-note100, .social-pagination101 > .social-page-number101, .wish-identity-preview96 small) {
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.social-highlights-head107 span, .social-post-head100 small, .social-empty100 small, .social-empty-comments101, .social-comment-compose-title101, .social-upload-note100, .social-pagination101 > .social-page-number101, .wish-identity-preview96 small) {
   color: #4d6e96 !important;
 }
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .social-text100 {
@@ -520,7 +520,6 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___).lowmotion #m
     will-change: auto !important;
   }
 }
-
 
 /* v227: Zero-flicker scroll pause & mobile static backdrop */
 html:root body[data-art-theme="crystal"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,

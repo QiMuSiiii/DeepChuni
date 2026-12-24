@@ -18,10 +18,6 @@ body .social-post-preview282 .dialoghead>[data-social-close]{flex:none;width:aut
 .social-bell100{position:relative;display:flex;align-items:center;justify-content:center;width:38px!important;height:38px!important;min-width:38px;padding:7px!important;border-radius:14px!important;flex:none;order:1;overflow:visible!important}.social-bell100 svg{width:21px;height:21px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.social-avatar-grid100{display:grid;grid-template-columns:repeat(auto-fill,minmax(85px,1fr));gap:8px;margin:14px 0}.social-avatar-grid100 button{padding:7px;border:1px solid #d9cee6;border-radius:12px;min-width:0;background:#f7f5ff}.social-avatar-grid100 img{width:55px;height:55px;object-fit:contain}.social-avatar-grid100 span{display:block;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .social-admin-toolbar100{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:0 0 15px;flex-wrap:wrap}.social-admin-toolbar100 small{color:#85738f}.social-admin-board100{max-width:960px;margin:auto}.social-editor100 label{display:block;margin:12px 0 6px;font-size:13px}.social-editor100 textarea{min-height:140px}.social-editor100 input[type=checkbox]{width:auto}.social-editor-actions100{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}.social-editor-actions100 button{width:auto}
 /* Wish Box and discussion styling. */
-.social-hero-banner107{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;margin-bottom:14px;border-radius:16px;background:linear-gradient(125deg,rgba(232,248,255,.92),rgba(241,230,255,.92));border:1px solid rgba(188,168,218,.65);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
-.social-hero-copy107{display:flex;flex-direction:column;gap:3px;min-width:0}
-.social-hero-copy107 strong{font-size:14px;font-weight:800;color:#463063}
-.social-hero-copy107 span{font-size:12px;color:#6c5a82;line-height:1.45}
 .social-tabs100{display:flex;align-items:center;gap:8px;padding:5px;border:1px solid #cfc4e3;background:rgba(255,255,255,.72);border-radius:16px;margin-bottom:14px;box-shadow:inset 0 1px 2px rgba(90,70,120,.06)}
 .social-tabs100 .btn{flex:1;min-width:0;width:auto;margin:0!important;font-size:13px;font-weight:750;padding:8px 10px;white-space:nowrap;min-height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:all .16s ease}
 .social-tabs100 [aria-selected=true]{background:linear-gradient(125deg,#dff6ff,#ebe0ff);color:#4f2f73;box-shadow:0 3px 10px rgba(120,90,170,.16),inset 0 1px 0 #fff;border-color:#b396d4}
@@ -45,11 +41,6 @@ body .social-post-preview282 .dialoghead>[data-social-close]{flex:none;width:aut
 .social-form-card107{padding:16px;border-radius:18px;border:1px solid #cfc4e3;background:rgba(255,255,255,.82);margin-bottom:12px}
 .social-form-card107 .fieldtitle{display:block;font-size:14px;font-weight:800;color:#473262;margin-bottom:10px}
 .social-form-settings107{display:grid;grid-template-columns:1fr;gap:10px;padding:14px 16px;border-radius:18px;border:1px solid #d3c8e6;background:rgba(249,246,255,.85);margin-bottom:14px}
-.social-form-setting-block107 .social-form-option100{margin:0;align-items:flex-start;gap:10px}
-.social-form-setting-block107 .social-form-option100 input{margin-top:3px;width:17px;height:17px}
-.social-form-setting-block107 .social-form-option100 span{display:flex;flex-direction:column;gap:2px}
-.social-form-setting-block107 .social-form-option100 b{font-size:13.5px;color:#422f5c}
-.social-form-setting-block107 .social-form-option100 small{font-size:11.5px;color:#7d6b91;line-height:1.4}
 .social-empty100{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:36px 18px;text-align:center;color:#7e6d92;background:rgba(255,255,255,.55);border:1px dashed #cbbde0;border-radius:18px;margin:8px 0}
 .social-empty100 b{font-size:14px;color:#4a3764}
 .social-empty100 small{font-size:12px;color:#88779b;max-width:360px;line-height:1.5}

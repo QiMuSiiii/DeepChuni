@@ -18,8 +18,8 @@ try{
  const hdDimensions=await image.evaluate(e=>({width:e.naturalWidth,height:e.naturalHeight}));assert.ok(hdDimensions.height<=16384);assert.ok(hdDimensions.width*hdDimensions.height<16777216);
  await page.selectOption('#shareExportVersion','24000');await page.locator('#shareExportGenerate').click();await page.waitForFunction(()=>!document.querySelector('#shareExportDownload')?.disabled,null,{timeout:45000});
  await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();
- await page.evaluate(()=>openRecommendations('op'));await page.waitForFunction(()=>document.querySelectorAll('#adviceResults article').length>0);assert.match(await page.locator('#adviceStatus').innerText(),/未 FC/);await page.locator('#recommendDialog .dialoghead button').click();
- await page.evaluate(()=>openRecommendations('rating'));await page.waitForFunction(()=>document.querySelectorAll('#adviceResults article').length>0);assert.match(await page.locator('#adviceStatus').innerText(),/目标评级/);
+ await page.evaluate(()=>openRecommendations('op'));await page.waitForFunction(()=>document.querySelectorAll('#adviceResults article').length>0);assert.match(await page.locator('#adviceStatus').innerText(),/\d 张谱面/);await page.locator('#recommendDialog .dialoghead button').click();
+ await page.evaluate(()=>openRecommendations('rating'));await page.waitForFunction(()=>document.querySelectorAll('#adviceResults article').length>0);assert.match(await page.locator('#adviceStatus').innerText(),/\d 张谱面/);
  await page.locator('#recommendDialog .dialoghead button').click();
 
  // The B50 sheet: own constants, modes and edition, no friend code, and the profile picture.

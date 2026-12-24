@@ -210,7 +210,7 @@ html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) nav.tabs .tab.ac
   color: #ffffff !important;
   border-color: rgba(2, 132, 199, 0.80) !important;
 }
-html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
 html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) #pureCnToggle105:is(.is-active, [aria-pressed="true"]),
 html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) #communityPage .community-tabs .btn.gold,
 html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .combo-pill107.is-active,
@@ -256,7 +256,6 @@ html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___).lowmotion .xvx-s
     will-change: auto !important;
   }
 }
-
 
 /* v227: Zero-flicker scroll pause & mobile static backdrop */
 html:root body[data-art-theme="air"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,

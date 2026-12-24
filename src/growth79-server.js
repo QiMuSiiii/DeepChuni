@@ -467,10 +467,10 @@ async function lxns79Lookup(request,env){
  }
  return {...payload,equippedCollectibles};
 }
-// The snapshot to compare with, newest first: figures of another region are no earlier state of these.
+// The snapshot to compare with, newest first: figures of another region or another source are no earlier state of these.
 function earlierSnapshot(items,idx){
  const regionOf=it=>it.summary?.region||'cn';
- return items.slice(idx+1).find(it=>regionOf(it)===regionOf(items[idx]))||null;
+ return items.slice(idx+1).find(it=>it.provider===items[idx].provider&&regionOf(it)===regionOf(items[idx]))||null;
 }
 async function source79Growth(request,env,url,sourceId){
  const user=await session(request,env),source=await ownedSource(sourceId,user,env),kind=url.searchParams.get('kind')||'snapshots';
