@@ -23,7 +23,11 @@ try {
   assert.notEqual(await items.first().getAttribute('data-map-id'), id);
   await page.locator('#mapPrevBtn107').click();
   assert.equal(await open.getAttribute('data-map-id'), id, 'an unfolded map stays open');
-  await open.locator('[data-map-detail]').first().click();
+  // The newest maps may only hold songs this region does not have yet; those have no detail to open.
+  const openable = items.filter({ has: page.locator('[data-map-detail]') });
+  while (!await openable.count()) await page.locator('#mapNextBtn107').click({ timeout: 3000 });
+  if (!await openable.first().evaluate((el) => el.open)) await openable.first().locator('summary').click();
+  await openable.first().locator('[data-map-detail]').first().click();
   await page.locator('#detailDialog[open]').waitFor();
   await page.keyboard.press('Escape');
   await page.locator('#mapSearchInput107').fill('ふたりのスタートボタン');
