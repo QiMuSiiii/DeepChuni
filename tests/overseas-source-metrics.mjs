@@ -45,7 +45,10 @@ for (const region of ['jp', 'intl']) {
   await DB.prepare('INSERT INTO source_snapshots(source_id,recorded_at,fingerprint,summary,changes,records) VALUES(?,1,?,?,?,?)').bind('s-' + region, 'old', JSON.stringify({ region: 'cn', op: 1 }), '[]', '[]').run();
   await t.source79Snapshot('s-' + region, payload(region, scores), env);
   const annual = JSON.parse((await DB.prepare("SELECT spec FROM qq_bot_contexts149 WHERE qq_id LIKE '%:u-' || ?").bind(region).first()).spec);
-  assert.deepEqual([annual.mile.syncLog.length, annual.mile.syncLog[0][5], annual.mile.rtCur[0]], [1, 0, Math.round(growth.rating * 100)]);
+  // Annual snapshots truncate Rating to hundredths. A changed NEW 20 can expose rounding here.
+  const hundredths = Math.floor(growth.rating * 100 + 1e-7);
+  assert.deepEqual([annual.mile.syncLog.length, annual.mile.syncLog[0][5], annual.mile.rtCur[0]], [1, 0, hundredths]);
+  assert.equal(annual.mile.syncLog[0][3], hundredths);
   const token = createHash('sha256').update(region).digest('hex');
   await DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(createHash('sha256').update(token).digest('hex'), 'u-' + region, Date.now() + 1e6).run();
   const report = await t.source79Growth(new Request('https://x.test/', { headers: { cookie: 'chuni_session=' + token } }), env, new URL('https://x.test/?kind=latest'), 's-' + region);

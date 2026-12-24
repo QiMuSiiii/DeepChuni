@@ -48,7 +48,7 @@ try {
   assert.equal(intlMetrics.delSongCount, 111, 'INTL deleted songs must have 111 archived removals');
   assert.equal(intlMetrics.hasJpOnlyId0, false, 'INTL deleted songs must NEVER include JP-only pre-2020 songs like id:0');
 
-  // 2. Switch to JP catalog ('jp') -> verify latest 1,711 active JP songs & 282 deleted songs
+  // 2. Switch to JP and verify active songs and the independent deleted catalog.
   await page.locator('#libraryRegion').selectOption('jp');
   await page.waitForFunction(() => queryCatalog?.meta?.libraryRegion === 'jp' && !queryBusy);
   assert.equal(await page.locator('[data-record-view="deleted"]').count(), 1, 'Deleted songs tab must appear in JP catalog');
@@ -68,7 +68,7 @@ try {
       opSongs: op.opSongs
     };
   });
-  assert.equal(jpMetrics.activeSongCount, 1713, 'Active JP catalog must have 1,713 latest songs');
+  assert.equal(jpMetrics.activeSongCount, 1716, 'Active JP catalog must have 1,716 latest songs');
   assert.equal(jpMetrics.has3075, true, 'Latest MATE song #3075 HYPER SAMPLER must exist');
   assert.equal(jpMetrics.delSongCount, 307, 'Deleted songs catalog must have all 307 official deleted songs');
   assert.ok(jpMetrics.delChartCount > 1100, `Expected > 1100 deleted charts, got ${jpMetrics.delChartCount}`);
@@ -98,7 +98,7 @@ try {
     const delInRows = rows.filter(r => r.deleted && Number.isFinite(r.op) && r.op > 0);
     return { opMax: op.max, opSongs: op.opSongs, delInRowsCount: delInRows.length };
   });
-  assert.equal(jpAllMetrics.opSongs, 1713 + 307, 'jp_all must include all 1,713 active + 307 deleted songs in OP');
+  assert.equal(jpAllMetrics.opSongs, 1716 + 307, 'jp_all must include all 1,716 active + 307 deleted songs in OP');
   assert.ok(jpAllMetrics.delInRowsCount > 900, 'Deleted songs in jp_all must have positive earned OP on demo player');
 
   // Click #deletedFilterGroup108 in jp_all -> verify it switches to deleted view with played-only filter

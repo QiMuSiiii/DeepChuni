@@ -788,21 +788,21 @@
   {
     "version": 25500,
     "name": "MATE PLUS",
-    "songs": 1713,
-    "charts": 6966,
+    "songs": 1716,
+    "charts": 6979,
     "worldsEnd": 65,
     "source": "https://portal.mumur.net/chu3/record",
-    "retrievedAt": "2026-12-20T18:23:13.457Z",
-    "sha256": "a421b9202cb6cc7b471f80ae157b601a6f4f779d0bee8b782dba07a6f6817421",
+    "retrievedAt": "2026-12-24T15:58:45.664Z",
+    "sha256": "75619e53f9fc1a432a94109c2c92cf5ecc791e0f2c20c449a2e49d82dc7e5269",
     "provider": "MuNET 实机曲库定数 / SEGA 日服官方曲目表",
     "region": "日服定数参考",
     "reference": true,
     "unknownConstants": 0,
-    "knownConstants": 6966,
+    "knownConstants": 6979,
     "supplementarySources": [
       {
         "source": "https://chunithm.sega.jp/storage/json/music.json",
-        "sha256": "3bc77a743a6a952953fc4715035e9e88b7f5e49aeb5e6679da257e23063ed890"
+        "sha256": "806d009d92f48e2c8fdc6382c58e3d196ea15de618a401029da147b5a4f9a345"
       },
       {
         "source": "https://sdvx.in/chunithm/_/json/songs11.json",
@@ -811,6 +811,19 @@
       {
         "source": "https://raw.githubusercontent.com/zvuc/otoge-db/main/chunithm/data/music-ex.json",
         "sha256": "f373492cf620a2ad2f3e7a760aeaea1b1c918904187ea24a93bb523b35a9771b"
+      },
+      {
+        "source": "https://static.chunisupport.net/v1/songs.json",
+        "sha256": "2329631feda436f8de4071aabab9352e82e0635305935190c8c847a81d460221"
+      },
+      {
+        "source": "https://info-chunithm.sega.jp/13423/"
+      },
+      {
+        "source": "https://info-chunithm.sega.jp/13416/"
+      },
+      {
+        "source": "https://wikiwiki.jp/chunithmwiki/%E3%83%87%E3%83%B3%E3%83%91%E3%83%A9%E3%83%80%E3%82%A4%E3%83%A0"
       }
     ]
   }

@@ -10,6 +10,8 @@
 //       Verify the current International song, ULTIMA and WORLD'S END lists against the archive.
 //   node scripts/catalog-update.mjs --region jp --from <dir with official-music.json, otoge-music.json, songs11.json>
 //       Runs the Japan MATE refresh (scripts/refresh-mate162.mjs) on that directory.
+//   node scripts/catalog-update.mjs --region jp --from <dir with official-music.json, support.json> --date YYYY-MM-DD [--write]
+//       Append a verified MATE PLUS release without rebuilding previous charts.
 //
 // Nothing is written without --write. Unknown constants stay empty: never copy another version's value.
 import fs from 'node:fs/promises';
@@ -166,10 +168,14 @@ async function updateIntl() {
   console.log('Updated src/region-availability164.json.');
 }
 
-function updateJp() {
+async function updateJp() {
   const dir = opt('from');
   if (!dir) throw new Error('--from <dir> is required for jp');
   const ver = String(Number(opt('version') || 25500));
+  if (flag('date')) {
+    const { appendJapanRelease } = await import('./jp-catalog-additions.mjs');
+    return appendJapanRelease(root, path.resolve(dir), Number(ver), opt('date'), flag('write'));
+  }
   const childArgs = [path.join(root, 'scripts/refresh-mate162.mjs'), dir, ver, ...(flag('write') ? ['--write'] : ['--dry-run'])];
   const r = spawnSync(process.execPath, childArgs, { stdio: 'inherit' });
   if (r.status !== 0) throw new Error('refresh-mate162 failed');
@@ -178,7 +184,7 @@ function updateJp() {
 const region = opt('region');
 if (region === 'cn') await updateCn();
 else if (region === 'intl') await updateIntl();
-else if (region === 'jp') updateJp();
+else if (region === 'jp') await updateJp();
 else if (!flag('check')) { console.error('Usage: --check | --region cn|intl|jp --from <source> [--date YYYY-MM-DD] [--write]'); process.exit(2); }
 await checkReleases();
 if (fail.length) { console.error('releases.json problems:\n  ' + fail.join('\n  ')); process.exit(1); }
