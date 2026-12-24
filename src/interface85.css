@@ -621,6 +621,7 @@ body[data-art-theme="mate"] .import-review-dialog::backdrop {
   background: rgba(46, 32, 12, .36) !important;
 }
 body dialog:not(.arcade-dialog151),
+body dialog.arcade-dialog151,
 body dialog.insight-dialog,
 body dialog.source79-dialog,
 body dialog.import-review-dialog,
