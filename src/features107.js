@@ -848,7 +848,7 @@ function renderComboQueryPanel107(){
     <button type="button" class="btn small" id="comboClearBtn107">清空条件</button>
    </form>
    <div class="combo-grid107">
-    <label class="combo-field107" style="grid-column:1 / -1">定数口径
+    <label class="combo-field107" style="grid-column:1 / -1">使用定数
      <select id="comboFitted188">
       <option value="" ${s.fittedMode===''?'selected':''}>官方定数（默认）</option>
       <option value="hyb" ${s.fittedMode==='hyb'?'selected':''}>拟合定数 · 混合统计（站内+站外）</option>
@@ -2270,7 +2270,7 @@ function paintLeaderboardDOM107(){
 
  const snapshotTime=d?.refreshedAt?new Date(Number(d.refreshedAt)+8*3600000).toISOString().slice(0,16).replace('T',' ').replaceAll('-','/'):'';
  const refreshLabel=d?.refreshCadence==='hourly'?'每小时整点刷新':`每日 ${d?.refreshTime||'00:00'} 刷新`;
- const snapshotLabel=snapshotTime?` · 快照 ${snapshotTime} UTC+8`:d?.dayKey?` · ${d.dayKey}`:'';
+ const snapshotLabel=snapshotTime?` · 更新于 ${snapshotTime}`:d?.dayKey?` · ${d.dayKey}`:'';
  const isPctSort=lbState107.sort==='pct';
  const opToolbar=t==='op'?`<div class="lb-op-toolbar281">
   <span class="lb-refresh-tag108" title="${esc('每小时整点刷新'+snapshotLabel)}">整点刷新${snapshotTime?` · ${esc(snapshotTime.slice(5))}`:''}</span>
@@ -2303,11 +2303,11 @@ function paintLeaderboardDOM107(){
    ?`<div class="lb-empty107"><p class="err">${esc(lbState107.error)}</p><button type="button" class="btn small" id="lbRetryBtn107">重试</button></div>`
    :d?`${renderLbMyBanner107(d)}
     <div class="lb-list-head107">
-     <span>公示前 100 名（当前共 <b>${Number(d.totalEligible||0).toLocaleString()}</b> 名符合条件玩家）</span>
+     <span>共 <b>${Number(d.totalEligible||0).toLocaleString()}</b> 人，显示前 100 名</span>
      ${opToolbar||`<span class="lb-refresh-tag108">${esc(refreshLabel+snapshotLabel)}</span>`}
     </div>
     <div class="lb-list107">
-     ${(d.rows&&d.rows.length)?d.rows.map(r=>renderLbRow107(r,d.type)).join(''):'<div class="lb-empty107">当前榜单暂无符合条件的玩家记录</div>'}
+     ${(d.rows&&d.rows.length)?d.rows.map(r=>renderLbRow107(r,d.type)).join(''):'<div class="lb-empty107">还没有玩家上榜</div>'}
     </div>`:'';
  }
 

@@ -101,7 +101,7 @@ try{
 
  // Verify CN (pre-MATE) rules
  assert.equal(await page.locator('#plateRegion').inputValue(),'cn');
- assert.match(await page.locator('#versionPlateHost .plate-rule-pill').textContent(),/国服 · MATE 前口径/);
+ assert.match(await page.locator('#versionPlateHost .plate-rule-pill').textContent(),/国服 · MATE 之前的规则/);
  await page.locator('#versionPlateHost [data-plate-tier="gold"]').click();
  assert.match(await page.locator('#versionPlateHost .plate-rule-desc').textContent(),/OP% ≥ 97\.50%.*S\+（990,000）/);
  await page.locator('#versionPlateHost [data-plate-tier="platina"]').click();
@@ -129,7 +129,7 @@ try{
  for(const [reg,label] of [['intl','国际服'],['jp','日服']]){
   await page.locator('#plateRegion').selectOption(reg);
   await page.waitForFunction(lbl=>document.querySelector('#versionPlateHost .plate-rule-pill')?.textContent?.includes(lbl),label,{timeout:15000});
-  assert.match(await page.locator('#versionPlateHost .plate-rule-pill').textContent(),new RegExp(`${label} · MATE 口径`));
+  assert.match(await page.locator('#versionPlateHost .plate-rule-pill').textContent(),new RegExp(`${label} · MATE 规则`));
   await page.locator('#versionPlateHost [data-plate-tier="gold"]').click();
   assert.match(await page.locator('#versionPlateHost .plate-rule-desc').textContent(),/OP% ≥ 97\.50%.*S（975,000）/);
   await page.locator('#versionPlateHost [data-plate-tier="platina"]').click();
