@@ -96,6 +96,14 @@ try{
    assert.deepEqual(cells,{total:9,columns:3,rows:3},width+'px mobile sample grid');
   }
  }
+ await page.locator('[data-community-mode=chunirec]').click();
+ await page.locator('#externalExport108').waitFor();
+ for(const [width,height] of [[320,568],[375,812],[390,844]]){
+  await page.setViewportSize({width,height});
+  const exportAlign=await page.locator('#externalExport108').evaluate(el=>({marginLeft:getComputedStyle(el).marginLeft,hidden:el.hidden}));
+  assert.equal(exportAlign.hidden,false,width+'px 导出样本 CSV must be visible');
+  assert.equal(exportAlign.marginLeft,'0px',width+'px 导出样本 CSV must keep margin-left 0, got '+exportAlign.marginLeft);
+ }
  assert.deepEqual(errors,[]);
  console.log('PASS community: cumulative MAX through S, exact rate ordering, 3×3 mobile cells, and source-specific external statistics.');
 }finally{
