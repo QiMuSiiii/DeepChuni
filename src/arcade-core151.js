@@ -7,7 +7,7 @@ let chartleCache151=null,chartleTask151=null;
 let chartleCropsCache151=null,chartleCropsTask151=null;
 let songDirCache152={key:'',list:null};
 let activeArcadeTab151='guess';
-let activeCommandTab151='qq';
+let activeCommandTab151='combo';
 let chartViewerOrigin164=null;
 let secondaryGuessLoad164={owner:'',promise:null};
 const tabRenderers151={};
@@ -710,33 +710,9 @@ function createSongAutocomplete151(inputEl,listEl,opts={}){
  };
 }
 
+// QQ commands live on /qq-bot, made from the bot's own list; this dialog only explains the site's own filters.
+function openQQCommands(){location.assign('/qq-bot?theme='+encodeURIComponent(document.body?.dataset?.artTheme||'xvx')+'#cmds');}
 // COMMAND FORMAT GUIDE DIALOG (#commandGuideDialog151)
-const QQ_CMD_GROUPS151=[
- {
-  title:'公开查谱与排行（无需绑定）',
-  items:[
-   {short:'ds 14+',full:'定数表 14+',desc:'指定等级完整定数长图，可加版本/曲库后缀',demos:['ds 14+','ds 14+ 2026','ds 13 jp pl']},
-   {short:'ds 14.8',full:'定数查歌 14.8',desc:'输入小数自动按细定数查歌',demos:['ds 14.8','ds 15.2 jp mate']},
-   {short:'cg 外神 / cg 外神 mas',full:'查歌 外神 / 查歌 外神 MAS',desc:'不带难度回乐曲总览图，带 EXP/MAS/ULT/WE 直出高清谱面',demos:['cg Daphnis','cg 外神 mas','歌 2339 ult']},
-   {short:'sj 14 mas',full:'随机 14 MAS',desc:'按等级与难度随机抽曲',demos:['sj 14+','sj 14 mas']},
-   {short:'猜歌 / 看谱猜歌 / 小游戏',full:'群内互动猜歌小游戏（5 玩法 · 支持限定范围）',desc:'支持限定等级(14+/14-14+)、定数(14.5-15.4)、乐曲种类(原创/东方/术力口等)、版本(origin~mate)、区服与黑谱；猜中/揭晓统一发查歌乐曲总览卡',demos:['小游戏','猜歌 原创 14+','看谱猜歌 东方 14.0-14.9','开字母 luminous 日服','wordle 术力口','高低擂台 偏难']},
-   {short:'sss 15 / sssp 14.9 日服曲库',full:'鸟率 / 鸟加率 / AJ率 / AJC率',desc:'默认国服曲库与国服定数，加「日服 / 日服曲库 / jp」切日服曲库与日服定数（加 cs 切 CS）',demos:['sss 15','sssp 14.9 日服曲库','aj 15.5 jp','ajc 15 cs asc']}
-  ]
- },
- {
-  title:'个人查分长图（需先「绑定」）',
-  items:[
-   {short:'b / 混合b50 / 拟合b50',full:'B50 / 混合 B50 / 拟合定数 B50',desc:'b 为官方 B30+N20；混合b50 不分新旧曲；拟合b50 / nhb50 按三版拟合定数算 B50（默认混合，可选 站内/站外）',demos:['b','混合b50 mate','拟合b50','nhb50 站内','nhb30 站外']},
-   {short:'数据源 / 合并数据源',full:'切源 / 选源 / 多源合并',desc:'查看或切换默认查分数据源，支持开启/指定多源合并（取最优/补全）及单次 源:水鱼',demos:['数据源','切源 水鱼','合并数据源','合并数据源 1+2','合并数据源 关闭']},
-   {short:'fb 拟合 / fb 倒挂',full:'分表 拟合 / 分表 低难度OP更高',desc:'自定义条件分表（拟合定数 / 寸 / 名刀 / 1J / 倒挂 / 流派 / 谱师，最高 200 首）',demos:['fb 拟合','fb 拟合站内','fb AJ50','fb 倒挂','fb 东方紫寸50']},
-   {short:'版本称号 origin',full:'称号进度 / legend / tribute / spirit',desc:'按等级分类查版本称号进度；玩家称号换为所查称号（达成点亮 / 未达成灰显）',demos:['版本称号 origin','legend verse','tribute sun+','spirit 失乐园 全难度']},
-   {short:'fs 13+ 已游玩',full:'分数列表 13+ 已游玩/全部',desc:'支持「已游玩」或「全部」，可加 asc 升序与国际服 / 含删除曲',demos:['fs 13+ 已游玩','fs 14+ 全部','fs 14 mas asc']},
-   {short:'op / op 14+ 细定数',full:'我的OP / 等级细定数 / 分类OP',desc:'默认玩家 OP 构成（LV 10–15+，日服含 16）；全谱面需加「全谱」',demos:['op','op 14+ 细定数','op 等级 主题:mate','op 定数 全谱']},
-   {short:'cf daphnis mas',full:'查分 Daphnis MAS',desc:'单曲个人最佳成绩与定数明细',demos:['cf Daphnis MAS','分 外神']}
-  ]
- }
-];
-
 const COMBO_CMD_DEMOS151=[
  {cmd:'拟合50',title:'拟合 B50（混合）',desc:'按站内+站外混合拟合定数重算 B50（MAS/ULT/EXP≥12）'},
  {cmd:'拟合站内50',title:'拟合 B50（站内）',desc:'按站内统计版拟合定数重算 B50（也支持「拟合站外50」）'},
@@ -752,58 +728,23 @@ const COMBO_CMD_DEMOS151=[
  {cmd:'单曲50 76',title:'单曲 ×50',desc:'单张谱面填满 50 格模拟理论 B50'}
 ];
 
-function openCommandGuide151(initialTab='qq'){
+function openCommandGuide151(initialTab='combo'){
  if(typeof window.ensureCss198==='function')window.ensureCss198('arcade');
- activeCommandTab151=['qq','combo','keys'].includes(initialTab)?initialTab:'qq';
+ activeCommandTab151=initialTab==='keys'?'keys':'combo';
  let d=document.getElementById('commandGuideDialog151');
  if(!d){
   d=document.createElement('dialog');
-  d.id='commandGuideDialog151';d.setAttribute('aria-label','指令速查');
+  d.id='commandGuideDialog151';d.setAttribute('aria-label','自定义分表写法');
   d.className='arcade-dialog151 cmd-guide-dialog151';
   document.body.append(d);
  }
  const paint=()=>{
   const tabs=[
-   ['qq','QQ 机器人'],
    ['combo','自定义分表'],
    ['keys','版本与快捷键']
   ];
   let bodyHtml='';
-  if(activeCommandTab151==='qq'){
-   bodyHtml=`
-    <div class="cmd-tip-bar151">
-     <span>群聊先 <code>@大肥鹅</code>，私聊直发；支持无空格连写（<code>ds14+</code> / <code>fs13+</code> / <code>fb倒挂</code>），兼容旧全称。</span>
-     <a class="cmd-bind-link151" href="/qq-bot?theme=${encodeURIComponent(document.body?.dataset?.artTheme||'xvx')}">QQ 绑定</a>
-    </div>
-    <div class="cmd-params-strip151">
-     <span><code>2027</code> 默认</span>
-     <span><code>2026</code></span>
-     <span><code>mate</code>/<code>xvx</code>/<code>xv</code>/<code>vrs</code>/<code>pl</code></span>
-     <span><code>cn</code>/<code>jp</code>/<code>intl</code></span>
-     <span><code>含删除曲</code></span>
-     <span><code>已游玩</code>/<code>全部</code></span>
-     <span><code>asc</code></span>
-     <span><code>全谱</code></span>
-     <span><code>主题:air/origin/sun</code></span>
-    </div>
-    ${QQ_CMD_GROUPS151.map(g=>`
-     <section class="cmd-section151">
-      <h3>${esc151(g.title)}</h3>
-      <div class="cmd-card-grid151">
-       ${g.items.map(it=>`
-        <article class="cmd-card151">
-         <div class="cmd-card-head151">
-          <code class="cmd-short151">${esc151(it.short)}</code>
-          <span class="cmd-full151">原：${esc151(it.full)}</span>
-         </div>
-         <p class="cmd-desc151">${esc151(it.desc)}</p>
-         <div class="cmd-demo-chips151">
-          ${it.demos.map(dm=>`<button type="button" class="cmd-demo-btn151" data-copy-cmd="${esc151(dm)}" title="点击复制"><span>${esc151(dm)}</span><em>复制</em></button>`).join('')}
-         </div>
-        </article>`).join('')}
-      </div>
-     </section>`).join('')}`;
-  }else if(activeCommandTab151==='combo'){
+  if(activeCommandTab151==='combo'){
    bodyHtml=`
     <div class="cmd-tip-bar151">
      <span>在「B50 → 自定义分表」拼接 <code>流派 / 版本 / 难度 / 定数 / 谱师 / 条件 / 曲数</code>，点右侧可一键试用。</span>
@@ -851,11 +792,11 @@ function openCommandGuide151(initialTab='qq'){
   d.innerHTML=`
    <form method="dialog" class="dialoghead arcade-head151">
     <div class="arcade-head-title151">
-     <h2>指令速查</h2>
+     <h2>自定义分表写法</h2>
     </div>
-    <button type="submit" class="btn small arcade-close-btn152" id="cmdGuideCloseBtn152" aria-label="关闭指令速查">关闭</button>
+    <button type="submit" class="btn small arcade-close-btn152" id="cmdGuideCloseBtn152" aria-label="关闭">关闭</button>
    </form>
-   <div class="arcade-tabs151 cmd-seg-tabs151" role="tablist" aria-label="指令分类">
+   <div class="arcade-tabs151 cmd-seg-tabs151" role="tablist" aria-label="说明分类">
     ${tabs.map(([id,label])=>`<button type="button" class="arcade-tab151${activeCommandTab151===id?' is-active':''}" data-cmd-tab="${id}" role="tab" aria-selected="${activeCommandTab151===id}">${esc151(label)}</button>`).join('')}
    </div>
    <div class="arcade-body151 cmd-guide-body151">${bodyHtml}</div>`;
@@ -1036,7 +977,7 @@ function openArcadeHub151(targetTab='guess',payload=null){
     ${ARCADE_TABS151.map(t=>`<button type="button" class="arcade-tab151" data-arcade-tab="${t.id}" role="tab" aria-selected="false"><span>${esc151(t.label)}</span></button>`).join('')}
    </div>
    <div class="arcade-body151" id="arcadeTabContent151"></div>`;
-  d.querySelector('#arcadeOpenCmdBtn151').onclick=()=>{openCommandGuide151('qq');};
+  d.querySelector('#arcadeOpenCmdBtn151').onclick=openQQCommands;
   d.querySelector('#arcadeCloseBtn152').onclick=e=>{e.preventDefault();d.close();};
   d.querySelectorAll('[data-arcade-tab]').forEach(btn=>{
    btn.onclick=()=>{
@@ -1182,7 +1123,7 @@ function registerToolboxEntries151(){
   {id:'guess-hub',homeId:'homeGuessHub151',shortLabel:'小游戏',label:'小游戏 · 猜歌大厅',icon:'',desc:'Wordle / 看谱 / 曲绘 / 开字母',run:()=>{document.getElementById('toolboxDialog')?.close();if(typeof goto==='function')goto('games');else openArcadeHub151('guess');}},
   {id:'tierlist',homeId:'homeTierList151',shortLabel:'梯度表',label:'夯？人上人？拉完了……',icon:'',desc:'自建 TierMaker 梯度表导图',run:()=>openArcadeHub151('tierlist')},
   {id:'bingo',homeId:'homeBingo151',shortLabel:'出勤宾果',label:'出勤宾果',icon:'',desc:'推鸟/鸟加/AJ/OP专图 · 筛选排除',run:()=>openArcadeHub151('bingo')},
-  {id:'cmd-guide',homeId:'homeCmdGuide151',shortLabel:'指令速查',label:'指令速查',icon:'',desc:'QQ 机器人与分表指令',run:()=>openCommandGuide151('qq')}
+  {id:'cmd-guide',homeId:'homeCmdGuide151',shortLabel:'指令速查',label:'指令速查',icon:'',desc:'QQ 机器人的全部指令，点一下就能复制',run:openQQCommands}
  ];
  const fbIdx=HOME_TOOL_LIST.findIndex(x=>x.id==='feedback');
  let insertPos=fbIdx>=0?fbIdx:HOME_TOOL_LIST.length;

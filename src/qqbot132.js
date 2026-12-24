@@ -1325,7 +1325,7 @@ main{width:min(760px,100%);align-self:flex-start;background:var(--card);border:1
 <div class="qb-body">
  ${notice?`<p role="status" class="qb-status">${qqEsc(notice)}</p>`:''}
  ${controls}
- <section class="qb-cmds" aria-label="指令">
+ <section class="qb-cmds" id="cmds" aria-label="指令">
   <h2>指令</h2>
   <p>点一下指令就能复制，再发到群聊或私聊。色块里的词写哪个都行。想换歌名、区服、难度，点「调参数」选好再复制。</p>
   <nav class="qb-nav" aria-label="指令分类">${cmdNav}</nav>

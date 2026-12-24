@@ -33,6 +33,9 @@ try{
  await row('我的 B50').locator('input').fill('80');
  await row('我的 B50').getByLabel('主题').last().selectOption('air');
  assert.equal(await command('我的 B50'),'b80 主题:air');
+ // 指令速查 in the toolbox opens this page at the commands.
+ await page.goto(server.url);await page.waitForFunction(()=>typeof runHomeTool==='function'&&!!current&&!document.body.classList.contains('app-loading'));
+ await page.evaluate(()=>runHomeTool('cmd-guide'));await page.waitForURL(/\/qq-bot\?theme=.*#cmds$/);await page.locator('#cmds h2').waitFor();
  assert.deepEqual(errors,[]);
  console.log('PASS /qq-bot parameter panel: '+texts.length+' panels');
 }finally{await browser.close();await server.close();}
