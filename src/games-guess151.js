@@ -158,16 +158,16 @@ function renderWordle151(panel){
     <input type="search" id="wdInput151" placeholder="输入曲名 / 别名 / 拼音" autocomplete="off">
     <div class="ac151-list" id="wdAcList151" hidden role="listbox"></div>
    </div>
-   <button type="button" class="btn small" id="wdGiveUp151">放弃揭晓</button>
+   <button type="button" class="btn small" id="wdGiveUp151">看答案</button>
   </div>`:''}
   ${revealHtml}
-  <p class="wd151-legend313">版本：<b class="wd151-ar is-early">早·EARLY</b> 猜早了（目标更晚） · <b class="wd151-ar is-late">晚·LATE</b> 猜晚了（目标更早） · 数值 <b>↑↓</b> 目标更高 / 更低</p>
-  <div class="wd151-table-wrap" tabindex="0" role="group" aria-label="猜测记录">
+  <p class="wd151-legend313"><span><b class="wd151-key is-hit"></b>一致</span><span><b class="wd151-key is-near"></b>接近（版本差 1 代、BPM ±15、定数 ±0.3、物量 ±150 以内）</span><span><b class="wd151-ar is-early">早·EARLY</b> 要猜更晚的版本</span><span><b class="wd151-ar is-late">晚·LATE</b> 要猜更早的版本</span><span><b>↑</b> 目标更高，<b>↓</b> 更低</span></p>
+  ${rowsHtml?`<div class="wd151-table-wrap" tabindex="0" role="group" aria-label="猜测记录">
    <table class="wd151-table">
     <thead><tr><th>曲目</th><th>版本</th><th>乐曲分类</th><th>曲师</th><th>MAS谱师</th><th>BPM</th><th>MAS定数</th><th>MAS物量</th></tr></thead>
-    <tbody>${rowsHtml||'<tr><td colspan="8" class="wd151-empty">绿色=完全一致 · 琥珀色=接近（版本相差≤1代 / BPM ±15 / 定数 ±0.3 / 物量 ±150）· 版本标 早·EARLY（猜早了，目标更晚）/ 晚·LATE（猜晚了，目标更早）</td></tr>'}</tbody>
+    <tbody>${rowsHtml}</tbody>
    </table>
-  </div>`;
+  </div>`:''}`;
 
  panel.querySelectorAll('[data-wd-mode]').forEach(b=>{
   b.onclick=()=>{s.mode=b.dataset.wdMode;s.seed=Date.now()%999999;initWordle151();renderWordle151(panel);};
@@ -315,7 +315,7 @@ function renderLens151(panel){
     </div>
     <div class="cl151-input-actions" style="margin-top:8px">
      <button type="button" class="btn small" id="lensSkip151">放宽视角 (+线索)</button>
-     <button type="button" class="btn small" id="lensGiveUp151">放弃揭晓</button>
+     <button type="button" class="btn small" id="lensGiveUp151">看答案</button>
     </div>`:`
     <div class="gs151-reveal${s.won?' is-won':' is-lost'}">
      <div>

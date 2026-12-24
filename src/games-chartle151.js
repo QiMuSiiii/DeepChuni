@@ -832,7 +832,7 @@ function paintChartle151(host,sdvxIndex,cropsIndex){
        <button type="button" class="btn small" id="clHintExpandBtn164"${!s.sheetMedia?.ready||s.visibleMeasures>=MAX_MEASURES164?' disabled':''} title="消耗 1 轮，将当前实谱向后扩展 2 个小节">扩展谱面 (+2小节)</button>
        <button type="button" class="btn small" id="clHintIntelBtn164"${s.clueLevel>=7?' disabled':''} title="消耗 1 轮，揭露下一条歌曲情报">揭露歌曲情报</button>
        <button type="button" class="btn small" id="clHintRerollBtn164"${!s.sheetMedia?.ready||totalSegs<=1?' disabled':''} title="跳过一次情报提示，重新抽取该曲另一段 2 小节实谱">换一段 2 小节</button>
-       <button type="button" class="btn small" id="clGiveUpBtn151">放弃揭晓</button>
+       <button type="button" class="btn small" id="clGiveUpBtn151">看答案</button>
       </div>
      </div>`:''}
      ${revealHtml}

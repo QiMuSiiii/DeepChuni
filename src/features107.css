@@ -1931,7 +1931,7 @@ body[data-art-theme="mate"] .lb-diff-btn107.active b,
   .lb-header107 { gap: 10px; padding-bottom: 12px; margin-bottom: 12px; }
   .lb-header107 h2 { font-size: 19px; }
   .lb-tabs107 { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; }
-  .lb-tabs107 .btn { width: 100%; min-height: 28px; padding: 0 2px; font-size: 10.5px; letter-spacing: -0.25px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; justify-content: center; gap: 2px; }
+  .lb-tabs107 .btn { width: 100%; min-height: 28px; padding: 0 2px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; justify-content: center; gap: 2px; }
   .lb-song-panel107 { padding: 10px 12px; margin-bottom: 10px; }
   .lb-song-search-row107 { margin-bottom: 8px; }
   .lb-selected-song-card107 { align-items: center; gap: 8px 10px; padding-top: 8px; }
@@ -2012,7 +2012,6 @@ body[data-art-theme="mate"] .lb-diff-btn107.active b,
   }
 }
 @media (max-width: 380px) {
-  .lb-tabs107 .btn { font-size: 10.5px !important; padding: 5px 2px !important; }
   .lb-row107 { grid-template-columns: 46px 38px minmax(0, 1fr); gap: 7px 8px; padding: 10px; }
   .lb-rank-box107 { min-width: 44px; padding: 4px 3px; }
   .lb-rank-num107 { font-size: 13px; }
@@ -5361,7 +5360,7 @@ body .lb-row-metric107 small {
   body .lb-tabs107 .btn {
     min-height: 28px;
     padding: 0 4px;
-    font-size: 11.5px;
+    font-size: 13px;
   }
   body .lb-song-panel107 {
     padding: 8px 9px;
@@ -5398,7 +5397,7 @@ body .lb-row-metric107 small {
     border-radius: 8px;
   }
   body .lb-my-tag107 {
-    font-size: 8.5px;
+    font-size: 10px;
   }
   body .lb-my-rank-num107 {
     font-size: 12.5px;
@@ -5415,7 +5414,7 @@ body .lb-row-metric107 small {
     font-size: 12.5px;
   }
   body .lb-my-sub107 {
-    font-size: 9.5px;
+    font-size: 11px;
   }
   body .lb-my-metric107 {
     display: block !important;
@@ -5431,7 +5430,7 @@ body .lb-row-metric107 small {
     line-height: 1.12;
   }
   body .lb-my-meta107 {
-    font-size: 9.5px;
+    font-size: 11px;
     margin-top: 1px;
   }
   /* Compact single-row Player Card — NO bottom stacking or wasted vertical space */
@@ -5458,7 +5457,7 @@ body .lb-row-metric107 small {
     font-size: 10.5px;
   }
   body .lb-tied-tag107 {
-    font-size: 8.5px;
+    font-size: 10px;
     margin-top: 0;
   }
   body .lb-avatar107 {
@@ -5485,15 +5484,15 @@ body .lb-row-metric107 small {
   }
   body .lb-me-pill107 {
     padding: 0 4px;
-    font-size: 9px;
+    font-size: 10px;
   }
   body .lb-prov-pill107 {
     padding: 0.5px 4px;
-    font-size: 9px;
+    font-size: 10px;
     gap: 2px;
   }
   body .lb-lv-tag107 {
-    font-size: 9.5px;
+    font-size: 10px;
   }
   body .lb-row107 {
     --lb-trophy-w: 150px;
@@ -5504,7 +5503,7 @@ body .lb-row-metric107 small {
   }
   body .lb-trophy-tag107 {
     padding: 1px 7px;
-    font-size: 9.5px;
+    font-size: 10px;
     line-height: 1.32;
   }
   body .lb-row107 .lb-trophy-tag107 {
@@ -5538,7 +5537,7 @@ body .lb-row-metric107 small {
   }
   body .lb-row-metric107 small {
     margin-top: 1px;
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: -0.2px;
     line-height: 1.2;
     display: flex !important;
@@ -5571,11 +5570,11 @@ body .lb-row-metric107 small {
   }
   body .lb-prov-pill107 {
     padding: 0.5px 3.5px;
-    font-size: 8.5px;
+    font-size: 10px;
     gap: 1.5px;
   }
   body .lb-lv-tag107 {
-    font-size: 9px;
+    font-size: 10px;
   }
 }
 
@@ -5602,17 +5601,17 @@ body .lb-row-metric107 small {
   }
   body .lb-prov-pill107 {
     padding: 0 3.5px;
-    font-size: 8.5px;
+    font-size: 10px;
   }
   body .lb-lv-tag107 {
-    font-size: 8.5px;
+    font-size: 10px;
   }
   body .lb-row107 .lb-main-val107,
   body .lb-row107 .lb-main-val107.scorevalue {
     font-size: 13px !important;
   }
   body .lb-row-metric107 small {
-    font-size: 9px;
+    font-size: 11px;
   }
 }
 
