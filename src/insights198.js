@@ -1111,7 +1111,7 @@ async function openRivalCompare199(opts={}){
   }else if(!cmp){
    mainHtml=`
     <div class="rv199-empty-box">
-     <p>${state.loggedIn?'还没有绑定劲敌。输入已开启「劲敌授权」好友的专属短链名或用户名即可添加（最多 10 位）；也可以先点击上方「演示模式」预览对角散点图！':'登录后即可绑定最多 10 位好友进行跨账号 1v1 踩头对比；点击「演示模式」即可用当前成绩体验散点图与一键复仇待打。'}</p>
+     <p>${state.loggedIn?'还没有劲敌。好友在账号中心的「隐私设置」里允许后，输入对方的用户名就能添加（最多 10 位）；也可以先点上方「演示模式」看看效果。':'登录后可以添加最多 10 位好友，逐首比较成绩；也可以先点「演示模式」看看效果。'}</p>
      <button type="button" class="btn gold small" id="rvEnterDemoBtn199">用当前成绩体验演示劲敌</button>
     </div>`;
   }else{
@@ -1167,7 +1167,7 @@ async function openRivalCompare199(opts={}){
      <form class="rv199-add-form" id="rvAddForm199">
       <input type="text" id="rvTargetInput199" aria-label="好友专属短链名或用户名" maxlength="40" autocomplete="off">
       <button type="submit" class="btn gold small">+ 添加劲敌 (${state.rivals.length}/10)</button>
-      <button type="button" class="btn small" id="rvOpenShowcaseBtn199">隐私与展柜（${state.self.rivalEnabled?'已开':'未开'}）</button>
+      <button type="button" class="btn small" id="rvOpenShowcaseBtn199">隐私设置</button>
      </form>`:''}
     <div class="rv199-filters">
      <select id="rvLevelSel199" aria-label="按等级筛选">
@@ -1196,9 +1196,7 @@ async function openRivalCompare199(opts={}){
     toast(e?.message||'添加劲敌失败');
    }
   });
-  body.querySelector('#rvOpenShowcaseBtn199')?.addEventListener('click',()=>{
-   openShowcaseSettings199();
-  });
+  body.querySelector('#rvOpenShowcaseBtn199')?.addEventListener('click',()=>window.openPrivacySettings());
   body.querySelector('#rvLevelSel199')?.addEventListener('change',async ev=>{
    state.level=ev.target.value;
    await loadCompare();
@@ -1309,8 +1307,7 @@ function ensureShowcaseDialog199(){
  dlg.innerHTML=`
   <form method="dialog" class="dialoghead insight198-head">
    <div>
-    <h2 id="showcaseTitle199">公开个人展柜 &amp; 劲敌隐私设置</h2>
-    <p class="insight198-sub">默认完全隐私关闭；主动开启后可分享专属个人展柜链接，或允许好友进行 1v1 成绩对比</p>
+    <h2 id="showcaseTitle199">个人展柜</h2>
    </div>
    <button class="btn small insight198-close" value="close" aria-label="关闭">关闭</button>
   </form>
@@ -1328,7 +1325,7 @@ async function openShowcaseSettings199(){
  if(!loggedIn){
   body.innerHTML=`
    <div class="rv199-empty-box">
-    <p>请先登录本站账号，再配置公开个人展柜与劲敌 1v1 授权；所有隐私开关默认关闭。</p>
+    <p>登录后可以做一个自己的展柜，把链接发给朋友看。</p>
     <button type="button" class="btn gold small" id="scLoginBtn199">去登录 / 注册</button>
    </div>`;
   body.querySelector('#scLoginBtn199')?.addEventListener('click',()=>{
@@ -1336,7 +1333,7 @@ async function openShowcaseSettings199(){
   });
   return;
  }
- body.innerHTML='<p class="insight198-loading">正在读取展柜与隐私配置…</p>';
+ body.innerHTML='<p class="insight198-loading">正在读取…</p>';
  let settings={handle:'',showcaseEnabled:false,rivalEnabled:false,bio:'',pinnedCharts:[]};
  try{
   const res=await api('/api/showcase/settings');
@@ -1362,16 +1359,8 @@ async function openShowcaseSettings199(){
    :playedRows.slice(0,8);
 
   body.innerHTML=`
-   <div class="sc199-privacy-note">隐私保护原则：公开个人展柜与劲敌 1v1 对比均默认关闭；关闭后外部链接会立即失效，且不允许好友拉取对比成绩。</div>
+   <div class="sc199-state"><span>${settings.showcaseEnabled?'公开中，拿到链接的人都能看到。':'还没有公开，只有你能看到这里的内容。'}</span><button type="button" class="btn small" id="scPrivacy199">${settings.showcaseEnabled?'隐私设置':'去公开'}</button></div>
    <form class="sc199-form" id="scForm199">
-    <label class="sc199-toggle">
-     <input type="checkbox" id="scShowcaseToggle199" ${settings.showcaseEnabled?'checked':''}>
-     <span><b>开启公开个人展柜（只读页）</b><small>允许任何拥有你专属链接的人浏览 Rating、OP、3 首生涯代表作与 B50 前 10 曲</small></span>
-    </label>
-    <label class="sc199-toggle">
-     <input type="checkbox" id="scRivalToggle199" ${settings.rivalEnabled?'checked':''}>
-     <span><b>允许好友将我设为劲敌（1v1 成绩对比）</b><small>开启后，好友可凭你的专属短链名或账号用户名绑定你，进行同谱成绩对比</small></span>
-    </label>
     <div class="sc199-field-row">
      <label class="sc199-field">
       <span>专属短链名（3–24位小写字母、数字、下划线或短横线）</span>
@@ -1417,19 +1406,24 @@ async function openShowcaseSettings199(){
      </div>
     </div>
     <div class="sc199-actions">
-     <button type="submit" class="btn gold" id="scSaveBtn199">保存展柜与隐私设置</button>
+     <button type="submit" class="btn gold" id="scSaveBtn199">保存展柜</button>
     </div>
    </form>`;
 
   const syncDraft=()=>{
-   settings.showcaseEnabled=Boolean(body.querySelector('#scShowcaseToggle199')?.checked);
-   settings.rivalEnabled=Boolean(body.querySelector('#scRivalToggle199')?.checked);
    settings.handle=String(body.querySelector('#scHandleInput199')?.value||'').trim().toLowerCase();
    settings.bio=String(body.querySelector('#scBioInput199')?.value||'');
    body.querySelectorAll('[data-pin-note]').forEach(inp=>{
     const idx=Number(inp.dataset.pinNote);
     if(pinned[idx])pinned[idx].note=inp.value;
    });
+  };
+  body.querySelector('#scPrivacy199').onclick=()=>{
+   window.openPrivacySettings().then(()=>document.getElementById('privacyDialog')?.addEventListener('close',async()=>{
+    const res=await api('/api/showcase/settings').catch(()=>null);
+    if(!res?.settings||!dlg.open)return;
+    syncDraft();Object.assign(settings,{showcaseEnabled:res.settings.showcaseEnabled,rivalEnabled:res.settings.rivalEnabled,handle:settings.handle||res.settings.handle});paintForm();
+   },{once:true}));
   };
   body.querySelector('#scPinSearch199')?.addEventListener('input',ev=>{
    syncDraft();
@@ -1477,7 +1471,7 @@ async function openShowcaseSettings199(){
     });
     if(res?.settings){settings=res.settings;pinned=[...(settings.pinnedCharts||[])];}
     paintForm();
-    toast(settings.showcaseEnabled?'展柜已公开，可点击上方按钮复制分享链接':'已保存展柜与隐私设置');
+    toast('展柜已保存');
    }catch(e){
     toast(e?.message||'保存失败');
     if(saveBtn)saveBtn.disabled=false;

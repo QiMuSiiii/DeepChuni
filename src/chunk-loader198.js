@@ -364,6 +364,7 @@ window.openRivalCompare199=async function(...args){
  if(guard?.cancelled)return;
  return window.DeepChuniInsights198?.openRivalCompare?.(...args);
 };
+window.openPrivacySettings=()=>ensureChunk198('lb-settings').then(()=>window.openPrivacySettings()).catch(()=>toast('隐私设置加载失败，请重试'));
 window.openShowcaseSettings199=async function(...args){
  const guard=window.__dcLazyToolGuard198||null;
  await ensureChunk198('insights198');

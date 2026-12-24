@@ -3771,7 +3771,8 @@ if(typeof renderAccountCenter==='function'){
   const body=$('#siteAccountBody');
   if(body&&!$('#accountToolsRow106')){
    const toolsHost=body.querySelector('.account-head-actions93');
-   (toolsHost||body).insertAdjacentHTML(toolsHost?'afterbegin':'beforeend','<div id="accountToolsRow106"><button type="button" class="btn small" id="accountAvatarLibraryBtn106">角色收藏</button><button type="button" class="btn small" id="accountAppearanceBtn106">外观设置</button></div>');
+   (toolsHost||body).insertAdjacentHTML(toolsHost?'afterbegin':'beforeend','<div id="accountToolsRow106"><button type="button" class="btn small" id="accountAvatarLibraryBtn106">角色收藏</button><button type="button" class="btn small" id="accountAppearanceBtn106">外观设置</button><button type="button" class="btn small" id="accountPrivacyBtn">隐私设置</button></div>');
+   $('#accountPrivacyBtn').onclick=()=>window.openPrivacySettings();
    $('#accountAvatarLibraryBtn106').onclick=()=>{if(typeof openAvatarLibrary==='function')openAvatarLibrary();};
    $('#accountAppearanceBtn106').onclick=()=>{$('#appearanceBtn')?.click();};
   }
@@ -3806,24 +3807,21 @@ if(typeof renderAccountCenter==='function'){
    const eligible=s.sampleEligible!==false&&!['csv','manual'].includes(s.provider)&&s.mode!=='csv'&&s.mode!=='manual';
    const optedOut=Boolean(s.sampleOptedOut);
    const isActive=String(sid)===String(activeId);
-   let flagCls='is-off',flagText='不计入站内统计',actionHtml='';
+   let flagCls='is-off',flagText='不计入站内统计';
    if(eligible){
     if(optedOut){
-     flagText='已撤回样本';
-     actionHtml=`<button type="button" class="btn small source105-sample-btn is-restore" data-sample-restore106="${esc(sid)}">重新纳入样本</button>`;
+     flagText='已退出站内统计';
     }else if(isActive){
      flagCls='is-ok';
      flagText='已纳入站内统计';
-     actionHtml=`<button type="button" class="textbtn source105-sample-btn is-withdraw" data-sample-withdraw106="${esc(sid)}">撤回样本</button>`;
     }else{
      flagText='备用源（切换后计入）';
-     actionHtml=`<button type="button" class="textbtn source105-sample-btn is-withdraw" data-sample-withdraw106="${esc(sid)}">撤回样本</button>`;
     }
    }
    const row=document.createElement('div');
    row.className='source105-tag-row';
    const tagEditor=['json','csv'].includes(s.provider)?`<label>档案归属 <select data-source-tag105="${esc(sid)}"><option value="cn_arcade" ${tag==='cn_arcade'?'selected':''}>国服 / 默认</option><option value="hand" ${tag==='hand'?'selected':''}>手台 / 跨区来源</option><option value="other" ${tag==='other'?'selected':''}>其他归档</option></select></label>`:'';
-   row.innerHTML=`${tagEditor}<span class="source105-sample-flag ${flagCls}">${flagText}</span>${actionHtml}`;
+   row.innerHTML=`${tagEditor}<span class="source105-sample-flag ${flagCls}">${flagText}</span>`;
    const acts=card.querySelector('.source79-actions');
    if(acts)acts.before(row);else card.append(row);
    const tagSelect=row.querySelector('select');
@@ -3836,28 +3834,6 @@ if(typeof renderAccountCenter==='function'){
      await refreshSession();renderAccountCenter();if(typeof updateCommunitySourceStatus==='function')updateCommunitySourceStatus();if(typeof setRows==='function')setRows();if(typeof render==='function')render();
      toast('已更新数据源归属标签');
     }catch(err){toast('修改失败：'+err.message);renderAccountCenter();}
-   };
-   const withdrawBtn=row.querySelector('[data-sample-withdraw106]');
-   if(withdrawBtn)withdrawBtn.onclick=async()=>{
-    withdrawBtn.disabled=true;
-    try{
-     await api('/api/sources/'+encodeURIComponent(sid)+'/sample',{method:'DELETE'});
-     s.sampleOptedOut=true;
-     if(window.idbCache105)window.idbCache105.invalidateSource(sid);
-     await refreshSession();renderAccountCenter();if(typeof updateCommunitySourceStatus==='function')updateCommunitySourceStatus();if($('#localCommunityPanel')?.dataset.ready&&typeof loadCommunity==='function')loadCommunity(true);
-     toast('已撤回该数据源的站内样本，后续更新不会再自动纳入');
-    }catch(err){toast('撤回失败：'+err.message);withdrawBtn.disabled=false;}
-   };
-   const restoreBtn=row.querySelector('[data-sample-restore106]');
-   if(restoreBtn)restoreBtn.onclick=async()=>{
-    restoreBtn.disabled=true;
-    try{
-     await api('/api/sources/'+encodeURIComponent(sid)+'/sample',{method:'POST',body:'{}'});
-     s.sampleOptedOut=false;
-     if(window.idbCache105)window.idbCache105.invalidateSource(sid);
-     await refreshSession();renderAccountCenter();if(typeof updateCommunitySourceStatus==='function')updateCommunitySourceStatus();if($('#localCommunityPanel')?.dataset.ready&&typeof loadCommunity==='function')loadCommunity(true);
-     toast('已恢复纳入站内统计');
-    }catch(err){toast('恢复失败：'+err.message);restoreBtn.disabled=false;}
    };
   });
  };

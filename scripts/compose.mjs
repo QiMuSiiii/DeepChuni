@@ -163,7 +163,7 @@ const chunkJsDefs198={
  stories:['story-archive139.js'],
  ch143:['constant-history143.js'],
  insights198:['insights198.js'],
- 'lb-settings':['leaderboard-settings.js'],
+ 'lb-settings':['leaderboard-settings.js','privacy-settings.js'],
  toolbox:['toolbox-dialog.js'],
  'rich-text-editor':['rich-text-editor.js']
 };

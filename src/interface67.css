@@ -8,7 +8,7 @@
 :is(.insight-dialog,#communityPage,#calculatorPage,.insight-home) .btn:disabled{opacity:.45;box-shadow:none}
 :is(.insight-dialog,#communityPage,#calculatorPage) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select){background:#fff;color:var(--ui-ink);border:1px solid var(--ui-line);border-radius:8px;min-height:44px;padding:9px 11px;font-size:14px;max-width:100%;min-width:0;box-sizing:border-box}
 :is(.insight-dialog,#communityPage,#calculatorPage) :is(input,select):focus-visible{outline:3px solid #bda2de55;outline-offset:1px;border-color:#9977b9}
-:is(.insight-dialog,#communityPage,#calculatorPage) input[type=checkbox]{width:18px!important;height:18px!important;min-height:18px!important;accent-color:#8160a5;flex-shrink:0}
+:is(.insight-dialog,#communityPage,#calculatorPage) input[type=checkbox]:not(.ui-switch){width:18px!important;height:18px!important;min-height:18px!important;accent-color:#8160a5;flex-shrink:0}
 .insight-dialog{border:1px solid #bca6d2;border-radius:17px;box-shadow:0 20px 70px #35234340;background:#fcfaff;max-height:90dvh;padding:20px;width:min(900px,calc(100vw - 26px))}
 .insight-dialog::backdrop{background:#21132f75;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);}
 .insight-dialog .dialoghead{background:linear-gradient(100deg,#f8f2fd,#effafa);border-bottom:1px solid var(--ui-line);padding:8px 0 12px;top:-20px;align-items:center;gap:10px}

@@ -1328,7 +1328,7 @@ function profileEditor(){const initDevEq=siteUser&&!isDemo(current)&&typeof acti
   </section>
 
   <section class="pe238-card">
-   <div class="pe238-sec-head"><b>目标 OP 与隐私显示</b></div>
+   <div class="pe238-sec-head"><b>目标 OP 与显示</b></div>
    <div class="pe238-target-row">
     <input id="profileTargetOpPct107" type="number" min="0.01" max="100" step="0.01" value="${settingsDraft.targetOpPct!=null&&settingsDraft.targetOpPct!==''?esc(settingsDraft.targetOpPct):''}" placeholder="自定义目标 OP%（如 99.50，留空按 0.01%）" aria-label="自定义目标 OP 达成率">
     <button type="button" class="btn small" id="clearProfileTargetOp107">恢复 0.01%</button>
