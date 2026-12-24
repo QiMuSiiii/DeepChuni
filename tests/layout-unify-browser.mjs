@@ -513,6 +513,50 @@ try {
   assert.ok(spread(hbKeys.map((k) => hdrBtns[k].h)) <= 1, `Header action button height mismatch: ${JSON.stringify(hdrBtns)}`);
   assert.equal(new Set(hbKeys.map((k) => hdrBtns[k].r)).size, 1, `Header action button radius mismatch: ${JSON.stringify(hdrBtns)}`);
 
+  for (const vp of [{ name: '375', width: 375, height: 812 }, { name: '390', width: 390, height: 844 }]) {
+    await guestPage.setViewportSize({ width: vp.width, height: vp.height });
+    await switchTab(guestPage, 'community');
+    const communityExport = await guestPage.evaluate(() => {
+      const el = document.querySelector('#communityPage > .section-title > .btn:not([hidden])');
+      if (!el) return null;
+      return { id: el.id, marginLeft: getComputedStyle(el).marginLeft };
+    });
+    assert.equal(communityExport?.id, 'externalExport108', `${vp.name}px community header must show 导出样本 CSV`);
+    assert.equal(communityExport.marginLeft, '0px', `${vp.name}px #externalExport108 must keep margin-left 0, got ${communityExport.marginLeft}`);
+
+    for (const [tab, sel] of [
+      ['games', '#gamesPage .games-page-actions167 > .btn'],
+      ['calculator', '#calculatorPage .calc-quick-tools > .btn'],
+    ]) {
+      await switchTab(guestPage, tab);
+      const marginLeft = await guestPage.evaluate((s) => {
+        const el = document.querySelector(s);
+        return el && el.getClientRects().length ? getComputedStyle(el).marginLeft : null;
+      }, sel);
+      if (marginLeft != null) assert.equal(marginLeft, '0px', `${vp.name}px ${tab} header button must keep margin-left 0, got ${marginLeft}`);
+    }
+
+    await authPage.setViewportSize({ width: vp.width, height: vp.height });
+    await switchTab(authPage, 'leaderboard');
+    const settingsAlign = await authPage.evaluate(() => {
+      const btn = document.querySelector('#leaderboardPage .lb-header107 > #openLeaderboardSettings, #leaderboardPage .lb-header107 > .leaderboard-settings-button');
+      const heading = document.querySelector('#leaderboardPage .leaderboard-heading');
+      const header = document.querySelector('#leaderboardPage .lb-header107');
+      if (!btn || !heading || !header) return null;
+      const settingsBox = btn.getBoundingClientRect();
+      const headingBox = heading.getBoundingClientRect();
+      const headerBox = header.getBoundingClientRect();
+      return {
+        rightOfTitle: settingsBox.x > headingBox.x + headingBox.width,
+        rightAligned: Math.abs((settingsBox.x + settingsBox.width) - (headerBox.x + headerBox.width)) <= 2,
+      };
+    });
+    assert.ok(settingsAlign, `${vp.name}px logged-in leaderboard must show 上榜设置`);
+    assert.equal(settingsAlign.rightOfTitle, true, `${vp.name}px 上榜设置 must sit to the right of the title`);
+    assert.equal(settingsAlign.rightAligned, true, `${vp.name}px 上榜设置 must stay right-aligned`);
+  }
+
+  await guestPage.setViewportSize({ width: 1440, height: 900 });
   await switchTab(guestPage, 'profile');
   const ctSel = await guestPage.evaluate(() => {
     const el = document.querySelector('#constantTools select');
