@@ -596,7 +596,49 @@ function gotoCalculatorWithChart(r){
 }
 function demoAccountBase(){const scores=charts.filter((c,i)=>i%13!==0).map((c,i)=>{const h=(c.id*17+c.level_index*113)%100;let score=h<15?1010000:h<35?1009000+(h*19%1000):h<60?1007500+(h*31%1500):h<72?1005000+(h*43%2500):h<84?1000000+(h*43%5000):h<90?990000+(h*71%10000):h<96?975000+(h*83%15000):950000+(h*73%25000);const combo=score===1010000?'alljusticecritical':h<38?'alljustice':h<65?'fullcombo':null;return{id:c.id,level_index:c.level_index,score,full_combo:combo,full_chain:h%8===0?'fullchain':null}});return{key:'demo',player:{name:'CHUNI PLAYER',rating:16.25},scores,time:Date.now()}}
 function calculator(){const c=Number($('#calcConstant').value),s=Number($('#calcScore').value);if(!$('#calcConstant').value.trim()||!$('#calcScore').value.trim()||!Number.isFinite(c)||c<1||c>17||!Number.isInteger(s)||s<0||s>1010000){$('#calcResult').textContent='请输入有效定数和分数';return}let op=power(c,s,$('#calcCombo').value),m=chartMaxOp(c);$('#calcResult').innerHTML=opFixed(op)+' <span class="calculator-result-detail">/ '+opFixed(m)+' OP · '+opFixed(op/m*100)+'%</span>'}
-function exportCSV(){let fields=['曲目ID','曲名','难度','等级','定数','分数','评级','FC/AJ','FULL CHAIN','Rating','OVER POWER','OP%'];const escCell=typeof csvEscapeCell==='function'?csvEscapeCell:(v=>'"'+String(v).replace(/^[=+@\t\r-]/,"'$&").replace(/"/g,'""')+'"');let csv='\ufeff'+[fields,...list.map(r=>[r.id,r.title,DIFF[r.level_index],r.level,r.constant??'',r.score??'',r.played?rankOf(r):'未游玩',r.full_combo||'',r.full_chain||'',r.rating===null?'':fixed(r.rating),r.op===null?'':fixed(r.op),r.op===null||!Number.isFinite(r.maxOp)?'':fixed(r.op/r.maxOp*100)])].map(row=>row.map(escCell).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='CHUNI_RECORD_'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);toast('已导出当前筛选的 '+list.length+' 条记录')}
+const LXNS_SCORE_CSV_HEADER='id,song_name,level,level_index,score,rating,over_power,clear,full_combo,full_chain,rank,upload_time,play_time';
+const LXNS_CSV_CLEARS=['catastrophy','absolute','brave','hard','clear','failed'];
+function lxnsCsvCell(v){const s=String(v??'');return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function formatLxnsCsvNumber(v){if(v==null||v==='')return '';const n=Number(v);return Number.isFinite(n)?String(n):'';}
+function formatLxnsCsvTime(v){
+ if(v==null||v==='')return '';
+ if(typeof v==='number'&&Number.isFinite(v))v=new Date(v).toISOString();
+ const s=String(v).trim();
+ if(!s)return '';
+ if(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s))return s;
+ if(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(s))return s+':00';
+ const t=Date.parse(s);
+ if(!Number.isFinite(t))return '';
+ const d=new Date(t),p=n=>String(n).padStart(2,'0');
+ return d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes())+':'+p(d.getUTCSeconds());
+}
+function lxnsCsvClear(r){
+ const c=String(r?.clear||'').trim().toLowerCase();
+ if(LXNS_CSV_CLEARS.includes(c))return c;
+ return Number(r?.score)>=800000?'clear':'failed';
+}
+function serializeLxnsScoreCSV(rows){
+ const body=(rows||[]).filter(r=>r&&Number.isInteger(Number(r.score))).map(r=>{
+  const score=Number(r.score);
+  return [r.id,r.song_name??r.title??'',r.level??'',r.level_index,score,formatLxnsCsvNumber(r.rating),formatLxnsCsvNumber(r.over_power??r.op),lxnsCsvClear({...r,score}),r.full_combo||'',r.full_chain||'',r.rank||rankOf({score}),formatLxnsCsvTime(r.upload_time),formatLxnsCsvTime(r.play_time)].map(lxnsCsvCell).join(',');
+ });
+ return [LXNS_SCORE_CSV_HEADER,...body].join('\n')+'\n';
+}
+function recordsLxnsScoreCSVRows(scoreList=list,payload=current){
+ const srcByKey=new Map((Array.isArray(payload?.scores)?payload.scores:[]).map(s=>[s.id+':'+s.level_index,s]));
+ const fallbackUpload=payload?.player?.upload_time||payload?.meta?.playerUploadedAt||'';
+ return (scoreList||[]).filter(r=>r.played&&Number.isInteger(r.score)).map(r=>{
+  const src=srcByKey.get(r.id+':'+r.level_index)||{},scoreChanged=Number.isInteger(src.score)&&src.score!==r.score;
+  const storedRating=src.rating==null||src.rating===''?NaN:Number(src.rating),storedOp=src.over_power==null||src.over_power===''?NaN:Number(src.over_power);
+  return {id:r.id,song_name:r.title||src.song_name||'',level:r.level||src.level||'',level_index:r.level_index,score:r.score,rating:!scoreChanged&&Number.isFinite(storedRating)?storedRating:r.rating,over_power:!scoreChanged&&Number.isFinite(storedOp)?storedOp:r.op,clear:r.clear||src.clear,full_combo:r.full_combo,full_chain:r.full_chain,rank:rankOf(r),upload_time:src.upload_time||r.upload_time||fallbackUpload,play_time:r.play_time||src.play_time||''};
+ });
+}
+function exportCSV(){
+ const rows=recordsLxnsScoreCSVRows();
+ if(!rows.length){toast('没有可导出的成绩');return;}
+ const csv=serializeLxnsScoreCSV(rows),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
+ a.href=url;a.download='CHUNI_RECORD_'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);toast('已导出当前筛选的 '+rows.length+' 条记录');
+}
 
 const AVATARS=[{"id": "avatar-blue-whale-reference", "name": "大肥鹅", "detail": "DeepChuni 吉祥物"}, {"id": "character-2410", "name": "混沌 · 调律主", "detail": "オメガ・クィントゥス · SEGA 官方立绘"}, {"id": "character-7750", "name": "Rebellion · 不动绝音", "detail": "不動 絶音 · SEGA 官方立绘"}, {"id": "character-7751", "name": "不动绝音 · 觉醒", "detail": "不動 絶音／漢の咆哮 · 游戏角色原图"}, {"id": "character-11780", "name": "雪男 · エイハヴ", "detail": "エイハヴ · SEGA 官方立绘"}, {"id": "character-11781", "name": "エイハヴ／命の理を破りし者", "detail": "エイハヴ／命の理を破りし者 · 游戏角色原图"}, {"id": "character-11460", "name": "蕾娜 · レナ", "detail": "レナ・イシュメイル · SEGA 官方立绘"}, {"id": "character-11461", "name": "正統なる大地の後継者 レナ", "detail": "正統なる大地の後継者 レナ · 游戏角色原图"}, {"id": "character-11790", "name": "不来方 とあ", "detail": "不来方 とあ · SEGA 官方立绘"}, {"id": "character-14420", "name": "觉醒者巴西安", "detail": "覚醒者バシアン · SEGA 官方立绘"}, {"id": "character-14380", "name": "ロト・トゥエルヴ", "detail": "ロト・トゥエルヴ · SEGA 官方立绘"}, {"id": "character-3280", "name": "スカイフェザー", "detail": "スカイフェザー · SEGA 官方立绘"}, {"id": "character-480", "name": "明坂 芹菜", "detail": "明坂 芹菜 · SEGA 官方立绘"}, {"id": "character-490", "name": "御形 アリシアナ", "detail": "御形 アリシアナ · SEGA 官方立绘"}, {"id": "character-500", "name": "天王洲 なずな", "detail": "天王洲 なずな · SEGA 官方立绘"}, {"id": "character-520", "name": "小仏 凪", "detail": "小仏 凪 · SEGA 官方立绘"}, {"id": "character-510", "name": "箱部 なる", "detail": "箱部 なる · SEGA 官方立绘"}, {"id": "irodori-sd-03", "name": "明坂 芹菜", "detail": "SD 插画"}, {"id": "irodori-sd-04", "name": "御形 アリシアナ", "detail": "SD 插画"}, {"id": "irodori-sd-05", "name": "天王洲 なずな", "detail": "SD 插画"}, {"id": "irodori-sd-06", "name": "小仏 凪", "detail": "SD 插画"}, {"id": "irodori-sd-07", "name": "箱部 なる", "detail": "SD 插画"}, {"id": "irodori-sd-08", "name": "月鈴 白奈", "detail": "SD 插画"}, {"id": "irodori-sd-09", "name": "月鈴 那知", "detail": "SD 插画"}, {"id": "mascot-0", "name": "中二企鹅", "detail": "经典造型"}, {"id": "mascot-4600", "name": "小二企鹅", "detail": "ショウニペンギン"}, {"id": "penguin-regeneration", "name": "Re:Generation", "detail": "Re:Generation · SEGA 官方立绘"}, {"id": "avatar-verse-x-god", "name": "Verse X · 企鹅神", "detail": "Verse X 曲绘 · 原版企鹅神"}, {"id": "mascot-2370", "name": "Sound Parade", "detail": "サウンドパレード！！"}, {"id": "mascot-4590", "name": "Messiah", "detail": "メシア"}, {"id": "mascot-7760", "name": "Lovely Heart", "detail": "ラブリーハート"}, {"id": "mascot-10300", "name": "Conductor", "detail": "コンダクター"}, {"id": "mascot-11660", "name": "Boku no Relation", "detail": "ボクノリレイション"}, {"id": "mascot-11690", "name": "8bit 双企鹅", "detail": "像素风组合"}, {"id": "mascot-18590", "name": "ゆっくり企鹅", "detail": "ゆっくりペンギン"}, {"id": "uni-character", "name": "UNI", "detail": "官方立绘"}, {"id": "navi", "name": "Navi", "detail": "官方导航机器人"}];
 function themeURL(id){return '/theme/'+encodeURIComponent(id)+'?v=258'}
