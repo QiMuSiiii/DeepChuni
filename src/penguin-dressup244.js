@@ -384,10 +384,6 @@
 
  function paintDressupUI(dlg){
   const items=wardrobeCache?.items||[];
-  const counts={};
-  for(const s of SLOTS)counts[s.key]=0;
-  for(const it of items)counts[it.slot]=(counts[it.slot]||0)+1;
-
   const q=searchQ.trim().normalize('NFKC').toLowerCase();
   const slotItems=items.filter(it=>it.slot===activeSlot&&(!q||it.name.normalize('NFKC').toLowerCase().includes(q)||String(it.id).includes(q)));
   const totalPages=Math.max(1,Math.ceil(slotItems.length/PAGE_SIZE));
@@ -400,19 +396,9 @@
   const stageEl=dlg.querySelector('#pg244Stage');
   if(stageEl)stageEl.innerHTML=buildStageLayersHtml(draftOutfit);
 
-  const slotsBar=dlg.querySelector('#pg244EquippedBar');
-  if(slotsBar){
-   slotsBar.innerHTML=SLOTS.map(s=>{
-    const id=draftOutfit[s.key];
-    const isDef=id===DEFAULTS[s.key];
-    const nm=itemNameById(id);
-    return `<button type="button" class="pg244-eq-chip${s.key===activeSlot?' is-active':''}${!isDef?' is-custom':''}" data-pg-slot="${s.key}" title="${esc(s.label)}：${esc(nm)}"><em>${esc(s.label)}</em><span>${esc(isDef?'默认':nm)}</span></button>`;
-   }).join('');
-  }
-
   const tabsEl=dlg.querySelector('#pg244Tabs');
   if(tabsEl){
-   tabsEl.innerHTML=SLOTS.map(s=>`<button type="button" class="pg244-tab${s.key===activeSlot?' is-active':''}" data-pg-slot="${s.key}" role="tab" aria-selected="${s.key===activeSlot}">${esc(s.label)} <small>${counts[s.key]||0}</small></button>`).join('');
+   tabsEl.innerHTML=SLOTS.map(s=>`<button type="button" class="pg244-tab${s.key===activeSlot?' is-active':''}${draftOutfit[s.key]!==DEFAULTS[s.key]?' is-custom':''}" data-pg-slot="${s.key}" role="tab" aria-selected="${s.key===activeSlot}" title="${esc(itemNameById(draftOutfit[s.key]))}">${esc(s.label)}</button>`).join('');
   }
 
   const gridEl=dlg.querySelector('#pg244Grid');
@@ -425,15 +411,17 @@
 
   const metaEl=dlg.querySelector('#pg244SlotMeta');
   if(metaEl){
-   metaEl.textContent=`${activeSlotMeta.label} (${activeSlotMeta.en}) · 当前：${itemNameById(curEquippedId)} · 共 ${slotItems.length} 件`;
+   metaEl.textContent=`${activeSlotMeta.label}：${curEquippedId===DEFAULTS[activeSlot]?'默认':itemNameById(curEquippedId)} · 共 ${slotItems.length} 件`;
   }
 
   const pagerEl=dlg.querySelector('#pg244Pager');
   if(pagerEl){
    pagerEl.innerHTML=`<button type="button" class="btn small" id="pg244Prev" ${curPage<=1?'disabled':''}>上一页</button><span>第 ${curPage} / ${totalPages} 页</span><button type="button" class="btn small" id="pg244Next" ${curPage>=totalPages?'disabled':''}>下一页</button>`;
+   // The grid scrolls by itself on a computer and with the whole dialog on a phone.
+   const showGridTop=()=>{dlg.querySelector('.pg244-wardrobe-scroll').scrollTop=0;if(getComputedStyle(dlg.querySelector('.pg244-wardrobe-scroll')).overflowY==='visible')dlg.scrollTop=0;};
    const prev=pagerEl.querySelector('#pg244Prev'),next=pagerEl.querySelector('#pg244Next');
-   if(prev)prev.onclick=()=>{curPage--;paintDressupUI(dlg);dlg.querySelector('.pg244-wardrobe-scroll')?.scrollTo?.(0,0);};
-   if(next)next.onclick=()=>{curPage++;paintDressupUI(dlg);dlg.querySelector('.pg244-wardrobe-scroll')?.scrollTo?.(0,0);};
+   if(prev)prev.onclick=()=>{curPage--;paintDressupUI(dlg);showGridTop();};
+   if(next)next.onclick=()=>{curPage++;paintDressupUI(dlg);showGridTop();};
   }
  }
 
@@ -445,7 +433,7 @@
   draftOutfit=loadSavedOutfit();
   dlg.innerHTML=`
    <div class="dialoghead pg244-dialoghead">
-    <div><h2>企鹅装扮 <small class="pg244-sub">CHUNITHM-NET AVATAR CUSTOMIZE</small></h2></div>
+    <div><h2>企鹅装扮</h2></div>
     <button type="button" class="textbtn pg244-close-btn" id="pg244Close">关闭</button>
    </div>
    <div class="pg244-body" id="pg244Body"><p role="status" class="pg244-loading">正在加载企鹅装扮目录…</p></div>
@@ -462,20 +450,19 @@
       <div class="pg244-stage-box">
        <div class="pg244-stage" id="pg244Stage"></div>
       </div>
-      <div class="pg244-eq-bar" id="pg244EquippedBar"></div>
       <div class="pg244-actions">
        <button type="button" class="btn gold small" id="pg244SaveBtn">保存装扮</button>
        <button type="button" class="btn gold small" id="pg244EquipBtn">设为头像与看板</button>
        <button type="button" class="btn small" id="pg244RandomBtn">随机搭配</button>
        <button type="button" class="btn small" id="pg244ResetBtn">还原默认</button>
-       <button type="button" class="btn small" id="pg244DownloadBtn">下载 PNG</button>
+       <button type="button" class="btn small" id="pg244DownloadBtn">下载图片</button>
       </div>
      </aside>
      <section class="pg244-wardrobe-col">
       <div class="pg244-tabs" id="pg244Tabs" role="tablist" aria-label="企鹅装扮部位"></div>
       <div class="pg244-filter-row">
-       <input type="search" id="pg244Search" value="${esc(searchQ)}" placeholder="搜索当前部位名称或 ID…" autocomplete="off" aria-label="搜索装扮部件">
-       <button type="button" class="btn small" id="pg244ClearSlot">卸下当前部位</button>
+       <input type="search" id="pg244Search" value="${esc(searchQ)}" placeholder="搜索名称" autocomplete="off" aria-label="搜索装扮部件">
+       <button type="button" class="btn small" id="pg244ClearSlot">卸下</button>
       </div>
       <div class="pg244-slot-meta" id="pg244SlotMeta"></div>
       <div class="pg244-wardrobe-scroll">
