@@ -5,11 +5,13 @@ import { previewServer } from './preview-server.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const server = await previewServer(), browser = await chromium.launch({ channel: 'chrome', headless: true });
 try {
-  const page = await (await browser.newContext({ viewport: { width: 375, height: 812 } })).newPage(), errors = [];
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 } }), headers = { origin: server.url };
+  assert.equal((await context.request.post(server.url + '/api/auth/register', { headers, data: { username: 'bind_ways', password: 'pass-word-1234' } })).status(), 201);
+  const page = await context.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(server.url);
-  await page.waitForFunction(() => !!current && 'user' in session79 && !document.body.classList.contains('app-loading'));
-  await page.evaluate(() => { siteUser = { id: 'u1', username: 'tester', display_name: 'tester' }; show('bindDialog'); });
+  await page.waitForFunction(() => !!siteUser && !!current && !document.body.classList.contains('app-loading'));
+  await page.evaluate(() => show('bindDialog'));
   const dialog = page.locator('#bindDialog'), open = () => dialog.locator('[data-bind-method][open]').evaluateAll((els) => els.map((e) => e.dataset.bindMethod));
   assert.deepEqual(await open(), ['oauth']);
   const last = await dialog.locator('[data-bind-method] > summary').last().boundingBox();
