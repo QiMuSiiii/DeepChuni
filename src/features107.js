@@ -1633,11 +1633,18 @@ if(typeof render==='function'){
   lbLastOwnerKey108=curOwner;
   if(ownerChanged){
    lbTabCache139.clear();
+   lbChallengeCache107.clear();
    lbState107.data=null;
    lbState107.error='';
    lbState107.reqTicket++;
    lbState107.pendingKey='';
    lbState107.controller?.abort();
+   lbState107.challengesAt=0;
+   lbState107.challengeData=null;
+   lbState107.challengeError='';
+   lbState107.challengeTicket++;
+   lbState107.challengePendingKey='';
+   lbState107.challengeController?.abort();
    lbPageActive109=false;
   }else if(lbPageActive109&&tab!=='leaderboard'){
    lbPageActive109=false;
@@ -1649,7 +1656,8 @@ if(typeof render==='function'){
  };
 }
 
-// PART 5: Full-Site Leaderboards (OP 排行榜 / Rating 排行榜 / 单曲排行榜 · Top 100)
+// PART 5: Full-Site Leaderboards (当期课题 / OP / Rating / 单曲 / 角色等级 · Top 100)
+const lbChallengeCache107=new Map();
 let lbState107={
  type:'op',
  sort:'op',
@@ -1661,7 +1669,19 @@ let lbState107={
  error:'',
  reqTicket:0,
  pendingKey:'',
- controller:null
+ controller:null,
+ challengesLoaded:false,
+ challengesLoading:false,
+ challengesAt:0,
+ challengesPromise:null,
+ openChallenges:[],
+ challengeId:'',
+ challengeData:null,
+ challengeLoading:false,
+ challengeError:'',
+ challengeTicket:0,
+ challengePendingKey:'',
+ challengeController:null
 };
 
 async function saveLeaderboardSettings(patch){
@@ -1671,9 +1691,13 @@ async function saveLeaderboardSettings(patch){
  if(siteUser?.id!==owner)throw Error('账号已切换，请重新打开设置');
  siteUser.preferences={...siteUser.preferences,leaderboard:data.leaderboard};
  lbTabCache139.clear();
+ lbChallengeCache107.clear();
  lbState107.reqTicket++;
  lbState107.pendingKey='';
  lbState107.data=null;
+ lbState107.challengeTicket++;
+ lbState107.challengePendingKey='';
+ lbState107.challengeData=null;
  if(tab==='leaderboard')fetchAndRenderLeaderboard107(true);
 }
 
@@ -1721,30 +1745,140 @@ try{
  }
 }catch{}
 
-async function fetchAndRenderLeaderboard107(forceNetwork=false){
- if(!$('#leaderboardPage')||tab!=='leaderboard')return;
- const devSiteOn=typeof isDevSite==='function'&&isDevSite();
- if(lbState107.type==='team'){
-  if(!devSiteOn){lbState107.type='op';}
-  else{
-   lbState107.controller?.abort();
-   lbState107.controller=null;
-   lbState107.pendingKey='';
-   lbState107.loading=false;
-   lbState107.error='';
+function isChallengeOpenNow107(ch,now=Date.now()){
+ if(!ch)return false;
+ if(ch.status&&ch.status!=='active')return false;
+ if(ch.startsAt&&Number(ch.startsAt)>now)return false;
+ if(ch.endsAt&&Number(ch.endsAt)<now)return false;
+ return true;
+}
+
+function activeOpenChallenges107(now=Date.now()){
+ if(typeof activityEconomyOn==='function'&&!activityEconomyOn())return [];
+ return (lbState107.openChallenges||[]).filter(ch=>isChallengeOpenNow107(ch,now));
+}
+
+function fetchOpenChallenges107(forceNetwork=false){
+ if(typeof activityEconomyOn==='function'&&!activityEconomyOn()){
+  const hadOpen=(lbState107.openChallenges||[]).length>0;
+  lbState107.openChallenges=[];
+  lbState107.challengesLoaded=true;
+  lbState107.challengesLoading=false;
+  lbState107.challengesAt=Date.now();
+  lbState107.challengeId='';
+  lbState107.challengeData=null;
+  if(lbState107.type==='challenge'){
+   lbState107.type='op';
+   if(tab==='leaderboard')fetchAndRenderLeaderboard107(true);
+  }else if(hadOpen&&tab==='leaderboard'){
    paintLeaderboardDOM107();
-   if(typeof window.ensureTeamsChunk==='function'){
-    window.ensureTeamsChunk().then(()=>{
-     const host=$('#lbTeamHost');
-     if(host&&tab==='leaderboard'&&lbState107.type==='team')window.DeepChuniTeams?.mountLeaderboardView(host);
-    }).catch(()=>{
-     const host=$('#lbTeamHost');
-     if(host&&tab==='leaderboard'&&lbState107.type==='team')host.innerHTML='<div class="lb-empty107">Team 排行榜模块加载失败，请刷新重试</div>';
-    });
+  }
+  return Promise.resolve([]);
+ }
+ if(!forceNetwork&&lbState107.challengesLoaded&&Date.now()-lbState107.challengesAt<30000){
+  return Promise.resolve(activeOpenChallenges107());
+ }
+ if(!forceNetwork&&lbState107.challengesPromise)return lbState107.challengesPromise;
+ lbState107.challengesLoading=true;
+ const p=api('/api/challenges',{cache:'no-store'}).then(data=>{
+  const open=(data?.challenges||[]).filter(ch=>isChallengeOpenNow107(ch));
+  lbState107.openChallenges=open;
+  lbState107.challengesLoaded=true;
+  lbState107.challengesAt=Date.now();
+  if(!open.length){
+   lbState107.challengeId='';
+   lbState107.challengeData=null;
+   if(lbState107.type==='challenge'){
+    lbState107.type='op';
+    if(tab==='leaderboard')fetchAndRenderLeaderboard107(true);
+    return open;
    }
+  }else if(!lbState107.challengeId||!open.some(c=>c.id===lbState107.challengeId)){
+   lbState107.challengeId=open[0].id;
+  }
+  if(tab==='leaderboard'&&lbState107.type!=='challenge')paintLeaderboardDOM107();
+  return open;
+ }).catch(()=>{
+  lbState107.openChallenges=[];
+  lbState107.challengesLoaded=true;
+  lbState107.challengesAt=Date.now();
+  lbState107.challengeId='';
+  lbState107.challengeData=null;
+  if(lbState107.type==='challenge'){
+   lbState107.type='op';
+   if(tab==='leaderboard')fetchAndRenderLeaderboard107(true);
+  }else if(tab==='leaderboard'){
+   paintLeaderboardDOM107();
+  }
+  return [];
+ }).finally(()=>{
+  lbState107.challengesLoading=false;
+  if(lbState107.challengesPromise===p)lbState107.challengesPromise=null;
+ });
+ lbState107.challengesPromise=p;
+ return p;
+}
+
+async function fetchChallengeLeaderboard107(forceNetwork=false){
+ if(!$('#leaderboardPage')||tab!=='leaderboard')return;
+ const open=await fetchOpenChallenges107(forceNetwork);
+ if(lbState107.type!=='challenge')return;
+ if(!open.length){
+  lbState107.type='op';
+  fetchAndRenderLeaderboard107(true);
+  return;
+ }
+ if(!lbState107.challengeId||!open.some(c=>c.id===lbState107.challengeId)){
+  lbState107.challengeId=open[0].id;
+ }
+ const chId=lbState107.challengeId;
+ const ownerKey=lbOwnerKey108();
+ const requestKey=ownerKey+':ch:'+chId;
+ if(!forceNetwork){
+  const cachedHit=lbChallengeCache107.get(requestKey);
+  if(cachedHit&&Date.now()-cachedHit.at<30000){
+   lbState107.challengeLoading=false;
+   lbState107.challengeError='';
+   lbState107.challengeData=cachedHit.data;
+   paintLeaderboardDOM107();
    return;
   }
  }
+ if(lbState107.challengePendingKey===requestKey)return;
+ lbState107.challengeController?.abort();
+ const controller=new AbortController();
+ lbState107.challengeController=controller;
+ const ticket=++lbState107.challengeTicket;
+ lbState107.challengePendingKey=requestKey;
+ lbState107.challengeLoading=true;
+ lbState107.challengeError='';
+ lbState107.challengeData=null;
+ paintLeaderboardDOM107();
+ try{
+  const data=await api('/api/challenges/'+encodeURIComponent(chId)+'/clear-wall',{cache:'no-store',signal:controller.signal});
+  if(ticket!==lbState107.challengeTicket||lbOwnerKey108()!==ownerKey)return;
+  const payload={challengeId:chId,entries:Array.isArray(data?.entries)?data.entries:[]};
+  lbState107.challengeData=payload;
+  if(lbChallengeCache107.size>24)lbChallengeCache107.clear();
+  lbChallengeCache107.set(requestKey,{at:Date.now(),data:payload});
+ }catch(error){
+  if(ticket===lbState107.challengeTicket&&error.name!=='AbortError')lbState107.challengeError=error?.message||'读取当期课题排行失败，请稍后重试';
+ }finally{
+  if(ticket===lbState107.challengeTicket){
+   lbState107.challengePendingKey='';
+   lbState107.challengeController=null;
+   lbState107.challengeLoading=false;
+   if(tab==='leaderboard')paintLeaderboardDOM107();
+  }
+ }
+}
+
+async function fetchAndRenderLeaderboard107(forceNetwork=false){
+ if(!$('#leaderboardPage')||tab!=='leaderboard')return;
+ if(lbState107.type==='challenge'){
+  return fetchChallengeLeaderboard107(forceNetwork);
+ }
+ fetchOpenChallenges107(forceNetwork);
  const ownerKey=lbOwnerKey108(),qs=new URLSearchParams({type:lbState107.type});
  if(lbState107.type==='op'&&lbState107.sort==='pct')qs.set('sort','pct');
  if(lbState107.type==='song'){
@@ -1948,11 +2082,64 @@ function lbSourceBadgeMarkup(origin){
  return `<span class="lb-prov-pill107 prov-${esc(key)}" data-lb-source="${esc(key)}" title="${esc(meta.title)}">${esc(meta.label)}</span>`;
 }
 
+function formatLbDateTime107(ts){
+ const n=Number(ts);
+ if(!Number.isFinite(n)||n<=0)return '—';
+ return new Date(n+8*3600000).toISOString().slice(0,16).replace('T',' ').replaceAll('-','/');
+}
+
+function ensureLbCollectiblesReady107(eq){
+ if(!eq||!(eq.site_trophy||eq.avatar_frame||eq.profile_badge))return;
+ const cssP=window.ensureCollectiblesFxCss198?.();
+ if(!window.renderSiteTrophyHtml&&!window.__dcLbEqWarm){
+  window.__dcLbEqWarm=1;
+  Promise.allSettled([cssP,window.ensureActivityHubChunk198?.()]).then(()=>{
+   if(!window.renderSiteTrophyHtml)window.__dcLbEqWarm=0;
+   if(tab==='leaderboard')paintLeaderboardDOM107();
+  }).catch(()=>{window.__dcLbEqWarm=0;});
+ }
+}
+
+function renderChallengeLbRow107(row){
+ const eq=row.equipped||null;
+ ensureLbCollectiblesReady107(eq);
+ const siteTrophy=eq?.site_trophy&&typeof window.renderSiteTrophyHtml==='function'
+  ?window.renderSiteTrophyHtml(eq.site_trophy,{compact:true,dense:true}):'';
+ const badgeHtml=eq?.profile_badge&&typeof window.renderProfileBadgeHtml==='function'
+  ?window.renderProfileBadgeHtml(eq.profile_badge,{dense:true}):'';
+ const tierPill=row.highestTierName
+  ?`<span class="lb-ch-tier-pill" title="最高达成档位">${esc(row.highestTierName)}</span>`:'';
+ const hasScore=row.bestScore!=null&&Number.isFinite(Number(row.bestScore));
+ const scoreHtml=hasScore
+  ?`<strong class="lb-main-val107 scorevalue">${Number(row.bestScore).toLocaleString('en-US')}</strong>`
+  :`<strong class="lb-main-val107 is-manual">人工认证</strong>`;
+ const clearTime=formatLbDateTime107(row.firstClearAt||row.bestUpdatedAt);
+ return `<article class="lb-row107 lb-challenge-row board-none ${row.isMe?'is-me107':''}">
+  ${lbRankBadgeMarkup107(Number(row.rank)||1,false)}
+  ${leaderboardPlayerAvatar138(row.avatarUrl,38,'',eq)}
+  <div class="lb-player-info107">
+   <div class="lb-player-name-row107">
+    <b title="${esc(row.displayName||'玩家')}">${esc(row.displayName||'玩家')}</b>
+    ${badgeHtml}
+    ${row.isMe?'<span class="lb-me-pill107">我</span>':''}
+    ${tierPill}
+   </div>
+   ${siteTrophy?`<div class="lb-player-sub-row107">${siteTrophy}</div>`:''}
+  </div>
+  <div class="lb-row-metric107 lb-ch-metric">
+   ${scoreHtml}
+   <small class="lb-ch-clear-time" title="首次通关时间">${esc(clearTime)}</small>
+  </div>
+ </article>`;
+}
+
 function renderLbMyBanner107(d){
  const ms=d?.myStatus;
  if(!ms)return '';
  if(ms.status==='ranked'&&ms.entry){
   const e=ms.entry;
+  const eq=e.equippedCollectibles||null;
+  ensureLbCollectiblesReady107(eq);
   const charTierAttr=d.type==='character'&&typeof characterRankTier137==='function'?` data-char-tier="${characterRankTier137(e.characterLevel)}"`:'';
   const sourcePill=lbSourceBadgeMarkup(e.sourceOrigin);
   return `<section class="lb-my-banner107 is-ranked board-${esc(e.board||'none')}"${charTierAttr} aria-label="我的排名">
@@ -1961,7 +2148,7 @@ function renderLbMyBanner107(d){
      <span class="lb-my-tag107">我的</span>
      <strong class="lb-my-rank-num107">#${ms.rank}${ms.tied?'<i>并列</i>':''}</strong>
     </div>
-    ${d.type==='character'?leaderboardCharacterAvatar131(e,38,'lb-my-avatar107'):leaderboardPlayerAvatar138(e.avatar,38,'lb-my-avatar107')}
+    ${d.type==='character'?leaderboardCharacterAvatar131(e,38,'lb-my-avatar107'):leaderboardPlayerAvatar138(e.avatar,38,'lb-my-avatar107',eq)}
     <div class="lb-my-ident107">
      <div class="lb-my-name-line107">
       <b title="${esc(e.name)}">${esc(e.name)}</b>
@@ -1985,14 +2172,18 @@ function renderLbMyBanner107(d){
 
 function renderLbRow107(row,type){
  const sourcePill=lbSourceBadgeMarkup(row.sourceOrigin);
+ const eq=row.equippedCollectibles||null;
+ ensureLbCollectiblesReady107(eq);
+ const siteTrophy=eq?.site_trophy&&typeof window.renderSiteTrophyHtml==='function'?window.renderSiteTrophyHtml(eq.site_trophy,{compact:true,dense:true}):'';
+ const badgeHtml=eq?.profile_badge&&typeof window.renderProfileBadgeHtml==='function'?window.renderProfileBadgeHtml(eq.profile_badge,{dense:true}):'';
  if(type==='character'){
   const charTier=typeof characterRankTier137==='function'?characterRankTier137(row.characterLevel):'normal';
   return `<article class="lb-row107 lb-character-row130 board-${esc(row.board||'none')} ${row.isMe?'is-me107':''}" data-char-tier="${charTier}">
    ${lbRankBadgeMarkup107(row.rank,row.tied)}
    ${leaderboardCharacterAvatar131(row,44)}
    <div class="lb-player-info107">
-    <div class="lb-player-name-row107"><b title="${esc(row.name)}">${esc(row.name)}</b>${row.isMe?'<span class="lb-me-pill107">我</span>':''}${sourcePill}</div>
-    <div class="lb-player-sub-row107"><small class="lb-character-name131" title="${esc(row.characterName)}">${esc(row.characterName)}</small></div>
+    <div class="lb-player-name-row107"><b title="${esc(row.name)}">${esc(row.name)}</b>${badgeHtml}${row.isMe?'<span class="lb-me-pill107">我</span>':''}${sourcePill}</div>
+    <div class="lb-player-sub-row107"><small class="lb-character-name131" title="${esc(row.characterName)}">${esc(row.characterName)}</small>${siteTrophy}</div>
    </div>
    ${leaderboardMetric(row,type,false)}
   </article>`;
@@ -2002,13 +2193,6 @@ function renderLbRow107(row,type){
  const verTier=typeof versionTrophyTier108==='function'?versionTrophyTier108(row.trophy):'';
  const verCls=verTier?` ver-fx-${verTier}`:'';
  const legendSparks=verTier==='legend'?'<i class="lb-vfx-star108 s1" aria-hidden="true"></i><i class="lb-vfx-star108 s2" aria-hidden="true"></i>':'';
- const eq=row.equippedCollectibles||null;
- if(eq&&(eq.site_trophy||eq.avatar_frame||eq.profile_badge)){
-  window.ensureCollectiblesFxCss198?.();
-  if(!window.renderSiteTrophyHtml&&!window.__dcLbEqWarm){window.__dcLbEqWarm=1;window.ensureActivityHubChunk198?.().then(()=>{if(tab==='leaderboard')paintLeaderboardDOM107();}).catch(()=>{window.__dcLbEqWarm=0;});}
- }
- const siteTrophy=eq?.site_trophy&&typeof window.renderSiteTrophyHtml==='function'?window.renderSiteTrophyHtml(eq.site_trophy,{compact:true,dense:true}):'';
- const badgeHtml=eq?.profile_badge&&typeof window.renderProfileBadgeHtml==='function'?window.renderProfileBadgeHtml(eq.profile_badge,{dense:true}):'';
  const trophyTxt=siteTrophy||(row.trophy?`<span class="lb-trophy-tag107 color-${esc(resolvedColor)}${verCls}" title="${esc(row.trophy)}"><span class="lb-trophy-text108"><span class="net-title-track108"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(row.trophy):''}>${esc(row.trophy)}</span></span>${legendSparks}</span>`:'');
  return `<article class="lb-row107 board-${esc(row.board||'none')} ${row.isMe?'is-me107':''}">
   ${lbRankBadgeMarkup107(row.rank,row.tied)}
@@ -2030,9 +2214,25 @@ function renderLbRow107(row,type){
 function paintLeaderboardDOM107(){
  const root=$('#leaderboardPage');
  if(!root)return;
+ const openChallenges=activeOpenChallenges107();
+ const showChallengeTab=openChallenges.length>0;
+ if(lbState107.type==='challenge'&&!showChallengeTab&&lbState107.challengesLoaded){
+  lbState107.type='op';
+  queueMicrotask(()=>{if(tab==='leaderboard')fetchAndRenderLeaderboard107(true);});
+ }
  const t=lbState107.type,d=lbState107.data;
+ const selectedCh=showChallengeTab?(openChallenges.find(c=>c.id===lbState107.challengeId)||openChallenges[0]):null;
+ if(selectedCh&&lbState107.challengeId!==selectedCh.id)lbState107.challengeId=selectedCh.id;
  const songMeta=d?.song||getAllSearchableSongs107().find(s=>s.id===lbState107.songId)||{id:lbState107.songId,title:'曲目 #'+lbState107.songId,artist:'',difficulties:[{difficulty:3,level:'15+',constant:15.7}]};
  const diffs=songMeta.difficulties||[{difficulty:3,level:'?',constant:null}];
+
+ const challengeSubmenuHTML=t==='challenge'&&showChallengeTab?`<div class="lb-challenge-submenu" role="tablist" aria-label="当期开放课题">
+  ${openChallenges.map(ch=>{
+   const active=ch.id===selectedCh.id;
+   const count=Number(ch.clearCount??ch.clearedCount??0);
+   return `<button type="button" class="lb-ch-chip${active?' is-active':''}" data-lb-challenge-id="${esc(ch.id)}" role="tab" aria-selected="${active}" title="${esc(ch.title)}"><span class="lb-ch-chip-title">${esc(ch.title)}</span>${count>0?`<span class="lb-ch-chip-count">${count}</span>`:''}</button>`;
+  }).join('')}
+ </div>`:'';
 
  const songPickerHTML=t==='song'?`<div class="lb-song-panel107">
   <div class="lb-song-search-row107">
@@ -2069,21 +2269,35 @@ function paintLeaderboardDOM107(){
   <select id="lbOpSort276" class="lb-op-sort276" aria-label="OP 榜排序" tabindex="-1"><option value="op"${!isPctSort?' selected':''}>总 OP</option><option value="pct"${isPctSort?' selected':''}>OP%</option></select>
  </div>`:'';
 
- const devSiteOn=typeof isDevSite==='function'&&isDevSite();
- const bodyHTML=t==='team'&&devSiteOn
-  ?'<div id="lbTeamHost"><div class="lb-loading107">正在读取 Team 活跃度排行榜…</div></div>'
-  :lbState107.loading
-  ?`<div class="lb-loading107">正在读取排行榜数据…</div>`
-  :lbState107.error
-  ?`<div class="lb-empty107"><p class="err">${esc(lbState107.error)}</p><button type="button" class="btn small" id="lbRetryBtn107">重试</button></div>`
-  :d?`${renderLbMyBanner107(d)}
-   <div class="lb-list-head107">
-    <span>公示前 100 名（当前共 <b>${Number(d.totalEligible||0).toLocaleString()}</b> 名符合条件玩家）</span>
-    ${opToolbar||`<span class="lb-refresh-tag108">${esc(refreshLabel+snapshotLabel)}</span>`}
-   </div>
-   <div class="lb-list107">
-    ${(d.rows&&d.rows.length)?d.rows.map(r=>renderLbRow107(r,d.type)).join(''):'<div class="lb-empty107">当前榜单暂无符合条件的玩家记录</div>'}
-   </div>`:'';
+ let bodyHTML='';
+ if(t==='challenge'){
+  const cd=lbState107.challengeData&&selectedCh&&lbState107.challengeData.challengeId===selectedCh.id?lbState107.challengeData:null;
+  const entries=cd?.entries||[];
+  bodyHTML=lbState107.challengeLoading||lbState107.challengesLoading
+   ?`<div class="lb-loading107">正在读取课题排行数据…</div>`
+   :lbState107.challengeError
+   ?`<div class="lb-empty107"><p class="err">${esc(lbState107.challengeError)}</p><button type="button" class="btn small" id="lbRetryBtn107">重试</button></div>`
+   :selectedCh?`<div class="lb-list-head107">
+     <span><b>${esc(selectedCh.title)}</b> · 共 <b>${entries.length.toLocaleString()}</b> 名通关玩家${selectedCh.endsAt?` · 截止 ${esc(formatLbDateTime107(selectedCh.endsAt))}`:''}</span>
+     <span class="lb-refresh-tag108">实时统计 · 按最佳总分与首通时间排序</span>
+    </div>
+    <div class="lb-list107">
+     ${entries.length?entries.map(r=>renderChallengeLbRow107(r)).join(''):'<div class="lb-empty107">当前课题暂无通关记录</div>'}
+    </div>`:'';
+ }else{
+  bodyHTML=lbState107.loading
+   ?`<div class="lb-loading107">正在读取排行榜数据…</div>`
+   :lbState107.error
+   ?`<div class="lb-empty107"><p class="err">${esc(lbState107.error)}</p><button type="button" class="btn small" id="lbRetryBtn107">重试</button></div>`
+   :d?`${renderLbMyBanner107(d)}
+    <div class="lb-list-head107">
+     <span>公示前 100 名（当前共 <b>${Number(d.totalEligible||0).toLocaleString()}</b> 名符合条件玩家）</span>
+     ${opToolbar||`<span class="lb-refresh-tag108">${esc(refreshLabel+snapshotLabel)}</span>`}
+    </div>
+    <div class="lb-list107">
+     ${(d.rows&&d.rows.length)?d.rows.map(r=>renderLbRow107(r,d.type)).join(''):'<div class="lb-empty107">当前榜单暂无符合条件的玩家记录</div>'}
+    </div>`:'';
+ }
 
  const searching=document.activeElement?.id==='lbSongSearchInput107';
  root.innerHTML=`
@@ -2094,17 +2308,18 @@ function paintLeaderboardDOM107(){
      <h2>全站排行榜</h2>
     </div>
     ${siteUser?'<button type="button" class="btn small leaderboard-settings-button" id="openLeaderboardSettings">上榜设置</button>':''}
-    <div class="lb-tabs107" role="tablist" aria-label="排行榜类型">
+    <div class="lb-tabs107${showChallengeTab?' has-challenge-tab':''}" role="tablist" aria-label="排行榜类型">
+     ${showChallengeTab?`<button type="button" class="btn ${t==='challenge'?'gold':''}" data-lb-type="challenge" role="tab" aria-label="当期课题排行榜" aria-selected="${t==='challenge'}">当期课题</button>`:''}
      <button type="button" class="btn ${t==='op'?'gold':''}" data-lb-type="op" role="tab" aria-label="OP 排行榜" aria-selected="${t==='op'}">OP</button>
      <button type="button" class="btn ${t==='rating'?'gold':''}" data-lb-type="rating" role="tab" aria-label="Rating 排行榜" aria-selected="${t==='rating'}">Rating</button>
      <button type="button" class="btn ${t==='song'?'gold':''}" data-lb-type="song" role="tab" aria-label="单曲排行榜" aria-selected="${t==='song'}">单曲</button>
      <button type="button" class="btn ${t==='character'?'gold':''}" data-lb-type="character" role="tab" aria-label="角色等级排行榜" aria-selected="${t==='character'}">角色等级</button>
-     ${devSiteOn?`<button type="button" class="btn ${t==='team'?'gold':''}" data-lb-type="team" role="tab" aria-label="Team 活跃度排行榜" aria-selected="${t==='team'}">Team 排行</button>`:''}
     </div>
    </div>
-   ${session79?.devSite&&t!=='team'?`<button type="button" class="btn small" id="devBoardScope">${lbState107.localOnly?'查看正式站公开榜':'查看测试站本地榜'}</button><p class="note">${d?.mirrorSource==='prod-public'?'正式站公示 · 我的排名仅按测试站计算':lbState107.loading?'读取中…':'测试站本地榜'}</p>`:''}
+   ${session79?.devSite&&t!=='challenge'?`<button type="button" class="btn small" id="devBoardScope">${lbState107.localOnly?'查看正式站公开榜':'查看测试站本地榜'}</button><p class="note">${d?.mirrorSource==='prod-public'?'正式站公示 · 我的排名仅按测试站计算':lbState107.loading?'读取中…':'测试站本地榜'}</p>`:''}
+   ${challengeSubmenuHTML}
    ${songPickerHTML}
-   ${!d?opToolbar:''}
+   ${t!=='challenge'&&!d?opToolbar:''}
    ${bodyHTML}
   </div>
  `;
@@ -2115,9 +2330,24 @@ function paintLeaderboardDOM107(){
  });
  root.querySelectorAll('[data-lb-type]').forEach(btn=>{
   btn.onclick=()=>{
-   if(lbState107.type===btn.dataset.lbType&&(lbState107.type==='team'||lbState107.data))return;
-   lbState107.type=btn.dataset.lbType;
+   const nextType=btn.dataset.lbType;
+   if(nextType==='challenge'){
+    if(lbState107.type==='challenge'&&lbState107.challengeData)return;
+    lbState107.type='challenge';
+    fetchChallengeLeaderboard107();
+    return;
+   }
+   if(lbState107.type===nextType&&lbState107.data)return;
+   lbState107.type=nextType;
    fetchAndRenderLeaderboard107();
+  };
+ });
+ root.querySelectorAll('[data-lb-challenge-id]').forEach(btn=>{
+  btn.onclick=()=>{
+   const nextId=btn.dataset.lbChallengeId;
+   if(!nextId||(lbState107.challengeId===nextId&&lbState107.challengeData?.challengeId===nextId))return;
+   lbState107.challengeId=nextId;
+   fetchChallengeLeaderboard107();
   };
  });
  root.querySelectorAll('[data-lb-diff]').forEach(btn=>{
@@ -2128,7 +2358,7 @@ function paintLeaderboardDOM107(){
    fetchAndRenderLeaderboard107();
   };
  });
- if($('#lbRetryBtn107'))$('#lbRetryBtn107').onclick=()=>fetchAndRenderLeaderboard107();
+ if($('#lbRetryBtn107'))$('#lbRetryBtn107').onclick=()=>lbState107.type==='challenge'?fetchChallengeLeaderboard107(true):fetchAndRenderLeaderboard107();
  const applyLbOpSort=nextSort=>{
   const norm=nextSort==='pct'?'pct':'op';
   if(lbState107.sort===norm&&lbState107.data)return;
@@ -2151,7 +2381,7 @@ function paintLeaderboardDOM107(){
  if(searchInp&&drop){
   ensureLeaderboardSongCatalog107();
   let lastMatches=[];
-  const pickSong=sid=>{lbState107.songId=Number(sid);lbState107.searchQuery='';drop.hidden=true;fetchAndRenderLeaderboard107();};
+  const pickSong=sid=>{lbState107.songId=Number(sid);lbState107.searchQuery='';drop.hidden=true;searchInp.blur();fetchAndRenderLeaderboard107();};
   const updateDropdown=()=>{
    const q=searchInp.value.trim();lbState107.searchQuery=q;
    if(!q){lastMatches=[];drop.hidden=true;drop.innerHTML='';return;}
@@ -2170,11 +2400,12 @@ function paintLeaderboardDOM107(){
   searchInp.oninput=updateDropdown;
   searchInp.onfocus=()=>{ensureLeaderboardSongCatalog107();if(searchInp.value.trim())updateDropdown();};
   searchInp.onkeydown=e=>{if(e.key==='Enter'){if(!lastMatches.length&&searchInp.value.trim())updateDropdown();if(lastMatches.length){e.preventDefault();pickSong(lastMatches[0].item.id);}}else if(e.key==='Escape'&&!drop.hidden){e.stopPropagation();drop.hidden=true;}};
-  // The list arrived while a song was being typed: the search goes on where it was.
-  if(searching&&lbState107.searchQuery){searchInp.focus({preventScroll:true});searchInp.setSelectionRange(searchInp.value.length,searchInp.value.length);}
+  // The list arrived while the search box was in use: the search goes on where it was, typed in or not.
+  if(searching){searchInp.focus({preventScroll:true});searchInp.setSelectionRange(searchInp.value.length,searchInp.value.length);}
  }
  observeLeaderboardFx108(root);
  if(typeof frameAvatarHead138==='function')root.querySelectorAll('.avatar-head138').forEach(frameAvatarHead138);
+ window.hydrateSiteTrophies?.(root);
 }
 
 function renderLeaderboardPage107(){

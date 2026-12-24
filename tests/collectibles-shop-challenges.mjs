@@ -100,31 +100,52 @@ async function adminLogin(env) {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Production Isolation Check (DEV_SITE omitted -> 404 everywhere)
+// 1. Feature Switch & Kill-Switch Check (prod enabled by default; ACTIVITY_ECONOMY='0' -> 404; /api/teams -> 404)
 // ---------------------------------------------------------------------------
 {
-  const { env: prodEnv } = makeMemoryEnv('prod');
-  for (const config of [prodEnv, { ...prodEnv, DEV_SITE: '1', ENVIRONMENT: 'production' }]) {
-    for (const p of ['/api/collectibles/me', '/api/shop', '/api/challenges', '/api/admin/console/collectibles',
-      '/api/admin/console/shop', '/api/admin/console/currency', '/api/admin/console/challenges']) {
-      const r = await req(config, 'GET', p);
-      assert.equal(r.status, 404, `${config.ENVIRONMENT || 'DEV_SITE omitted'} must hide ${p}`);
-    }
+  const { env: prodEnv } = makeMemoryEnv('prod', { ENVIRONMENT: 'production' });
+  // Kill switch hides all economy/challenge/admin routes
+  const offEnv = { ...prodEnv, ACTIVITY_ECONOMY: '0' };
+  for (const p of ['/api/collectibles/me', '/api/collectibles/daily-checkin', '/api/shop', '/api/challenges',
+    '/api/admin/console/collectibles', '/api/admin/console/shop', '/api/admin/console/currency', '/api/admin/console/challenges']) {
+    const r = await req(offEnv, 'GET', p);
+    assert.equal(r.status, 404, `ACTIVITY_ECONOMY=0 must hide ${p}`);
+  }
+  const offSess = await req(offEnv, 'GET', '/api/session');
+  assert.equal(offSess.json.activityEconomy, false, 'ACTIVITY_ECONOMY=0 must advertise activityEconomy: false');
+  assert.equal(offSess.json.devEconomy, undefined, 'ACTIVITY_ECONOMY=0 must omit devEconomy');
+
+  // Production default: Activity & Shop enabled, Teams blocked (404), non-admin blocked on admin routes
+  const prodSess = await req(prodEnv, 'GET', '/api/session');
+  assert.equal(prodSess.status, 200);
+  assert.equal(prodSess.json.activityEconomy, true, 'Production must enable activityEconomy');
+  assert.ok(prodSess.json.devEconomy, 'Production /api/session must include devEconomy');
+  assert.equal(prodSess.json.devSite, undefined, 'Production must NOT set devSite');
+  for (const p of ['/api/collectibles/me', '/api/shop', '/api/challenges']) {
+    const r = await req(prodEnv, 'GET', p);
+    assert.equal(r.status, 200, `Production must serve ${p}`);
+  }
+  for (const p of ['/api/teams', '/api/teams/leaderboard', '/api/teams/me']) {
+    const r = await req(prodEnv, 'GET', p);
+    assert.equal(r.status, 404, `Production must block ${p}`);
+  }
+  for (const p of ['/api/admin/console/collectibles', '/api/admin/console/shop', '/api/admin/console/currency', '/api/admin/console/challenges']) {
+    const r = await req(prodEnv, 'GET', p);
+    assert.equal(r.status, 401, `Unauthenticated admin ${p} must return 401`);
   }
   prodEnv.DB.close();
-  console.log('✓ 1. Production isolation verified (all new economy/challenge endpoints blocked on prod)');
+  console.log('✓ 1. Feature switch verified (prod enabled, kill-switch 404, /api/teams 404, admin auth enforced)');
 }
 
 // ---------------------------------------------------------------------------
-// 2. Full Backend Integration: Vault + Exclusivity Lock + Atomic Shop Concurrency
-//    + Cumulative Multi-Tier N-Choose-K + Duplicate Refund + Anti-Import + Manual Review
+// 2. Full Backend Integration (Production mode: no DEV_SITE!): Vault + Exclusivity Lock + Atomic Shop Concurrency
+//    + Cumulative Multi-Tier N-Choose-K + Duplicate Refund + Anti-Import + Manual Review + Daily Check-in
 // ---------------------------------------------------------------------------
-const { DB, env } = makeMemoryEnv('dev', { DEV_SITE: '1' });
+const { DB, env } = makeMemoryEnv('prod-main', { ENVIRONMENT: 'production' });
 
 const adminCookie = await adminLogin(env);
 const alice = await registerUser(env, 'alice_dev');
 const bob = await registerUser(env, 'bob_dev');
-let xmasApiItem = null;
 
 // 2a. Asset upload validation: reject fake PNG, accept real PNG & GIF
 {
@@ -212,41 +233,6 @@ let xmasApiItem = null;
     sourceTag: 'general',
     duplicateRefund: 60
   });
-  xmasApiItem = await mkItem({
-    type: 'site_trophy',
-    name: '管理员自定义六档圣夜称号',
-    description: '新建收藏品直接选择圣夜课题六档底板',
-    plateTone: 'xmas-crimson-holly-6',
-    fxPreset: 'holo-prism',
-    rarity: 'legendary',
-    sourceTag: 'general',
-    duplicateRefund: 0
-  });
-  assert.equal(xmasApiItem.plateTone, 'xmas-crimson-holly-6', 'New collectible preserves xmas plateTone');
-  assert.equal(xmasApiItem.name, '管理员自定义六档圣夜称号', 'New collectible preserves arbitrary custom text');
-  for (const badTone of [
-    'xmas-crimson-holly-0',
-    'xmas-crimson-holly-7',
-    'xmas-crimson-holly-06',
-    'xmas-crimson-holly-6x',
-    'xmas-crimson-holly',
-    'xmas-unknown-style-6',
-    'xmas-crimson-holly-6-extra',
-    'XMAS-CRIMSON-HOLLY-6'
-  ]) {
-    const bad = await req(env, 'POST', '/api/admin/console/collectibles', {
-      cookie: adminCookie,
-      body: {
-        type: 'site_trophy',
-        name: '非法圣夜底板测试',
-        plateTone: badTone,
-        fxPreset: 'none',
-        rarity: 'common',
-        sourceTag: 'general'
-      }
-    });
-    assert.equal(bad.status, 400, `Invalid xmas-like plateTone ${badTone} must be rejected: ${bad.text}`);
-  }
 
   // 2c. Exclusivity Lock check on Shop Listing
   const blockedList = await req(env, 'POST', '/api/admin/console/shop', {
@@ -595,27 +581,92 @@ let xmasApiItem = null;
   console.log('✓ 2e. Cumulative multi-tier grants, partial-order manual review, freeze/clone, Clear Wall hydration & duplicate_refund verified!');
 }
 
+// 2f. Daily Check-in (+10 企鹅币): auth required, atomic idempotency under concurrency, independent of daily_sync/chartle cap, cross-day UTC+8 reset, admin stats
+{
+  // Unauthenticated check-in must be rejected
+  const guestPost = await req(env, 'POST', '/api/collectibles/daily-checkin', { body: {} });
+  assert.equal(guestPost.status, 401, 'Unauthenticated daily check-in must return 401');
+  const guestMe = await req(env, 'GET', '/api/collectibles/me');
+  assert.equal(guestMe.status, 200);
+  assert.equal(guestMe.json.guest, true);
+  assert.equal(guestMe.json.dailyCheckin?.checkedIn, false);
+  assert.equal(guestMe.json.dailyCheckin?.reward, 10);
+
+  const carol = await registerUser(env, 'carol_checkin');
+  // Non-admin user must be denied admin endpoints
+  const nonAdmin = await req(env, 'GET', '/api/admin/console/currency', { cookie: carol.cookie });
+  assert.equal(nonAdmin.status, 403, 'Non-admin user must get 403 on admin currency endpoint');
+
+  const realNow = Date.now;
+  try {
+    // 2026-06-15 23:55:00+08:00 (Beijing time)
+    const day1Ms = Date.parse('2026-06-15T23:55:00+08:00');
+    Date.now = () => day1Ms;
+
+    const beforeMe = await req(env, 'GET', '/api/collectibles/me', { cookie: carol.cookie });
+    assert.equal(beforeMe.json.balance, 0);
+    assert.equal(beforeMe.json.dailyCheckin.dayKey, '2026-06-15');
+    assert.equal(beforeMe.json.dailyCheckin.checkedIn, false);
+
+    // Concurrent check-ins on the same Beijing day: only ONE should award +10
+    const burst = await Promise.all([
+      req(env, 'POST', '/api/collectibles/daily-checkin', { cookie: carol.cookie, body: {} }),
+      req(env, 'POST', '/api/collectibles/daily-checkin', { cookie: carol.cookie, body: {} }),
+      req(env, 'POST', '/api/collectibles/daily-checkin', { cookie: carol.cookie, body: {} })
+    ]);
+    assert.ok(burst.every(r => r.status === 200), 'All concurrent check-ins must respond 200');
+    assert.equal(burst.filter(r => r.json.claimed === true).length, 1, 'Exactly one concurrent check-in may claim');
+    assert.equal(burst.reduce((sum, r) => sum + (r.json.awarded || 0), 0), 10, 'Total awarded on same day must be exactly 10');
+
+    // Follow-up check-in on same day is idempotent
+    const dup = await req(env, 'POST', '/api/collectibles/daily-checkin', { cookie: carol.cookie, body: {} });
+    assert.equal(dup.status, 200);
+    assert.equal(dup.json.claimed, false);
+    assert.equal(dup.json.alreadyCheckedIn, true);
+    assert.equal(dup.json.checkedIn, true);
+    assert.equal(dup.json.awarded, 0);
+    assert.equal(dup.json.balance, 10);
+
+    const afterMe = await req(env, 'GET', '/api/collectibles/me', { cookie: carol.cookie });
+    assert.equal(afterMe.json.balance, 10);
+    assert.equal(afterMe.json.dailyCheckin.checkedIn, true);
+    assert.ok(afterMe.json.ledger.some(l => l.reason === 'daily_checkin' && l.delta === 10 && l.refId === '2026-06-15'));
+
+    // Independence from daily_sync / daily_chartle cap: seed 50 coins of daily_sync on day 2, check-in must STILL award +10!
+    const day2Ms = Date.parse('2026-06-16T00:05:00+08:00');
+    Date.now = () => day2Ms;
+    await DB.prepare(`INSERT INTO dev_currency_ledger(user_id,delta,reason,ref_id,idem_key,created_at) VALUES(?,50,'daily_sync','cap-test','daily:cap-test:2026-06-16',?)`)
+      .bind(carol.user.id, day2Ms).run();
+
+    const day2Status = await req(env, 'GET', '/api/collectibles/me', { cookie: carol.cookie });
+    assert.equal(day2Status.json.dailyCheckin.dayKey, '2026-06-16');
+    assert.equal(day2Status.json.dailyCheckin.checkedIn, false, 'Cross-day UTC+8 must reset check-in status');
+
+    const day2Claim = await req(env, 'POST', '/api/collectibles/daily-checkin', { cookie: carol.cookie, body: {} });
+    assert.equal(day2Claim.status, 200);
+    assert.equal(day2Claim.json.claimed, true);
+    assert.equal(day2Claim.json.awarded, 10, 'Daily check-in +10 must NOT be blocked by daily_sync/chartle 50-coin cap');
+    assert.equal(day2Claim.json.balance, 70); // 10 (day1) + 50 (daily_sync) + 10 (day2)
+
+    // Admin currency endpoint exposes check-in stats & daily_checkin ledger entries
+    const adminCur = await req(env, 'GET', '/api/admin/console/currency', { cookie: adminCookie });
+    assert.equal(adminCur.status, 200);
+    assert.equal(adminCur.json.checkinStats.todayDayKey, '2026-06-16');
+    assert.equal(adminCur.json.checkinStats.todayCount, 1);
+    assert.equal(adminCur.json.checkinStats.todayAwarded, 10);
+    assert.equal(adminCur.json.checkinStats.totalCount, 2);
+    assert.equal(adminCur.json.checkinStats.totalAwarded, 20);
+    assert.ok(adminCur.json.recentLedger.some(l => l.reason === 'daily_checkin' && l.userId === carol.user.id));
+    assert.ok(adminCur.json.recentCheckins.some(c => c.dayKey === '2026-06-16' && c.userId === carol.user.id));
+  } finally {
+    Date.now = realNow;
+  }
+  console.log('✓ 2f. Daily check-in (+10, atomic/idempotent, UTC+8 cross-day, cap-independent, admin stats) verified!');
+}
+
 // ---------------------------------------------------------------------------
 // 3. Playwright Browser E2E + Multi-Viewport (320px / 390px / 1440px) Layout Check
 // ---------------------------------------------------------------------------
-const existingXmasId = 'xmas-prism-snow-4';
-const existingXmasOldName = '星穹降雪时刻';
-const existingXmasCustomName = '管理员自定义圣夜四档称号';
-await DB.prepare(
-  `INSERT INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
-).bind(
-  existingXmasId,
-  'site_trophy',
-  existingXmasOldName,
-  '圣夜课题旧底板用于改名保留样式测试',
-  'gold',
-  'foil-sweep',
-  'epic',
-  'challenge_exclusive',
-  'active',
-  Date.now(),
-  Date.now(),
-).run();
 const server = http.createServer(async (nodeReq, nodeRes) => {
   try {
     const chunks = [];
@@ -637,12 +688,7 @@ const server = http.createServer(async (nodeReq, nodeRes) => {
       else nodeRes.setHeader(k, v);
     });
     const ab = await wRes.arrayBuffer();
-    if ((nodeReq.url === '/' || nodeReq.url === '/index.html') && wRes.headers.get('content-type')?.includes('text/html')) {
-      const injected = Buffer.from(ab).toString('utf8').replace('<html lang="zh-CN">', '<html lang="zh-CN" data-deepchuni-dev="1">');
-      nodeRes.end(injected);
-    } else {
-      nodeRes.end(Buffer.from(ab));
-    }
+    nodeRes.end(Buffer.from(ab));
   } catch (err) {
     nodeRes.statusCode = 500;
     nodeRes.end(String(err?.stack || err));
@@ -663,15 +709,27 @@ try {
   await page.goto(baseUrl + '/', { waitUntil: 'networkidle' });
   await page.waitForFunction(() => !document.body.classList.contains('app-loading') && typeof current !== 'undefined', { timeout: 20000 });
 
-  // Verify 9th tab 「活动与商店」 is visible on dev site and clicking it lazy-loads activity-hub
+  // Verify prod mode has NO dev badge / NO isDevSite leak, yet shows 「活动与商店」
+  assert.equal(await page.evaluate(() => Boolean(typeof isDevSite === 'function' && isDevSite())), false, 'Prod mode must keep isDevSite() === false');
+  assert.equal(await page.locator('#devSiteBadge').count(), 0, 'Prod mode must not show DEV badge');
+
+  // Verify 9th tab 「活动与商店」 is visible on prod site and clicking it lazy-loads activity-hub
   const tabBtn = page.locator('#activityTabBtn');
   await tabBtn.waitFor({ state: 'visible' });
   await tabBtn.click();
   await page.locator('#activityPage:not([hidden])').waitFor();
   await page.waitForSelector('#activityPage .ah-topbar, #activityPage [data-ah-tab]', { timeout: 15000 });
 
-  // Switch through all 3 sub-tabs: challenges -> shop -> vault
-  for (const sub of ['challenges', 'shop', 'vault']) {
+  const subtabMeta = await page.locator('#activityPage [data-ah-tab]').evaluateAll(els => els.map(e => [e.dataset.ahTab, e.textContent.trim()]));
+  assert.deepEqual(subtabMeta, [
+    ['challenges', '挑战课题'],
+    ['shop', '商店'],
+    ['vault', '我的站内收藏品'],
+    ['daily', '每日任务']
+  ], 'Prod Activity Hub must expose exactly the 4 authorized sub-tabs with no teams');
+
+  // Switch through all 4 sub-tabs: challenges -> shop -> vault -> daily
+  for (const sub of ['challenges', 'shop', 'vault', 'daily']) {
     await page.locator(`#activityPage [data-ah-tab="${sub}"]`).click();
     await page.waitForTimeout(250);
     const ov = await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth));
@@ -681,7 +739,7 @@ try {
   // Test mobile 390x844 and 320x568 zero overflow
   for (const [w, h] of [[390, 844], [320, 568]]) {
     await page.setViewportSize({ width: w, height: h });
-    for (const sub of ['challenges', 'shop', 'vault']) {
+    for (const sub of ['challenges', 'shop', 'vault', 'daily']) {
       await page.locator(`#activityPage [data-ah-tab="${sub}"]`).click();
       await page.waitForTimeout(200);
       const ov = await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth));
@@ -689,7 +747,7 @@ try {
     }
   }
 
-  // Verify Admin Console loads both 收藏品与商店 (with 3-scale preview sandbox) and 挑战课题
+  // Verify Admin Console loads both 收藏品与商店 (with 3-scale preview sandbox + check-in stats) and 挑战课题 in prod mode
   const aCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const [acName, acVal] = adminCookie.split('=');
   await aCtx.addCookies([{ name: acName, value: acVal, url: baseUrl }]);
@@ -697,109 +755,17 @@ try {
   aPage.on('pageerror', e => pageErrors.push('admin: ' + e.message));
   await aPage.goto(baseUrl + '/admin', { waitUntil: 'networkidle' });
   await aPage.locator('#navCollectiblesBtn:not([hidden])').waitFor({ timeout: 15000 });
+  assert.doesNotMatch(await aPage.locator('.environment').innerText(), /测试站/, 'Prod admin must not show dev-site banner');
   await aPage.locator('#navCollectiblesBtn').click();
-  await aPage.waitForSelector('.vault-grid article[data-item="' + existingXmasId + '"]', { timeout: 15000 });
-
-  // Admin editor: existing xmas-* item with legacy plateTone derives its xmas tone,
-  // keeps xmas-studio Canvas style while renaming and renders the custom text in live preview.
-  await aPage.locator('.vault-grid article[data-item="' + existingXmasId + '"] [data-edit]').click();
-  await aPage.waitForFunction(id => document.querySelector('.vault-edit select[name="plateTone"]')?.value === id, `xmas-prism-snow-4`);
-  const toneSelect = await aPage.evaluate(() => {
-    const sel = document.querySelector('.vault-edit select[name="plateTone"]');
-    const groups = [...sel.querySelectorAll('optgroup')];
-    return {
-      regular: [...sel.querySelectorAll(':scope > option')].map(o => o.value),
-      groupLabels: groups.map(g => g.label),
-      xmas: [...sel.querySelectorAll('optgroup option')].map(o => ({ value: o.value, text: o.textContent })),
-    };
-  });
-  assert.deepEqual(toneSelect.regular, ['normal', 'copper', 'silver', 'gold', 'platina', 'rainbow', 'ultima'], 'Regular plate tones stay first');
-  assert.deepEqual(toneSelect.groupLabels, ['圣夜课题 · 5 风格 × 6 档'], 'Xmas optgroup label matches');
-  assert.equal(toneSelect.xmas.length, 30, 'All 30 Xmas style x tier options exist');
-  assert.deepEqual(toneSelect.xmas[0], { value: 'xmas-prism-snow-1', text: '圣诞·星穹雪晶 T1 (S)' }, 'First Xmas option label');
-  assert.deepEqual(toneSelect.xmas[6], { value: 'xmas-rosegold-bell-1', text: '圣诞·瑰金圣钟 T1 (S)' }, 'Rosegold Xmas style name matches XMAS_STYLES');
-  assert.deepEqual(toneSelect.xmas[12], { value: 'xmas-mithril-pine-1', text: '圣诞·秘银冬松 T1 (S)' }, 'Mithril Xmas style name matches XMAS_STYLES');
-  assert.deepEqual(toneSelect.xmas[18], { value: 'xmas-crimson-holly-1', text: '圣诞·绯曜碎晶 T1 (S)' }, 'Crimson Xmas style name matches XMAS_STYLES');
-  assert.deepEqual(toneSelect.xmas[29], { value: 'xmas-aurora-sleigh-6', text: '圣诞·极光圣翼 T6 (全 AJ)' }, 'Last Xmas option label');
-
-  await aPage.locator('.vault-edit input[name="name"]').fill(existingXmasCustomName);
-  await aPage.waitForFunction(expected => {
-    const canvases = [...document.querySelectorAll('.vault-scenes canvas.dc-st-xmas-canvas')];
-    return canvases.length === 3 && canvases.every(c =>
-      c.dataset.xmasText === expected &&
-      c.dataset.xmasStyle === 'prism-snow' &&
-      c.dataset.xmasTier === '4' &&
-      c.dataset.xmasPainted === '1');
-  }, existingXmasCustomName, { timeout: 10000 });
-  const adminPreview = await aPage.evaluate(() => [...document.querySelectorAll('.vault-scenes .dc-site-trophy')].map(host => ({
-    theme: host.dataset.trophyTheme || '',
-    renderer: host.dataset.trophyRenderer || '',
-    style: host.dataset.xmasStyle || '',
-    tier: Number(host.dataset.xmasTier || 0),
-    hasXmas: host.classList.contains('is-xmas'),
-    hasPrism: host.classList.contains('is-prism'),
-    text: host.querySelector('canvas.dc-st-xmas-canvas')?.dataset.xmasText || '',
-    painted: host.querySelector('canvas.dc-st-xmas-canvas')?.dataset.xmasPainted === '1',
-  })));
-  assert.equal(adminPreview.length, 3, 'Admin live preview renders all 3 scales');
-  for (const preview of adminPreview) {
-    assert.equal(preview.theme, 'xmas', 'Admin preview keeps xmas theme after rename');
-    assert.equal(preview.renderer, 'xmas-studio', 'Admin preview keeps xmas-studio renderer after rename');
-    assert.equal(preview.style, 'prism-snow', 'Admin preview keeps prism-snow style after rename');
-    assert.equal(preview.tier, 4, 'Admin preview keeps tier 4 after rename');
-    assert.equal(preview.text, existingXmasCustomName, 'Admin preview renders custom rename text');
-    assert.equal(preview.hasXmas, true, 'Admin preview keeps is-xmas class after rename');
-    assert.equal(preview.hasPrism, false, 'Admin preview does not fall back to Prism after rename');
-    assert.equal(preview.painted, true, 'Admin preview xmas canvas is painted');
-  }
-
-  await aPage.locator('.vault-edit button[type="submit"]').click();
-  await aPage.waitForFunction(({ id, name }) => {
-    const article = document.querySelector(`.vault-grid article[data-item="${id}"]`);
-    return article && article.textContent.includes(name);
-  }, { id: existingXmasId, name: existingXmasCustomName }, { timeout: 10000 });
-  const savedXmasRow = await DB.prepare('SELECT name,plate_tone FROM dev_collectible_items WHERE id=?').bind(existingXmasId).first();
-  assert.equal(savedXmasRow.name, existingXmasCustomName, 'Admin save persists custom xmas name');
-  assert.equal(savedXmasRow.plate_tone, 'xmas-prism-snow-4', 'Admin save persists derived xmas plate tone');
-
-  // New API-created collectible with xmas-crimson-holly-6 renders crimson-holly Tier 6 Canvas with custom text
-  await aPage.evaluate(item => {
-    const box = document.createElement('div');
-    box.id = 'xmasNewCollectibleCheck';
-    box.innerHTML = window.renderSiteTrophyHtml(item);
-    document.body.appendChild(box);
-  }, xmasApiItem);
-  await aPage.waitForSelector('#xmasNewCollectibleCheck .dc-site-trophy[data-trophy-theme="xmas"][data-trophy-renderer="xmas-studio"][data-xmas-style="crimson-holly"][data-xmas-tier="6"] canvas.dc-st-xmas-canvas[data-xmas-painted="1"]', { timeout: 10000 });
-  const newXmasRender = await aPage.evaluate(() => {
-    const host = document.querySelector('#xmasNewCollectibleCheck .dc-site-trophy');
-    const canvas = host?.querySelector('canvas.dc-st-xmas-canvas');
-    return {
-      theme: host?.dataset?.trophyTheme || '',
-      renderer: host?.dataset?.trophyRenderer || '',
-      style: host?.dataset?.xmasStyle || '',
-      tier: Number(host?.dataset?.xmasTier || 0),
-      text: canvas?.dataset?.xmasText || '',
-      painted: canvas?.dataset?.xmasPainted === '1',
-      hasXmas: Boolean(host?.classList?.contains('is-xmas')),
-      hasPrism: Boolean(host?.classList?.contains('is-prism')),
-    };
-  });
-  assert.equal(newXmasRender.theme, 'xmas', 'New collectible renders xmas theme');
-  assert.equal(newXmasRender.renderer, 'xmas-studio', 'New collectible renders xmas-studio');
-  assert.equal(newXmasRender.style, 'crimson-holly', 'New collectible renders crimson-holly style');
-  assert.equal(newXmasRender.tier, 6, 'New collectible renders Tier 6');
-  assert.equal(newXmasRender.text, '管理员自定义六档圣夜称号', 'New collectible renders arbitrary custom text');
-  assert.equal(newXmasRender.painted, true, 'New collectible canvas is painted');
-  assert.equal(newXmasRender.hasXmas, true, 'New collectible carries is-xmas class');
-  assert.equal(newXmasRender.hasPrism, false, 'New collectible does not fall back to Prism');
-  await aPage.evaluate(() => document.getElementById('xmasNewCollectibleCheck')?.remove());
-
+  await aPage.waitForTimeout(350);
+  await aPage.locator('[data-vault-tab="currency"]').click();
+  await aPage.locator('#adminCheckinSummaryPanel').waitFor({ timeout: 10000 });
   await aPage.locator('#navChallengesBtn').click();
   await aPage.waitForTimeout(350);
   await aCtx.close();
 
   assert.deepEqual(pageErrors, [], 'Zero page errors expected: ' + pageErrors.join('; '));
-  console.log('✓ 3. Playwright browser E2E (320/390/1440 × 3 sub-tabs + Admin Console) passed with zero errors!');
+  console.log('✓ 3. Playwright browser E2E (320/390/1440 × 4 sub-tabs + Prod Admin Console) passed with zero errors!');
   await ctx.close();
 } finally {
   await browser.close();

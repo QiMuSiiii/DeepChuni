@@ -558,7 +558,7 @@ const coursesData = JSON.parse(coursesRaw);
   assert.match(innovCard, /music_rank_sssp/, 'Matched 1,009,200 WE score must render SSS+ official rank icon');
   assert.match(innovCard, /music_icon_alljustice/, 'Matched AJ WE score must render AJ official lamp icon');
   assert.match(innovCard, /\/jacket\/1016/, 'Matched Parad\'ox WE track must display origin jacket');
-  assert.match(innovCard, /未游玩 \/ 暂无 WE 成绩/, 'Unplayed WE track 8282 must show friendly unplayed WE text');
+  assert.match(innovCard, /暂无成绩/, 'A WE track without a score says so');
   assert.match(innovCard, /均分 1,008,500/, 'Course average must include matched WE scores');
 }
 

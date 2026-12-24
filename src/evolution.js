@@ -76,7 +76,7 @@ const HOME_SHORTCUTS_KEY='chuni-home-shortcuts';
 const HOME_DEFAULT_SHORTCUTS=['rating','op','random'];
 const HOME_TOOL_LIST=[
  {id:'annual-report',homeId:'homeAnnualReport',shortLabel:'年度报告',label:'年度报告',icon:'',desc:'把这一年的成绩和想说的话做成一张图片',run:()=>typeof window.openAnnualReportDialog==='function'&&window.openAnnualReportDialog()},
- {id:'challenges',homeId:'homeChallenges',shortLabel:'挑战课题',label:'挑战课题',icon:'',desc:'查看测试站挑战课题，同步自动核验 Recent 连打记录或上传截图人工审核',run:()=>typeof window.openChallengesDialog==='function'&&window.openChallengesDialog()},
+ {id:'challenges',homeId:'homeChallenges',shortLabel:'挑战课题',label:'挑战课题',icon:'',desc:'查看挑战课题，同步自动核验 Recent 连打记录或上传截图人工审核',run:()=>typeof window.openChallengesDialog==='function'&&window.openChallengesDialog()},
  {id:'rating',homeId:'homeRatingAdvice',shortLabel:'推 Rating',label:'推 Rating',icon:'',desc:'按当前曲库与定数推荐高收益曲目',run:()=>openRecommendations('rating')},
  {id:'op',homeId:'homeOPAdvice',shortLabel:'补 OP',label:'补 OP',icon:'',desc:'排查低达成率与可冲 SSS+ / AJ 谱面',run:()=>openRecommendations('op')},
  {id:'random',homeId:'homeRandomTool',shortLabel:'随机抽曲',label:'随机抽曲',icon:'',desc:'按定数与范围抽取练习曲单',run:()=>openRandomSet(3)},
@@ -91,10 +91,11 @@ const HOME_TOOL_LIST=[
  {id:'feedback',homeId:'homeFeedback',shortLabel:'许愿箱',label:'许愿箱',icon:'',desc:'提交功能建议、数据勘误或玩家交流',run:()=>openFeedbackDialog()}
 ];
 const TOOLBOX_WRENCH_SVG='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a5 5 0 0 1-6.9 6.9l-6.6 6.6a2.1 2.1 0 0 1-3-3l6.6-6.6a5 5 0 0 1 6.9-6.9l-3.1 3.1z"/></svg>';
-function isDevSite(){return document.documentElement.dataset.deepchuniDev==='1'||session79?.devSite;}
+function isDevSite(){return document.documentElement.dataset.deepchuniDev==='1'||Boolean(session79?.devSite);}
+function activityEconomyOn(){return session79?.activityEconomy!==false;}
 function isAnnualReportVisible(){return true;}
 if($('#annualReportTopBtn'))$('#annualReportTopBtn').onclick=()=>window.openAnnualReportDialog();
-function visibleHomeTools(){return HOME_TOOL_LIST.filter(t=>t.id!=='challenges'||isDevSite());}
+function visibleHomeTools(){return HOME_TOOL_LIST.filter(t=>(t.id!=='annual-report'||isAnnualReportVisible())&&(t.id!=='challenges'||activityEconomyOn()));}
 function homeShortcuts(ids){
  const valid=new Set(visibleHomeTools().map(t=>t.id));
  // const-table 已并入 scores
@@ -156,14 +157,191 @@ function openToolboxDialog(editShortcuts=false){
  if(typeof globalThis.__openToolboxDialogImpl==='function')return globalThis.__openToolboxDialogImpl(editShortcuts);
  if(typeof ensureChunk198==='function')return ensureChunk198('toolbox').then(()=>globalThis.__openToolboxDialogImpl?.(editShortcuts)).catch(()=>toast('工具箱加载失败，请检查网络后重试'));
 }
-globalThis.__updateHomeChallengeBadge=s=>{const el=$('#homeChallengeBadge');if(!el||!s)return;const a=+s.activeCount||0,d=+s.clearedByMe||0,p=+s.pendingByMe||0;el.textContent=p?`${a} 期 · ${p} 待审`:d?`已达成 ${d}/${Math.max(d,a)}`:a?`${a} 期进行中`:'测试站';el.dataset.state=p?'pending':d?'done':a?'active':'idle';};
-globalThis.DeepChuniRefreshEquipped=eq=>{if(eq&&session79)session79.devEconomy={...(session79.devEconomy||{}),equipped:eq};if(isDevSite()&&session79?.devEconomy?.equipped&&Object.values(session79.devEconomy.equipped).some(Boolean)){globalThis.ensureCollectiblesFxCss198?.();if(!globalThis.renderSiteTrophyHtml)globalThis.ensureActivityHubChunk198?.().then(()=>tab==='profile'&&renderHome?.());}if(tab==='profile')renderHome?.();};
-function renderHomeChallengeEntry(f){if(!isDevSite()){$('#homeChallengeEntry')?.remove();return;}if(window.DeepChuniActivityHub?.renderHomeBar)return window.DeepChuniActivityHub.renderHomeBar(f);const p=$('#profilePage');if(!p)return;let el=$('#homeChallengeEntry');if(!el){el=document.createElement('button');el.type='button';el.id='homeChallengeEntry';el.className='home-challenge-entry';el.innerHTML='<span class="hce-left"><strong class="hce-title">活动与商店</strong><span class="hce-badge" id="homeChallengeBadge">测试站</span><span class="hce-sub">挑战课题 · 企鹅币商店 · 站内收藏 · Team 小队</span></span><span class="hce-cta">进入 →</span>';el.onclick=()=>{goto?.('activity');window.openActivityHub?.('challenges');};}const b=$('#homeQuickBar'),g=$('#homeNextGoals');if(b?.parentNode===p){if(b.nextElementSibling!==el)b.after(el);}else if(g?.parentNode===p){if(el.nextElementSibling!==g)p.insertBefore(el,g);}else if(el.parentNode!==p)p.append(el);}
+const HOME_CHALLENGE_TTL_MS=60000;
+const homeChallengeState={uid:null,fetchedAt:0,summary:null,titles:[],titlesUid:null,titlesFetchedAt:0,summaryReq:null,listReq:null,seq:0};
+function homeChallengeUid(){return typeof siteUser!=='undefined'&&siteUser?.id?String(siteUser.id):'guest';}
+function formatHomeChallengeTitles(titles,activeCount){
+ const list=Array.isArray(titles)?titles.map(t=>String(t||'').trim()).filter(Boolean):[];
+ if(!list.length)return '';
+ if(list.length===1)return list[0];
+ if(list.length===2)return `${list[0]} / ${list[1]}`;
+ const total=Math.max(list.length,Number(activeCount)||0);
+ return `${list[0]} / ${list[1]} 等 ${total} 期`;
+}
+function homeChallengeAnchor(){
+ const fold=$('#recordsOptions88');
+ if(fold&&fold.parentNode)return fold;
+ const tools=$('#constantTools');
+ if(tools&&tools.parentNode)return tools;
+ const prof=$('#profilePage');
+ return prof&&prof.parentNode?prof:null;
+}
+function ensureHomeChallengeEl(){
+ let el=$('#homeChallengeEntry');
+ if(!el){
+  el=document.createElement('button');
+  el.type='button';
+  el.id='homeChallengeEntry';
+  el.className='home-challenge-entry';
+  el.hidden=true;
+  el.innerHTML=
+   '<span class="hce-fx" aria-hidden="true">'+
+    '<svg class="hce-snow-svg" viewBox="0 0 220 42" fill="none" xmlns="http://www.w3.org/2000/svg">'+
+     '<circle cx="16" cy="11" r="1.4" fill="currentColor" opacity="0.45"/>'+
+     '<circle cx="58" cy="31" r="1.2" fill="currentColor" opacity="0.34"/>'+
+     '<circle cx="122" cy="9" r="1.5" fill="currentColor" opacity="0.4"/>'+
+     '<circle cx="194" cy="30" r="1.3" fill="currentColor" opacity="0.38"/>'+
+     '<path d="M164 7v8M160 11h8M161.2 8.2l5.6 5.6M166.8 8.2l-5.6 5.6" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.44"/>'+
+     '<path d="M92 27v6M89 30h6" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.36"/>'+
+    '</svg>'+
+   '</span>'+
+   '<span class="hce-left">'+
+    '<span class="hce-ico" aria-hidden="true">'+
+     '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg">'+
+      '<path class="hce-holly-leaf" d="M10 11.2C7.8 8.2 4.6 7.5 2.4 8.7c.9 1.6.7 3.3-.2 4.7 2.4.7 5.2-.1 7.8-2.2Z" fill="currentColor"/>'+
+      '<path class="hce-holly-leaf" d="M10 11.2c2.2-3 5.4-3.7 7.6-2.5-.9 1.6-.7 3.3.2 4.7-2.4.7-5.2-.1-7.8-2.2Z" fill="currentColor"/>'+
+      '<circle class="hce-holly-berry" cx="10" cy="11.8" r="2.05" fill="currentColor"/>'+
+      '<circle class="hce-holly-berry" cx="7.9" cy="13.5" r="1.55" fill="currentColor"/>'+
+      '<circle class="hce-holly-berry" cx="12.1" cy="13.5" r="1.55" fill="currentColor"/>'+
+      '<path class="hce-star" d="M10 1.7l.95 2.55L13.5 5.2l-2.55.95L10 8.7l-.95-2.55L6.5 5.2l2.55-.95L10 1.7Z" fill="currentColor"/>'+
+     '</svg>'+
+    '</span>'+
+    '<strong class="hce-title">挑战课题</strong>'+
+    '<span class="hce-badge" id="homeChallengeBadge"></span>'+
+    '<span class="hce-sub" id="homeChallengeSub" hidden></span>'+
+   '</span>'+
+   '<span class="hce-cta">去挑战 <span class="hce-arrow" aria-hidden="true">→</span></span>';
+  el.onclick=()=>{goto?.('activity');window.openActivityHub?.('challenges');};
+ }
+ return el;
+}
+function syncHomeChallengePlacement(el){
+ const anchor=homeChallengeAnchor();
+ if(!anchor||!anchor.parentNode)return;
+ if(el.parentNode!==anchor.parentNode||el.nextElementSibling!==anchor){
+  anchor.parentNode.insertBefore(el,anchor);
+ }
+}
+function applyHomeChallengeBadgeUI(s){
+ const badge=$('#homeChallengeBadge');
+ if(!badge||!s)return;
+ const a=+s.activeCount||0,d=+s.clearedByMe||0,p=+s.pendingByMe||0;
+ badge.textContent=p?`${a} 期 · ${p} 待审`:d?`已达成 ${d}/${Math.max(d,a)}`:a?`${a} 期进行中`:'';
+ badge.dataset.state=p?'pending':d?'done':a?'active':'idle';
+}
+function syncHomeChallengeBanner(){
+ if(!activityEconomyOn()){$('#homeChallengeEntry')?.remove();return;}
+ const onProfile=(typeof tab==='undefined'||tab==='profile');
+ const sum=homeChallengeState.summary;
+ const activeCount=Number(sum?.activeCount)||0;
+ const existing=$('#homeChallengeEntry');
+ if(!onProfile||activeCount<=0){
+  if(existing)existing.hidden=true;
+  return;
+ }
+ const el=ensureHomeChallengeEl();
+ syncHomeChallengePlacement(el);
+ applyHomeChallengeBadgeUI(sum);
+ const sub=$('#homeChallengeSub');
+ if(sub){
+  const txt=formatHomeChallengeTitles(homeChallengeState.titles,activeCount);
+  sub.textContent=txt;
+  sub.hidden=!txt;
+ }
+ el.hidden=false;
+}
+function fetchHomeChallengeTitles(force,uid,seq){
+ const now=Date.now();
+ if(!force&&homeChallengeState.titlesUid===uid&&now-homeChallengeState.titlesFetchedAt<HOME_CHALLENGE_TTL_MS&&homeChallengeState.titles.length)return;
+ if(!force&&homeChallengeState.listReq&&homeChallengeState.titlesUid===uid)return;
+ homeChallengeState.titlesUid=uid;
+ const req=fetch('/api/challenges',{credentials:'same-origin',headers:{Accept:'application/json'}})
+  .then(async r=>{const d=await r.json().catch(()=>null);return r.ok?d:null;})
+  .then(data=>{
+   if(!data||seq!==homeChallengeState.seq||homeChallengeUid()!==uid)return;
+   const active=(Array.isArray(data.challenges)?data.challenges:[]).filter(c=>c&&c.status==='active');
+   homeChallengeState.titles=active.map(c=>String(c.title||'').trim()).filter(Boolean);
+   homeChallengeState.titlesFetchedAt=Date.now();
+   if(data.summary&&typeof data.summary==='object'){
+    homeChallengeState.summary=data.summary;
+    homeChallengeState.fetchedAt=Date.now();
+   }
+   syncHomeChallengeBanner();
+  })
+  .catch(()=>{})
+  .finally(()=>{if(homeChallengeState.listReq===req)homeChallengeState.listReq=null;});
+ homeChallengeState.listReq=req;
+}
+function fetchHomeChallengeSummary(force){
+ if(!activityEconomyOn())return;
+ const uid=homeChallengeUid(),now=Date.now();
+ const fresh=!force&&homeChallengeState.uid===uid&&homeChallengeState.summary&&now-homeChallengeState.fetchedAt<HOME_CHALLENGE_TTL_MS;
+ if(fresh){
+  if(Number(homeChallengeState.summary.activeCount)>0)fetchHomeChallengeTitles(false,uid,homeChallengeState.seq);
+  return;
+ }
+ if(!force&&homeChallengeState.summaryReq&&homeChallengeState.uid===uid)return;
+ const seq=++homeChallengeState.seq;
+ homeChallengeState.uid=uid;
+ const req=fetch('/api/challenges/summary',{credentials:'same-origin',headers:{Accept:'application/json'}})
+  .then(async r=>{const d=await r.json().catch(()=>null);return r.ok?d:null;})
+  .then(sum=>{
+   if(!sum||seq!==homeChallengeState.seq||homeChallengeUid()!==uid)return;
+   homeChallengeState.summary=sum;
+   homeChallengeState.fetchedAt=Date.now();
+   if(Number(sum.activeCount)>0){
+    syncHomeChallengeBanner();
+    fetchHomeChallengeTitles(force,uid,seq);
+   }else{
+    homeChallengeState.titles=[];
+    homeChallengeState.titlesFetchedAt=Date.now();
+    syncHomeChallengeBanner();
+   }
+  })
+  .catch(()=>{})
+  .finally(()=>{if(homeChallengeState.summaryReq===req)homeChallengeState.summaryReq=null;});
+ homeChallengeState.summaryReq=req;
+}
+globalThis.__updateHomeChallengeBadge=(s,challenges)=>{
+ if(!s)return;
+ const uid=homeChallengeUid();
+ homeChallengeState.uid=uid;
+ homeChallengeState.summary=s;
+ homeChallengeState.fetchedAt=Date.now();
+ if(Array.isArray(challenges)){
+  homeChallengeState.titles=challenges.filter(c=>c&&c.status==='active').map(c=>String(c.title||'').trim()).filter(Boolean);
+  homeChallengeState.titlesUid=uid;
+  homeChallengeState.titlesFetchedAt=Date.now();
+ }
+ applyHomeChallengeBadgeUI(s);
+ syncHomeChallengeBanner();
+};
+globalThis.DeepChuniRefreshEquipped=eq=>{if(eq&&session79)session79.devEconomy={...(session79.devEconomy||{}),equipped:eq};if(activityEconomyOn()&&session79?.devEconomy?.equipped&&Object.values(session79.devEconomy.equipped).some(Boolean)){globalThis.ensureCollectiblesFxCss198?.();if(!globalThis.renderSiteTrophyHtml)globalThis.ensureActivityHubChunk198?.().then(()=>tab==='profile'&&renderHome?.());}if(tab==='profile')renderHome?.();};
+function renderHomeChallengeEntry(f){
+ if(!activityEconomyOn()){
+  homeChallengeState.summary=null;
+  homeChallengeState.titles=[];
+  $('#homeChallengeEntry')?.remove();
+  return;
+ }
+ if(window.DeepChuniActivityHub?.renderHomeBar)return window.DeepChuniActivityHub.renderHomeBar(f);
+ const onProfile=(typeof tab==='undefined'||tab==='profile');
+ if(!onProfile){
+  const existing=$('#homeChallengeEntry');
+  if(existing)existing.hidden=true;
+  return;
+ }
+ const uid=homeChallengeUid();
+ if(homeChallengeState.uid&&homeChallengeState.uid!==uid&&homeChallengeState.summary){
+  homeChallengeState.summary={...homeChallengeState.summary,clearedByMe:0,pendingByMe:0,loggedIn:uid!=='guest'};
+ }
+ syncHomeChallengeBanner();
+ fetchHomeChallengeSummary(Boolean(f));
+}
 function renderHomeNextGoals(){
- if(tab==='profile')renderHomeChallengeEntry();
+ renderHomeChallengeEntry();
  if(tab!=='profile'||!current||current.empty)return;
  renderHomeQuickBar();
- renderHomeChallengeEntry();
  const all=analysisRows(),stamp=analysisContextKey()+'|'+!!insightStatsIndex;
  if(evolutionHomeStamp!==stamp){
   evolutionHomeStamp=stamp;
@@ -205,7 +383,7 @@ function homeGoalRowHtml(r){
  const lampOnly=!isRating&&played&&target===r.score;
  const needsLampTag=!isRating&&lampTarget&&lampTarget!==lampNow&&(lampOnly||r.type==='score-lamp');
  const gain=isRating?'+'+adviceGainText(Number.isFinite(r.singleGain)?r.singleGain:r.gain*(r.legacy?30:50)):'+'+opFixed(r.gain,3);
- const tag=isRating?(r.inTable?'':'<i class="home-goal-tag">入榜 '+(r.group==='N20'?'N20':'B30')+'</i>'):(needsLampTag?'<i class="home-goal-tag">补 '+lampTarget+'</i>':'');
+ const tag=isRating?(r.inTable?'':'<i class="home-goal-tag">入榜 '+(r.group==='N20'?'N20':'B30')+'</i>'):(needsLampTag?'<i class="home-goal-tag" data-lamp="'+(lampTarget==='FC'?'fc':'aj')+'">补 '+lampTarget+'</i>':'');
  const nowHtml=played?`<span class="home-goal-now"><b>${homeScoreText(r.score)}</b><small>${homeRankLabel(r.score)}${lampNow?' '+lampNow:''}</small></span>`:'<span class="home-goal-now is-unplayed">未游玩</span>';
  const targetHtml=`<span class="home-goal-target"><b>${homeScoreText(target)}</b><small>${homeRankLabel(target)}${lampTarget&&lampTarget!==lampNow?' '+lampTarget:''}</small></span>`;
  const gap=played&&target>r.score?`<span class="home-goal-gap">差 ${homeScoreText(target-r.score)}</span>`:'';
@@ -285,9 +463,28 @@ let feedbackActiveTab='submit';
 // Wish board UI: wishes76.js.
 let randomSetCount=3,randomSetMinConst='',randomSetMaxConst='',randomSetDiffs=new Set(['2','3','4']),randomSetVersions=new Set(),randomFiltersOpen=false;
 
+function toleranceMarkup(r){
+ const data=chartTolerance(r);
+ if(!data.available)return '<p>暂无物量资料，无法计算容错。</p>';
+ return '<p>总物量 '+data.notes+' · 除所列失误外，其余音符均为最高判定。</p><div class="table-scroll"><table><thead><tr><th>目标</th><th>最多赤 J</th><th>最多 Attack</th><th>最多 Miss</th></tr></thead><tbody>'+data.targets.map(t=>'<tr><th>'+Number(t.target).toLocaleString()+'</th><td>'+t.maxJustice+'</td><td>'+t.maxAttack+'</td><td>'+t.maxMiss+'</td></tr>').join('')+'</tbody></table></div><p>单个赤 J 损失约 '+fixed(data.lossOf.justice,3)+' 分；Attack 约 '+fixed(data.lossOf.attack,3)+' 分；Miss 约 '+fixed(data.lossOf.miss,3)+' 分。</p>'+(data.breakdownComplete?'<div class="insight-note-types">'+data.breakdown.map(x=>'<span>'+x.type.toUpperCase()+' <b>'+x.count+'</b></span>').join('')+'</div>':'<p>此定数版本没有完整键型明细。</p>');
+}
 async function openTolerancePicker(initial=null){
- if(typeof globalThis.__openTolerancePickerImpl==='function')return globalThis.__openTolerancePickerImpl(initial);
- if(typeof ensureChunk198==='function')return ensureChunk198('tools').then(()=>globalThis.__openTolerancePickerImpl?.(initial)).catch(()=>toast('容错计算器加载失败，请重试'));
+ const all=analysisRows(),d=insightDialog('tolerancePicker','谱面物量与容错'),body=d.querySelector('.insight-body');
+ body.innerHTML='<label>搜索曲名<input id="toleranceSearch" type="search" placeholder="曲名 / 曲师 / 谱师 / 别名"></label><select id="toleranceChart" size="6" aria-label="选择谱面"></select><div id="toleranceResult"></div>';
+ const show=()=>{const r=all.find(r=>key(r)===$('#toleranceChart').value);$('#toleranceResult').innerHTML=r?toleranceMarkup(r):'没有匹配谱面';};
+ const search=()=>{
+  const rawQ=$('#toleranceSearch').value;
+  const filtered=typeof rankMusicSearch104==='function'?rankMusicSearch104(all,rawQ,{limit:100,tieBreak:(a,b)=>b.level_index-a.level_index||(b.constant||0)-(a.constant||0)}):all.filter(r=>!normalizedAliasText(rawQ)||searchMatch(r,rawQ)).sort((a,b)=>b.level_index-a.level_index||b.constant-a.constant).slice(0,100);
+  $('#toleranceChart').innerHTML=filtered.map(r=>'<option value="'+key(r)+'"'+(typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):'')+'>'+esc(r.title)+' · '+DIFF[r.level_index]+' '+esc(r.level)+'</option>').join('');
+  if(initial&&filtered.some(r=>key(r)===key(initial))){
+   $('#toleranceChart').value=key(initial);
+   initial=null;
+  }else if(filtered.length>0&&(!$('#toleranceChart').value||!filtered.some(r=>key(r)===$('#toleranceChart').value))){
+   $('#toleranceChart').value=key(filtered[0]);
+  }
+  show();
+ };
+ $('#toleranceSearch').oninput=search;$('#toleranceChart').onchange=show;search();
 }
 function detailInsightSections(r){
  const root=$('#detailBody');if(!root)return;
@@ -437,12 +634,12 @@ function applyEvolution(){
  if($('#homeSync')&&typeof isFileSource==='function'&&isFileSource(current)&&quickTarget?.mode!=='priority'){$('#homeSync').textContent='重新导入';$('#homeSync').onclick=()=>show('bindDialog');}
  if(tab==='calculator'&&!$('#toleranceToolButton'))$('#calculatorPage').insertAdjacentHTML('beforeend','<div class="insight-actions"><button class="btn" id="toleranceToolButton">谱面物量与容错</button><button class="btn" id="calculatorAdvice">补 OP</button><button class="btn" id="calculatorImpact">定数变化</button></div>');
  if($('#toleranceToolButton')){$('#toleranceToolButton').onclick=openTolerancePicker;$('#calculatorAdvice').onclick=()=>openRecommendations('op');$('#calculatorImpact').onclick=()=>openVersionImpact().catch(toastToolError);}
- const devOn=isDevSite();
+ const actOn=activityEconomyOn();
  const tabsNav=document.querySelector('nav.tabs');
- if(devOn&&tabsNav&&!$('#activityTabBtn')){
+ if(actOn&&tabsNav&&!$('#activityTabBtn')){
   const b=document.createElement('button');b.type='button';b.className='tab';b.dataset.tab='activity';b.id='activityTabBtn';b.textContent='活动与商店';b.onclick=()=>goto('activity');tabsNav.append(b);
- }else if(!devOn){$('#activityTabBtn')?.remove();}
- if(devOn&&session79?.devEconomy?.equipped&&Object.values(session79.devEconomy.equipped).some(Boolean))globalThis.ensureCollectiblesFxCss198?.();
+ }else if(!actOn){$('#activityTabBtn')?.remove();}
+ if(actOn&&session79?.devEconomy?.equipped&&Object.values(session79.devEconomy.equipped).some(Boolean))globalThis.ensureCollectiblesFxCss198?.();
  if($('#siteFeedbackBtn')&&!$('#siteFeedbackBtn').dataset.bound){$('#siteFeedbackBtn').dataset.bound='1';$('#siteFeedbackBtn').onclick=openFeedbackDialog;}
  if(tabsNav){
   const updateTabScrollHint=()=>{

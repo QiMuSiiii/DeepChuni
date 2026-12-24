@@ -3310,11 +3310,11 @@ html:root body:not(#_):not(#__) #versionMapHost125 .map-toolbar107 input[type="s
     min-height: 32px !important;
     height: 32px !important;
     padding: 0 3px !important;
-    font-size: 10.5px !important;
+    font-size: clamp(9px, 2.8vw, 10.5px) !important;
     border-radius: 8px !important;
   }
   html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 {
-    grid-template-columns: 98px minmax(0, 1fr) auto !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto !important;
     gap: 6px !important;
   }
   html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 :is(select, input[type="search"], [data-course-custom], #customCourseBtn105, .btn) {
@@ -4533,9 +4533,9 @@ html:root body:not(#_):not(#__) :is(.player-home.compact-profile, .board-preview
 html:root:not([data-low-motion="1"]) body:not(.lowmotion):not([data-low-motion="1"]):not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile):not([data-low-motion="1"])::before {
   content: '' !important;
   position: absolute !important;
-  inset: -35% -80% !important;
-  top: -35% !important;
-  left: -80% !important;
+  inset: -16% -38% !important;
+  top: -16% !important;
+  left: -38% !important;
   width: auto !important;
   height: auto !important;
   z-index: 1 !important;
@@ -4562,9 +4562,9 @@ html:root:not([data-low-motion="1"]) body:not(.lowmotion):not([data-low-motion="
 html:root:not([data-low-motion="1"]) body:not(.lowmotion):not([data-low-motion="1"]):not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile):not([data-low-motion="1"])::after {
   content: '' !important;
   position: absolute !important;
-  inset: var(--fx144-after-inset, -35% -80%) !important;
-  top: var(--fx144-after-inset, -35%) !important;
-  left: var(--fx144-after-inset, -80%) !important;
+  inset: var(--fx144-after-inset, -16% -38%) !important;
+  top: var(--fx144-after-inset, -16%) !important;
+  left: var(--fx144-after-inset, -38%) !important;
   width: auto !important;
   height: auto !important;
   z-index: 2 !important;
@@ -4600,7 +4600,7 @@ html:root:not([data-low-motion="1"]) body:not(.lowmotion):not([data-low-motion="
 html:root:not([data-low-motion="1"]) body:not(.lowmotion):not([data-low-motion="1"]):not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile):not([data-low-motion="1"]) > .board-orbital-rim144::before {
   content: '' !important;
   position: absolute !important;
-  width: 240% !important;
+  width: 118% !important;
   aspect-ratio: 1 !important;
   left: 50% !important;
   top: 50% !important;
@@ -4674,7 +4674,7 @@ html:root body.is-scrolling227:not(#_):not(#__):not(#___):not(#____) .board-orbi
     left: -28% !important;
   }
   html:root body:not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > .board-orbital-rim144::before {
-    width: 150% !important;
+    width: 140% !important;
   }
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #profileEditor .board-preview.pe238-board-prev > .board-orbital-rim144,
@@ -4739,7 +4739,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #profileEditor .board-previ
     margin: 0 auto !important;
   }
   #profilePage .player-home.compact-profile > .top-trophy > .net-title-plate {
-    width: var(--trophy-plate-w, min(90%, 480px));
+    width: min(90%, 480px);
     min-width: 0;
     max-width: 100%;
     margin: 0 auto !important;

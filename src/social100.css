@@ -71,14 +71,14 @@ body[data-art-theme=mate] #notificationsDialog100{
 #notificationsDialog100::backdrop{background:#221c395e;-webkit-backdrop-filter:none;backdrop-filter:none;}
 body #notificationsDialog100 .dialoghead{
  display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;
- border-color:var(--notice-line);background:none;
+ margin:0 0 8px!important;padding:0 0 8px!important;border-color:var(--notice-line);background:none;
 }
 body #notificationsDialog100 .dialoghead h2{
  margin:0;padding-inline-start:8px;border-inline-start:3px solid var(--notice-accent);
  color:var(--notice-ink);font-size:18px;line-height:1.2;white-space:nowrap;
 }
 body #notificationsDialog100 .dialoghead>.btn{
- flex:none;white-space:nowrap;
+ flex:none;width:auto!important;min-width:48px!important;min-height:30px!important;padding:3px 10px!important;font-size:12px!important;white-space:nowrap;
 }
 #notificationsDialog100 .insight-body{margin:0!important;padding:0!important}
 .notice-tabs111{

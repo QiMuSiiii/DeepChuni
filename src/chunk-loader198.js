@@ -298,16 +298,17 @@ if(typeof window.openAnnualReportDialog!=='function'){
  window.openAnnualReportDialog=makeLazyDialogStub198('annual-report','openAnnualReportDialog');
 }
 globalThis.ensureCollectiblesFxCss198=()=>ensureCss198('collectibles-fx','collectiblesFxCss198');
-globalThis.ensureActivityHubChunk198=async()=>{if(!isDevSite?.())return;ensureCss198('collectibles-fx','collectiblesFxCss198');return ensureChunk198('activity-hub');};
+globalThis.ensureActivityHubChunk198=async()=>{if(typeof activityEconomyOn==='function'&&!activityEconomyOn())return;ensureCss198('collectibles-fx','collectiblesFxCss198');return ensureChunk198('activity-hub');};
 globalThis.ensureTeamsChunk=async()=>{if(!isDevSite?.())return;return ensureChunk198('teams');};
-globalThis.openActivityHub=async(s='challenges')=>{if(!isDevSite?.())return;await globalThis.ensureActivityHubChunk198();const h=document.getElementById('activityPage');return h&&globalThis.DeepChuniActivityHub?.mount(h,s);};
-if(!globalThis.openChallengesDialog)globalThis.openChallengesDialog=()=>{if(!isDevSite?.())return;goto?.('activity');return globalThis.openActivityHub('challenges');};
+globalThis.openActivityHub=async(s='challenges')=>{if(typeof activityEconomyOn==='function'&&!activityEconomyOn())return;await globalThis.ensureActivityHubChunk198();const h=document.getElementById('activityPage');return h&&globalThis.DeepChuniActivityHub?.mount(h,s);};
+if(!globalThis.openChallengesDialog)globalThis.openChallengesDialog=()=>{if(typeof activityEconomyOn==='function'&&!activityEconomyOn())return;goto?.('activity');return globalThis.openActivityHub('challenges');};
 if(typeof window.openVersionImpact!=='function'){
  window.openVersionImpact=makeLazyDialogStub198('constant-change','openVersionImpact');
 }
 function makeLazyDialogStub198(chunkName,globalKey){
  const stub=async function(...args){
-  if(chunkName==='challenges'&&!isDevSite())return;
+  if(chunkName==='annual-report'&&!isAnnualReportVisible())return;
+  if(chunkName==='challenges'&&typeof activityEconomyOn==='function'&&!activityEconomyOn())return;
   const guard=window.__dcLazyToolGuard198||null;
   await ensureChunk198(chunkName);
   if(guard?.cancelled)return;

@@ -398,8 +398,8 @@ function setupTrophyPicker109(initial,account,initialSlot=0){
   renderPicker();
  });
 
- // Dev-site logged-in users: load owned site trophies into the unified picker
- if(typeof isDevSite==='function'&&isDevSite()&&typeof siteUser!=='undefined'&&siteUser&&!isDemo(account)){
+ // Logged-in users: load owned site trophies into the unified picker when activity economy is enabled
+ if(typeof activityEconomyOn==='function'&&activityEconomyOn()&&typeof siteUser!=='undefined'&&siteUser&&!isDemo(account)){
   window.ensureCollectiblesFxCss198?.();
   Promise.all([
    api('/api/collectibles/me').catch(()=>null),
@@ -411,7 +411,6 @@ function setupTrophyPicker109(initial,account,initialSlot=0){
    for(const it of owned){
     if(!siteOwned.has(it.id)){siteOwned.set(it.id,it);changed=true;}
    }
-   // Refresh any draft site displays with full item metadata
    for(let i=0;i<3;i++){
     const sid=settingsDraft.siteTrophySlots?.[i];
     if(sid&&siteOwned.has(sid))settingsDraft.siteTrophyDisplays[i]=siteOwned.get(sid);

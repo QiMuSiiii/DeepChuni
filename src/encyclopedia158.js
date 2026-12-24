@@ -611,7 +611,7 @@ async function openTrophyGuide158(){
   const moreEl=body.querySelector('#trophyMoreWrap158');
   if(!filtered.length){
    renderedCount=0;
-   if(state.cat==='site'&&typeof isDevSite==='function'&&isDevSite()){
+   if(state.cat==='site'&&typeof activityEconomyOn==='function'&&activityEconomyOn()){
     gridEl.innerHTML='<div class="tp353-site-placeholder" role="status">正在读取已解锁的站内称号…</div>';
     window.ensureCollectiblesFxCss198?.();
     Promise.all([
@@ -620,7 +620,7 @@ async function openTrophyGuide158(){
     ]).then(([d])=>{
      if(state.cat!=='site'||!gridEl.isConnected)return;
      const items=(d?.items||[]).filter(x=>x.type==='site_trophy');
-     if(!items.length){gridEl.innerHTML='<div class="tp353-site-placeholder" role="status"><strong>站内称号</strong>尚未解锁站内称号，前往「活动与商店」参与挑战课题或兑换即可获得。</div>';return;}
+     if(!items.length){gridEl.innerHTML='<div class="tp353-site-placeholder" role="status"><strong>站内称号</strong>'+(d?.guest?'登录后可查看已获得的站内专属称号，前往「活动与商店」参与挑战课题或兑换即可获得。':'尚未解锁站内称号，前往「活动与商店」参与挑战课题或兑换即可获得。')+'</div>';return;}
      gridEl.innerHTML=items.map(it=>`<article class="encyc-card158"><div class="encyc-trophy-vis158">${window.renderSiteTrophyHtml?window.renderSiteTrophyHtml(it):esc(it.name)}</div><b>${esc(it.name)}</b><small>${esc(it.description||'站内专属称号')}</small></article>`).join('');
     }).catch(()=>{if(state.cat==='site'&&gridEl.isConnected)gridEl.innerHTML='<div class="tp353-site-placeholder" role="status"><strong>站内称号</strong>登录后可查看已获得的站内专属称号。</div>';});
     moreEl.innerHTML='';

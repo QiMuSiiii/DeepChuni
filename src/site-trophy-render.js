@@ -1256,8 +1256,8 @@ function makeGrad(g, gradObj, stops) {
   return gradObj;
 }
 
-function buildFramePath(style, pad = 0, tier = 6) {
-  const W = 600, H = 88, cy = H / 2;
+function buildFramePath(style, pad = 0, tier = 6, W = 600) {
+  const H = 88, cy = H / 2;
   const p = new Path2D();
   const mx = 10 + pad;
   const my = 7 + pad;
@@ -1345,7 +1345,7 @@ function buildFramePath(style, pad = 0, tier = 6) {
 }
 
 function createDrawHelpers(g, state) {
-  const W = 600, H = 88;
+  const W = state.designW || 600, H = 88;
   const w = '#ffffff', n = '#070b1e';
   const white = (c, r) => mixHex(c, w, r);
   const deep = (c, r) => mixHex(c, n, r);
@@ -1466,31 +1466,34 @@ function drawOuterGlowAndShadow(ctx, state) {
 
 function drawStyleFinaleBackdrop(ctx, state) {
   const { style, helpers: h } = state;
+  const W = state.designW || 600;
   switch (style.id) {
     case 'prism-snow':
-      h.surface(h.L(48, 86, 552, 2, '#0b389d', '#09b7ff', '#62fff3', '#d4f6ff', '#d6b6ff', '#ff99db', '#ffe88a', '#7fffe2', '#26a6ff', '#163ea8'));
+      h.surface(h.L(48, 86, W - 48, 2, '#0b389d', '#09b7ff', '#62fff3', '#d4f6ff', '#d6b6ff', '#ff99db', '#ffe88a', '#7fffe2', '#26a6ff', '#163ea8'));
       h.surface(h.VGrad('#ffffffc4', [0.16, '#dff9ff38'], [0.47, '#ffffff80'], [0.54, '#2915731a'], [0.84, '#ffffff28'], '#ffffffb5'));
       h.ends(() => {
         h.P('M62 8H274L154 38Z M104 80H306L212 52Z', h.w, 0.34);
         h.P('M124 64L214 8H236L146 64Z', h.w, 0.24);
       }, true, 1);
       break;
-    case 'rosegold-bell':
-      h.surface(h.L(32, 84, 568, 4, '#210a26', '#6b1644', '#c24358', '#f5b856', '#321c5e', '#142352', '#263d78', '#8b2452', '#c86442', '#240b24'));
+    case 'rosegold-bell': {
+      const rx = 195 * (W / 600);
+      h.surface(h.L(32, 84, W - 32, 4, '#210a26', '#6b1644', '#c24358', '#f5b856', '#321c5e', '#142352', '#263d78', '#8b2452', '#c86442', '#240b24'));
       h.surface(h.VGrad('#fff0b580', [0.18, '#ffbe6e18'], [0.5, '#19082a52'], [0.84, '#240a288a'], '#ffe3946c'));
-      h.oval(300, 44, 195, 58, h.RGrad(300, 44, 195, '#ffefad4a', '#ff98b422', '#00000000'));
+      h.oval(W / 2, 44, rx, 58, h.RGrad(W / 2, 44, rx, '#ffefad4a', '#ff98b422', '#00000000'));
       h.ends(() => {
         h.P('M124 8H196L156 80H108Z', '#ffd984', 0.14);
         h.P('M190 8H248L222 80H174Z', '#ff94c4', 0.12);
       }, false, 1);
       break;
+    }
     case 'mithril-pine':
-      h.surface(h.L(30, 88, 570, 0, '#072252', '#0e66b8', '#22dcd8', '#a4fff2', '#effeff', '#d6f2ff', '#c9d2ff', '#62f2ff', '#1078c2', '#07204d'));
+      h.surface(h.L(30, 88, W - 30, 0, '#072252', '#0e66b8', '#22dcd8', '#a4fff2', '#effeff', '#d6f2ff', '#c9d2ff', '#62f2ff', '#1078c2', '#07204d'));
       h.surface(h.HGrad('#ffffff00', [0.22, '#f0ffffa8'], [0.5, '#ffffffdc'], [0.78, '#f0ffffa8'], '#ffffff00'), 0.88);
       h.surface(h.VGrad('#d8fffc92', [0.22, '#5ceeff14'], [0.5, '#ffffff62'], [0.56, '#05154022'], '#98f9ff82'));
       break;
     case 'crimson-holly':
-      h.surface(h.L(40, 86, 560, 4, '#1a0214', '#6b0629', '#d9163e', '#ff7b24', '#7a0a4a', '#1b072e', '#110621', '#780b3c', '#e62246', '#1c0214'));
+      h.surface(h.L(40, 86, W - 40, 4, '#1a0214', '#6b0629', '#d9163e', '#ff7b24', '#7a0a4a', '#1b072e', '#110621', '#780b3c', '#e62246', '#1c0214'));
       h.surface(h.VGrad('#ffcf6672', [0.18, '#ff4d6a18'], [0.5, '#1902124e'], [0.86, '#12020ea6'], '#ffb84a62'));
       h.ends(() => {
         h.S('M112 8L158 34L134 52L186 80', '#ffd970', 1.35, 0.42);
@@ -1498,7 +1501,7 @@ function drawStyleFinaleBackdrop(ctx, state) {
       }, false, 1);
       break;
     case 'aurora-sleigh':
-      h.surface(h.L(22, 84, 578, 4, '#24127a', '#1f98ff', '#28f7d6', '#a4ffba', '#fff29c', '#ff9cd2', '#d27eff', '#5ad6ff', '#38f7cf', '#2f1a8a'));
+      h.surface(h.L(22, 84, W - 22, 4, '#24127a', '#1f98ff', '#28f7d6', '#a4ffba', '#fff29c', '#ff9cd2', '#d27eff', '#5ad6ff', '#38f7cf', '#2f1a8a'));
       h.surface(h.HGrad('#ffffff00', [0.24, '#ffffff74'], [0.5, '#ffffffa8'], [0.76, '#ffffff74'], '#ffffff00'), 0.72);
       h.surface(h.VGrad('#ffffffcc', [0.18, '#b9fff842'], [0.46, '#ffffff8c'], [0.54, '#290d6e18'], [0.82, '#ffe0fa38'], '#ffffffc2'));
       break;
@@ -1507,6 +1510,7 @@ function drawStyleFinaleBackdrop(ctx, state) {
 
 function drawStyleFacetTexture(ctx, state) {
   const { style, tier, small, helpers: h } = state;
+  const W = state.designW || 600;
   const darkFace = (tier === 3 || tier === 4) || (tier === 6 && style.finaleDarkText);
   if (style.id === 'prism-snow') {
     h.ends(() => {
@@ -1515,8 +1519,8 @@ function drawStyleFacetTexture(ctx, state) {
     }, true, state.breadth);
   } else if (style.id === 'rosegold-bell') {
     if (!small) {
-      h.ring(300, 44, 154, 154, tier >= 4 ? '#ffe9a6' : style.light, 1.0, darkFace ? 0.24 : 0.35);
-      h.ring(300, 44, 188, 188, tier >= 4 ? '#fff4cc' : h.w, 0.85, darkFace ? 0.18 : 0.28);
+      h.ring(W / 2, 44, 154, 154, tier >= 4 ? '#ffe9a6' : style.light, 1.0, darkFace ? 0.24 : 0.35);
+      h.ring(W / 2, 44, 188, 188, tier >= 4 ? '#fff4cc' : h.w, 0.85, darkFace ? 0.18 : 0.28);
     }
     h.ends(() => {
       h.ring(82, 44, 58, 58, tier >= 4 ? '#ffe49e' : h.w, 1.2, 0.36);
@@ -1537,13 +1541,16 @@ function drawStyleFacetTexture(ctx, state) {
       h.P('M128 8L206 16L152 66Z', h.w, darkFace ? 0.10 : 0.22);
     }, true, state.breadth);
   } else if (style.id === 'aurora-sleigh') {
-    h.P('M14 66C116 14 218 82 318 32C404 -8 492 74 588 22L588 46C492 92 404 16 318 54C218 98 116 34 14 78Z',
-      h.HGrad(style.foil + '55', style.accent + '66', '#fff29c55', style.light + '66', style.accent + '55'), tier >= 4 ? 0.72 : 0.45);
+    h.at(0, 0, W / 600, 0, () => {
+      h.P('M14 66C116 14 218 82 318 32C404 -8 492 74 588 22L588 46C492 92 404 16 318 54C218 98 116 34 14 78Z',
+        h.L(10, 0, 590, 0, style.foil + '55', style.accent + '66', '#fff29c55', style.light + '66', style.accent + '55'), tier >= 4 ? 0.72 : 0.45);
+    }, 1);
   }
 }
 
 function drawBackdropAndFacets(ctx, state) {
   const { style, tier, phase, small, helpers: h } = state;
+  const W = state.designW || 600;
   const a = style.ink, b = style.base, c = style.light;
   const t = tier;
 
@@ -1564,7 +1571,7 @@ function drawBackdropAndFacets(ctx, state) {
         h.surface(h.VGrad('#ffb834cc', '#ffdf8700', '#ffdd7700', '#ffbc329c'));
       }
     } else if (t === 5) {
-      h.surface(h.L(72, 86, 526, 2, ...style.pearlStops));
+      h.surface(h.L(72, 86, W - 74, 2, ...style.pearlStops));
       h.surface(h.VGrad('#fff4b8c8', '#ffffff24', '#ffffff92', '#a896ff14', '#ffffff26', '#ffea94c8'));
       h.ends(() => {
         h.P('M96 82L168 6H194L122 82ZM136 82L208 6H216L144 82Z', h.w, 0.5);
@@ -1583,12 +1590,12 @@ function drawBackdropAndFacets(ctx, state) {
 
     if (!small) {
       const satin = new Path2D();
-      for (let x = -48; x < 648; x += 5) { satin.moveTo(x, 88); satin.lineTo(x + 42, 0); }
+      for (let x = -48; x < W + 48; x += 5) { satin.moveTo(x, 88); satin.lineTo(x + 42, 0); }
       h.S(satin, h.w, 1.1, darkFace ? 0.055 : 0.14);
     }
 
     if (Number.isFinite(phase) && phase > 0 && phase < 1 && t >= 3) {
-      const sx = phase * 820 - 110;
+      const sx = phase * (W + 220) - 110;
       h.surface(h.L(sx - 60, 6, sx + 60, 82, '#ffffff00', '#ffffff18', '#ffffff6e', '#ffffff14', '#ffffff00'), 0.85);
     }
 
@@ -1632,10 +1639,11 @@ function drawArchitecturalFrame(ctx, state) {
 
 function drawFrameSpecularTrim(ctx, state) {
   const { style, tier, small, helpers: h } = state;
+  const W = state.designW || 600;
   const isAurora = style.frameShape === 'aurora';
 
   h.clip(state.band, () => {
-    h.S(buildFramePath(style, state.border + 1.1, tier), tier >= 4 ? h.warmGold : h.w, 1.35, tier >= 4 ? 0.9 : 0.62);
+    h.S(buildFramePath(style, state.border + 1.1, tier, W), tier >= 4 ? h.warmGold : h.w, 1.35, tier >= 4 ? 0.9 : 0.62);
     h.S(state.face, tier >= 5 ? '#fff8cc' : h.w, 1.25, tier >= 4 ? 0.88 : 0.55);
 
     if (tier >= 4 && !isAurora) {
@@ -1647,7 +1655,7 @@ function drawFrameSpecularTrim(ctx, state) {
   });
 
   if (tier >= 4) {
-    const cx = 300;
+    const cx = W / 2;
     const crownCol = tier === 6 ? style.foil : (style.id === 'rosegold-bell' ? '#ffe0c0' : '#ffe680');
     h.at(cx, 9.5, 1, 0, () => {
       h.P('M-18 0L0 -4.2L18 0L0 4.2Z', style.edge, 0.85);
@@ -1847,6 +1855,7 @@ function drawSideOrnaments(ctx, state) {
 function drawTitleTypography(ctx, state) {
   if (!state.includeText) return;
   const { style, tier, text, badge, small, helpers: h } = state;
+  const W = state.designW || 600;
   const label = String(text || '').trim();
   const badgeText = String(badge || '').trim();
   if (!label && !badgeText) return;
@@ -1855,10 +1864,10 @@ function drawTitleTypography(ctx, state) {
   const serif = '"Noto Serif SC","Songti SC","STSong","Microsoft YaHei",serif';
   const fontFamily = style.serif ? serif : sans;
   const weight = style.serif ? 900 : 800;
-  const baseFontSize = small ? 31 : 33;
+  const baseFontSize = W > 640 ? (small ? 33 : 35) : (small ? 31 : 33);
 
   const insetX = style.frameShape === 'aurora' ? 118 : 114;
-  const maxContentW = 600 - insetX * 2;
+  const maxContentW = W - insetX * 2;
   let badgeW = 0;
   const badgeGap = 10;
 
@@ -1894,7 +1903,7 @@ function drawTitleTypography(ctx, state) {
 
   const renderedTitleW = measuredW * scaleX;
   const totalBlockW = renderedTitleW + (badgeText ? badgeW + badgeGap : 0);
-  const blockLeft = (600 - totalBlockW) / 2;
+  const blockLeft = (W - totalBlockW) / 2;
   const cy = 44;
 
   if (badgeText) {
@@ -1976,8 +1985,9 @@ function renderDeepChuniTitle(ctx, options = {}) {
     ? Number(options.tier)
     : (options.tierIndex !== undefined ? Number(options.tierIndex) + 1 : 6);
   const tier = Math.max(1, Math.min(6, Math.floor(rawTier || 6)));
-  const width = Math.max(120, Math.min(2400, Math.round(Number(options.width) || 600)));
-  const height = Math.max(24, Math.min(480, Math.round(Number(options.height) || Math.round(width * 88 / 600))));
+  const designW = Math.max(480, Math.min(1200, Math.round(Number(options.designWidth) || 600)));
+  const width = Math.max(120, Math.min(2400, Math.round(Number(options.width) || designW)));
+  const height = Math.max(24, Math.min(480, Math.round(Number(options.height) || Math.round(width * 88 / designW))));
   const dpr = Math.max(1, Math.min(4, Number(options.dpr) || 2));
   const includeText = options.includeText !== false;
   const enableGlow = options.enableGlow !== false;
@@ -1995,20 +2005,25 @@ function renderDeepChuniTitle(ctx, options = {}) {
     ? [0, 2.0, 2.3, 2.6, 3.0, 3.4, 4.0][tier]
     : [0, 3.0, 3.4, 3.9, 4.5, 5.1, 5.8][tier];
 
-  const outline = buildFramePath(style, 0, tier);
-  const band = buildFramePath(style, border, tier);
-  const face = buildFramePath(style, border + rim, tier);
+  const outline = buildFramePath(style, 0, tier, designW);
+  const band = buildFramePath(style, border, tier, designW);
+  const face = buildFramePath(style, border + rim, tier, designW);
 
   const state = {
-    style, tier, width, height, dpr, includeText, enableGlow, text, badge, phase,
+    style, tier, designW, width, height, dpr, includeText, enableGlow, text, badge, phase,
     small, compact, breadth, border, rim, outline, band, face,
     helpers: null
   };
   state.helpers = createDrawHelpers(ctx, state);
 
+  const cropX = Number(options.cropX) || 0;
+  const cropY = Number(options.cropY) || 0;
+  const viewW = Math.max(120, designW - cropX * 2);
+  const viewH = Math.max(24, 88 - cropY * 2);
+
   ctx.save();
-  ctx.setTransform(width * dpr / 600, 0, 0, height * dpr / 88, 0, 0);
-  ctx.clearRect(0, 0, 600, 88);
+  ctx.setTransform(width * dpr / viewW, 0, 0, height * dpr / viewH, -cropX * width * dpr / viewW, -cropY * height * dpr / viewH);
+  ctx.clearRect(0, 0, designW, 88);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
@@ -2030,8 +2045,9 @@ function drawDeepChuniTitle(canvas, options = {}) {
     ? Number(options.tier)
     : (options.tierIndex !== undefined ? Number(options.tierIndex) + 1 : 6);
   const tier = Math.max(1, Math.min(6, Math.floor(rawTier || 6)));
-  const width = Math.max(120, Math.min(2400, Math.round(Number(options.width) || 600)));
-  const height = Math.max(24, Math.min(480, Math.round(Number(options.height) || Math.round(width * 88 / 600))));
+  const designW = Math.max(480, Math.min(1200, Math.round(Number(options.designWidth) || 600)));
+  const width = Math.max(120, Math.min(2400, Math.round(Number(options.width) || designW)));
+  const height = Math.max(24, Math.min(480, Math.round(Number(options.height) || Math.round(width * 88 / designW))));
   const dpr = Math.max(1, Math.min(4, Number(options.dpr) || currentXmasDpr()));
   const cw = Math.round(width * dpr), ch = Math.round(height * dpr);
   if (canvas.width !== cw || canvas.height !== ch) {
@@ -2044,7 +2060,7 @@ function drawDeepChuniTitle(canvas, options = {}) {
     canvas.style.height = 'auto';
   }
   const ctx = canvas.getContext('2d');
-  renderDeepChuniTitle(ctx, { ...options, style: style.id, tier, width, height, dpr });
+  renderDeepChuniTitle(ctx, { ...options, style: style.id, tier, designWidth: designW, width, height, dpr });
   const label = String(options.text !== undefined && String(options.text).trim() ? options.text : style.names[tier - 1]).trim();
   if (canvas.setAttribute) {
     canvas.setAttribute('role', 'img');
@@ -2065,9 +2081,10 @@ function parseXmasTrophyId(rawId){
 
 function resolveXmasTrophy(it){
  if(!it)return null;
+ const rawTone=String(it.plateTone||'').trim();
  const rawId=String(it.id||'').trim();
  const rawName=String(it.name||'').trim();
- let hit=parseXmasTrophyId(it.plateTone);
+ let hit=parseXmasTrophyId(rawTone);
  if(!hit)hit=parseXmasTrophyId(rawId);
  if(!hit&&rawName&&!/^prism[-_.:]/i.test(rawId)&&xmasByName.has(rawName)){
   hit=xmasByName.get(rawName);
@@ -2262,7 +2279,6 @@ function hashText(str){
 
 function normalizeExplicitTone(raw){
  const t=String(raw||'').trim().toLowerCase();
- if(parseXmasTrophyId(t))return '';
  if(!VALID_TONES.has(t))return '';
  if(t==='bronze')return 'copper';
  if(t==='platinum')return 'platina';
@@ -2363,7 +2379,8 @@ function currentPrismDpr(){
 }
 
 function currentXmasDpr(){
- return Math.min(Math.max(Number(globalThis.devicePixelRatio)||1,2),3);
+ const cap=(typeof window!=='undefined'&&window.innerWidth>0&&window.innerWidth<=760)?2:3;
+ return Math.min(Math.max(Number(globalThis.devicePixelRatio)||1,2),cap);
 }
 
 function isPrismMotionDisabled(el){
@@ -2398,12 +2415,20 @@ function paintXmasCanvas(canvas){
  const tier=Math.max(1,Math.min(6,Math.floor(Number(canvas.dataset.xmasTier)||6)));
  const text=canvas.dataset.xmasText??'';
  const dpr=currentXmasDpr();
+ const inLb=Boolean(canvas.closest&&canvas.closest('.lb-row107'));
+ const isAurora=XMAS_STYLE_MAP.get(styleId)?.frameShape==='aurora';
+ const cropX=inLb&&!isAurora?6:0;
+ const cropY=inLb&&!isAurora?3.5:0;
+ const viewH=88-cropY*2;
+ const viewW=inLb?Math.round(viewH*608/72):600;
+ const designW=viewW+cropX*2;
  const cssW=canvas.getBoundingClientRect?Math.round(canvas.getBoundingClientRect().width||0):0;
- const logicalW=cssW>600?Math.min(1200,cssW):600;
- const logicalH=Math.round(logicalW*88/600);
- drawDeepChuniTitle(canvas,{style:styleId,tier,text,width:logicalW,height:logicalH,dpr,includeText:true,enableGlow:true,manageStyle:false});
+ const logicalW=cssW>viewW?Math.min(1200,cssW):viewW;
+ const logicalH=Math.round(logicalW*viewH/viewW);
+ drawDeepChuniTitle(canvas,{style:styleId,tier,text,designWidth:designW,cropX,cropY,width:logicalW,height:logicalH,dpr,includeText:true,enableGlow:true,manageStyle:false});
  canvas.dataset.xmasPainted='1';
  canvas.dataset.xmasDpr=String(dpr);
+ canvas.dataset.xmasDesignW=String(designW);
  return true;
 }
 
@@ -2427,6 +2452,10 @@ function shinePrismCanvas(canvas){
   if(start==null)start=now;
   const ms=now-start;
   if(ms-prev>=32||ms>=890){
+   if(ms<890&&typeof document!=='undefined'&&document.body?.classList.contains('is-scrolling227')){
+    requestAnimationFrame(lightPass);
+    return;
+   }
    prev=ms;
    paintPrismCanvas(canvas,ms>=890?undefined:Math.min(1,ms/890));
   }
@@ -2507,7 +2536,7 @@ function ensureDomHooks(){
      if(node.classList&&(node.classList.contains('dc-st-prism-canvas')||node.classList.contains('dc-st-xmas-canvas'))){
       pendingCanvases.add(node);
       found=true;
-     }else if(node.firstElementChild&&node.querySelectorAll){
+     }else if(node.firstElementChild&&node.getElementsByTagName&&node.getElementsByTagName('canvas').length&&node.querySelectorAll){
       const cs=node.querySelectorAll('canvas.dc-st-prism-canvas[data-prism-painted="0"],canvas.dc-st-xmas-canvas[data-xmas-painted="0"]');
       if(cs.length){
        for(const c of cs)pendingCanvases.add(c);

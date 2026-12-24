@@ -19,7 +19,7 @@
   calculator:{title:'计算器',sub:'单谱 OP 与单曲 Rating 精确测算'},
   leaderboard:{title:'排行榜',sub:'站内 OP、Rating、单曲与角色排行'},
   games:{title:'小游戏',sub:'每日挑战、单人猜歌与多人联机房'},
-  activity:{title:'活动与商店',sub:'挑战课题、企鹅币商店与站内收藏'}
+  activity:{title:'活动与商店',sub:'挑战课题、企鹅币商店、我的站内收藏品与每日任务'}
  };
 
  // Tabler-style crisp 18px line icons (exact Mantine / LXNS aesthetic)

@@ -271,7 +271,7 @@ input[type=checkbox]{accent-color:var(--art-accent)}
  gap:8px 12px!important;
  margin-bottom:10px!important;
 }
-.version-heading h2{margin-right:0}
+ .version-heading h2{margin-right:0}
 .version-heading select,#trophySongProgress .title-song-heading select{
  min-height:34px!important;
  height:34px!important;

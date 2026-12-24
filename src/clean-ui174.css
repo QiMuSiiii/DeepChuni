@@ -83,13 +83,6 @@ html[data-ui-style="clean"] body[data-ui-style="clean"] {
   --cu-rainbow-op-grad: linear-gradient(96deg, #e64980 0%, #fd7e14 24%, #e67700 46%, #2b8a3e 68%, #1971c2 84%, #7950f2 100%);
 
   /* Override ALL shared app design-system tokens so sub-views & dialogs inherit Mantine Light */
-  --ds-ink: #212529;
-  --ds-ink-2: #495057;
-  --ds-ink-muted: #5c6670;
-  --ds-accent: #1971c2;
-  --ds-accent-2: #1864ab;
-  --ds-accent-soft: #e7f5ff;
-  --ds-accent-ring: #a5d8ff;
   --ds-l1-bg: #ffffff;
   --ds-l2-bg: #f8f9fa;
   --ds-l3-bg: #ffffff;
@@ -207,7 +200,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"
   /* Override ALL shared app design-system tokens for Mantine Dark */
   --ds-ink: #f8f9fa;
   --ds-ink-2: #c1c2c5;
-  --ds-ink-muted: #909296;
+  --ds-ink-muted: #a1a4a9;
   --ds-accent: #1971c2;
   --ds-accent-2: #74c0fc;
   --ds-accent-soft: rgba(34, 139, 230, 0.16);
@@ -1153,7 +1146,6 @@ body[data-ui-style="clean"] :is(
   #achievementConsole,
   #categoryExplorer,
   #comboQueryPanel107,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
   .feature-page > .panel,
   #versionPage,
   #communityPage,
@@ -2226,9 +2218,12 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
   color: var(--cu-accent-ink) !important;
   border-color: var(--cu-accent) !important;
 }
+html[data-ui-style="clean"] body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223 :is(.dt223-tab[aria-selected="true"], .dt223-hero-diffs .btn.gold) :is(b, span) {
+  color: inherit !important;
+}
 
 /* v239/v240: LXNS / Mantine Crisp Cards, De-cluttered Utility Strips & Visual Hierarchy */
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____):not(#_____) :is(.panel, .feature-page:not(#profilePage):not(#leaderboardPage), #versionPage, #communityPage, #calculatorPage, #gamesPage, #activityPage, #constantTools, #recordsTools, #recordsOptions88, #v105ScopeBar, #filterPanel, #achievementConsole, #categoryExplorer, #comboQueryPanel107, .community-participate-fold, .leaderboard-banner107, .leaderboard-card107, .version-card, .map-card, .guest-demo-tools, .footer, .local-community-filters, .external-filters108, .local-sample-pagination, #homeNextGoals) {
+html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____):not(#_____) :is(.panel, #versionPage, #communityPage, #calculatorPage, #gamesPage, #constantTools, #recordsTools, #recordsOptions88, #v105ScopeBar, #filterPanel, #achievementConsole, #categoryExplorer, #comboQueryPanel107, .community-participate-fold, .leaderboard-banner107, .leaderboard-card107, .version-card, .map-card, .guest-demo-tools, .footer, .local-community-filters, .external-filters108, .local-sample-pagination, #homeNextGoals) {
   background: var(--cu-surface) !important;
   background-image: none !important;
   border: 1px solid var(--cu-border) !important;
@@ -2419,4 +2414,17 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] body:not(#_):not(#__):not(
 }
 html[data-ui-style="clean"][data-clean-scheme="dark"] body:not(#_):not(#__):not(#___):not(#____):not(#_____) #communityPage .record-table tbody tr:hover td {
   background: var(--cu-raised) !important;
+}
+
+/* Light ink and accent. The arcade theme underneath sets the same names with more weight, so they need it too. */
+:root[data-ui-style="clean"][data-clean-scheme="light"],
+html[data-ui-style="clean"][data-clean-scheme="light"] body:not(#_):not(#__):not(#___) {
+  --muted: #5c6670;
+  --ds-ink: #212529;
+  --ds-ink-2: #495057;
+  --ds-ink-muted: #5c6670;
+  --ds-accent: #1971c2;
+  --ds-accent-2: #1864ab;
+  --ds-accent-soft: #e7f5ff;
+  --ds-accent-ring: #a5d8ff;
 }

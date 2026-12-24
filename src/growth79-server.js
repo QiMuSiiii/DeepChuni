@@ -112,9 +112,10 @@ export async function computeCnStandardMetrics107(scores,preferences={},env={}){
  // this player's unlocked extra (cnOpMax - cnOpMaxBase) to the live catalog maximum.
  return {cnRating,cnOp,cnOpMax:maxOp,cnOpMaxBase:baseMaxOp,cnOpPct,earnedBoard};
 }
-export async function computeJpStandardMetrics355(scores,env={}){
- const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
- const jpCat=await queryCatalogFor('jp',jpVer,env);
+// Rating, OP and possession board with the region's own catalog, constants and board rules.
+export async function computeOverseasMetrics(scores,region,env={}){
+ const version=defaultConstantVersion(region);
+ const catalog=await queryCatalogFor(region,version,env);
  const dedup=new Map();
  for(const r of scores||[]){
   if(!r||!Number.isInteger(r.level_index)||r.level_index<0||r.level_index>=5||!Number.isInteger(r.score)||r.score<0||r.score>1010000)continue;
@@ -122,7 +123,7 @@ export async function computeJpStandardMetrics355(scores,env={}){
   if(!prev||r.score>prev.score||(r.score===prev.score&&lampRank108(r.full_combo)>lampRank108(prev.full_combo)))dedup.set(k,r);
  }
  const rows=[],ratedRows=[],boardRows=[];
- for(const song of jpCat?.songs||[]){
+ for(const song of catalog?.songs||[]){
   if(song.disabled||song.deleted)continue;
   for(const d of song.difficulties||[]){
    if(d.difficulty<0||d.difficulty>4||d.deleted)continue;
@@ -138,19 +139,18 @@ export async function computeJpStandardMetrics355(scores,env={}){
    if(Number.isFinite(sr))ratedRows.push(row);
   }
  }
- const scope=ratingScope('jp',jpVer);
- const mateRating=ratedRows.length?profileRating(ratedRows,scope.version,scope.newVersions).value:null;
+ const scope=ratingScope(region,version);
+ const regionRating=ratedRows.length?profileRating(ratedRows,scope.version,scope.newVersions).value:null;
  const selected=selectPlayerOPCharts(rows);
- const jpOp=sumOP([...selected.earned.values()].map(x=>x.op));
- const jpMaxOp=sumOP([...selected.maximum.values()].map(x=>x.maxOp));
- const jpOpPct=jpMaxOp>0?(jpOp/jpMaxOp)*100:null;
- const earnedBoard=jpMaxOp>0?normalizePossessionBoard108(computeEarnedPossessionBoard108(boardRows,jpOpPct,mateRating,'jp')||'none'):null;
- return {mateRating,jpOp,jpMaxOp,jpOpPct,earnedBoard};
+ const op=sumOP([...selected.earned.values()].map(x=>x.op));
+ const maxOp=sumOP([...selected.maximum.values()].map(x=>x.maxOp));
+ const opPct=maxOp>0?(op/maxOp)*100:null;
+ const earnedBoard=maxOp>0?normalizePossessionBoard108(computeEarnedPossessionBoard108(boardRows,opPct,regionRating,region)||'none'):null;
+ return {rating:regionRating,op,maxOp,opPct,earnedBoard};
 }
 async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,preferences={},env={}){
- const rawCat=payload?.jsonCatalog||payload?.meta?.jsonCatalog||null;
- const isJpDirect=provider==='direct'&&(rawCat==='jp'||rawCat==='jp_all');
- if((provider==='lxns'||provider==='fish'||(provider==='direct'&&!isJpDirect))&&payload&&typeof payload==='object'){
+ const overseas=sourceOverseasRegion(provider,payload);
+ if((provider==='lxns'||provider==='fish'||(provider==='direct'&&!overseas))&&payload&&typeof payload==='object'){
   const metrics=await computeCnStandardMetrics107(payload.scores||[],preferences,env);
   const order=['none','silver','gold','platina','rainbow','kiwami'];
   // A partial import or a failed catalog pass (maxOp=0) cannot prove OR revoke a board.
@@ -166,12 +166,17 @@ async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,p
   // permanently destroy the player's stored board. Display/leaderboard cap dynamically
   // against summary_meta.earnedBoard instead.
   payload.meta={...(payload.meta||{}),...(earned?{earnedBoard:earned}:{}),...(Number.isFinite(metrics.cnRating)?{cnRating:metrics.cnRating}:{}),...(Number.isFinite(metrics.cnOp)?{cnOp:metrics.cnOp,cnOpMax:metrics.cnOpMax,cnOpMaxBase:metrics.cnOpMaxBase,cnOpPct:metrics.cnOpPct}:{})};
- }else if((provider==='rinnet'||provider==='shironet'||provider==='munet'||isJpDirect)&&payload&&typeof payload==='object'){
+ }else if((provider==='rinnet'||provider==='shironet'||provider==='munet'||(provider==='direct'&&overseas))&&payload&&typeof payload==='object'){
   try{
-   const {mateRating,earnedBoard:jpEarned}=await computeJpStandardMetrics355(payload.scores||[],env);
-   const earned=!payload.partial&&jpEarned?normalizePossessionBoard108(jpEarned):null;
-   if(payload.player&&earned)payload.player.rating_possession=earned==='none'?'normal':earned;
-   payload.meta={...(payload.meta||{}),...(earned?{earnedBoard:earned}:{}),...(Number.isFinite(mateRating)?{mateRating}:{})};
+   const metrics=await computeOverseasMetrics(payload.scores||[],overseas,env);
+   const earned=!payload.partial&&metrics.earnedBoard?normalizePossessionBoard108(metrics.earnedBoard):null;
+   if(payload.player&&earned){
+    // NET gives a direct source its own board: the computed one can raise it, never lower it.
+    const synced=provider==='direct'?normalizePossessionBoard108(payload.player.rating_possession):'none',order=POSSESSION_BOARD_ORDER127;
+    const best=order[Math.max(order.indexOf(synced),order.indexOf(earned))];
+    payload.player.rating_possession=best==='none'?'normal':best;
+   }
+   payload.meta={...(payload.meta||{}),...(earned?{earnedBoard:earned}:{}),...(Number.isFinite(metrics.rating)?{mateRating:metrics.rating}:{})};
   }catch{}
  }
  return sourceSummaryMetaJSON(provider,mode,friendCode,payload);
@@ -222,14 +227,15 @@ async function syncSourceLeaderboardCharts107(sourceId,scores,syncedAt,env){
 async function source79Summary(payload,preferences,env,providerHint=null){
  const rawCat79=payload?.jsonCatalog||payload?.meta?.jsonCatalog||null;
  const isJson=providerHint==='json'||providerHint==='rinnet'||providerHint==='shironet'||providerHint==='munet'||payload?.meta?.importFormat==='json'||payload?.meta?.provider==='JSON 导入'||rawCat79==='jp'||rawCat79==='jp_all';
+ const intl=['direct','json'].includes(providerHint)&&sourceOverseasRegion(providerHint,payload)==='intl',intlVer=intl?defaultConstantVersion('intl'):null;
  const jpDefVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
- const targetRegion=isJson?'jp':'cn',targetVersion=isJson?jpDefVer:24500,newVersions=isJson?[jpDefVer]:[24000,24500];
+ const targetRegion=intl?'intl':isJson?'jp':'cn',targetVersion=intl?intlVer:isJson?jpDefVer:24500,newVersions=intl?ratingScope('intl',intlVer).newVersions:isJson?[jpDefVer]:[24000,24500];
  const catalog=await queryCatalogFor(targetRegion,targetVersion,env),scores=applyScoreOverrides(payload.scores||[],preferences._scoreOverrides||{}),map=new Map(scores.map(r=>[chartKey(r),r])),playedCtx=typeof buildPlayedOPContext180==='function'?buildPlayedOPContext180(scores):null;
  const eligible=date=>releaseVisible(date,targetRegion),rows=[];
  for(const song of catalog.songs||[]){if(song.disabled||song.deleted||!eligible(song.release_date))continue;for(const d of song.difficulties||[]){if(d.difficulty<0||d.difficulty>4||d.deleted||!eligible(d.release_date))continue;const c={id:song.id,level_index:d.difficulty,songVersion:song.version,chartVersion:d.version||song.version,version:d.version||song.version,constant:d.level_value,unlocked:d.unlocked,is_locked:d.is_locked,defaultLocked:Boolean(song.defaultLocked||d.defaultLocked),defaultLockScope:d.defaultLockScope||song.defaultLockScope||null,maxOp:chartMaxOp(d.level_value)},record=map.get(chartKey(c)),score=Number.isInteger(record?.score)?record.score:null;rows.push({...c,opLocked:chartOPLocked(c,record,preferences,playedCtx),score,played:!!record,op:score===null?(record?null:0):power(c.constant,score,record.full_combo),rating:score===null?null:rating(c.constant,score)});}}
  const selected=selectPlayerOPCharts(rows),op=sumOP([...selected.earned.values()].map(r=>r.op)),max=sumOP([...selected.maximum.values()].map(r=>r.maxOp)),computed=profileRating(rows,targetVersion,newVersions);
  const jpLbl=typeof gameVersionLabel==='function'?gameVersionLabel(jpDefVer,'MATE PLUS'):'MATE PLUS';
- return {scope:isJson?`日服 · Chuni-Net (${jpLbl}) 定数 · NEW 20 为 ${jpLbl}`:'国服 · X-VERSE-X 定数 · NEW 20 为 XV＋XVX',constantVersion:targetVersion,region:targetRegion,op,max,percent:max?op/max*100:null,rating:computed.value,reportedRating:Number.isFinite(payload.player?.rating)?payload.player.rating:null,played:rows.filter(r=>r.played).length,songs:selected.maximum.size,partial:!!payload.partial||selected.missing||selected.unknownConstants>0,localCorrections:Object.keys(preferences._scoreOverrides||{}).length>0,excludedCharts:selected.lockedCharts,unknownConstants:selected.unknownConstants};
+ return {scope:intl?`国际服 · ${gameVersionLabel(intlVer)} 定数`:isJson?`日服 · Chuni-Net (${jpLbl}) 定数 · NEW 20 为 ${jpLbl}`:'国服 · X-VERSE-X 定数 · NEW 20 为 XV＋XVX',constantVersion:targetVersion,region:targetRegion,op,max,percent:max?op/max*100:null,rating:computed.value,reportedRating:Number.isFinite(payload.player?.rating)?payload.player.rating:null,played:rows.filter(r=>r.played).length,songs:selected.maximum.size,partial:!!payload.partial||selected.missing||selected.unknownConstants>0,localCorrections:Object.keys(preferences._scoreOverrides||{}).length>0,excludedCharts:selected.lockedCharts,unknownConstants:selected.unknownConstants};
 }
 function source79Compact(payload){return (payload.scores||[]).filter(r=>Number.isInteger(r.id)&&Number.isInteger(r.level_index)&&r.level_index>=0&&r.level_index<=4).map(r=>[r.id,r.level_index,Number.isInteger(r.score)?r.score:null,r.full_combo||null,r.rank||null]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);}
 function source79Changes(previous,next){
@@ -333,7 +339,7 @@ async function source79Snapshot(sourceId,payload,env){
  await env.DB.batch(ops);
  if(source.user_id&&typeof annual231RecordSnapshot238==='function'){
   let prevSum=null;try{prevSum=last?.summary?JSON.parse(last.summary):null;}catch{}
-  const opDelta=prevSum&&Number.isFinite(summary.op)&&Number.isFinite(prevSum.op)?Number((summary.op-prevSum.op).toFixed(4)):0;
+  const opDelta=prevSum&&prevSum.region===summary.region&&Number.isFinite(summary.op)&&Number.isFinite(prevSum.op)?Number((summary.op-prevSum.op).toFixed(4)):0;
   await annual231RecordSnapshot238(env,source.user_id,{
    provider:source.provider,
    op:summary.op,
@@ -447,7 +453,7 @@ async function lxns79Lookup(request,env){
    .bind(key,JSON.stringify(payload),Date.now()+60000).run();
  }
  // Local identity, equipment and privacy are resolved afresh, outside the shared cache.
- if(!isDevEconomyEnabled(env))return payload;
+ if(typeof isActivityEconomyEnabled!=='function'||!isActivityEconomyEnabled(env))return payload;
  const owners=await env.DB.prepare(lookup==='qq'
   ?`SELECT DISTINCT u.id FROM users u JOIN identities i ON i.user_id=u.id AND i.provider='qq' WHERE u.qq=? LIMIT 2`
   :`SELECT DISTINCT user_id AS id FROM sources WHERE provider='lxns' AND mode IN ('personal','oauth') AND friend_code=? LIMIT 2`
@@ -460,6 +466,11 @@ async function lxns79Lookup(request,env){
   if(mode==='public')equippedCollectibles=publicCollectibleSlots((await hydrateEquippedCollectibles([id],env)).get(id),settings,mode);
  }
  return {...payload,equippedCollectibles};
+}
+// The snapshot to compare with, newest first: figures of another region are no earlier state of these.
+function earlierSnapshot(items,idx){
+ const regionOf=it=>it.summary?.region||'cn';
+ return items.slice(idx+1).find(it=>regionOf(it)===regionOf(items[idx]))||null;
 }
 async function source79Growth(request,env,url,sourceId){
  const user=await session(request,env),source=await ownedSource(sourceId,user,env),kind=url.searchParams.get('kind')||'snapshots';
@@ -494,7 +505,7 @@ async function source79Growth(request,env,url,sourceId){
    if(kind==='report')throw new AppError('找不到这次同步记录',404);
    return {snapshot:null,previous:null,changes:[],total:0};
   }
-  const prevHit=allItems[idx+1]||null;
+  const prevHit=earlierSnapshot(allItems,idx);
   const changes=Array.isArray(hit.changes)?hit.changes:[];
   return {snapshot:{id:hit.id,time:hit.time,...hit.summary,provider:hit.provider},previous:prevHit?prevHit.summary:null,changes:changes.slice(0,200),total:changes.length,truncated:changes.length>200};
  }
@@ -552,6 +563,19 @@ export async function recomputeSourceSummaries265(env,{offset=0,limit=10}={}){
   try{payload=JSON.parse(row.payload||'{}');}catch{}
   pref=sourcePreferenceData(row);
   try{summary=JSON.parse(row.summary_meta||'{}');}catch{}
+  const overseas=sourceOverseasRegion(row.provider,payload);
+  if(overseas){
+   const own=await computeOverseasMetrics(payload.scores||[],overseas,env).catch(()=>null);
+   // Without that region's catalog keep the row as it is, and let the rest of the batch go on.
+   if(!own){out.push({id:row.id,provider:row.provider,region:overseas,changed:false});continue;}
+   const fixed={...summary,cnRating:null,cnOp:null,cnOpMax:null,cnOpPct:null};delete fixed.cnOpMaxBase;
+   if(Number.isFinite(own.rating)){fixed.mateRating=own.rating;fixed.player={...(summary.player||{}),rating:own.rating};}
+   if(!payload.partial&&own.earnedBoard)fixed.earnedBoard=own.earnedBoard;
+   const changed=JSON.stringify(fixed)!==JSON.stringify(summary);
+   if(changed)await env.DB.prepare('UPDATE sources SET summary_meta=? WHERE id=? AND summary_meta=?').bind(JSON.stringify(fixed),row.id,row.summary_meta||'{}').run();
+   out.push({id:row.id,provider:row.provider,region:overseas,rating:own.rating,earnedBoard:fixed.earnedBoard,changed});
+   continue;
+  }
   const metrics=await computeCnStandardMetrics107(payload.scores||[],pref,env);
   const valid=!payload.partial&&Number.isFinite(metrics.cnOpMax)&&metrics.cnOpMax>0;
   const next={...summary};

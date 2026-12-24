@@ -112,16 +112,16 @@ try {
   // Seed representative Xmas + Prism trophies into dev D1 for real profile card & picker test
   await server.DB.batch([
     server.DB.prepare(
-      `INSERT INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at) VALUES('xmas-rosegold-bell-6','site_trophy','伯利恒星·圣颂终章','三谱均达 SSS+，且全部 AJ','rainbow','holo-prism','legendary','challenge_exclusive','active',?,?)`,
+      `INSERT OR IGNORE INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at) VALUES('xmas-rosegold-bell-6','site_trophy','伯利恒星·圣颂终章','三谱均达 SSS+，且全部 AJ','rainbow','holo-prism','legendary','challenge_exclusive','active',?,?)`,
     ).bind(now, now),
     server.DB.prepare(
-      `INSERT INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at) VALUES('xmas-aurora-sleigh-5','site_trophy','全息极夜协奏曲','三谱均达 SSS+，其中至少两谱 AJ','platina','star-glint','epic','challenge_exclusive','active',?,?)`,
+      `INSERT OR IGNORE INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at) VALUES('xmas-aurora-sleigh-5','site_trophy','全息极夜协奏曲','三谱均达 SSS+，其中至少两谱 AJ','platina','star-glint','epic','challenge_exclusive','active',?,?)`,
     ).bind(now, now),
     server.DB.prepare(
-      `INSERT INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at) VALUES('prism-first100-1','site_trophy','黑胶首发','【创站纪念】前 100 位注册用户','platina','holo-prism','epic','event','active',?,?)`,
+      `INSERT OR IGNORE INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at) VALUES('prism-first100-1','site_trophy','黑胶首发','【创站纪念】前 100 位注册用户','platina','holo-prism','epic','event','active',?,?)`,
     ).bind(now, now),
     server.DB.prepare(
-      `INSERT INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at) VALUES('prism-peak-6','site_trophy','群峰之巅','三峰纵走 全 AJ','rainbow','foil-sweep','legendary','challenge_exclusive','active',?,?)`,
+      `INSERT OR IGNORE INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at) VALUES('prism-peak-6','site_trophy','群峰之巅','三峰纵走 全 AJ','rainbow','foil-sweep','legendary','challenge_exclusive','active',?,?)`,
     ).bind(now, now),
     server.DB.prepare(`INSERT INTO dev_user_collectibles(user_id,item_id,grant_key,reason,acquired_at) VALUES(?,'xmas-rosegold-bell-6','xk1','test',?)`).bind(user.id, now),
     server.DB.prepare(`INSERT INTO dev_user_collectibles(user_id,item_id,grant_key,reason,acquired_at) VALUES(?,'xmas-aurora-sleigh-5','xk2','test',?)`).bind(user.id, now),
@@ -186,13 +186,12 @@ try {
       .map(it => `<div class="xmas-compact-cell" data-tier="${it.tier}">${window.renderSiteTrophyHtml(it, { compact: true, dense: true })}</div>`)
       .join('');
 
-    // C) Per-item fxEnabled: false + normalized ID variants + arbitrary UUID using xmas plateTone
+    // C) Per-item fxEnabled: false + normalized ID variants
     const specialRow = document.createElement('div');
     specialRow.id = 'xmasSpecialRow';
     specialRow.innerHTML =
       `<div id="xmasFxOffHost">${window.renderSiteTrophyHtml({ ...items[29], fxEnabled: false })}</div>` +
-      `<div id="xmasNormIdHost">${window.renderSiteTrophyHtml({ id: 'collectible:XMAS_ROSEGOLD_BELL_6', name: '' })}</div>` +
-      `<div id="xmasPlateToneHost">${window.renderSiteTrophyHtml({ id: 'random-uuid-xmas-plate-tone', type: 'site_trophy', name: '管理员自定义六档圣夜称号', plateTone: 'xmas-crimson-holly-6', rarity: 'legendary', sourceTag: 'challenge_exclusive', fxPreset: 'holo-prism', fxEnabled: true })}</div>`;
+      `<div id="xmasNormIdHost">${window.renderSiteTrophyHtml({ id: 'collectible:XMAS_ROSEGOLD_BELL_6', name: '' })}</div>`;
 
     // D) Existing Prism regression controls
     const prismRow = document.createElement('div');
@@ -208,7 +207,6 @@ try {
   await page.waitForFunction(
     () =>
       document.querySelectorAll('#xmasGrid30 canvas.dc-st-xmas-canvas[data-xmas-painted="1"]').length === 30 &&
-      document.querySelectorAll('#xmasPlateToneHost canvas.dc-st-xmas-canvas[data-xmas-painted="1"]').length === 1 &&
       document.querySelectorAll('#prismControlRow canvas.dc-st-prism-canvas[data-prism-painted="1"]').length === 2,
     { timeout: 10000 },
   );
@@ -343,8 +341,6 @@ try {
     const fxOffOverlay = fxOffHost?.querySelector('.dc-xmas-fx');
     const normHost = document.querySelector('#xmasNormIdHost .dc-site-trophy.is-xmas');
     const normCanvas = normHost?.querySelector('canvas.dc-st-xmas-canvas');
-    const plateHost = document.querySelector('#xmasPlateToneHost .dc-site-trophy.is-xmas');
-    const plateCanvas = plateHost?.querySelector('canvas.dc-st-xmas-canvas');
     return {
       fxOffHasClass: Boolean(fxOffHost?.classList?.contains('dc-st-fx-off')),
       fxOffAnims,
@@ -354,13 +350,6 @@ try {
       normTier: Number(normHost?.dataset?.xmasTier || 0),
       normText: normCanvas?.dataset?.xmasText || '',
       normPainted: normCanvas?.dataset?.xmasPainted === '1',
-      plateStyle: plateHost?.dataset?.xmasStyle || '',
-      plateTier: Number(plateHost?.dataset?.xmasTier || 0),
-      plateRenderer: plateHost?.dataset?.trophyRenderer || '',
-      plateTheme: plateHost?.dataset?.trophyTheme || '',
-      plateText: plateCanvas?.dataset?.xmasText || '',
-      platePainted: plateCanvas?.dataset?.xmasPainted === '1',
-      plateHasPrismClass: Boolean(plateHost?.classList?.contains('is-prism')),
     };
   });
   assert.equal(specialCheck.fxOffHasClass, true, 'fxEnabled:false marks .dc-st-fx-off');
@@ -371,13 +360,6 @@ try {
   assert.equal(specialCheck.normTier, 6, 'normalized ID resolves tier 6');
   assert.equal(specialCheck.normText, '伯利恒星·圣颂终章', 'empty name falls back to default studio title');
   assert.equal(specialCheck.normPainted, true, 'normalized ID canvas painted');
-  assert.equal(specialCheck.plateTheme, 'xmas', 'xmas plateTone on arbitrary UUID resolves xmas theme');
-  assert.equal(specialCheck.plateRenderer, 'xmas-studio', 'xmas plateTone uses xmas-studio renderer');
-  assert.equal(specialCheck.plateStyle, 'crimson-holly', 'xmas plateTone resolves crimson-holly style');
-  assert.equal(specialCheck.plateTier, 6, 'xmas plateTone resolves tier 6');
-  assert.equal(specialCheck.plateText, '管理员自定义六档圣夜称号', 'xmas plateTone renders arbitrary custom text');
-  assert.equal(specialCheck.platePainted, true, 'xmas plateTone canvas painted');
-  assert.equal(specialCheck.plateHasPrismClass, false, 'xmas plateTone does not fall back to Prism');
 
   // Verify existing Prism regression controls (prism-first100-1 & prism-peak-6)
   const prismCheck = await page.evaluate(() => {

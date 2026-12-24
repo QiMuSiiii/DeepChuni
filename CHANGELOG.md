@@ -1,3 +1,76 @@
+# v389 · 主页上下滑动流畅度优化
+
+2026-12-24，基于 v388。
+
+- 变更：
+  - **修复滚动暂停规则失效**：将 `performance104.css` 中 `body.is-scrolling227` 非法写在 `:is()` 内的伪元素拆为合法顶层选择器、去除通用 `*` 匹配，并同步补齐 `trophyGpuSheen227` 与站内圣诞称号的滚动暂停；防抖回弹从 140 ms 调整为 240 ms，避免连续滑动期间频繁触发全页样式重算。
+  - **背景合成层拍平与移动端降级恢复**：将 `.xvx-scene::before/::after` 的 `transform` 改为 `none` 使静态背景合为单层 GPU 纹理；补齐 X-VERSE-X 主题移动端（`mobile-render104` / `webview-render101`）装饰伪层降级，并去掉 `amazon`/`crystal` 背景全屏无限动画的 `!important` 强制覆盖。
+  - **资料卡与多称号 GPU 减负**：收紧 `.board-orbital-rim144::before` 桌面尺寸（`240% → 118%`）与资料卡光刃 `inset`（`-35% -80% → -16% -38%`），移除白金/虹底动态层上的实时 `drop-shadow` 高斯模糊；移除版本称号星芒逐颗 `drop-shadow`、降低移动端轮廓光晕模糊半径与圣诞称号 `mix-blend-mode` 开销。
+  - **主页企鹅单图缓存与区块渲染隔离**：主页「我的企鹅」优先渲染预合成单张 WebP（首次空闲自动缓存，避免 10–13 层叠加 `<img>` 持续重合成），收窄 `site-trophy-render.js` 的 DOM 监听与移动端 Canvas DPR，并为 `#homeNextGoals` / `.home-penguin-card297` / `.footer` 补齐 CSS `contain`。
+- 验证：
+  - 三端构建一致性 `verify-release.mjs`、`dx:doctor`、`debt-check.mjs`（结构债务净下降）均通过。
+  - `official-plate-colors-browser`、`v203-xvx-theme-and-rating-center`、`triple-trophy-home-penguin-browser`、`munet-rinnet-trophy-tierlist-browser`、`profile-title-centering-browser`、`community108-browser` 全量通过；桌面/移动端多主题 CDP 滚动压测与多视口截图复核无视觉降级。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站，并同步推送 `dev` 触发 `Deploy Dev` 更新测试站。无数据库迁移。
+- 已知限制：无。
+
+# v388 · 段位进度重新排版，统计数据更简洁，小字更清楚
+
+2026-12-24，基于 v387。
+
+- 变更：
+  - **段位进度重新排版**：每首歌一行，显示封面、完整曲名、难度与成绩，点整行打开详情，右侧只留一个小的「待打」；不再每首歌套一层框。工具箱的「段位随机」用同样的排版。
+  - **随机段位只保留随机选曲**：去掉每首歌的曲池下拉框，用「随机选曲 / 换一批」抽取，抽之前写明曲池有多少首。
+  - 手机上版本页签与筛选框完整显示；WORLD'S END 没有成绩时写「暂无成绩」。
+  - **统计数据**：外部统计不再在每首歌下重复「数据口径」，没有中位数时显示「—」；CSV 仍保留数据来源一列。手机和平板上曲名与首页「全部要求」的可点范围加大。
+  - **文字对比度**：谱面详情的评级、「已达成」、称号状态，以及深色主题的 AJ、FC 等小字加深或提亮。浅色简洁改用自己的强调色，正文为中性深灰。
+  - 首页推荐目标的「补 FC」用绿色、「补 AJ」用金色，与统计数据一致。
+- 验证：
+  - `regional-catalog-courses-browser` 增加「点整行打开详情」「待打不打开详情」「没有曲池下拉框」的断言；`v142-worlds-end` 随文案更新。
+  - Node 与浏览器测试由 CI 全量运行；另做界面巡检，覆盖 6 种视口、游客与已登录状态。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站。无数据库迁移。
+- 已知限制：xvx 主题的强调色按钮白字对比度为 4.1，略低于 4.5，本次未改。
+
+# v387 · 日服与国际服按本区计算，平板与深色主题排版修正
+
+2026-12-24，基于 v386。
+
+- 变更：
+  - **日服、国际服直连按本区计算**：Rating、OP、底板与成长记录改用本区当前曲库、定数和底板规则。此前国际服直连在数据源、好友对比等处按国服曲库计算（例：首页 15.61，数据源里 14.94），国服上新后的重算还会把日服、国际服的结果覆盖成国服口径。NET 给出的底板只会被计算值抬高，不会降低；同一账号的国际服成绩不再混入国服底板核验。
+  - **成长记录不跨区服比较**：成长页的累计变化、逐条差值、战报图与开放接口 `/api/v1/me/growth?kind=latest` 的 `previous` 只与同区服的快照比较，页面标题写明实际使用的定数。
+  - **平板排版**：768–959 px 宽时，计算器「目标差分与反查」不再重叠或伸出屏幕；统计数据的格子放不下时，评级、玩家数、百分比改为上下排列，320 px 手机也不再折行。
+  - **活动页深色主题**：手机上顶栏不再出现白底，「商店」「我的站内收藏品」「每日任务」可以看清；次要文字跟随主题颜色。原因是 `evolution.css` 给所有 `<header>` 加了网站顶栏的样式。
+  - **单曲排行榜**：榜单加载完成时不再丢失搜索框焦点；选定歌曲后收起键盘。
+  - 乐曲成绩：没有筛选时不再显示「全部等级 · 全部难度 · 全部版本」。
+- 验证：
+  - Node 测试 147 组全部通过；浏览器测试 88 组在合入 #170 前的候选版上全部通过，之后重跑了相关的 34 组。
+  - 新增 `overseas-source-metrics`；`search-export-op-sort-browser` 增加焦点断言。两者在旧代码上失败。
+  - 界面巡检覆盖 6 种视口、游客与已登录状态；活动页在 7 套主题下无错误。样式对照的差异逐项对应本次改动。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站。无数据库迁移。
+- 已知限制：
+  - 已有的日服、国际服直连档案在玩家下次同步时更正；一直不同步的，要等国服下次上新触发全量重算。
+  - 国际服 JSON 导入的账号 Rating 仍按日服计算，成长记录按国际服计算。
+
+# v386 · 正式站上线活动与商店（挑战课题、商店、我的站内收藏品、每日签到）与后台管理
+
+2026-12-24，基于 v385。
+
+- 变更：
+  - **正式站上线「活动与商店」中心**：新增「挑战课题」「商店」「我的站内收藏品」「每日任务」四个子页，支持独立开关 `ACTIVITY_ECONOMY`（默认开启，设为 `0` 时相关接口返回 404 且隐藏入口）；保留小队（Teams）功能关闭（`/api/teams/*` 返回 404），不引入测试站标识。
+  - **每日签到**：每日任务页仅保留「每日签到」（UTC+8 按日去重，每日领取 +10 企鹅币，独立于其他每日奖励上限，登录即领，游客提示登录），流水可在企鹅币明细弹窗与后台货币页查看。
+  - **挑战课题、企鹅币商店与站内藏品**：支持多档挑战课题（Recent 自动核验 + 游玩截图人工审核）、企鹅币不可变账本与并发安全的商店兑换、资料卡三槽位混合装备站内称号（支持资料卡、统一称号选择器、图鉴、排行榜与年度报告导出）。
+  - **后台管理控制台**：正式站后台启用「挑战课题」「收藏品与商店」（收藏品库、商店货架、企鹅币管理与每日签到统计）栏目；支持三尺度实时预览、课题限定藏品上架二次确认与冻结复制机制。
+  - **圣诞称号高 DPR Canvas 引擎与后台预置**：移植 5 种风格 × 6 档共 30 枚圣诞称号高 DPR Canvas 渲染器（`xmas-*`）与 6 档逐级动效（严格遵守 `body.lowmotion`、`[data-low-motion="1"]`、`.lowmotion` 与 `prefers-reduced-motion` 关闭动效），并支持年度报告导出；30 枚圣诞称号仅幂等预置在后台收藏品库（`source_tag='challenge_exclusive'`），不上架商店、不绑定课题、不自动发放，在管理员主动配置前前台零露出。
+  - **后台收藏品库与选择器弹窗渲染**：修复 `<dialog>` 内初次布局 Canvas 重绘与编辑预览保留条目 ID，确保收藏品库网格、三尺度预览与「从收藏品库选择」弹窗中全部 30 枚 `xmas-*` 称号以 `xmas-studio` 高清绘制而非 Prism 回退；对齐多槽位资料卡站内称号与官方称号宽度。
+  - **兼容修整**：`tests/live-catalog-retry.mjs` 的 `--import` 路径改用 `pathToFileURL`，修复 Windows 下 ESM 加载报错。
+- 验证：
+  - `npm run build`、`npm run build:cloudflare`、`npm run package:selfhost`、`npm run validate`、`npm run dx:doctor`、`node scripts/verify-release.mjs`、`node scripts/debt-check.mjs` 全部通过，三端运行时 SHA-256 一致，无新增结构债务。
+  - 关键测试全部通过：`site-trophy-render`、`collectibles-shop-challenges`、`challenges-browser`、`prod-activity-shop-browser`、`xmas-trophies-browser`、`annual-report-browser`；`npm run dx:test:unit` 145 组全部通过（其中 `live-catalog-retry` 在修复 Windows `pathToFileURL` 后单独复跑通过）。
+  - 浏览器与接口实测确认：正式站前台 `/api/shop`、`/api/challenges`、`/api/collectibles/me`（游客与新登录用户）及活动中心页面均含 0 个 `xmas-*` 圣诞称号；后台收藏品库与「从收藏品库选择」弹窗完整展示全部 30 枚圣诞称号并高清绘制非空白 `canvas.dc-st-xmas-canvas[data-xmas-painted="1"]`，留存 1440px@2x 截图核验；320 / 390 / 1440 px 零横向溢出。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站；相关活动与商店表结构在运行时按 `CREATE TABLE IF NOT EXISTS` 与幂等 `INSERT OR IGNORE` 初始化，无破坏性数据库迁移。
+- 已知限制：
+  - 30 枚圣诞称号仅预置在后台收藏品库，需管理员后续在后台配置到挑战课题或货架后才会对玩家开放。
+  - 小队（Teams）功能未随本版本开放，`/api/teams/*` 保持 404。
+
 # v385 · 目标推荐按水平挑选，深色简洁主题与缓存修整
 
 2026-12-23，基于 v384。

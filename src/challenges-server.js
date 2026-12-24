@@ -1,9 +1,9 @@
-// DeepChuni Dev-Only Challenge System (挑战课题)
+// DeepChuni Challenge System (挑战课题)
 // - Admin publish/manage challenges with explicit songs, difficulties, multi-tier targets & rewards
 // - Automatic consecutive-window `recents` verification on trusted syncs (optional strict order)
 // - Player play-proof image upload (R2 SOCIAL_IMAGES) & Admin manual review workflow
 // - Zero drizzle migration conflict: creates isolated dev_challenge_* tables idempotently on first access
-// - Hard-gated behind DEV_SITE === '1' (or ENABLE_DEV_CHALLENGES === '1' in tests)
+// - Controlled by isActivityEconomyEnabled(env) (enabled on prod & dev unless ACTIVITY_ECONOMY === '0')
 
 const CHALLENGE_SCHEMA_READY=new WeakSet();
 const CHALLENGE_DIFF_NAMES=['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA',"WORLD'S END"];
@@ -12,7 +12,7 @@ const CHALLENGE_LAMP_LABELS={'':'不限',fullcombo:'FC',alljustice:'AJ',alljusti
 const CHALLENGE_STATUSES=new Set(['active','paused','archived']);
 
 function isChallengesEnabled(env){
- return isDevEconomyEnabled(env);
+ return isActivityEconomyEnabled(env);
 }
 
 function challengeProofKeys(id){
@@ -147,7 +147,8 @@ function challengeSongCatalogMap(){
 }
 
 function challengeCleanText(raw,maxLen,allowNewlines=false){
- const str=String(raw??'').replace(allowNewlines?/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g:/[\x00-\x1F\x7F]/g,'').trim();
+ const normalized=allowNewlines?String(raw??'').replace(/\r\n?/g,'\n'):String(raw??'');
+ const str=normalized.replace(allowNewlines?/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g:/[\x00-\x1F\x7F]/g,'').trim();
  return str.slice(0,maxLen);
 }
 
@@ -289,7 +290,8 @@ function challengePlay(r){
  if(![id,difficulty,score].every(Number.isSafeInteger)||id<0||difficulty<0||difficulty>5||score<0||score>1010000)return {invalid:true};
  const raw=String(r.full_combo??r.fullCombo??r.lamp??'').toLowerCase();
  const lamp=score===1010000?'alljusticecritical':Object.hasOwn(CHALLENGE_LAMP_RANK,raw)?raw:'';
- return {id,difficulty,score,lamp,playTime:r.play_time??r.playTime??r.user_play_date??r.userPlayDate??null,playMs:parseRecentTimestampMs(r)};
+ const playTime=r.play_time??r.playTime??r.user_play_date??r.userPlayDate??null;
+ return {id,difficulty,score,lamp,playTime,playMs:parseRecentTimestampMs(r),undated:playTime==null||String(playTime).trim()===''};
 }
 
 // One pool entry may satisfy only one play. Reassign duplicate charts when their individual rules differ.
@@ -319,7 +321,7 @@ function matchChallengePool(songs,win,strictOrder){
  return win.every(p=>assign(p,new Set()));
 }
 
-function evaluateChallengeRecents(challenge,recents){
+function evaluateChallengeRecents(challenge,recents,{undatedReadAt=null}={}){
  const songs=challenge?.songs||[],tiers=challenge?.tiers||[],k=challenge?.pickCount||songs.length;
  const plays=Array.isArray(recents)?Array.from(recents,challengePlay):[];
  const bestByTier=new Map();
@@ -329,10 +331,15 @@ function evaluateChallengeRecents(challenge,recents){
   if(win.some(p=>p.invalid)){breakReason||='游玩记录不完整';continue;}
   if(!matchChallengePool(songs,win,challenge.strictOrder)){breakReason||='曲目、难度、顺序或单曲条件不符';continue;}
   if((challenge.startsAt!=null||challenge.endsAt!=null)&&win.some(p=>p.playMs==null)){
-   breakReason='缺少游玩时间戳，请上传截图人工审核';
-   continue;
+   // Private-server GetUserRecentRatingApi has no play time. Such plays count only when
+   // the sync that read them happened inside the challenge window.
+   if(undatedReadAt==null||win.some(p=>p.playMs==null&&!p.undated)||
+      (challenge.startsAt!=null&&undatedReadAt<challenge.startsAt)||(challenge.endsAt!=null&&undatedReadAt>=challenge.endsAt)){
+    breakReason='缺少游玩时间戳，请上传截图人工审核';
+    continue;
+   }
   }
-  if(win.some(p=>(challenge.startsAt!=null&&p.playMs<challenge.startsAt)||(challenge.endsAt!=null&&p.playMs>=challenge.endsAt))){
+  if(win.some(p=>p.playMs!=null&&((challenge.startsAt!=null&&p.playMs<challenge.startsAt)||(challenge.endsAt!=null&&p.playMs>=challenge.endsAt)))){
    breakReason||='游玩时间不在课题时段内';
    continue;
   }
@@ -408,15 +415,16 @@ async function grantChallengeTiers(env,ch,userId,hits,{sourceId=null,submissionI
  }));
 }
 
-// Only server-side adapters establish ownership. In particular a direct push token
-// verifies the uploader, never the origin of the plays in the request body.
+// Server-side adapters establish ownership. Direct-sync uploads (push token or
+// session) are accepted for challenges by owner decision (2026-12-24); CSV/JSON
+// file imports stay untrusted.
 function trustedChallengeSource({provider,mode},payload){
  const meta=payload?.meta||{};
  if(!payload||meta.importRevision||meta.fileImport||meta.lookupOnly||
     [mode,meta.mode,meta.authMethod].some(m=>['developer','import','prod-snapshot'].includes(m)))return false;
  if(provider==='lxns')return ['oauth','personal'].includes(mode)&&!payload.partial&&(!meta.authMethod||meta.authMethod===mode);
  if(provider==='fish')return mode==='fish'||mode==='fish-oauth';
- if(provider==='direct')return meta.directRecentsVerified===true;
+ if(provider==='direct')return true;
  return ['rinnet','shironet','munet'].includes(provider)&&mode===provider;
 }
 
@@ -444,6 +452,13 @@ function challengeEvidence(provider,payload){
  return ordered;
 }
 
+// Time at which a private-server source last read its recents (null when unknown or stale-unknown).
+function challengeUndatedReadAt(payload){
+ const raw=payload?.meta?.recentsReadAt??payload?.meta?.readAt??null;
+ const ms=typeof raw==='number'?raw:Date.parse(String(raw??''));
+ return Number.isFinite(ms)&&ms>0?ms:null;
+}
+
 async function reconcileChallengesAfterSync(user,recents,sourceId,env,opts={}){
  if(!isChallengesEnabled(env)||!env?.DB||!user?.id||opts.trustedSource===false)return [];
  const achieved=[];
@@ -459,13 +474,14 @@ async function reconcileChallengesAfterSync(user,recents,sourceId,env,opts={}){
   if(!opts.reusedCachedRecents&&payload.meta?.recentsStatus!=='stale')
    await awardDailyActivityCoin(env,user.id,'daily_sync',sourceId);
   recents=challengeEvidence(source.provider,payload);
+  const undatedReadAt=['rinnet','shironet','munet'].includes(source.provider)?challengeUndatedReadAt(payload):null;
   if(!recents.length)return achieved;
   await ensureChallengesSchema(env);
   const now=Date.now();
   const rows=await env.DB.prepare(`SELECT * FROM dev_challenges WHERE status='active'
    AND (starts_at IS NULL OR starts_at<=?) AND (ends_at IS NULL OR ends_at>?) ORDER BY sort_order,created_at DESC`).bind(now,now).all();
   for(const row of rows.results){
-   const ch=parseChallengeRow(row),result=evaluateChallengeRecents(ch,recents);
+   const ch=parseChallengeRow(row),result=evaluateChallengeRecents(ch,recents,{undatedReadAt});
    if(result.matched)achieved.push(...await grantChallengeTiers(env,ch,user.id,result.qualifiedTiers,{sourceId}));
   }
  }catch(err){
@@ -628,7 +644,7 @@ async function hydrateChallengeRewards(env,challenges,vault=null){
  for(const tier of tiers)tier.collectibles=tier.collectibleIds.map(id=>byId.get(id)).filter(Boolean);
 }
 
-async function challengeClearWall(env,challengeId){
+async function challengeClearWall(env,challengeId,currentUser=null){
  const {settings:privacy}=await leaderboardPrivacy(env);
  const mode=id=>leaderboardBoardMode(privacy.get(id),'challenge');
  const excluded=[...privacy.keys()].filter(id=>mode(id)==='off');
@@ -642,11 +658,12 @@ async function challengeClearWall(env,challengeId){
   const character=avatarById.get(settings?.avatarId)||avatarById.get(DEFAULT_AVATAR_ID);
   const displayName=anonymous||settings?.hideName?(character?.name||'大肥鹅')+'【匿名】':r.display_name||r.username;
   const fallback=anonymous||settings?.hideAvatar?character?.id:DEFAULT_AVATAR_ID;
-  return {rank:i+1,displayName,avatarUrl:equipped?.avatar?.assetUrl||'/theme/'+encodeURIComponent(fallback||DEFAULT_AVATAR_ID)+'?head=1',
+  const isMe=Boolean(currentUser?.id&&r.user_id===currentUser.id);
+  return {rank:i+1,isMe,displayName,avatarUrl:equipped?.avatar?.assetUrl||'/theme/'+encodeURIComponent(fallback||DEFAULT_AVATAR_ID)+'?head=1',
    bestScore:r.best_score,firstClearAt:r.first_clear_at,bestUpdatedAt:r.best_updated_at,clearedTierCount:r.cleared_tier_count,
    highestTierName:r.tier_name,equipped};
  });
- return json({ok:true,challengeId,entries});
+ return json({ok:true,challengeId,entries},200,{'Cache-Control':'private, no-store, no-cache, must-revalidate','Vary':'Cookie'});
 }
 
 async function listChallengesForPlayer(env,user){
@@ -722,12 +739,15 @@ async function listChallengesForPlayer(env,user){
 async function challengesAPI(request,env,url,ctx=null){
  const path=url.pathname,method=request.method;
  if(path!=='/api/challenges'&&!path.startsWith('/api/challenges/'))return null;
- if(!isChallengesEnabled(env))return json({error:'挑战课题功能仅在测试站开放'},404);
+ if(!isChallengesEnabled(env))return json({error:'挑战课题功能暂未开放'},404);
  requireDB(env);
  await ensureChallengesSchema(env);
 
  const wall=/^\/api\/challenges\/([\w-]{4,64})\/clear-wall$/.exec(path);
- if(wall&&method==='GET')return challengeClearWall(env,wall[1]);
+ if(wall&&method==='GET'){
+  const user=await session(request,env,false).catch(()=>null);
+  return challengeClearWall(env,wall[1],user);
+ }
  if(path==='/api/challenges'&&method==='GET'){
   const user=await session(request,env,false).catch(()=>null);
   return json(await listChallengesForPlayer(env,user));
@@ -890,7 +910,7 @@ export async function challengesAdminAPI(request,env,ctx=null,adminActor=null){
  const url=new URL(request.url),path=url.pathname,method=request.method;
  const prefix='/api/admin/console/challenges';
  if(path!==prefix&&!path.startsWith(prefix+'/'))return null;
- if(!isChallengesEnabled(env))return json({error:'挑战课题仅在测试站可用'},404);
+ if(!isChallengesEnabled(env))return json({error:'挑战课题功能暂未开放'},404);
  if(!adminActor)adminActor=await adminConsoleAuth(request,env);
  requireDB(env);
  await ensureChallengesSchema(env);

@@ -849,13 +849,12 @@ let opValidationIndex105=null,opValidationEpoch105='';
 // the preferences save so the editor can never offer a board the save would clamp away.
 async function computeUserEarnedBoard259(env,user,source,payload){
  try{
-  const rawCat=payload?.jsonCatalog||payload?.meta?.jsonCatalog||null;
-  const isJpSource=isPrivateCardProvider(source.provider)||((source.provider==='direct'||source.provider==='json')&&(rawCat==='jp'||rawCat==='jp_all'));
-  if(isJpSource){
+  const overseas=source.provider==='csv'?null:sourceOverseasRegion(source.provider,payload);
+  if(overseas){
    if(payload?.partial)return {earned:null,cnOpPct:null,cnRating:null};
-   const jpScores=applyScoreOverrides(Array.isArray(payload?.scores)?payload.scores:[],sourcePreferenceData(source)?._scoreOverrides||{});
-   const jm=await computeJpStandardMetrics355(jpScores,env);
-   return {earned:jm?.earnedBoard?normalizePossessionBoard108(jm.earnedBoard):null,cnOpPct:jm?.jpOpPct??null,cnRating:jm?.mateRating??null};
+   const ownScores=applyScoreOverrides(Array.isArray(payload?.scores)?payload.scores:[],sourcePreferenceData(source)?._scoreOverrides||{});
+   const own=await computeOverseasMetrics(ownScores,overseas,env);
+   return {earned:own.earnedBoard?normalizePossessionBoard108(own.earnedBoard):null,cnOpPct:own.opPct??null,cnRating:own.rating??null};
   }
   const merged=new Map();
   const put=(arr,pref)=>{
@@ -868,7 +867,7 @@ async function computeUserEarnedBoard259(env,user,source,payload){
   put(payload?.scores,sourcePreferenceData(source));
   let complete=!payload?.partial;
   const others=(await env.DB.prepare("SELECT provider,payload,preferences FROM sources WHERE user_id=? AND id!=? AND provider NOT IN ('manual','rinnet','shironet','munet','csv')").bind(user.id,source.id).all().catch(()=>({results:[]}))).results||[];
-  for(const o of others){try{const p=JSON.parse(o.payload||'{}');const oCat=p?.jsonCatalog||p?.meta?.jsonCatalog||null;if(oCat==='jp'||oCat==='jp_all'||p.partial)continue;complete=true;put(p.scores,JSON.parse(o.preferences||'{}'));}catch{}}
+  for(const o of others){try{const p=JSON.parse(o.payload||'{}');if(sourceOverseasRegion(o.provider,p)||p.partial)continue;complete=true;put(p.scores,JSON.parse(o.preferences||'{}'));}catch{}}
   // Incomplete data (partial scrape / CSV / developer token) can neither prove nor revoke a board.
   if(!complete)return {earned:null,cnOpPct:null,cnRating:null};
   const cm=await computeCnStandardMetrics107([...merged.values()],sourcePreferenceData(source),env);
@@ -2251,7 +2250,7 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
  const lbHeaders={'Cache-Control':'private, no-store, no-cache, must-revalidate','Vary':'Cookie'};
 
  async function lbEqMap(snap){
-  if(typeof isDevEconomyEnabled!=='function'||!isDevEconomyEnabled(env)||typeof hydrateEquippedCollectibles!=='function')return null;
+  if(typeof isActivityEconomyEnabled!=='function'||!isActivityEconomyEnabled(env)||typeof hydrateEquippedCollectibles!=='function')return null;
   const visible=(snap?.entries||[]).filter(e=>leaderboardBoardMode(privacy.get(e.userId),type)!=='off');
   const ids=visible.filter((e,i)=>(i<100||e.userId===currentUser?.id)&&leaderboardBoardMode(privacy.get(e.userId),type)==='public')
    .map(e=>e.userId).filter(Boolean);
@@ -3088,7 +3087,7 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
   return new Response(method==='HEAD'?null:object.body,{headers});
  }
  if(/^\/_jackets\/[a-f0-9]{64}\.webp$/.test(path)&&['GET','HEAD'].includes(method)&&env.ASSETS){const asset=await env.ASSETS.fetch(request),headers=new Headers(asset.headers);for(const[k,v]of Object.entries(security))headers.set(k,v);if(asset.ok)headers.set('Cache-Control','public, max-age=31536000, immutable');return new Response(method==='HEAD'?null:asset.body,{status:asset.status,headers});}
- if(/^\/api\/(?:admin\/console\/)?(?:challenges|collectibles|shop|currency)(?:\/|$)/.test(path)&&!isDevEconomyEnabled(env))
+ if(/^\/api\/(?:admin\/console\/)?(?:challenges|collectibles|shop|currency)(?:\/|$)/.test(path)&&!isActivityEconomyEnabled(env))
   return json({error:'接口不存在',status:404,code:'NOT_FOUND'},404);
  if(/^\/api\/teams(?:\/|$)/.test(path)&&(typeof isTeamsEnabled!=='function'||!isTeamsEnabled(env)))
   return json({error:'接口不存在',status:404,code:'NOT_FOUND'},404);
@@ -3373,8 +3372,9 @@ self.addEventListener('fetch',e=>{
   const quickSyncSourceId=sources.find(s=>s.quickSyncPriority)?.id||null;
   const activeSourceId=user?(sources.find(s=>s.id===user.active_source_id)?.id||quickSyncSourceId||sources[0]?.id||null):null;
   if(user)user.admin_access=isBoundAdmin222(user,env);
-  const devEconomy=typeof isDevEconomyEnabled==='function'&&isDevEconomyEnabled(env)&&typeof getUserDevEconomy==='function'?await getUserDevEconomy(user?.id||null,env).catch(()=>null):null;
-  return json({user,sources,quickSyncSourceId,activeSourceId,manualScores,profileCard,...(devEconomy?{devEconomy}:{}),oauthReady:lxns79Ready(env),lxnsLoginReady:lxns79Ready(env),lxnsLookupReady:!!env.LXNS_DEVELOPER_TOKEN,lxnsLinked:!!lxnsIdRow,passwordLoginEnabled:user?user.password_login_enabled!==0:false,fishOAuthReady:fishOAuthReady(env),qqReady:!!(env.QQ_CLIENT_ID&&env.QQ_CLIENT_SECRET),qqVerifiedLogin:!!(user?.qq_verified)});
+  const activityEconomy=typeof isActivityEconomyEnabled==='function'&&isActivityEconomyEnabled(env);
+  const devEconomy=activityEconomy&&typeof getUserDevEconomy==='function'?await getUserDevEconomy(user?.id||null,env).catch(()=>null):null;
+  return json({user,sources,quickSyncSourceId,activeSourceId,manualScores,profileCard,activityEconomy,...(devEconomy?{devEconomy}:{}),oauthReady:lxns79Ready(env),lxnsLoginReady:lxns79Ready(env),lxnsLookupReady:!!env.LXNS_DEVELOPER_TOKEN,lxnsLinked:!!lxnsIdRow,passwordLoginEnabled:user?user.password_login_enabled!==0:false,fishOAuthReady:fishOAuthReady(env),qqReady:!!(env.QQ_CLIENT_ID&&env.QQ_CLIENT_SECRET),qqVerifiedLogin:!!(user?.qq_verified)});
  }
  if(path==='/api/account/profile-card'){
   const user=await session(request,env);
@@ -3716,7 +3716,7 @@ self.addEventListener('fetch',e=>{
    let rawStoredPref={};try{rawStoredPref=JSON.parse(source.preferences||'{}');}catch{}
    const hadLegacyLocks=rawStoredPref._opLocksEpoch!==OP_LOCKS_RESET_EPOCH&&Boolean(rawStoredPref.opExcludedSongs?.length||rawStoredPref.opExcludedCharts?.length||rawStoredPref.opUnlockedSongs?.length||rawStoredPref.opUnlockedCharts?.length);
    const prevLocks={opExcludedSongs:previousPreferences.opExcludedSongs||[],opExcludedCharts:previousPreferences.opExcludedCharts||[],...(previousPreferences.opUnlockedSongs?.length?{opUnlockedSongs:previousPreferences.opUnlockedSongs}:{}),...(previousPreferences.opUnlockedCharts?.length?{opUnlockedCharts:previousPreferences.opUnlockedCharts}:{})};
-   if((hadLegacyLocks||JSON.stringify(opExclusions)!==JSON.stringify(prevLocks))&&['lxns','fish','direct'].includes(source.provider)){
+   if((hadLegacyLocks||JSON.stringify(opExclusions)!==JSON.stringify(prevLocks))&&['lxns','fish','direct'].includes(source.provider)&&!sourceOverseasRegion(source.provider,payload)){
     try{
      const metrics=await computeCnStandardMetrics107(payload.scores||[],savedPreferences,env);
      let summary={};try{summary=JSON.parse(source.summary_meta||'{}');}catch{}

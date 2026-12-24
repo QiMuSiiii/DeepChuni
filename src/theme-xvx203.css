@@ -128,8 +128,8 @@ html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#_
 }
 
 /* Delicate White-Cyan Crystal Orbital Cross-Rings (Lower-Left · Replaces muddy green globe!) */
-html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .xvx-scene::before,
-html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .xvx-scene::before {
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(.mobile-render104):not(.webview-render101):not(#_):not(#__):not(#___) .xvx-scene::before,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(.mobile-render104):not(.webview-render101):not(#_):not(#__):not(#___) .xvx-scene::before {
   content: '' !important;
   position: absolute !important;
   width: min(44vw, 600px) !important;
@@ -148,8 +148,8 @@ html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#_
 }
 
 /* Crisp Sunlit Prism Light Facets (Upper-Right · Replaces garish neon-green slash!) */
-html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .xvx-scene::after,
-html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .xvx-scene::after {
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(.mobile-render104):not(.webview-render101):not(#_):not(#__):not(#___) .xvx-scene::after,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(.mobile-render104):not(.webview-render101):not(#_):not(#__):not(#___) .xvx-scene::after {
   content: '' !important;
   position: absolute !important;
   inset: 0 !important;
@@ -170,8 +170,8 @@ html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#_
       linear-gradient(180deg, rgba(196, 245, 255, 0.08) 0%, rgba(226, 246, 255, 0.20) 56%, rgba(214, 238, 255, 0.40) 100%),
       url('/theme/art-xvx-mobile') center top / cover no-repeat !important;
   }
-  html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .xvx-scene::before,
-  html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .xvx-scene::before {
+  html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(.mobile-render104):not(.webview-render101):not(#_):not(#__):not(#___) .xvx-scene::before,
+  html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(.mobile-render104):not(.webview-render101):not(#_):not(#__):not(#___) .xvx-scene::before {
     width: 260px !important;
     left: -48px !important;
     bottom: -24px !important;

@@ -113,7 +113,7 @@ async function api(path,method='GET',data,opts={}){
  }
  return result;
 }
-async function signedIn(){const [r,ov]=await Promise.all([api('/api/admin/console/session'),api('/api/admin/console/overview').catch(()=>null)]);if(!r.authenticated)throw Error('管理会话未保存，请允许本站Cookie');state.adminSession=r;$('#loginPanel').hidden=true;$('#console').hidden=false;$('#logout').hidden=false;const chNav=$('#navChallengesBtn');if(chNav)chNav.hidden=!r.devSite;const vaultNav=$('#navCollectiblesBtn');if(vaultNav)vaultNav.hidden=!r.devSite;const envPill=$('.environment');if(envPill&&r.devSite)envPill.textContent='● dev.deepchuni.xyz (测试站)';if(r.devSite&&typeof updateNavChallengesBadge==='function')updateNavChallengesBadge(ov?.stats?.pending_challenge_reviews||0);const rawHash=String(location.hash||'').replace(/^#/,'').trim();const validViews=['overview','users','leaderboard','samples','announcements','feedback','aliases','traffic','qqbot','cloudflare','rooms','audit',...(r.devSite?['challenges','collectibles']:[])];const initView=validViews.includes(rawHash)?rawHash:'overview';await view(initView,initView==='overview'?ov:null);}
+async function signedIn(){const [r,ov]=await Promise.all([api('/api/admin/console/session'),api('/api/admin/console/overview').catch(()=>null)]);if(!r.authenticated)throw Error('管理会话未保存，请允许本站Cookie');state.adminSession=r;$('#loginPanel').hidden=true;$('#console').hidden=false;$('#logout').hidden=false;const actOn=Boolean(r.activityEconomy);const chNav=$('#navChallengesBtn');if(chNav)chNav.hidden=!actOn;const vaultNav=$('#navCollectiblesBtn');if(vaultNav)vaultNav.hidden=!actOn;const envPill=$('.environment');if(envPill&&r.devSite)envPill.textContent='● dev.deepchuni.xyz (测试站)';if(actOn&&typeof updateNavChallengesBadge==='function')updateNavChallengesBadge(ov?.stats?.pending_challenge_reviews||0);const rawHash=String(location.hash||'').replace(/^#/,'').trim();const validViews=['overview','users','leaderboard','samples','announcements','feedback','aliases','traffic','qqbot','cloudflare','rooms','audit',...(actOn?['challenges','collectibles']:[])];const initView=validViews.includes(rawHash)?rawHash:'overview';await view(initView,initView==='overview'?ov:null);}
 function table(head,rows,ariaLabel='数据表格'){return '<div class="table-scroll" tabindex="0" role="region" aria-label="'+esc(ariaLabel)+'"><table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';}
 function pages(page,size,total,kind){const last=Math.max(1,Math.ceil(total/size));return '<div class="pagination"><span>共 '+total+' 条 · 第 '+page+' / '+last+' 页</span><div><button data-page="'+kind+'" data-n="'+(page-1)+'" '+(page<=1?'disabled':'')+'>上一页</button><button data-page="'+kind+'" data-n="'+(page+1)+'" '+(page>=last?'disabled':'')+'>下一页</button></div></div>';}
 
@@ -151,7 +151,7 @@ function activeAdvFilterCount115(){
 }
 
 async function view(name,prefetchedOverview=null,forceFresh=false){
- if((name==='challenges'||name==='collectibles')&&!state.adminSession?.devSite)return;
+ if((name==='challenges'||name==='collectibles')&&!state.adminSession?.activityEconomy)return;
  if(name!=='rooms'&&state.roomTimer){clearTimeout(state.roomTimer);state.roomTimer=null;}
  if(name!=='traffic'&&typeof stopOpsTimers222==='function')stopOpsTimers222();
  state.view=name;

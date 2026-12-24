@@ -3,7 +3,7 @@ import {adminHandler} from './admin.mjs';
 import {ADMIN_HTML,ADMIN_CSS,ADMIN_JS} from './admin-assets.mjs';
 import {applyScoreOverrides} from './admin-score-domain.mjs';
 import {ADMIN_SONG_NAMES} from './admin-song-names.mjs';
-import playerApp,{isDevEconomyEnabled,recomputeSourceSummaries265,adminAliasCreatorMutate222,adminAliasCreatorsList222,adminAliasSongMutate222,adminAliasSongsList222,adminScoreSongSearch222,adminBuildVersion115,adminCloudflareMonitor222,adminLeaderboardPrivacy115,adminLeaderboardSnapshot115,adminProfileCard87,adminQQBotKeyMutate222,adminQQBotReport222,adminReloadR2Catalog223,adminTrafficReport222,challengesAdminAPI,collectiblesAdminAPI,computeCnOfficialB50Rating107,computeCnStandardMetrics107,computeMateB50Rating107,getR2CatalogStatus223,refreshDailyFittedConstants221,sampleChartCounts99,socialAdminAPI100,socialCleanup100,updateSample} from './app.mjs';
+import playerApp,{isActivityEconomyEnabled,recomputeSourceSummaries265,adminAliasCreatorMutate222,adminAliasCreatorsList222,adminAliasSongMutate222,adminAliasSongsList222,adminScoreSongSearch222,adminBuildVersion115,adminCloudflareMonitor222,adminLeaderboardPrivacy115,adminLeaderboardSnapshot115,adminProfileCard87,adminQQBotKeyMutate222,adminQQBotReport222,adminReloadR2Catalog223,adminTrafficReport222,challengesAdminAPI,collectiblesAdminAPI,computeCnOfficialB50Rating107,computeCnStandardMetrics107,computeMateB50Rating107,getR2CatalogStatus223,refreshDailyFittedConstants221,sampleChartCounts99,socialAdminAPI100,socialCleanup100,updateSample} from './app.mjs';
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const same=(a,b)=>{const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''));return x.length===y.length&&timingSafeEqual(x,y);};
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
@@ -481,8 +481,9 @@ async function summarizeAdminMpRooms194(env){
 export async function adminConsole(request,env,ctx=null){
  const url=new URL(request.url),path=url.pathname,method=request.method;if(path!=='/admin'&&!path.startsWith('/admin/')&&!path.startsWith('/api/admin/'))return null;
  try{
-  const devSite=isDevEconomyEnabled(env);
-  if(!devSite&&/^\/api\/admin\/console\/(?:challenges|collectibles|shop|currency)/.test(path))
+  const devSite=String(env.DEV_SITE||'')==='1';
+  const activityEconomy=isActivityEconomyEnabled(env);
+  if(!activityEconomy&&/^\/api\/admin\/console\/(?:challenges|collectibles|shop|currency)(?:\/|$)/.test(path))
    return json({error:'接口不存在',status:404,code:'NOT_FOUND'},404);
   if(!['GET','HEAD','OPTIONS'].includes(method)&&(request.headers.get('Origin')!==url.origin||request.headers.get('Sec-Fetch-Site')==='cross-site'))fail('请从本站后台提交操作',403);
   if(path==='/admin/assets/style.css')return new Response(ADMIN_CSS,{headers:{...headers,'Content-Type':'text/css; charset=utf-8'}});
@@ -508,8 +509,7 @@ export async function adminConsole(request,env,ctx=null){
   if(!byAccount&&!byToken)fail(player?'该账号没有管理员权限':'请先登录管理后台',player?403:401);
   if(path==='/api/admin/console/session'){
    const admins=listBoundAdmins(env);
-
-   return json({authenticated:true,devSite,mode:byAccount?'account':'token',userId:byAccount?player.id:null,username:byAccount?player.username:null,displayName:byAccount?(player.display_name||player.username):null,accountLoginEnabled:admins.length>0,configuredUsername:admins.map(a=>a.username).join(' / ')||null});
+   return json({authenticated:true,devSite,activityEconomy,mode:byAccount?'account':'token',userId:byAccount?player.id:null,username:byAccount?player.username:null,displayName:byAccount?(player.display_name||player.username):null,accountLoginEnabled:admins.length>0,configuredUsername:admins.map(a=>a.username).join(' / ')||null});
   }
   if(path==='/api/admin/console/logout'&&method==='POST'){
    if(byAccount){const token=request.headers.get('Cookie')?.match(/(?:^|;\s*)chuni_session=([a-f0-9]{64})/)?.[1];await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(digest(token)).run();}
@@ -564,7 +564,7 @@ export async function adminConsole(request,env,ctx=null){
     mp_players_total:mpSum.totalPlayers,
     mp_players_online:mpSum.onlinePlayers
    };
-   const pendingChallengeRow=devSite
+   const pendingChallengeRow=activityEconomy
     ?await env.DB.prepare("SELECT COUNT(*) AS n FROM dev_challenge_submissions WHERE status='pending'").first().catch(()=>({n:0}))
     :{n:0};
    return json({stats:{...stats,pending_challenge_reviews:Number(pendingChallengeRow?.n)||0},mpRooms:{summary:mpSum,preview:mpRoomsData.rooms.slice(0,6)},providerCounts:dataset.providerCounts,privacyCounts:dataset.privacyCounts,boardCounts:dataset.boardCounts,sampleStatusCounts:dataset.sampleStatusCounts,visitSummary:dataset.visitSummary,version:env.BUILD_VERSION||adminBuildVersion115(),site:String(env.PUBLIC_ORIGIN||'https://deepchuni.xyz').replace(/\/$/,''),database:devSite?'deepchuni-dev-db':'deepchuni-v71',backup:'/api/admin/export'});

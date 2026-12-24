@@ -296,7 +296,7 @@
   const pgHost=document.getElementById('myPenguinStageHost245');
   if(pgHost)renderMyPenguinStage245(pgHost);
   const homeStage=document.querySelector('#homeVirtualAvatar297 .home-penguin-stage297');
-  if(homeStage)homeStage.innerHTML=buildStageLayersHtml(clean);
+  if(homeStage)homeStage.innerHTML=rendered.dataUrl?`<img class="home-penguin-cached389" src="${rendered.dataUrl}" alt="" decoding="async" width="272" height="330">`:buildStageLayersHtml(clean);
   return {outfit:clean,dataUrl:rendered.dataUrl,sqUrl:rendered.sqUrl,canvas:rendered.canvas};
  }
 
@@ -329,21 +329,46 @@
   const useHair=showDefaultPenguinHair301(o.head);
   return `
    <div class="pg244-stage-inner">
-    ${o.back!==DEFAULTS.back?`<div class="pg244-layer pg244-back"><img src="${texUrl(o.back)}" alt=""></div>`:''}
-    <div class="pg244-layer pg244-foot-r"><img src="${texUrl(o.skin)}" alt=""></div>
-    <div class="pg244-layer pg244-foot-l"><img src="${texUrl(o.skin)}" alt=""></div>
-    ${useHair?`<div class="pg244-layer pg244-hair"><img src="${baseUrl('hair')}" alt=""></div>`:''}
-    <div class="pg244-layer pg244-skin"><img src="${texUrl(o.skin)}" alt=""></div>
-    ${o.wear?`<div class="pg244-layer pg244-wear"><img src="${texUrl(o.wear)}" alt=""></div>`:''}
-    <div class="pg244-layer pg244-face"><img src="${baseUrl('face')}" alt=""></div>
-    ${o.face!==DEFAULTS.face?`<div class="pg244-layer pg244-facecover"><img src="${texUrl(o.face)}" alt=""></div>`:''}
-    ${o.head?`<div class="pg244-layer pg244-head"><img src="${texUrl(o.head)}" alt=""></div>`:''}
-    <div class="pg244-layer pg244-hand-r"><img src="${baseUrl('hand_r')}" alt=""></div>
-    <div class="pg244-layer pg244-hand-l"><img src="${baseUrl('hand_l')}" alt=""></div>
-    ${o.item!==DEFAULTS.item?`<div class="pg244-layer pg244-item-r"><img src="${texUrl(o.item)}" alt=""></div><div class="pg244-layer pg244-item-l"><img src="${texUrl(o.item)}" alt=""></div>`:''}
-    ${o.front!==DEFAULTS.front?`<div class="pg244-layer pg244-front"><img src="${texUrl(o.front)}" alt=""></div>`:''}
+    ${o.back!==DEFAULTS.back?`<div class="pg244-layer pg244-back"><img src="${texUrl(o.back)}" decoding="async" alt=""></div>`:''}
+    <div class="pg244-layer pg244-foot-r"><img src="${texUrl(o.skin)}" decoding="async" alt=""></div>
+    <div class="pg244-layer pg244-foot-l"><img src="${texUrl(o.skin)}" decoding="async" alt=""></div>
+    ${useHair?`<div class="pg244-layer pg244-hair"><img src="${baseUrl('hair')}" decoding="async" alt=""></div>`:''}
+    <div class="pg244-layer pg244-skin"><img src="${texUrl(o.skin)}" decoding="async" alt=""></div>
+    ${o.wear?`<div class="pg244-layer pg244-wear"><img src="${texUrl(o.wear)}" decoding="async" alt=""></div>`:''}
+    <div class="pg244-layer pg244-face"><img src="${baseUrl('face')}" decoding="async" alt=""></div>
+    ${o.face!==DEFAULTS.face?`<div class="pg244-layer pg244-facecover"><img src="${texUrl(o.face)}" decoding="async" alt=""></div>`:''}
+    ${o.head?`<div class="pg244-layer pg244-head"><img src="${texUrl(o.head)}" decoding="async" alt=""></div>`:''}
+    <div class="pg244-layer pg244-hand-r"><img src="${baseUrl('hand_r')}" decoding="async" alt=""></div>
+    <div class="pg244-layer pg244-hand-l"><img src="${baseUrl('hand_l')}" decoding="async" alt=""></div>
+    ${o.item!==DEFAULTS.item?`<div class="pg244-layer pg244-item-r"><img src="${texUrl(o.item)}" decoding="async" alt=""></div><div class="pg244-layer pg244-item-l"><img src="${texUrl(o.item)}" decoding="async" alt=""></div>`:''}
+    ${o.front!==DEFAULTS.front?`<div class="pg244-layer pg244-front"><img src="${texUrl(o.front)}" decoding="async" alt=""></div>`:''}
    </div>
   `;
+ }
+
+ let homePenguinWarmSig389='';
+ function buildHomePenguinStageHtml244(outfit){
+  const o=normalizeOutfit(outfit||loadSavedOutfit());
+  const cached=getPenguinPreviewDataUrl244();
+  if(cached)return `<img class="home-penguin-cached389" src="${cached}" alt="" decoding="async" width="272" height="330">`;
+  return buildStageLayersHtml(o);
+ }
+ function warmHomePenguinCache389(outfit){
+  const o=normalizeOutfit(outfit||loadSavedOutfit());
+  const sig=SLOTS.map(s=>o[s.key]).join(',');
+  if(getPenguinPreviewDataUrl244()||homePenguinWarmSig389===sig)return;
+  homePenguinWarmSig389=sig;
+  const run=()=>{
+   cacheRenderedPenguin244(o).then(res=>{
+    if(!res?.dataUrl)return;
+    const stage=document.querySelector('#homeVirtualAvatar297 .home-penguin-stage297');
+    if(stage&&stage.querySelector('.pg244-stage-inner')){
+     stage.innerHTML=`<img class="home-penguin-cached389" src="${res.dataUrl}" alt="" decoding="async" width="272" height="330">`;
+    }
+   }).catch(()=>{homePenguinWarmSig389='';});
+  };
+  if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:2500});
+  else setTimeout(run,800);
  }
 
  function getOrCreateDialog(){
@@ -676,4 +701,6 @@
  window.renderMyPenguinStage245=renderMyPenguinStage245;
  window.loadSavedPenguinMeta245=loadSavedOutfitMeta245;
  window.buildPenguinStageHtml244=outfit=>buildStageLayersHtml(normalizeOutfit(outfit||loadSavedOutfit()));
+ window.buildHomePenguinStageHtml244=buildHomePenguinStageHtml244;
+ window.warmHomePenguinCache389=warmHomePenguinCache389;
 })();

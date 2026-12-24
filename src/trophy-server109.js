@@ -37,6 +37,9 @@ function ensureOwnedTrophyCatalogCache299(){
 function ownedTrophyCatalog109(){
  return ensureOwnedTrophyCatalogCache299().list;
 }
+function ownedTrophyCatalogById299(){
+ return ensureOwnedTrophyCatalogCache299().byId;
+}
 function reconcileTrophyWithCatalog299(t,scores=null){
  if(!t||typeof t!=='object')return t;
  const cache=ensureOwnedTrophyCatalogCache299();

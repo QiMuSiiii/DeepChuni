@@ -36,15 +36,30 @@ function chChartKey(song){
  return song.id+':'+song.difficulty;
 }
 
+function chAdminSongReqBadgesHtml(s){
+ const badges=[];
+ if(s?.minScore!=null&&s.minScore!==''&&Number.isFinite(Number(s.minScore))){
+  badges.push(`<span class="ch-song-req is-score">≥ ${Number(s.minScore).toLocaleString('en-US')}</span>`);
+ }
+ const lamp=s?.minLamp?String(s.minLamp).trim().toLowerCase():'';
+ if(lamp){
+  const lampCls=lamp==='fullcombo'?' is-fc':lamp==='alljustice'?' is-aj':lamp==='alljusticecritical'?' is-ajc':'';
+  badges.push(`<span class="ch-song-req is-lamp${lampCls}">${esc(CH_ADMIN_LAMPS[lamp]||lamp)}</span>`);
+ }
+ return badges.join('');
+}
+
 function chFormatTierCondition(t,songs=[]){
  const parts=[];
- if(t.minTotalScore!=null)parts.push('总分 ≥ '+Number(t.minTotalScore).toLocaleString('en-US'));
- if(t.minPerSongScore!=null)parts.push('单曲 ≥ '+Number(t.minPerSongScore).toLocaleString('en-US'));
+ if(t.minTotalScore!=null&&t.minTotalScore!=='')parts.push('总分 ≥ '+Number(t.minTotalScore).toLocaleString('en-US'));
+ if(t.minPerSongScore!=null&&t.minPerSongScore!=='')parts.push('单曲 ≥ '+Number(t.minPerSongScore).toLocaleString('en-US'));
  if(t.minLamp)parts.push('全曲 '+(CH_ADMIN_LAMPS[t.minLamp]||t.minLamp));
  const lamps=Object.keys(CH_ADMIN_LAMPS);
  for(const song of songs){
   const rule=t.songRules?.[chChartKey(song)];
-  if(!rule&&!song.minScore&&!song.minLamp)continue;
+  const hasRule=Boolean(rule&&((rule.minScore!=null&&rule.minScore!=='')||rule.minLamp));
+  const hasSongReq=Boolean((song.minScore!=null&&song.minScore!=='')||song.minLamp);
+  if(!hasRule&&!hasSongReq)continue;
   const score=Math.max(song.minScore||0,t.minPerSongScore||0,rule?.minScore||0);
   const lamp=lamps[Math.max(0,...[song.minLamp,t.minLamp,rule?.minLamp].map(l=>lamps.indexOf(l)))];
   if(score||lamp)parts.push([song.title,CH_ADMIN_DIFFS[song.difficulty],score?'≥ '+score.toLocaleString('en-US'):'',lamp?CH_ADMIN_LAMPS[lamp]:''].filter(Boolean).join(' '));
@@ -88,12 +103,12 @@ function ensureAdminChallengeDialogs(){
   dlg.innerHTML=`<div class="dialog-heading"><h2 id="chEditorHeading">发布挑战课题</h2><button type="button" data-ch-close="challengeEditorDialog">关闭</button></div>
    <form id="chEditorForm">
     <div class="ch-form-grid">
-     <label>课题标题<input id="chTitleInput" required maxlength="64" placeholder="例如：测试站第一期 · 14+ 三连挑战"></label>
+     <label>课题标题<input id="chTitleInput" required maxlength="64" placeholder="例如：第一期 · 14+ 三连挑战"></label>
      <label>课题状态<select id="chStatusInput"><option value="active">进行中（立即发布）</option><option value="paused">已暂停</option><option value="archived">已归档</option></select></label>
      <label>排序（越小越前）<input id="chSortInput" type="number" min="-999" max="999" step="1" value="0"></label>
     </div>
     <label for="chDescInput">课题说明（可选）</label>
-    <textarea id="chDescInput" rows="2" maxlength="600" placeholder="可补充活动规则、奖励兑换方式或截图要求…"></textarea>
+    <textarea id="chDescInput" rows="7" maxlength="600" placeholder="可补充活动规则、奖励兑换方式或截图要求…"></textarea>
     <div class="ch-editor-sec-head">
      <label>开始时间（留空不限）<input id="chStartsAt" type="datetime-local" step="1"></label>
      <label>结束时间（留空不限）<input id="chEndsAt" type="datetime-local" step="1"></label>
@@ -382,6 +397,10 @@ function renderChEditorTiers(){
    renderChEditorTiers();
   });
  });
+ window.hydrateSiteTrophies?.(host,true);
+ if(typeof requestAnimationFrame==='function'){
+  requestAnimationFrame(()=>{if(host.isConnected)window.hydrateSiteTrophies?.(host,true);});
+ }
 }
 
 async function openChallengeEditor(existing=null){
@@ -414,6 +433,10 @@ async function openChallengeEditor(existing=null){
  renderChSelectedSongs();
  renderChEditorTiers();
  dlg.showModal();
+ window.hydrateSiteTrophies?.(dlg,true);
+ if(typeof requestAnimationFrame==='function'){
+  requestAnimationFrame(()=>{if(dlg.open)window.hydrateSiteTrophies?.(dlg,true);});
+ }
  if(!chAdminState.locked)$('#chSongSearchBtn').click();
 }
 
@@ -443,7 +466,7 @@ async function openChallengeCompletions(ch){
 function renderAdminChallengesContent(){
  const sum=chAdminState.summary;
  const kpiHtml=`<div class="stats-grid ch-admin-kpis">
-  <article class="stat accent-emerald"><span>进行中课题</span><b>${Number(sum.activeChallenges||0)}</b><small class="stat-sub107">总计 ${Number(sum.totalChallenges||0)} 期课题（仅测试站可见）</small></article>
+  <article class="stat accent-emerald"><span>进行中课题</span><b>${Number(sum.activeChallenges||0)}</b><small class="stat-sub107">总计 ${Number(sum.totalChallenges||0)} 期课题</small></article>
   <article class="stat accent-cyan"><span>累计达成人数</span><b>${Number(sum.totalCompletions||0)}</b><small class="stat-sub107">含 Recent 自动判定与人工通过</small></article>
   <article class="stat accent-rose"><span>待人工审核截图</span><b>${Number(sum.pendingReviews||0)}</b><small class="stat-sub107">玩家上传的游玩截图待确认</small></article>
  </div>`;
@@ -461,10 +484,10 @@ function renderAdminChallengesContent(){
  let bodyHtml='';
  if(chAdminState.subTab==='list'){
   if(!chAdminState.challenges.length){
-   bodyHtml='<div class="panel"><p class="empty">测试站暂未发布任何挑战课题，点击右上角「＋ 发布课题」创建第一期课题。</p></div>';
+   bodyHtml='<div class="panel"><p class="empty">暂未发布任何挑战课题，点击右上角「＋ 发布课题」创建第一期课题。</p></div>';
   }else{
    bodyHtml='<div class="ch-admin-list">'+chAdminState.challenges.map(ch=>{
-    const songsHtml=ch.songs.map(s=>`<span class="ch-song-chip"><img src="${esc(s.jacket)}" alt="" width="34" height="34" loading="lazy"><span class="ch-song-chip-meta"><span class="ch-song-chip-title">${esc(s.title)}</span><span class="ch-diff-tag diff-${Number(s.difficulty)}">${esc(s.diffName)} ${esc(s.level||'')}${s.constant!=null?' · '+Number(s.constant).toFixed(1):''}</span></span></span>`).join('');
+    const songsHtml=ch.songs.map(s=>`<span class="ch-song-chip"><img src="${esc(s.jacket)}" alt="" width="34" height="34" loading="lazy"><span class="ch-song-chip-meta"><span class="ch-song-chip-title">${esc(s.title)}</span><span class="ch-song-chip-tags"><span class="ch-diff-tag diff-${Number(s.difficulty)}">${esc(s.diffName)} ${esc(s.level||'')}${s.constant!=null?' · '+Number(s.constant).toFixed(1):''}</span>${chAdminSongReqBadgesHtml(s)}</span></span></span>`).join('');
     const tiersHtml=ch.tiers.map(t=>`<div class="ch-tier-box"><div class="ch-tier-head"><b>${esc(t.name)}</b></div><span class="ch-tier-cond">${esc(chFormatTierCondition(t,ch.songs))}</span><span class="ch-tier-reward">奖励：${esc(chRewards(t))}</span></div>`).join('');
     const nextStatus=ch.status==='active'?'paused':'active';
     const toggleLabel=ch.status==='active'?'暂停':'启用';

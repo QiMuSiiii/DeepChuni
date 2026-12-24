@@ -1,13 +1,46 @@
-// Dev-only economy. All changes to a balance originate from an immutable ledger row.
+// Activity & Shop economy. All changes to a balance originate from an immutable ledger row.
 const DEV_ECONOMY_READY=new WeakSet();
 const DEV_SITE_TROPHY_SLOTS=['site_trophy','site_trophy_sub1','site_trophy_sub2'];
 const DEV_EQUIP_SLOTS=[...DEV_SITE_TROPHY_SLOTS,'avatar','avatar_frame','profile_badge'];
 const DEV_ITEM_TYPES=['site_trophy','avatar','avatar_frame','profile_badge','profile_card_bg','card_sticker'];
 const DEV_FX=['none','foil-sweep','gilded-bevel','holo-prism','star-glint','course-crest'];
 const DEV_TONES=['normal','copper','silver','gold','platina','rainbow','ultima'];
-const DEV_XMAS_TONE=/^xmas-(prism-snow|rosegold-bell|mithril-pine|crimson-holly|aurora-sleigh)-[1-6]$/;
+const XMAS_PLATE_TONE_RE=/^xmas-(prism-snow|rosegold-bell|mithril-pine|crimson-holly|aurora-sleigh)-[1-6]$/;
+const isValidPlateTone=tone=>typeof tone==='string'&&(DEV_TONES.includes(tone)||XMAS_PLATE_TONE_RE.test(tone));
 const DEV_RARITIES=['common','rare','epic','legendary','limited'];
 const DEV_ITEM_SOURCES=['challenge_exclusive','shop','event','general'];
+const DAILY_CHECKIN_REWARD=10;
+const PRESET_XMAS_TIERS=[
+ {fx:'foil-sweep',rarity:'common',label:'1档 · S 浅色霜华'},
+ {fx:'gilded-bevel',rarity:'common',label:'2档 · SS 本色釉彩'},
+ {fx:'gilded-bevel',rarity:'rare',label:'3档 · SSS 深色鎏影'},
+ {fx:'foil-sweep',rarity:'rare',label:'4档 · SSS+ 鎏金御境'},
+ {fx:'star-glint',rarity:'epic',label:'5档 · 2 AJ 珠光贝母'},
+ {fx:'holo-prism',rarity:'legendary',label:'6档 · 全 AJ 殿堂虹彩'}
+];
+const PRESET_XMAS_TROPHIES=[
+ ['prism-snow','星穹雪晶',['初雪降落时','橱窗里的雪花球','冰晶折射的圣夜','星穹降雪时刻','琉璃雪殿的回响','圣夜星穹·万晶同辉']],
+ ['rosegold-bell','瑰金圣钟',['晚风里的铃铛','金色丝带系礼盒','烛火映照圣堂','瑰金星盘报佳音','子夜十二声圣钟','伯利恒星·圣颂终章']],
+ ['mithril-pine','秘银冬松',['踏雪入冬林','松枝上的银霜','寒夜极渊松影','秘银雪脊行者','冻星划破极夜','冬至秘银·霜刃绝巅']],
+ ['crimson-holly','绯曜碎晶',['炉火边的新乐谱','绯红冬青绕门环','炽夜红绒华尔兹','绯曜碎晶狂想曲','红莲圣夜终幕前','绯曜圣夜·烬火称王']],
+ ['aurora-sleigh','极光圣翼',['极夜初现微光','驯鹿踏过星轨','极光漫过雪原','圣夜流光之翼','全息极夜协奏曲','极光圣翼·圣夜传说']]
+].flatMap(([styleId,styleName,names],sIdx)=>names.map((name,tIdx)=>{
+ const tier=tIdx+1,meta=PRESET_XMAS_TIERS[tIdx],ts=1735000000000+(30-(sIdx*6+tIdx));
+ const xmasKey=`xmas-${styleId}-${tier}`;
+ return {
+  id:xmasKey,
+  name,
+  description:`【圣诞限定·${styleName}】${meta.label}`,
+  plateTone:xmasKey,
+  fxPreset:meta.fx,
+  rarity:meta.rarity,
+  ts
+ };
+}));
+
+export function isActivityEconomyEnabled(env){
+ return String(env?.ACTIVITY_ECONOMY??'').trim()!=='0';
+}
 
 export function isDevEconomyEnabled(env){
  const modes=[env?.ENVIRONMENT,env?.NODE_ENV].map(v=>String(v||'').trim().toLowerCase());
@@ -16,7 +49,7 @@ export function isDevEconomyEnabled(env){
 }
 
 async function ensureCollectiblesSchema(env){
- if(!isDevEconomyEnabled(env))return;
+ if(!isActivityEconomyEnabled(env))return;
  const db=requireDB(env);
  if(DEV_ECONOMY_READY.has(db))return;
  const statements=[
@@ -46,6 +79,7 @@ async function ensureCollectiblesSchema(env){
    ref_id TEXT, idem_key TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, operation_id TEXT)`,
   'CREATE INDEX IF NOT EXISTS idx_dev_ledger_user ON dev_currency_ledger(user_id,id DESC)',
   'CREATE INDEX IF NOT EXISTS idx_dev_ledger_op ON dev_currency_ledger(operation_id)',
+  'CREATE INDEX IF NOT EXISTS idx_dev_ledger_reason_ref ON dev_currency_ledger(reason,ref_id)',
   `CREATE TABLE IF NOT EXISTS dev_shop_listings (
    id TEXT PRIMARY KEY, item_id TEXT NOT NULL REFERENCES dev_collectible_items(id),
    price INTEGER NOT NULL CHECK(price>=0), stock INTEGER CHECK(stock IS NULL OR stock >= 0),
@@ -95,6 +129,11 @@ async function ensureCollectiblesSchema(env){
   ])
  ];
  await db.batch(statements.map(sql=>db.prepare(sql)));
+ // Pre-seed the 30 Xmas studio trophies into the admin vault only (never listed in shop, challenges, or user inventory).
+ await db.batch(PRESET_XMAS_TROPHIES.map(item=>db.prepare(
+  `INSERT OR IGNORE INTO dev_collectible_items(id,type,name,description,asset_id,plate_tone,fx_preset,rarity,source_tag,duplicate_refund,status,created_at,updated_at)
+   VALUES(?,'site_trophy',?,?,NULL,?,?,?,'challenge_exclusive',0,'active',?,?)`
+ ).bind(item.id,item.name,item.description,item.plateTone,item.fxPreset,item.rarity,item.ts,item.ts)));
  DEV_ECONOMY_READY.add(db);
 }
 
@@ -113,7 +152,7 @@ function devCollectibleItem(r){
 }
 
 async function devVaultItems(env,ids=null){
- if(!isDevEconomyEnabled(env)||ids?.length===0)return [];
+ if(!isActivityEconomyEnabled(env)||ids?.length===0)return [];
  await ensureCollectiblesSchema(env);
  const query=ids?env.DB.prepare(DEV_ITEM_SQL+' WHERE i.id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids))
   :env.DB.prepare(DEV_ITEM_SQL+' ORDER BY i.created_at DESC');
@@ -122,7 +161,7 @@ async function devVaultItems(env,ids=null){
 
 async function hydrateEquippedCollectibles(userIds,env){
  const map=new Map();
- if(!isDevEconomyEnabled(env))return map;
+ if(!isActivityEconomyEnabled(env))return map;
  for(const id of userIds)if(id)map.set(id,Object.fromEntries(DEV_EQUIP_SLOTS.map(slot=>[slot,null])));
  if(!map.size)return map;
  await ensureCollectiblesSchema(env);
@@ -137,7 +176,7 @@ async function hydrateEquippedCollectibles(userIds,env){
 }
 
 async function getUserDevEconomy(userId,env){
- if(!isDevEconomyEnabled(env))return null;
+ if(!isActivityEconomyEnabled(env))return null;
  await ensureCollectiblesSchema(env);
  const [summary,map]=await Promise.all([
   env.DB.prepare(`SELECT currency_name AS currencyName,
@@ -153,8 +192,45 @@ function devEconomyDay(now=Date.now()){
  return new Date(now+28800000).toISOString().slice(0,10);
 }
 
+async function getDailyCheckinStatus(env,userId,now=Date.now()){
+ const dayKey=devEconomyDay(now);
+ if(!isActivityEconomyEnabled(env)||!userId)return {dayKey,checkedIn:false,reward:DAILY_CHECKIN_REWARD,checkedInAt:null};
+ await ensureCollectiblesSchema(env);
+ const idemKey='daily:'+userId+':'+dayKey+':daily_checkin';
+ const row=await env.DB.prepare('SELECT created_at FROM dev_currency_ledger WHERE idem_key=? LIMIT 1').bind(idemKey).first();
+ return {dayKey,checkedIn:Boolean(row),reward:DAILY_CHECKIN_REWARD,checkedInAt:row?.created_at??null};
+}
+
+async function claimDailyCheckin(env,userId,now=Date.now()){
+ if(!isActivityEconomyEnabled(env))throw new AppError('接口不存在',404,'NOT_FOUND');
+ if(!userId)throw new AppError('请先登录后再签到',401,'AUTH_REQUIRED');
+ await ensureCollectiblesSchema(env);
+ const dayKey=devEconomyDay(now);
+ const idemKey='daily:'+userId+':'+dayKey+':daily_checkin';
+ const res=await env.DB.prepare(`INSERT INTO dev_currency_ledger(user_id,delta,reason,ref_id,idem_key,created_at)
+  VALUES(?,?,'daily_checkin',?,?,?) ON CONFLICT(idem_key) DO NOTHING`)
+  .bind(userId,DAILY_CHECKIN_REWARD,dayKey,idemKey,now).run();
+ const claimed=Boolean(res.meta.changes);
+ const [{currencyName,balance},status]=await Promise.all([
+  getUserDevEconomy(userId,env),
+  getDailyCheckinStatus(env,userId,now)
+ ]);
+ return {
+  ok:true,
+  claimed,
+  alreadyCheckedIn:!claimed,
+  checkedIn:true,
+  awarded:claimed?DAILY_CHECKIN_REWARD:0,
+  reward:DAILY_CHECKIN_REWARD,
+  dayKey,
+  checkedInAt:status.checkedInAt,
+  balance,
+  currencyName
+ };
+}
+
 async function awardDailyActivityCoin(env,userId,kind,refId){
- if(!isDevEconomyEnabled(env)||!userId||!['daily_sync','daily_chartle'].includes(kind))return 0;
+ if(!isActivityEconomyEnabled(env)||!userId||!['daily_sync','daily_chartle'].includes(kind))return 0;
  await ensureCollectiblesSchema(env);
  const now=Date.now(),dayKey=devEconomyDay(now),amount=kind==='daily_sync'?20:15;
  if(kind==='daily_chartle'&&refId!==dayKey)return 0;
@@ -170,7 +246,7 @@ async function awardDailyActivityCoin(env,userId,kind,refId){
 // A challenge supplies its own batch. Its fresh grant UUID guards every reward statement,
 // so replaying a migrated or concurrent tier can update the wall but cannot mint rewards.
 async function grantCollectiblesAndCurrency(env,{userId,grantKey,reason,refId=null,collectibleIds=[],currencyAmount=0},batch=null){
- if(!isDevEconomyEnabled(env))return null;
+ if(!isActivityEconomyEnabled(env))return null;
  await ensureCollectiblesSchema(env);
  const db=env.DB,now=Date.now(),operationId=crypto.randomUUID(),ops=batch?.ops||[];
  const guard=batch?'EXISTS(SELECT 1 FROM dev_challenge_tier_grants WHERE id=?)':'1';
@@ -361,7 +437,7 @@ function collectibleAssetKey(id,thumb=false){
 }
 
 async function cleanupCollectibleAssets(env,assetId=null){
- if(!isDevEconomyEnabled(env)||!env.SOCIAL_IMAGES)return;
+ if(!isActivityEconomyEnabled(env)||!env.SOCIAL_IMAGES)return;
  const rows=await env.DB.prepare(`DELETE FROM dev_collectible_assets WHERE id IN (
   SELECT a.id FROM dev_collectible_assets a WHERE ${assetId?'a.id=?':'a.created_at<?'}
   AND NOT EXISTS(SELECT 1 FROM dev_collectible_items i WHERE i.asset_id=a.id) LIMIT 20) RETURNING id`)
@@ -447,21 +523,24 @@ async function buyDevListing(env,userId,b){
 }
 
 async function devLedger(env,userId=null){
- const query=env.DB.prepare(`SELECT id,user_id AS userId,delta,reason,ref_id AS refId,created_at AS createdAt
-  FROM dev_currency_ledger ${userId?'WHERE user_id=?':''} ORDER BY id DESC LIMIT 100`);
+ const query=env.DB.prepare(`SELECT l.id,l.user_id AS userId,u.username,u.display_name AS displayName,l.delta,l.reason,l.ref_id AS refId,l.created_at AS createdAt
+  FROM dev_currency_ledger l LEFT JOIN users u ON u.id=l.user_id ${userId?'WHERE l.user_id=?':''} ORDER BY l.id DESC LIMIT 100`);
  return (await (userId?query.bind(userId):query).all()).results;
 }
 
 async function devPlayerVault(env,userId){
- const summary=await getUserDevEconomy(userId,env);
- if(!userId)return json({ok:true,guest:true,...summary,items:[],ledger:[]});
+ const [summary,dailyCheckin]=await Promise.all([
+  getUserDevEconomy(userId,env),
+  getDailyCheckinStatus(env,userId)
+ ]);
+ if(!userId)return json({ok:true,guest:true,...summary,dailyCheckin,items:[],ledger:[]});
  const [owned,ledger]=await Promise.all([
   env.DB.prepare(`SELECT i.*,a.mime,c.reason,c.ref_id,c.acquired_at FROM dev_user_collectibles c
    JOIN dev_collectible_items i ON i.id=c.item_id LEFT JOIN dev_collectible_assets a ON a.id=i.asset_id
    WHERE c.user_id=? ORDER BY c.acquired_at DESC`).bind(userId).all(),devLedger(env,userId)
  ]);
  const items=owned.results.map(r=>({...devCollectibleItem(r),acquiredAt:r.acquired_at,reason:r.reason,refId:r.ref_id}));
- return json({ok:true,...summary,items,ledger});
+ return json({ok:true,...summary,dailyCheckin,items,ledger});
 }
 
 async function devAdminItem(env,method,id,b){
@@ -488,7 +567,7 @@ async function devAdminItem(env,method,id,b){
  const name=challengeCleanText(item.name,64),description=challengeCleanText(item.description,600,true);
  const assetId=item.assetId||null,plateTone=item.plateTone||null,refund=devEconomyInt(item.duplicateRefund);
  if(!name||!DEV_ITEM_TYPES.includes(type)||!DEV_RARITIES.includes(rarity)||!DEV_ITEM_SOURCES.includes(sourceTag)
-  ||!DEV_FX.includes(fxPreset)||plateTone&&!(DEV_TONES.includes(plateTone)||DEV_XMAS_TONE.test(plateTone))||!['active','archived'].includes(status))
+  ||!DEV_FX.includes(fxPreset)||plateTone&&!isValidPlateTone(plateTone)||!['active','archived'].includes(status))
   throw new AppError('请检查藏品名称、类型与外观设置');
  if(!assetId&&!['site_trophy','profile_badge'].includes(type))throw new AppError('该类型须上传图片');
  if(assetId&&!await db.prepare('SELECT 1 FROM dev_collectible_assets WHERE id=?').bind(assetId).first())throw new AppError('图片不存在');
@@ -604,16 +683,39 @@ async function devEconomyAdminRoute(request,env,path,actor){
   }
   if(path==='/shop')return json({ok:true,currencyName,listings:await devShopListings(env,null,true)});
   if(path==='/currency'){
-   const top=await db.prepare(`SELECT a.user_id AS userId,u.username,u.display_name AS displayName,a.balance
-    FROM dev_currency_accounts a LEFT JOIN users u ON u.id=a.user_id ORDER BY a.balance DESC LIMIT 100`).all();
-   return json({ok:true,currencyName,recentLedger:await devLedger(env),topBalances:top.results});
+   const todayDayKey=devEconomyDay();
+   const [top,recentLedger,todayRow,totalRow,recentCheckins]=await Promise.all([
+    db.prepare(`SELECT a.user_id AS userId,u.username,u.display_name AS displayName,a.balance
+     FROM dev_currency_accounts a LEFT JOIN users u ON u.id=a.user_id ORDER BY a.balance DESC LIMIT 100`).all(),
+    devLedger(env),
+    db.prepare(`SELECT COUNT(*) AS count,COALESCE(SUM(delta),0) AS awarded FROM dev_currency_ledger WHERE reason='daily_checkin' AND ref_id=?`).bind(todayDayKey).first(),
+    db.prepare(`SELECT COUNT(*) AS count,COUNT(DISTINCT user_id) AS uniqueUsers,COALESCE(SUM(delta),0) AS awarded FROM dev_currency_ledger WHERE reason='daily_checkin'`).first(),
+    db.prepare(`SELECT l.id,l.user_id AS userId,u.username,u.display_name AS displayName,l.delta,l.ref_id AS dayKey,l.created_at AS createdAt
+     FROM dev_currency_ledger l LEFT JOIN users u ON u.id=l.user_id WHERE l.reason='daily_checkin' ORDER BY l.id DESC LIMIT 50`).all()
+   ]);
+   return json({
+    ok:true,
+    currencyName,
+    recentLedger,
+    topBalances:top.results,
+    checkinStats:{
+     todayDayKey,
+     todayCount:Number(todayRow?.count)||0,
+     todayAwarded:Number(todayRow?.awarded)||0,
+     totalCount:Number(totalRow?.count)||0,
+     uniqueUsers:Number(totalRow?.uniqueUsers)||0,
+     totalAwarded:Number(totalRow?.awarded)||0,
+     rewardPerCheckin:DAILY_CHECKIN_REWARD
+    },
+    recentCheckins:recentCheckins.results
+   });
   }
  }
  return json({error:'接口不存在'},404);
 }
 
 export async function collectiblesAdminAPI(request,env,ctx=null,adminActor=null){
- if(!isDevEconomyEnabled(env))return json({error:'接口不存在'},404);
+ if(!isActivityEconomyEnabled(env))return json({error:'接口不存在'},404);
  try{
   const actor=adminActor||await adminConsoleAuth(request,env);
   await ensureCollectiblesSchema(env);
@@ -632,7 +734,7 @@ export async function collectiblesAdminAPI(request,env,ctx=null,adminActor=null)
 async function collectiblesAPI(request,env,u,ctx){
  const {pathname:path}=u,method=request.method;
  if(!/^\/api\/(?:admin\/console\/)?(?:collectibles|shop|currency)/.test(path))return null;
- if(!isDevEconomyEnabled(env))return json({error:'接口不存在'},404);
+ if(!isActivityEconomyEnabled(env))return json({error:'接口不存在'},404);
  try{
   const admin=path.startsWith('/api/admin/console/');
   const actor=admin?await adminConsoleAuth(request,env):null;
@@ -640,11 +742,23 @@ async function collectiblesAPI(request,env,u,ctx){
   if(admin)return await devEconomyAdminRoute(request,env,path.slice('/api/admin/console'.length),actor);
   const asset=/^\/api\/collectibles\/asset\/([a-f0-9-]{36})$/.exec(path);
   if(asset&&method==='GET')return await serveCollectibleAsset(env,asset[1],u);
-  if(method==='GET'&&['/api/collectibles/me','/api/shop'].includes(path)){
+  if(method==='GET'&&['/api/collectibles/me','/api/collectibles/daily-checkin','/api/shop'].includes(path)){
    const user=await session(request,env,false);
    if(path==='/api/collectibles/me')return await devPlayerVault(env,user?.id);
+   if(path==='/api/collectibles/daily-checkin'){
+    const [{currencyName,balance},dailyCheckin]=await Promise.all([
+     getUserDevEconomy(user?.id,env),
+     getDailyCheckinStatus(env,user?.id)
+    ]);
+    return json({ok:true,guest:!user,...dailyCheckin,balance,currencyName});
+   }
    const {currencyName,balance}=await getUserDevEconomy(user?.id,env);
    return json({ok:true,currencyName,balance,listings:await devShopListings(env,user?.id)});
+  }
+  if(path==='/api/collectibles/daily-checkin'&&method==='POST'){
+   const user=await session(request,env);
+   await wishRate(request,env,'daily_checkin',user.id,30);
+   return json(await claimDailyCheckin(env,user.id));
   }
   if(path==='/api/collectibles/daily-claim'&&method==='POST'){
    const user=await session(request,env);

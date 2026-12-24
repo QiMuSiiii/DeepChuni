@@ -6,21 +6,18 @@ const adminVault = (() => {
  const tags = {general:'通用', challenge_exclusive:'课题限定', shop:'商店', event:'活动'};
  const rarities = {common:'普通', rare:'稀有', epic:'史诗', legendary:'传说', limited:'限定'};
  const tones = {normal:'普通', copper:'铜', silver:'银', gold:'金', platina:'白金', rainbow:'虹', ultima:'ULTIMA'};
- const xmasStyleNames = [
+ const xmasToneRe = /^xmas-(prism-snow|rosegold-bell|mithril-pine|crimson-holly|aurora-sleigh)-[1-6]$/;
+ const xmasStyles = [
   ['prism-snow','星穹雪晶'],
   ['rosegold-bell','瑰金圣钟'],
   ['mithril-pine','秘银冬松'],
   ['crimson-holly','绯曜碎晶'],
   ['aurora-sleigh','极光圣翼']
  ];
- const xmasRanks = ['S','SS','SSS','SSS+','2 AJ','全 AJ'];
- const xmasTones = Object.fromEntries(xmasStyleNames.flatMap(([style,name]) =>
-  xmasRanks.map((rank,i)=>[`xmas-${style}-${i+1}`,`圣诞·${name} T${i+1} (${rank})`])));
- const xmasToneKey = value => {
-  const m=/^xmas-(prism-snow|rosegold-bell|mithril-pine|crimson-holly|aurora-sleigh)-([1-6])$/.exec(String(value||'').trim().toLowerCase());
-  return m ? `xmas-${m[1]}-${m[2]}` : '';
- };
- const plateToneSelect = (label,value) => `<label>${esc(label)}<select name="plateTone">${options(tones,value)}<optgroup label="圣夜课题 · 5 风格 × 6 档">${options(xmasTones,value)}</optgroup></select></label>`;
+ const xmasTierLabels = ['T1 (S)','T2 (SS)','T3 (SSS)','T4 (SSS+)','T5 (2 AJ)','T6 (全 AJ)'];
+ const xmasTones = Object.fromEntries(xmasStyles.flatMap(([id,label]) =>
+  xmasTierLabels.map((tier,idx) => [`xmas-${id}-${idx+1}`,`圣诞·${label} ${tier}`])));
+ const allTones = {...tones,...xmasTones};
  const effects = {none:'无', 'foil-sweep':'流光', 'gilded-bevel':'鎏金', 'holo-prism':'棱镜', 'star-glint':'星芒', 'course-crest':'课题纹章'};
  const themes = {xvx:'亮色冰蓝 XVX', luminous:'粉彩 LUMINOUS', lost:'暗夜 PARADISE LOST', star:'鎏金暗夜 STAR', light:'Clean 浅', dark:'Clean 深'};
  const tabs = {collectibles:'收藏品库', shop:'商店货架', currency:'企鹅币管理'};
@@ -28,18 +25,26 @@ const adminVault = (() => {
  const options = (map,value) => Object.entries(map).map(([k,v]) =>
   `<option value="${esc(k)}"${k===value?' selected':''}>${esc(v)}</option>`).join('');
  const select = (label,key,map,value) => `<label>${esc(label)}<select name="${esc(key)}">${options(map,value)}</select></label>`;
+ const plateToneSelect = value => `<label>底板<select name="plateTone">${options(tones,value)}<optgroup label="圣夜课题 · 5 风格 × 6 档">${options(xmasTones,value)}</optgroup></select></label>`;
  const field = (label,key,value,attrs='') => `<label>${esc(label)}<input name="${esc(key)}" value="${esc(value)}" ${attrs}></label>`;
  const number = 'type="number" min="0" step="1" required';
  const errorBox = '<p class="error" role="alert"></p>';
  const coinName = data => data.currencyName || '企鹅币';
  const img = (url,cls='') => url ? `<img class="${esc(cls)}" src="${esc(url)}" alt="">` : '';
+ function hydrateTrophies(root) {
+  if(!root||typeof window.hydrateSiteTrophies!=='function')return;
+  window.hydrateSiteTrophies(root,true);
+  if(typeof requestAnimationFrame==='function'){
+   requestAnimationFrame(()=>{if(root.isConnected)window.hydrateSiteTrophies?.(root,true);});
+  }
+ }
  function thumb(item) {
   if(item.type==='site_trophy'&&typeof window.renderSiteTrophyHtml==='function'){
-   return window.renderSiteTrophyHtml({...item,name:item.name||tones[item.plateTone]||'称号'},{compact:true,dense:true});
+   return window.renderSiteTrophyHtml({...item,name:item.name||allTones[item.plateTone]||'称号'},{compact:true,dense:true});
   }
   const url = item.thumbUrl || item.assetUrl;
   return url ? img(url,'vault-thumb') :
-   `<span class="dc-site-trophy is-plate is-compact tone-${esc(item.plateTone||'normal')}">${esc(tones[item.plateTone]||'文')}</span>`;
+   `<span class="dc-site-trophy is-plate is-compact tone-${esc(item.plateTone||'normal')}">${esc(allTones[item.plateTone]||'文')}</span>`;
  }
  function caption(item) {
   return `<div class="vault-caption">${thumb(item)}<div><b>${esc(item.name)}</b>
@@ -72,7 +77,7 @@ const adminVault = (() => {
   draw();
  }
  async function picker({selectedIds=[],onConfirm}) {
-  if(!state.adminSession?.devSite)return;
+  if(!state.adminSession?.activityEconomy)return;
   const chosen = new Set(selectedIds);
   const dlg = dialog('从收藏品库选择',`<form class="vault-filters"></form><div class="vault-options">正在读取…</div>
    <button type="button" class="primary" disabled>确定</button>`);
@@ -83,6 +88,7 @@ const adminVault = (() => {
    const update = () => { ok.textContent = '确定选择（'+chosen.size+'）'; };
    filters(dlg,items.filter(i=>i.status!=='archived'||chosen.has(i.id)),rows=>{
     list.innerHTML = rows.map(i=>`<label class="vault-check"><input type="checkbox" value="${esc(i.id)}" ${chosen.has(i.id)?'checked':''}>${caption(i)}</label>`).join('') || '没有匹配的收藏品';
+    hydrateTrophies(list);
    });
    list.addEventListener('change',({target})=>{
     if(target.checked)chosen.add(target.value);
@@ -164,6 +170,7 @@ const adminVault = (() => {
     <div class="vault-identity"><b>PLAYER</b>${decor}</div><strong>${compact?'1,009,800':'16.50'}</strong></div>`;
   };
   root.innerHTML=scene('lg','主页资料卡 · PASSPORT')+scene('md','课题通关墙')+scene('sm','排行榜 · 28 px');
+  hydrateTrophies(root);
  }
 
  async function saveWithExclusiveConfirmation(url,method,payload) {
@@ -177,14 +184,14 @@ const adminVault = (() => {
 
  function editor(root,item,currency,reload) {
   const host=root.querySelector('.vault-edit');
-  const initialTone=xmasToneKey(item.plateTone)||xmasToneKey(item.id)||item.plateTone||'';
+  const resolvedTone=xmasToneRe.test(item.plateTone||'')?item.plateTone:(xmasToneRe.test(item.id||'')?item.id:item.plateTone);
   host.innerHTML=`<h3>${item.id?'编辑':'新建'}收藏品</h3><form class="vault-fields">
    ${select('分类','type',types,item.type)}${field('名称','name',item.name,'required maxlength="64"')}
    <label class="vault-wide">说明<textarea name="description" maxlength="600" rows="2">${esc(item.description)}</textarea></label>
    ${select('稀有度','rarity',rarities,item.rarity)}${select('来源','sourceTag',tags,item.sourceTag)}
    ${field('重复返还（'+currency+'）','duplicateRefund',item.duplicateRefund??0,number)}${select('动效','fxPreset',effects,item.fxPreset)}
    ${select('称号样式','mode',{text:'文字底板',image:'上传贴图'},item.assetId?'image':'text')}
-   ${plateToneSelect('底板',initialTone)}
+   ${plateToneSelect(resolvedTone)}
    <div class="vault-wide vault-upload"><label>上传贴图（PNG / WebP / GIF）<input type="file" name="asset" accept="image/png,image/webp,image/gif"></label>
     <progress max="1" hidden></progress><small role="status">${item.assetId?'已关联贴图':'最大 2.5 MB · 边长 ≤ 1600 px · GIF ≤ 60 帧'}</small></div>
    ${errorBox}<div class="vault-wide action-strip"><button type="submit" class="primary">保存收藏品</button><button type="button">重置</button></div>
@@ -206,7 +213,8 @@ const adminVault = (() => {
    f.plateTone.parentElement.hidden=!plate();
    fileBox.hidden=plate();
    save.disabled=!!form.dataset.saving||(!plate()&&(uploading||failed));
-   preview(root.querySelector('.vault-scenes'),{...draft(),id:item.id,assetUrl:plate()?null:asset.assetUrl});
+   const scenes=root.querySelector('.vault-scenes');
+   preview(scenes,{...draft(),id:item.id,assetUrl:plate()?null:asset.assetUrl});
   }
   f.asset.addEventListener('change',async()=>{
    const file=f.asset.files[0];
@@ -234,6 +242,7 @@ const adminVault = (() => {
    }
   });
   form.addEventListener('input',draw);
+  form.addEventListener('change',e=>{if(e.target!==f.asset)draw();});
   form.querySelector('button[type="button"]').addEventListener('click',()=>editor(root,{},currency,reload));
   draw();
   bindSave(form,async()=>{
@@ -316,6 +325,7 @@ const adminVault = (() => {
    grid.innerHTML=rows.map(i=>`<article data-item="${esc(i.id)}">${caption(i)}
     <div class="action-strip"><button data-edit>编辑</button><button data-list ${i.status==='archived'?'disabled':''}>一键上架商店</button>
     <button class="danger" data-remove>归档 / 删除</button></div></article>`).join('')||'暂无匹配的收藏品';
+   hydrateTrophies(grid);
   });
   grid.addEventListener('click',e=>{
    const item=items.find(i=>i.id===e.target.closest('[data-item]')?.dataset.item);
@@ -338,6 +348,7 @@ const adminVault = (() => {
     <td>${r.startsAt?esc(date(r.startsAt)):'即刻'}<small>至 ${r.endsAt?esc(date(r.endsAt)):'长期'}</small></td>
     <td><button data-toggle aria-pressed="${!!r.active}">${r.active?'已启用 · 下架':'已停用 · 上架'}</button></td>
     <td><button data-edit>编辑</button> <button class="danger" data-remove>删除</button></td></tr>`),'商店货架'):'<p class="empty">货架暂无商品</p>')+'</section>';
+  hydrateTrophies(root);
   root.querySelector('[data-add]').addEventListener('click',()=>listingDialog(items,{},currency,reload));
   root.addEventListener('click',async e=>{
    const btn=e.target.closest('button');
@@ -359,16 +370,30 @@ const adminVault = (() => {
  function currencyPage(root,data,reload) {
   const currency=coinName(data);
   const who=r=>`<b>${esc(r.displayName||r.username||r.userId)}</b><small>${esc(r.userId)}</small>`;
+  const reasonLabels={daily_checkin:'每日签到 (daily_checkin)',daily_sync:'每日同步 (daily_sync)',daily_chartle:'每日猜歌 (daily_chartle)',shop:'商店兑换 (shop)',challenge:'挑战课题 (challenge)',duplicate_refund:'重复藏品返还 (duplicate_refund)'};
+  const fmtReason=v=>reasonLabels[v]||v||'—';
+  const cs=data.checkinStats||{todayDayKey:'',todayCount:0,todayAwarded:0,totalCount:0,uniqueUsers:0,totalAwarded:0,rewardPerCheckin:10};
+  const checkins=data.recentCheckins||[];
   root.innerHTML=`<div class="vault-layout">
    <section class="panel"><h3>货币设置</h3><form>${field('货币名称','currencyName',currency,'required')}
     ${errorBox}<button type="submit" class="primary">保存名称</button></form></section>
    <section class="panel"><h3>手动增减 · ${esc(currency)}</h3><form class="vault-fields">
     ${field('用户 ID','userId','','required')}${field('变动量（正数发放，负数扣除）','delta','','required type="number" step="1"')}
     ${field('原因','reason','','required')}${errorBox}<button type="submit" class="primary">确认调整</button></form></section>
-   </div><section class="panel"><h3>余额排行</h3>${table(['用户','余额'],(data.topBalances||[]).map(r=>`<tr><td>${who(r)}</td><td>${esc(r.balance)}</td></tr>`),'余额排行')}</section>
+   </div>
+   <section class="panel" id="adminCheckinSummaryPanel"><h3>每日签到统计${cs.todayDayKey?' · '+esc(cs.todayDayKey)+' (UTC+8)':''}</h3>
+    <div class="stats-grid">
+     <article class="stat accent-emerald"><span>今日签到人数</span><b>${esc(cs.todayCount)}</b><small class="stat-sub107">今日发放 +${esc(cs.todayAwarded)} ${esc(currency)}</small></article>
+     <article class="stat accent-cyan"><span>累计签到人次</span><b>${esc(cs.totalCount)}</b><small class="stat-sub107">参与用户 ${esc(cs.uniqueUsers)} 人</small></article>
+     <article class="stat accent-amber"><span>累计签到发放</span><b>${esc(cs.totalAwarded)}</b><small class="stat-sub107">每次签到 +${esc(cs.rewardPerCheckin)} ${esc(currency)}</small></article>
+    </div>
+    ${checkins.length?table(['流水号','签到日期 (UTC+8)','签到时间','用户','奖励'],checkins.map(r=>
+     `<tr><td>${esc(r.id)}</td><td>${esc(r.dayKey||'—')}</td><td>${esc(date(r.createdAt))}</td><td>${who(r)}</td><td>+${esc(r.delta)} ${esc(currency)}</td></tr>`),'最近签到记录'):'<p class="empty">暂无每日签到记录</p>'}
+   </section>
+   <section class="panel"><h3>余额排行</h3>${table(['用户','余额'],(data.topBalances||[]).map(r=>`<tr><td>${who(r)}</td><td>${esc(r.balance)}</td></tr>`),'余额排行')}</section>
    <section class="panel"><h3>最近流水 · 只读</h3>${table(['流水号','时间','用户','变动','原因','关联 ID'],(data.recentLedger||[]).map(r=>
     `<tr><td>${esc(r.id)}</td><td>${esc(date(r.createdAt))}</td><td>${who(r)}</td><td>${r.delta>0?'+':''}${esc(r.delta)}</td>
-     <td>${esc(r.reason||r.kind)}</td><td>${esc(r.refId||'—')}</td></tr>`),'最近流水')}</section>`;
+     <td>${esc(fmtReason(r.reason||r.kind))}</td><td>${esc(r.refId||'—')}</td></tr>`),'最近流水')}</section>`;
   const [config,grant]=root.querySelectorAll('form');
   bindSave(config,async f=>{
    const currencyName=f.currencyName.value.trim();
@@ -387,7 +412,7 @@ const adminVault = (() => {
 
  let tab='collectibles';
  async function viewTab(ticket,fresh) {
-  if(!state.adminSession?.devSite || ticket!==state.request || state.view!=='collectibles')return;
+  if(!state.adminSession?.activityEconomy || ticket!==state.request || state.view!=='collectibles')return;
   const current=tab;
   const host=$('#content');
   host.innerHTML=`<div class="admin-subtabs106">${Object.entries(tabs).map(([k,v])=>

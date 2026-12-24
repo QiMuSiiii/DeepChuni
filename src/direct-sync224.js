@@ -1428,7 +1428,7 @@ async function saveDirectSource224(user,parsed,env,{serverVerified=false}={}){
   await setActiveSourceAndSyncSample(user,row.id,env).catch(()=>{});
  }
  const completedTodos=await reconcileTodosAfterSync(user,finalScores,env);
- const completedChallenges=typeof reconcileChallengesAfterSync==='function'?await reconcileChallengesAfterSync(user,finalRecents,row.id,env,{source:{provider,mode:parsed.mode},payload,trustedSource:serverVerified===true,reusedCachedRecents:!recentsReadNow}):[];
+ const completedChallenges=typeof reconcileChallengesAfterSync==='function'?await reconcileChallengesAfterSync(user,finalRecents,row.id,env,{source:{provider,mode:parsed.mode},payload,reusedCachedRecents:!recentsReadNow}):[];
  if(typeof annual231RecordSync==='function'){
   await annual231RecordSync(env,user.id,{provider:'direct',summaryMeta,prevScores,nextScores:finalScores,todosDone:completedTodos.length}).catch(()=>{});
  }

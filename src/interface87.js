@@ -104,5 +104,5 @@ function recordControls87(){
  }
 }
 const renderBefore87=render;
-render=function(){restoreRecordControls88();const result=renderBefore87();recordControls87();return result;};
-if(typeof window!=='undefined'&&typeof window.matchMedia==='function')window.matchMedia('(max-width:760px)').addEventListener('change',()=>{if(!FOLD_QUERY_VIEWS88.has(tab))return;if(tab==='records')render();else{restoreRecordControls88();recordControls87();}});
+render=function(){restoreRecordControls88();const result=renderBefore87();recordControls87();if(typeof syncHomeChallengeBanner==='function')syncHomeChallengeBanner();return result;};
+if(typeof window!=='undefined'&&typeof window.matchMedia==='function')window.matchMedia('(max-width:760px)').addEventListener('change',()=>{if(!FOLD_QUERY_VIEWS88.has(tab))return;if(tab==='records')render();else{restoreRecordControls88();recordControls87();if(typeof syncHomeChallengeBanner==='function')syncHomeChallengeBanner();}});

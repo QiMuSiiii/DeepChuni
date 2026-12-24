@@ -673,7 +673,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .categorycard
 
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
   .panel,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .query-controls,
   .guest-demo-tools,
@@ -1166,10 +1166,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .course-summa
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .course-card105 :is(.course-rule-line107, .course-score-meta107, small),
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .course-summary-bar107 .course-summary-tip107 {
   color: #c4a892 !important;
-}
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .course-track105.is-weak {
-  background: rgba(74, 20, 36, 0.58) !important;
-  border-color: rgba(251, 113, 133, 0.50) !important;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .course-track-idx107 {
   background: rgba(250, 204, 21, 0.18) !important;
@@ -2227,7 +2223,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___):is(.mobile-re
   #profilePage .home-quick-bar,
   #calculatorPage .calcpanel,
   #calculatorPage .calc-search-panel,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .guest-demo-tools,
   .filterpanel,
@@ -2323,7 +2319,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___).lowmotion :is
   #guestDemoTools,
   #profilePage .home-quick-bar,
   #profilePage .insight-home,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .filterpanel,
   .mascot-panel,

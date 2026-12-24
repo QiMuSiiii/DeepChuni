@@ -152,7 +152,7 @@ body nav.tabs .tab.active::after {
 }
 
 /* --- 3. Unified Surface Hierarchy (L1 Panels, L2 Cards, L3 Controls) --- */
-body .feature-page:not(#profilePage):not(#leaderboardPage),
+body .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
 body #guestDemoTools,
 body #recordsTools,
 body #comboQueryPanel107,
@@ -720,7 +720,7 @@ html:root body.lowmotion :is(
   #profilePage .home-quick-bar,
   #profilePage .insight-home,
   #categoryExplorer .composite-folder,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .filterpanel,
   .mascot-panel,
@@ -740,7 +740,7 @@ html:root body[data-art-theme="mate"].lowmotion :is(
   #profilePage .home-quick-bar,
   #profilePage .insight-home,
   #categoryExplorer .composite-folder,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .filterpanel,
   .mascot-panel,
@@ -1110,7 +1110,7 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
     #profilePage .home-quick-bar,
     #profilePage .insight-home,
     #categoryExplorer .composite-folder,
-    .feature-page:not(#profilePage):not(#leaderboardPage),
+    .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
     .feature-panel,
     .filterpanel,
     .mascot-panel,
@@ -1130,7 +1130,7 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
     #profilePage .home-quick-bar,
     #profilePage .insight-home,
     #categoryExplorer .composite-folder,
-    .feature-page:not(#profilePage):not(#leaderboardPage),
+    .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
     .feature-panel,
     .filterpanel,
     .mascot-panel,
@@ -2432,10 +2432,6 @@ html:root body[data-art-theme="paradiselost"] .course-card105 :is(h4, b, strong)
 html:root body[data-art-theme="paradiselost"] .course-card105 :is(.course-rule-line107, .course-score-meta107, small) {
   color: #9cb8c4 !important;
 }
-html:root body[data-art-theme="paradiselost"] .course-track105.is-weak {
-  background: rgba(68, 28, 36, 0.56) !important;
-  border-color: rgba(251, 113, 133, 0.48) !important;
-}
 html:root body[data-art-theme="paradiselost"] .social-hero-banner107,
 html:root body[data-art-theme="paradiselost"] .social-highlights105,
 html:root body[data-art-theme="paradiselost"] .social-highlight-chip105,
@@ -2516,7 +2512,7 @@ body[data-art-theme="paradiselost"]:is(.mobile-render104, .webview-render101) :i
   #profilePage .home-quick-bar,
   #calculatorPage .calcpanel,
   #calculatorPage .calc-search-panel,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .guest-demo-tools,
   .filterpanel,
@@ -2599,7 +2595,7 @@ html:root body[data-art-theme="paradiselost"].lowmotion :is(
   #profilePage .insight-home,
   #categoryExplorer .composite-folder,
   .composite-folder,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .filterpanel,
   .mascot-panel,
@@ -5199,9 +5195,9 @@ html:root body[data-art-theme="paradiselost"] #recommendDialog .advice-actions12
 
 /* Shared page hierarchy. The game artwork, achievement colours and board materials
    belong to their respective components. Chrome around them follows the active theme. */
-html:root body[data-art-theme] :is(#calculatorPage .calc-workbench-head h2, #versionPage .version-heading > h2,
+html:root body[data-art-theme] :is(#calculatorPage > h2, #versionPage .version-heading > h2,
   #communityPage > .section-title h2, #leaderboardPage .leaderboard-heading h2,
-  #gamesPage .games-page-head167 h2, #activityPage .ah-topbar > h2,
+  #activityPage .ah-topbar > h2,
   #homeNextGoals .insight-heading h3, #categoryExplorer .categorytoolbar > div > b) {
   display: inline-flex;
   align-items: center;
@@ -5213,9 +5209,9 @@ html:root body[data-art-theme] :is(#calculatorPage .calc-workbench-head h2, #ver
   letter-spacing: .015em;
   color: var(--ds-ink);
 }
-html:root body[data-art-theme] :is(#calculatorPage .calc-workbench-head h2, #versionPage .version-heading > h2,
+html:root body[data-art-theme] :is(#calculatorPage > h2, #versionPage .version-heading > h2,
   #communityPage > .section-title h2, #leaderboardPage .leaderboard-heading h2,
-  #gamesPage .games-page-head167 h2, #activityPage .ah-topbar > h2,
+  #activityPage .ah-topbar > h2,
   #homeNextGoals .insight-heading h3, #categoryExplorer .categorytoolbar > div > b)::before {
   content: "";
   flex: none;
@@ -5659,9 +5655,9 @@ html:root body[data-art-theme="paradiselost"] :is(.lb-row107, .lb-my-banner107):
 /* Symmetric 4-Tab Single-Row Segmented Bar on Mobile */
 @media (max-width: 640px) {
   body .lb-header107 .lb-tabs107 {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    width: 100% !important;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
     gap: 3px;
     padding: 3px;
   }

@@ -152,7 +152,7 @@ const chunkJsDefs198={
  'annual-report':['board-art.js','annual-report.js'],
  'plate-progress':['plate-progress.js'],
  'activity-hub':['site-trophy-render.js','activity-hub.js'],
-  teams:['teams.js'],
+ teams:['teams.js'],
  challenges:['challenges.js'],
  'constant-change':['constant-change-domain.js','constant-change.js'],
  pinyin:['vendor/pinyin-pro-3.27.0.js'],

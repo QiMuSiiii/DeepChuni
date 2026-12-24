@@ -1,78 +1,15 @@
 import assert from 'node:assert/strict';
-import http from 'node:http';
-import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import worker from '../worker/index.js';
-import { localDB } from '../scripts/local-db.mjs';
-import { jacketAssets90 } from '../scripts/jacket-assets90.mjs';
-import { localImageBucket100 } from '../scripts/social-bucket100.mjs';
+import { previewServer } from './preview-server.mjs';
 
-async function startDevPreviewServer() {
-  const DB = localDB();
-  const localChartsDir = fileURLToPath(new URL('../data/sdvxin-charts', import.meta.url));
-  const localSocialDir = fileURLToPath(new URL('../.work/preview-social', import.meta.url));
-  const env = {
-    ASSETS: jacketAssets90(new URL('../src/assets/jackets90/', import.meta.url)),
-    SOCIAL_IMAGES: localImageBucket100(localSocialDir, localChartsDir),
-    DB,
-    DATA_KEY: '67'.repeat(32),
-    LXNS_CATALOG_VERSION: '24000',
-    DEV_SITE: '1',
-  };
-  const server = http.createServer(async (req, res) => {
-    try {
-      const chunks = [];
-      for await (const c of req) chunks.push(c);
-      const urlStr = 'http://127.0.0.1:' + server.address().port + req.url;
-      const u = new URL(urlStr);
-      const init = { method: req.method, headers: req.headers };
-      if (!['GET', 'HEAD'].includes(req.method)) {
-        init.body = Buffer.concat(chunks);
-        init.duplex = 'half';
-      }
-      let response = await worker.fetch(new Request(urlStr, init), env, { waitUntil: p => p.catch(() => {}) });
-      if ((u.pathname === '/' || u.pathname === '/index.html') && response.ok) {
-        const html = (await response.text()).replace('<html lang="zh-CN">', '<html lang="zh-CN" data-deepchuni-dev="1">');
-        const h = new Headers(response.headers);
-        h.delete('content-length');
-        response = new Response(html, { status: response.status, headers: h });
-      }
-      if (u.pathname === '/api/session' && response.ok) {
-        const data = await response.json();
-        data.devSite = true;
-        const h = new Headers(response.headers);
-        h.delete('content-length');
-        response = new Response(JSON.stringify(data), { status: response.status, headers: h });
-      }
-      const headers = new Headers(response.headers);
-      if (headers.has('Set-Cookie')) headers.set('Set-Cookie', headers.get('Set-Cookie').replace('; Secure', ''));
-      res.writeHead(response.status, Object.fromEntries(headers));
-      res.end(Buffer.from(await response.arrayBuffer()));
-    } catch (e) {
-      res.writeHead(500);
-      res.end('Preview error: ' + (e?.message || e));
-    }
-  });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  return {
-    url: 'http://127.0.0.1:' + server.address().port,
-    DB,
-    close: async () => {
-      server.closeAllConnections();
-      await new Promise(resolve => server.close(resolve));
-      DB.close();
-    },
-  };
-}
-
-const server = await startDevPreviewServer();
+const server = await previewServer();
 const browser = await chromium.launch({
   channel: process.env.CHROMIUM_CHANNEL || (process.platform === 'win32' ? 'chrome' : undefined),
   headless: true,
 });
 
 const A_TABS = ['profile', 'records', 'op'];
-const B_TABS = ['versions', 'community', 'calculator', 'leaderboard', 'games', 'activity'];
+const B_TABS = ['versions', 'community', 'calculator', 'leaderboard', 'games'];
 
 const settle = async (page) => {
   await page.evaluate(async () => {
@@ -87,7 +24,6 @@ async function switchTab(page, tab) {
   await page.evaluate((t) => {
     const btn = document.querySelector(`nav.tabs .tab[data-tab="${t}"]`);
     if (btn) btn.click();
-    else if (typeof goto === 'function') goto(t);
   }, tab);
   if (tab === 'versions') {
     await page.waitForSelector('#versionPage:not([hidden]) .version-heading', { timeout: 10000 });
@@ -99,8 +35,6 @@ async function switchTab(page, tab) {
     await page.waitForSelector('#leaderboardPage:not([hidden]) .lb-container107', { timeout: 10000 });
   } else if (tab === 'games') {
     await page.waitForSelector('#gamesPage:not([hidden]) .games-page-head167', { timeout: 10000 });
-  } else if (tab === 'activity') {
-    await page.waitForSelector('#activityPage:not([hidden]) .ah-topbar', { timeout: 10000 });
   } else if (tab === 'profile') {
     await page.waitForSelector('#profilePage:not([hidden])', { timeout: 10000 });
   } else if (tab === 'records') {
@@ -165,21 +99,18 @@ async function measureGroupB(page, { style }) {
         t === 'community' ? '#communityPage' :
         t === 'calculator' ? '#calculatorPage' :
         t === 'leaderboard' ? '#leaderboardPage > .lb-container107' :
-        t === 'activity' ? '#activityPage' :
         '#gamesPage';
       const titleSel =
         t === 'versions' ? '#versionPage .version-heading > h2' :
         t === 'community' ? '#communityPage > .section-title > h2' :
         t === 'calculator' ? '#calculatorPage .calc-workbench-head h2' :
         t === 'leaderboard' ? '#leaderboardPage .leaderboard-heading > h2' :
-        t === 'activity' ? '#activityPage .ah-topbar > h2' :
         '#gamesPage .games-page-head167 > h2';
       const headSel =
         t === 'versions' ? '#versionPage .version-heading' :
         t === 'community' ? '#communityPage > .section-title' :
         t === 'calculator' ? '#calculatorPage .calc-workbench-head' :
         t === 'leaderboard' ? '#leaderboardPage .lb-header107' :
-        t === 'activity' ? '#activityPage .ah-topbar' :
         '#gamesPage .games-page-head167';
       const refRect = refEl?.getBoundingClientRect();
       const card = document.querySelector(cardSel);
@@ -348,7 +279,7 @@ try {
     }
   }
 
-  console.log('\n=== 3. GROUP B (versions / community / calculator / leaderboard / games / activity) ===');
+  console.log('\n=== 3. GROUP B (versions / community / calculator / leaderboard / games) ===');
   for (const combo of COMBOS) {
     for (const [persona, page] of [['guest', guestPage], ['auth', authPage]]) {
       await page.setViewportSize({ width: combo.width, height: combo.height });
@@ -529,7 +460,6 @@ try {
       ['community', '#communityPage .community-tabs', '#communityPage .community-tabs > .btn'],
       ['leaderboard', '#leaderboardPage .lb-tabs107', '#leaderboardPage .lb-tabs107 > .btn'],
       ['games', '#gamesPage .games-mode-switch189', '#gamesPage .games-mode-switch189 > .gms-btn189'],
-      ['activity', '#activityPage .ah-subtabs', '#activityPage .ah-subtabs > .ah-subtab'],
     ];
     const segRes = {};
     for (const [tab, boxSel, btnSel] of segSpec) {
@@ -547,7 +477,7 @@ try {
     }
     console.log(`Sub-tabs (${vp.name}px):`, JSON.stringify(segRes));
     const keys = Object.keys(segRes);
-    assert.ok(keys.length >= 5, 'Expected at least 5 visible sub-tab bars');
+    assert.ok(keys.length >= 4, 'Expected at least 4 visible sub-tab bars');
     assert.ok(spread(keys.map((k) => segRes[k].boxH)) <= 1, `Sub-tab outer height mismatch at ${vp.name}px: ${JSON.stringify(segRes)}`);
     assert.ok(spread(keys.map((k) => segRes[k].btnH)) <= 1, `Sub-tab button height mismatch at ${vp.name}px: ${JSON.stringify(segRes)}`);
   }

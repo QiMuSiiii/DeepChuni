@@ -260,19 +260,19 @@ html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs .tab.active::after
 html:root body:not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) {
   background: color-mix(in oklab, var(--ds-ink) 5%, transparent) !important;
   border: 1px solid var(--ds-border-2) !important;
-  border-radius: 8px;
-  padding: 2px;
-  gap: 2px;
+  border-radius: 12px !important;
+  padding: 4px !important;
+  gap: 4px !important;
   box-shadow: none !important;
 }
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) {
   background: rgba(255, 255, 255, 0.04) !important;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn {
-  margin: 0;
-  border-radius: 6px;
-  font-weight: 600;
-  transition: border-color 140ms var(--us-ease);
+  margin: 0 !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  transition: border-color 140ms var(--us-ease) !important;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
 html:root body:not(#_):not(#__):not(#___):not(#____) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),

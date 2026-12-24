@@ -52,8 +52,15 @@ try{
 
  // 2. Single-song leaderboard search: IMPACT, Ai C, air rank #1 and Enter selects
  await page.locator('[data-tab="leaderboard"]').first().click();
+ // The list arriving redraws the page: a search box that was just entered keeps the focus, and what is typed next.
+ const songList=/\/api\/leaderboard\?type=song/;
+ await page.route(songList,async route=>{await new Promise(r=>setTimeout(r,900));await route.continue();});
  await page.locator('[data-lb-type="song"]').click();
- await page.waitForSelector('#lbSongSearchInput107');
+ const box=await page.waitForSelector('#lbSongSearchInput107');
+ await box.focus();
+ await page.waitForFunction(el=>!el.isConnected,box);
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'lbSongSearchInput107','the redraw took the focus away');
+ await page.unroute(songList);
  for(const [q,expectedId] of [['IMPACT',2135],['Ai C',2703],['air',317]]){
   await page.locator('#lbSongSearchInput107').fill(q);
   await page.waitForSelector('#lbSongDropdown107:not([hidden]) .lb-drop-item107');
@@ -62,6 +69,7 @@ try{
  }
  await page.locator('#lbSongSearchInput107').press('Enter');
  await page.waitForFunction(()=>document.querySelector('.lb-selected-song-info107 p')?.textContent?.includes('#317'),{timeout:8000});
+ assert.notEqual(await page.evaluate(()=>document.activeElement.id),'lbSongSearchInput107','a chosen song ends the search');
 
  // 3. Data source export (JSON & CSV) from Manage Sources without switching active source
  const activeBefore=await page.evaluate(()=>current.sourceId);

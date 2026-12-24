@@ -219,12 +219,17 @@ function sourceSampleEligible(provider,mode,payload,sourceTag='cn_arcade'){
  if(mode==='prod-snapshot')return 0;
  return (!['csv','manual'].includes(provider)&&mode!=='csv'&&mode!=='manual')?1:0;
 }
+// The game region outside CN that a source plays in, or null. Such sources never use the CN catalog or board rules.
+function sourceOverseasRegion(provider,payload){
+ if(!['direct','json','csv'].includes(provider))return isPrivateCardProvider(provider)?'jp':null;
+ const catalog=String(payload?.jsonCatalog||payload?.meta?.jsonCatalog||'');
+ return catalog.startsWith('jp')?'jp':catalog.startsWith('intl')?'intl':null;
+}
 function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
  const p=payload?.player||{};
- const rawCat=payload?.jsonCatalog||payload?.meta?.jsonCatalog||null;
- const isJpScoped=(rawCat==='jp'||rawCat==='jp_all')&&(provider==='direct'||provider==='csv');
- const useCnMetrics=provider==='lxns'||provider==='fish'||(provider==='direct'&&!isJpScoped);
- const mateRating=payload?.meta?.mateRating??((provider==='json'||provider==='rinnet'||provider==='shironet'||provider==='munet'||isJpScoped)?p.rating??null:null);
+ const overseas=['direct','csv'].includes(provider)&&!!sourceOverseasRegion(provider,payload);
+ const useCnMetrics=provider==='lxns'||provider==='fish'||(provider==='direct'&&!overseas);
+ const mateRating=payload?.meta?.mateRating??((provider==='json'||provider==='rinnet'||provider==='shironet'||provider==='munet'||overseas)?p.rating??null:null);
  const cnRating=useCnMetrics?(payload?.meta?.cnRating??null):null;
  const cnOp=useCnMetrics?(payload?.meta?.cnOp??null):null;
  const cnOpMax=useCnMetrics?(payload?.meta?.cnOpMax??null):null;

@@ -1,5 +1,5 @@
-// DeepChuni Dev-Only 「活动与商店」 Player Hub (lazy chunk: activity-hub)
-// Sub-tabs: 挑战课题 (Multi-Tier Cumulative + N-Choose-K + Clear Wall) | 商店 (Mini-Passport Live Try-On) | 我的收藏 (1-Click Equip & Coin Ledger)
+// DeepChuni 「活动与商店」 Player Hub (lazy chunk: activity-hub)
+// Sub-tabs: 挑战课题 | 商店 | 我的站内收藏品 | 每日任务
 (function(){
 'use strict';
 
@@ -9,7 +9,9 @@ const RARITY_LABELS={common:'普通',rare:'稀有',epic:'史诗',legendary:'传�
 const SOURCE_LABELS={challenge_exclusive:'课题限定',shop:'商店常驻',event:'活动限定',general:'站内收藏'};
 const TYPE_LABELS={all:'全部',site_trophy:'站内称号',avatar:'头像',avatar_frame:'头像框',profile_badge:'主页徽章'};
 const SUB_LABELS={pending:'待人工审核',approved:'人工审核通过',rejected:'已驳回'};
+const LEDGER_REASON_LABELS={daily_checkin:'每日签到',daily_sync:'每日同步',daily_chartle:'每日猜歌',shop:'商店兑换',challenge:'挑战课题奖励',duplicate_refund:'重复藏品返还'};
 const COIN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10.5c0-1.1 1.3-2 3-2s3 .9 3 2-1.3 2-3 2-3 .9-3 2 1.3 2 3 2 3-.9 3-2"/></svg>';
+const CHECKIN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg>';
 
 const state={
  host:null,
@@ -27,6 +29,8 @@ const state={
  vaultItems:[],
  equipped:{},
  ledger:[],
+ dailyCheckin:null,
+ checkingIn:false,
  vaultCat:'all',
  loading:false,
  buyingId:null,
@@ -71,21 +75,75 @@ async function fetchJson(url,method='GET',payload=undefined){
  return data;
 }
 
-function tierCondText(t,songs=[]){
+function songReqBadgesHtml(s){
+ const badges=[];
+ if(s?.minScore!=null&&s.minScore!==''&&Number.isFinite(Number(s.minScore))){
+  badges.push(`<span class="ah-req-badge is-score">≥ ${Number(s.minScore).toLocaleString('en-US')}</span>`);
+ }
+ const lamp=s?.minLamp?String(s.minLamp).trim().toLowerCase():'';
+ if(lamp){
+  const lampCls=lamp==='fullcombo'?' is-fc':lamp==='alljustice'?' is-aj':lamp==='alljusticecritical'?' is-ajc':'';
+  badges.push(`<span class="ah-req-badge is-lamp${lampCls}">${hEsc(LAMP_LABELS[lamp]||lamp)}</span>`);
+ }
+ return badges.join('');
+}
+
+function tierCondParts(t,songs=[]){
  const parts=[];
- if(t.minTotalScore!=null)parts.push('总分 ≥ '+Number(t.minTotalScore).toLocaleString('en-US'));
- if(t.minPerSongScore!=null)parts.push('单曲 ≥ '+Number(t.minPerSongScore).toLocaleString('en-US'));
- if(t.minLamp)parts.push('全曲 '+(LAMP_LABELS[t.minLamp]||t.minLamp));
- if(Array.isArray(t.songRules)&&t.songRules.length){
-  const byKey=new Map((songs||[]).map(s=>[s.id+':'+s.difficulty,s.title]));
-  for(const sr of t.songRules){
+ if(t.minTotalScore!=null&&t.minTotalScore!=='')parts.push({kind:'general',text:'总分 ≥ '+Number(t.minTotalScore).toLocaleString('en-US')});
+ if(t.minPerSongScore!=null&&t.minPerSongScore!=='')parts.push({kind:'general',text:'单曲 ≥ '+Number(t.minPerSongScore).toLocaleString('en-US')});
+ const tierLamp=t.minLamp?String(t.minLamp).trim().toLowerCase():'';
+ if(tierLamp)parts.push({kind:'general',text:'全曲 '+(LAMP_LABELS[tierLamp]||tierLamp)});
+ const rawRules=t.songRules;
+ const ruleEntries=Array.isArray(rawRules)
+  ?rawRules.map(sr=>[sr&&sr.songId!=null?sr.songId+':'+sr.difficulty:'',sr])
+  :(rawRules&&typeof rawRules==='object'?Object.entries(rawRules):[]);
+ if(ruleEntries.length){
+  const diffsById=new Map();
+  for(const s of (songs||[])){
+   const sid=String(s.id);
+   if(!diffsById.has(sid))diffsById.set(sid,new Set());
+   diffsById.get(sid).add(Number(s.difficulty));
+  }
+  const byKey=new Map();
+  for(const s of (songs||[])){
+   const key=s.id+':'+s.difficulty;
+   const multiDiff=(diffsById.get(String(s.id))?.size||0)>1;
+   const diffTxt=DIFF_LABELS[Number(s.difficulty)]||'MAS';
+   byKey.set(key,multiDiff?`${s.title} (${diffTxt})`:s.title);
+  }
+  for(const [key,sr] of ruleEntries){
+   if(!sr||typeof sr!=='object')continue;
    const sp=[];
-   if(sr.minScore!=null)sp.push('≥'+Number(sr.minScore).toLocaleString('en-US'));
-   if(sr.minLamp)sp.push(LAMP_LABELS[sr.minLamp]||sr.minLamp);
-   if(sp.length)parts.push((byKey.get(sr.songId+':'+sr.difficulty)||('#'+sr.songId))+' '+sp.join(' '));
+   if(sr.minScore!=null&&sr.minScore!==''&&Number.isFinite(Number(sr.minScore))){
+    sp.push('≥ '+Number(sr.minScore).toLocaleString('en-US'));
+   }
+   const srLamp=sr.minLamp?String(sr.minLamp).trim().toLowerCase():'';
+   if(srLamp)sp.push(LAMP_LABELS[srLamp]||srLamp);
+   if(!sp.length)continue;
+   const fallbackId=sr.songId!=null?sr.songId:String(key||'').split(':')[0];
+   const label=byKey.get(key)||sr.title||(fallbackId?('#'+fallbackId):String(key||''));
+   const req=sp.join(' ');
+   parts.push({kind:'song',label,req,text:label+' '+req});
   }
  }
- return parts.length?parts.join(' · '):'连续完成指定曲目';
+ return parts;
+}
+
+function tierCondText(t,songs=[]){
+ const parts=tierCondParts(t,songs);
+ return parts.length?parts.map(p=>p.text).join(' · '):'连续完成指定曲目';
+}
+
+function tierCondHtml(t,songs=[]){
+ const parts=tierCondParts(t,songs);
+ if(!parts.length)return '<span class="ah-tier-rule">连续完成指定曲目</span>';
+ return parts.map(p=>{
+  if(p.kind==='song'){
+   return `<span class="ah-tier-rule is-song-rule">${hEsc(p.label)} <span class="ah-tier-rule-req">${hEsc(p.req)}</span></span>`;
+  }
+  return `<span class="ah-tier-rule">${hEsc(p.text)}</span>`;
+ }).join('<span class="ah-tier-sep" aria-hidden="true"> · </span>');
 }
 function challengeAvailability(ch){
  const now=Date.now();
@@ -178,14 +236,12 @@ function renderChallengesView(){
   const ruleLabel=k<n?`${n}选${k} · 连续Recent`:`${n}曲连打 · 连续Recent`;
   const songsHtml=(ch.songs||[]).map(s=>{
    const diff=Number(s.difficulty)||0;
-   const reqParts=[];
-   if(s.minScore!=null)reqParts.push('≥'+Number(s.minScore).toLocaleString('en-US'));
-   if(s.minLamp)reqParts.push(LAMP_LABELS[s.minLamp]||s.minLamp);
+   const reqHtml=songReqBadgesHtml(s);
    return `<div class="ah-song">
     <img class="ah-song-jacket" src="/jacket/${encodeURIComponent(s.id)}" alt="" loading="lazy" decoding="async">
     <div class="ah-song-info">
      <span class="ah-song-title" title="${hEsc(s.title)}">${hEsc(s.title)}</span>
-     <span class="ah-song-meta"><span class="ah-diff d-${diff}">${DIFF_LABELS[diff]||'MAS'}</span>${s.level?`<span>${hEsc(s.level)}</span>`:''}${reqParts.length?`<span>${hEsc(reqParts.join(' '))}</span>`:''}</span>
+     <span class="ah-song-meta"><span class="ah-diff d-${diff}">${DIFF_LABELS[diff]||'MAS'}</span>${s.level?`<span>${hEsc(s.level)}</span>`:''}${reqHtml}</span>
     </div>
    </div>`;
   }).join('');
@@ -206,7 +262,7 @@ function renderChallengesView(){
      <span class="ah-tier-name">${hEsc(t.name)}</span>
      ${ok?'<span class="ah-pill is-ok">已解锁</span>':(isNext?'<span class="ah-pill is-warn">下一目标</span>':'<span class="ah-pill">未达标</span>')}
     </div>
-    <div class="ah-tier-cond">${hEsc(tierCondText(t,ch.songs))}</div>
+    <div class="ah-tier-cond">${tierCondHtml(t,ch.songs)}</div>
     <div class="ah-tier-rewards">${chips}</div>
    </div>`;
   }).join('');
@@ -220,7 +276,7 @@ function renderChallengesView(){
    <div class="ah-card-head">
     <div>
      <h3 class="ah-card-title">${hEsc(ch.title)}</h3>
-     ${ch.description?`<p class="ah-card-desc">${hEsc(ch.description)}</p>`:''}
+     ${ch.description?`<p class="ah-card-desc ah-challenge-desc">${hEsc(ch.description)}</p>`:''}
     </div>
     <div class="ah-badges">
      <span class="ah-pill">${hEsc(ruleLabel)}</span>
@@ -348,15 +404,65 @@ function renderVaultView(){
  return `${renderMiniPassportHtml(false)}<div class="ah-chips">${chips}</div>${grid}`;
 }
 
+function renderDailyTasksView(){
+ const dc=state.dailyCheckin||{dayKey:'',checkedIn:false,reward:10,checkedInAt:null};
+ const reward=Number(dc.reward||10);
+ const loggedIn=Boolean(typeof siteUser!=='undefined'&&siteUser);
+ const checkedIn=loggedIn&&Boolean(dc.checkedIn);
+ const dayText=dc.dayKey?`北京时间 ${dc.dayKey} · 每日 00:00 刷新`:'按北京时间（UTC+8）每日 00:00 刷新';
+ let actionHtml='';
+ if(!loggedIn){
+  actionHtml=`<div class="ah-daily-action">
+   <span class="ah-pill">需要登录</span>
+   <button type="button" class="ah-btn is-primary" data-ah-daily-login>登录后签到</button>
+  </div>`;
+ }else if(checkedIn){
+  actionHtml=`<div class="ah-daily-action">
+   <span class="ah-pill is-ok">今日已签到</span>
+   <button type="button" class="ah-btn" disabled data-ah-daily-checkin-done>已签到</button>
+  </div>`;
+ }else{
+  actionHtml=`<div class="ah-daily-action">
+   <button type="button" class="ah-btn is-primary" data-ah-daily-checkin ${state.checkingIn?'disabled':''}>${state.checkingIn?'签到中…':'每日签到 +' + reward + ' ' + hEsc(state.currencyName)}</button>
+  </div>`;
+ }
+ const metaNote=!loggedIn
+  ?'请先登录本站账号后领取每日签到奖励。'
+  :checkedIn
+  ?(dc.checkedInAt?`今日已于 ${fmtTime(dc.checkedInAt)} 领取 +${reward} ${state.currencyName}，明天 00:00 后可再次签到。`:`今日已完成签到，已发放 +${reward} ${state.currencyName}。`)
+  :`每天可领取一次，立即到账 +${reward} ${state.currencyName}。`;
+ return `<section class="ah-daily-wrap" aria-label="每日任务">
+  <div class="ah-daily-head">
+   <h3>每日任务</h3>
+   <span class="ah-card-desc">${hEsc(dayText)}</span>
+  </div>
+  <div class="ah-daily-list">
+   <article class="ah-daily-card${checkedIn?' is-done':''}" data-ah-daily-card="daily_checkin">
+    <div class="ah-daily-main">
+     <span class="ah-daily-ico" aria-hidden="true">${CHECKIN_SVG}</span>
+     <div class="ah-daily-info">
+      <div class="ah-daily-title-row">
+       <h4>每日签到</h4>
+       <span class="ah-reward-chip is-coin">+${reward} ${hEsc(state.currencyName)}</span>
+      </div>
+      <p class="ah-card-desc">${hEsc(metaNote)}</p>
+     </div>
+    </div>
+    ${actionHtml}
+   </article>
+  </div>
+ </section>`;
+}
+
 function render(){
  if(!state.host)return;
- const subtabs=[['challenges','挑战课题'],['shop','商店'],['vault','我的收藏'],['teams','小队']]
+ const subtabs=[['challenges','挑战课题'],['shop','商店'],['vault','我的站内收藏品'],['daily','每日任务'],['teams','小队']]
   .map(([k,lbl])=>`<button type="button" class="ah-subtab${state.tab===k?' is-active':''}" data-ah-tab="${k}" aria-pressed="${state.tab===k}">${lbl}</button>`).join('');
  const bodyHtml=state.tab==='teams'
   ?'<div id="ahTeamsHost" class="ah-teams-host"><div class="ah-empty">正在加载小队模块…</div></div>'
-  :state.loading&&!state.challenges.length&&!state.shopListings.length
+  :state.loading&&!state.challenges.length&&!state.shopListings.length&&!state.dailyCheckin
   ?'<div class="ah-empty">正在读取活动与商店数据…</div>'
-  :state.tab==='shop'?renderShopView():state.tab==='vault'?renderVaultView():renderChallengesView();
+  :state.tab==='shop'?renderShopView():state.tab==='vault'?renderVaultView():state.tab==='daily'?renderDailyTasksView():renderChallengesView();
 
  state.host.innerHTML=`<div class="ah-shell">
   <header class="ah-topbar">
@@ -390,8 +496,8 @@ function openLedgerDialog(){
  if(!siteUser){body.innerHTML='<p class="ah-empty">请先登录账号查看流水记录。</p>';return;}
  const rows=state.ledger||[];
  body.innerHTML=!rows.length
-  ?'<p class="ah-empty">暂无收支记录。完成每日同步、挑战课题或商店兑换后将自动记录在此。</p>'
-  :`<div class="ah-ledger-list">${rows.map(r=>`<div class="ah-ledger-row"><div><b>${hEsc(r.reason||'流水')}</b><div class="ah-card-desc">${hEsc(fmtTime(r.createdAt))}</div></div><span class="ah-ledger-delta ${r.delta>=0?'is-pos':'is-neg'}">${r.delta>=0?'+':''}${Number(r.delta)}</span></div>`).join('')}</div>`;
+  ?'<p class="ah-empty">暂无收支记录。完成每日签到、挑战课题或商店兑换后将自动记录在此。</p>'
+  :`<div class="ah-ledger-list">${rows.map(r=>`<div class="ah-ledger-row"><div><b>${hEsc(LEDGER_REASON_LABELS[r.reason]||r.reason||'流水')}</b><div class="ah-card-desc">${hEsc(fmtTime(r.createdAt))}</div></div><span class="ah-ledger-delta ${r.delta>=0?'is-pos':'is-neg'}">${r.delta>=0?'+':''}${Number(r.delta)}</span></div>`).join('')}</div>`;
 }
 
 const blobToBase64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result||'').split(',')[1]||'');r.onerror=()=>rej(new Error('读取失败'));r.readAsDataURL(blob);});
@@ -527,8 +633,9 @@ function bindEvents(){
   try{
    const res=await fetchJson('/api/shop/buy','POST',{listingId:id,requestKey:(crypto?.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random())});
    state.balance=res.balance;
+   if(typeof session79!=='undefined'&&session79?.devEconomy)session79.devEconomy.balance=res.balance;
    state.confirmBuyId=null;
-   typeof toast==='function'&&toast(`兑换成功：${res.item?.name||'收藏品'}！已放入「我的收藏」`);
+   typeof toast==='function'&&toast(`兑换成功：${res.item?.name||'收藏品'}！已放入「我的站内收藏品」`);
    await refresh();
   }catch(err){
    typeof toast==='function'&&toast(err.message||'购买失败');
@@ -562,6 +669,44 @@ function bindEvents(){
    render();
   }catch(err){typeof toast==='function'&&toast(err.message||'切换失败');b.disabled=false;}
  }));
+ state.host.querySelectorAll('[data-ah-daily-login]').forEach(b=>b.addEventListener('click',()=>{
+  if(typeof renderAccountCenter==='function')renderAccountCenter();
+  if(typeof show==='function')show('siteAccountDialog');
+ }));
+ state.host.querySelectorAll('[data-ah-daily-checkin]').forEach(b=>b.addEventListener('click',async()=>{
+  if(state.checkingIn)return;
+  if(typeof siteUser==='undefined'||!siteUser){
+   typeof toast==='function'&&toast('请先登录后再签到');
+   return;
+  }
+  state.checkingIn=true;
+  render();
+  try{
+   const res=await fetchJson('/api/collectibles/daily-checkin','POST',{});
+   state.balance=Number(res.balance??state.balance);
+   if(res.currencyName)state.currencyName=res.currencyName;
+   if(typeof session79!=='undefined'&&session79){
+    session79.devEconomy={...(session79.devEconomy||{}),balance:state.balance,currencyName:state.currencyName};
+   }
+   state.dailyCheckin={
+    dayKey:res.dayKey||state.dailyCheckin?.dayKey||'',
+    checkedIn:Boolean(res.checkedIn),
+    reward:Number(res.reward||10),
+    checkedInAt:res.checkedInAt||Date.now()
+   };
+   if(res.claimed&&res.awarded>0){
+    state.ledger=[{id:'checkin-'+res.dayKey,delta:res.awarded,reason:'daily_checkin',refId:res.dayKey,createdAt:res.checkedInAt||Date.now()},...(state.ledger||[])];
+    typeof toast==='function'&&toast(`签到成功！+${res.awarded} ${state.currencyName}`);
+   }else{
+    typeof toast==='function'&&toast('今日已完成签到');
+   }
+  }catch(err){
+   typeof toast==='function'&&toast(err.message||'签到失败，请稍后重试');
+  }finally{
+   state.checkingIn=false;
+   render();
+  }
+ }));
 }
 
 async function refresh(){
@@ -572,6 +717,7 @@ async function refresh(){
   state.vaultItems=[];
   state.equipped={};
   state.ledger=[];
+  state.dailyCheckin=null;
   state.tryOn={};
   state.confirmBuyId=null;
  }
@@ -582,11 +728,14 @@ async function refresh(){
   const [chRes,shopRes,meRes]=await Promise.allSettled([
    fetchJson('/api/challenges'),
    fetchJson('/api/shop'),
-   curUid?fetchJson('/api/collectibles/me'):Promise.resolve({items:[],equipped:{},ledger:[],balance:0})
+   fetchJson('/api/collectibles/me')
   ]);
   const errs=[];
   if(chRes.status==='fulfilled'&&chRes.value){
    state.challenges=chRes.value.challenges||[];
+   if(chRes.value.summary&&typeof window.__updateHomeChallengeBadge==='function'){
+    window.__updateHomeChallengeBadge(chRes.value.summary,state.challenges);
+   }
    if(chRes.value.currencyName)state.currencyName=chRes.value.currencyName;
    if(chRes.value.balance!=null)state.balance=Number(chRes.value.balance)||0;
   }else if(chRes.status==='rejected')errs.push('课题数据加载失败');
@@ -599,8 +748,12 @@ async function refresh(){
    state.vaultItems=meRes.value.items||[];
    state.equipped=meRes.value.equipped||{};
    state.ledger=meRes.value.ledger||[];
+   if(meRes.value.dailyCheckin)state.dailyCheckin=meRes.value.dailyCheckin;
    if(meRes.value.currencyName)state.currencyName=meRes.value.currencyName;
    if(meRes.value.balance!=null)state.balance=Number(meRes.value.balance)||0;
+   if(typeof session79!=='undefined'&&session79&&curUid){
+    session79.devEconomy={...(session79.devEconomy||{}),balance:state.balance,currencyName:state.currencyName,equipped:state.equipped};
+   }
    window.DeepChuniRefreshEquipped?.(state.equipped);
   }else if(meRes.status==='rejected')errs.push('收藏数据加载失败');
   if(errs.length)state.refreshError=errs.join(' · ')+'，请稍后重试';
@@ -614,12 +767,12 @@ async function refresh(){
 window.DeepChuniActivityHub={
  mount(container,subTab){
   state.host=container;
-  if(subTab&&['challenges','shop','vault','teams'].includes(subTab))state.tab=subTab;
+  if(subTab&&['challenges','shop','vault','daily','teams'].includes(subTab))state.tab=subTab;
   render();
   return refresh();
  },
  openTab(subTab){
-  if(['challenges','shop','vault','teams'].includes(subTab))state.tab=subTab;
+  if(['challenges','shop','vault','daily','teams'].includes(subTab))state.tab=subTab;
   render();
  },
  openChallenge(id){

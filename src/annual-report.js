@@ -736,7 +736,7 @@ function bindOwnedTrophies(){
   button.setAttribute('aria-pressed','true');changed();
  };
  add(local);render();
- if(typeof isDevSite==='function'&&isDevSite()&&siteUser){
+ if(typeof activityEconomyOn==='function'&&activityEconomyOn()&&siteUser){
   window.ensureCollectiblesFxCss198?.();
   if(typeof window.drawPrismSiteTrophy!=='function'){
    window.ensureActivityHubChunk198?.().then(()=>{if(list.isConnected)render();if(dialog?.open)schedule();}).catch(()=>{});
@@ -1445,7 +1445,7 @@ window.openAnnualReportDialog=function(){
  if(!isAnnualReportVisible())return;
  if(!dialog)makeDialog();
  if(!draft){try{draft=normalize(JSON.parse(localStorage.getItem(DRAFT_KEY)||'null'));}catch{draft=defaults();}}
- if(typeof isDevSite==='function'&&isDevSite()){
+ if(typeof activityEconomyOn==='function'&&activityEconomyOn()){
   if(typeof window.drawPrismSiteTrophy!=='function'){
    window.ensureActivityHubChunk198?.().then(()=>{if(dialog?.open)schedule();}).catch(()=>{});
   }
