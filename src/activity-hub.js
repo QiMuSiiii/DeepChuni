@@ -325,7 +325,7 @@ function renderChallengesView(){
   </div>
   <section class="ah-section ah-section-desc" aria-label="课题说明">
    <div class="ah-section-head"><h4>课题说明</h4></div>
-   <p class="ah-card-desc ah-challenge-desc">${hEsc(descText)}</p>
+   <div class="ah-card-desc ah-challenge-desc${window.DeepRichText?.isRichStored(ch.description)?' is-rich rte-body':''}">${window.DeepRichText?DeepRichText.renderHtml(descText):hEsc(descText)}</div>
   </section>
   <section class="ah-section ah-section-songs" aria-label="组曲">
    <div class="ah-section-head"><h4>组曲</h4><span class="ah-section-meta">${hEsc(songCountMeta)}</span></div>
@@ -521,6 +521,7 @@ function render(){
   ${state.refreshError?`<div class="ah-error-banner" role="alert"><span>${hEsc(state.refreshError)}</span><button type="button" class="ah-btn" data-ah-retry>重试</button></div>`:''}
   ${bodyHtml}
  </div>`;
+ window.DeepRichText?.paint(state.host);
  bindEvents();
  if(state.tab==='challenges')revealSelectedCourseTab();
 }

@@ -42,12 +42,12 @@ try{
   if(url.pathname==='/api/notifications')mineReads++;
   if(url.pathname==='/api/announcements'&&url.searchParams.get('format')==='summary')summaryReads++;
   if(/^\/api\/feedbacks\/\d+$/.test(url.pathname)&&url.searchParams.has('target'))targetReads++;
- });await page.goto(server.url);await page.waitForFunction(()=>!!siteUser&&!!current&&!queryBusy);await page.locator('#notificationBell100').waitFor();await page.locator('#siteFeedbackBtn').click();await page.locator('#fbTabSubmit').click();await page.locator('#fbContent').fill('手机图片测试 <script>window.socialXss100=true</script>');await page.locator('#wishForm input[type=file]').setInputFiles('src/assets/avatar-blue-whale-reference.webp');await page.locator('.social-upload-previews100 img').waitFor();
+ });await page.goto(server.url);await page.waitForFunction(()=>!!siteUser&&!!current&&!queryBusy);await page.locator('#notificationBell100').waitFor();await page.locator('#siteFeedbackBtn').click();await page.locator('#fbTabSubmit').click();await page.locator('#wishForm .rte-toolbar').waitFor();await page.locator('#fbContent').fill('手机图片测试 <script>window.socialXss100=true</script>');await page.locator('#wishForm input[type=file]').setInputFiles('src/assets/avatar-blue-whale-reference.webp');await page.locator('.social-upload-previews100 img').waitFor();
  const wishEditor=page.locator('#feedbackDialog'),wishPreview=page.locator('#socialPostPreview282');
  await page.locator('#fbPreviewBtn282').click();
  await wishPreview.waitFor();
  assert.ok(await wishEditor.evaluate(dialog=>dialog.open));
- const wishText=await page.locator('#fbContent').inputValue(),wishImage=await readImage(wishPreview.locator('.social-gallery100 img'));
+ const wishText=await page.locator('#fbContent').evaluate(el=>window.DeepRichTextEditor?DeepRichTextEditor.fieldValue(el):el.value),wishImage=await readImage(wishPreview.locator('.social-gallery100 img'));
  assert.equal(await wishPreview.locator('.social-text100').textContent(),wishText);
  assert.match(await wishPreview.innerText(),/仅我和管理员可见/);
  assert.equal(wishWrites,0);
@@ -59,10 +59,10 @@ try{
  await wishPreview.locator('.social-zoom100').waitFor({state:'hidden'});
  assert.ok(await wishPreview.isVisible());
  await wishPreview.getByRole('button',{name:'继续编辑'}).click();
- assert.equal(await page.locator('#fbContent').inputValue(),wishText);
+ assert.equal(await page.locator('#fbContent').evaluate(el=>window.DeepRichTextEditor?DeepRichTextEditor.fieldValue(el):el.value),wishText);
  const postRes=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/feedback'&&r.request().method()==='POST');await page.locator('#fbSubmitBtn').click();const wishId=(await(await postRes).json()).id;assert.ok(wishId);const item=page.locator('[data-wish-id="'+wishId+'"]');await item.waitFor();assert.match(await item.innerText(),/仅我和管理员可见/);assert.equal(commentRequests,0);assert.deepEqual(await readImage(item.locator('.social-gallery100 img')),wishImage);assert.equal(await page.evaluate(()=>window.socialXss100),undefined);report.checks.push('private wish preview matches uploaded pixels, preserves editor and sends no writes; escaped text');
  const im=await item.locator('[data-social-image]').getAttribute('data-social-image');assert.equal((await guest.request.get(server.url+'/api/social/images/'+im)).status(),404);await item.locator('[data-social-image]').click();await page.locator('.social-zoom100 img').waitFor();await page.locator('.social-zoom100 .social-zoom-close100').click();
- const adminPage=await admin.newPage();adminPage.on('pageerror',e=>report.errors.push(e.message));await adminPage.goto(server.url+'/admin');await adminPage.locator('[data-view=feedback]').click();const adminItem=adminPage.locator('[data-wish-id="'+wishId+'"]');await adminItem.waitFor();await adminItem.locator('[data-wish-comments]').click();await adminItem.locator('textarea').fill('已收到，管理员匿名回复');await adminItem.locator('button[type=submit]').click();await adminItem.locator('.social-comment100 .social-admin100').waitFor();assert.doesNotMatch(await adminItem.locator('.social-comment100').innerText(),/admin100_browser/);report.checks.push('private admin anonymous reply with server role badge');
+ const adminPage=await admin.newPage();adminPage.on('pageerror',e=>report.errors.push(e.message));await adminPage.goto(server.url+'/admin');await adminPage.locator('[data-view=feedback]').click();const adminItem=adminPage.locator('[data-wish-id="'+wishId+'"]');await adminItem.waitFor();await adminItem.locator('[data-wish-comments]').click();await adminItem.locator('.rte-surface').waitFor();await adminItem.locator('.rte-surface, textarea').first().fill('已收到，管理员匿名回复');await adminItem.locator('button[type=submit]').click();await adminItem.locator('.social-comment100 .social-admin100').waitFor();assert.doesNotMatch(await adminItem.locator('.social-comment100').innerText(),/admin100_browser/);report.checks.push('private admin anonymous reply with server role badge');
  await page.locator('#feedbackDialog .dialoghead button').click();
  await page.evaluate(()=>refreshSocialNotifications100());
  await page.waitForFunction(()=>!document.querySelector('.social-bell-dot100').hidden);
@@ -123,7 +123,7 @@ try{
  await announcementPreview.getByRole('button',{name:'继续编辑'}).click();
  assert.ok(await announcementEditor.isVisible());
  assert.equal(await announcementEditor.locator('.social-upload-previews100 img').count(),1);
- assert.match(await announcementEditor.locator('#announcementBody100').inputValue(),/第二行公告正文/);
+ assert.match(await announcementEditor.locator('#announcementBody100').evaluate(el=>window.DeepRichTextEditor?DeepRichTextEditor.fieldValue(el):(el.value??el.innerText)),/第二行公告正文/);
  await page.bringToFront();
  await page.waitForFunction(()=>document.visibilityState==='visible'&&document.querySelector('.social-bell-dot100')?.hidden);
  const previousNavigation=await page.evaluate(()=>performance.timeOrigin),publishedAt=Date.now();
@@ -176,7 +176,8 @@ try{
  assert.match(await announcement.innerText(),/公告图片与评论/);
  await row.locator('.social-unread-label100').waitFor({state:'hidden'});
  await announcement.locator('[data-wish-comments]').click();
- await announcement.locator('textarea').fill('公告评论');
+ await announcement.locator('.rte-surface').waitFor();
+ await announcement.locator('.rte-surface, textarea').first().fill('公告评论');
  await announcement.locator('button[type=submit]').click();
  await announcement.locator('.social-comment100').waitFor();
  report.checks.push('title-only alerts, fixed publisher, readable unseen badge, lazy gallery, both notification themes');

@@ -187,7 +187,7 @@ function ensureAdminChallengeDialogs(){
     title:dlg.querySelector('#chTitleInput').value.trim(),
     status:dlg.querySelector('#chStatusInput').value,
     sortOrder:Number(dlg.querySelector('#chSortInput').value)||0,
-    description:dlg.querySelector('#chDescInput').value.trim(),
+    description:(window.DeepRichTextEditor?DeepRichTextEditor.fieldValue(dlg.querySelector('#chDescInput')):dlg.querySelector('#chDescInput').value).trim(),
     endsAt:Date.parse($('#chEndsAt').value)||null
    };
    if(!chAdminState.locked){
@@ -428,6 +428,11 @@ async function openChallengeEditor(existing=null){
  $('#chStatusInput').value=existing?.status||'active';
  $('#chSortInput').value=String(existing?.sortOrder??0);
  $('#chDescInput').value=existing?.description||'';
+ if(window.DeepRichTextEditor){
+  const desc=$('#chDescInput');
+  if(desc&&!desc.classList.contains('rte-surface'))DeepRichTextEditor.mount(desc,{max:600,label:'课题说明',value:existing?.description||''});
+  else if(desc)DeepRichTextEditor.setFieldValue(desc,existing?.description||'');
+ }
  $('#chSongSearchInput').value='';
  $('#chEditorError').textContent='';
  renderChSelectedSongs();
@@ -506,7 +511,7 @@ function renderAdminChallengesContent(){
        <button type="button" class="danger" data-ch-del="${esc(ch.id)}">${chLocked(ch)?'归档':'删除'}</button>
       </div>
      </div>
-     ${ch.description?`<p class="ch-admin-desc">${esc(ch.description)}</p>`:''}
+     ${ch.description?`<div class="ch-admin-desc${window.DeepRichText?.isRichStored(ch.description)?' is-rich rte-body':''}">${window.DeepRichText?DeepRichText.renderHtml(ch.description):esc(ch.description)}</div>`:''}
      <div class="ch-songs-strip">${songsHtml}</div>
      <div class="ch-tiers-grid">${tiersHtml}</div>
      <div class="ch-admin-meta">
@@ -561,6 +566,7 @@ function renderAdminChallengesContent(){
  }
 
  $('#content').innerHTML=kpiHtml+barHtml+bodyHtml;
+ window.DeepRichText?.paint($('#content'));
  bindAdminChallengesEvents();
 }
 
