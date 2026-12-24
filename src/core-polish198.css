@@ -3860,6 +3860,21 @@ html:root body #communityPage .sample-lamp-desktop > small{
   html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-rank-item.community-mobile-extra{
     display:flex!important;
   }
+  /* Cells too narrow for the grade and its count side by side: one above the other. */
+  html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table td.sample-distribution{
+    container-type:inline-size;
+  }
+  @container (max-width:289px){
+    html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-rank-grid.sample-cumulative-grades > .sample-rank-item{
+      flex-direction:column!important;
+      align-items:flex-start!important;
+      gap:0!important;
+    }
+    html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-rank-grid.sample-cumulative-grades > .sample-rank-item > b{
+      align-items:flex-start!important;
+      text-align:left!important;
+    }
+  }
   html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-ranks{
     display:flex!important;
     height:3.5px!important;

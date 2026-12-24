@@ -264,7 +264,8 @@ img.mark-ajc {
   }
 }
 @media (max-width: 760px) {
-  header {
+  /* The site's bar only: pages have <header> elements of their own. */
+  :where(body) > header {
     background: rgba(255, 255, 255, 0.82) !important;
     backdrop-filter: blur(14px) !important;
     -webkit-backdrop-filter: blur(14px) !important;

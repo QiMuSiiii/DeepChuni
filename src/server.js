@@ -849,13 +849,12 @@ let opValidationIndex105=null,opValidationEpoch105='';
 // the preferences save so the editor can never offer a board the save would clamp away.
 async function computeUserEarnedBoard259(env,user,source,payload){
  try{
-  const rawCat=payload?.jsonCatalog||payload?.meta?.jsonCatalog||null;
-  const isJpSource=isPrivateCardProvider(source.provider)||((source.provider==='direct'||source.provider==='json')&&(rawCat==='jp'||rawCat==='jp_all'));
-  if(isJpSource){
+  const overseas=source.provider==='csv'?null:sourceOverseasRegion(source.provider,payload);
+  if(overseas){
    if(payload?.partial)return {earned:null,cnOpPct:null,cnRating:null};
-   const jpScores=applyScoreOverrides(Array.isArray(payload?.scores)?payload.scores:[],sourcePreferenceData(source)?._scoreOverrides||{});
-   const jm=await computeJpStandardMetrics355(jpScores,env);
-   return {earned:jm?.earnedBoard?normalizePossessionBoard108(jm.earnedBoard):null,cnOpPct:jm?.jpOpPct??null,cnRating:jm?.mateRating??null};
+   const ownScores=applyScoreOverrides(Array.isArray(payload?.scores)?payload.scores:[],sourcePreferenceData(source)?._scoreOverrides||{});
+   const own=await computeOverseasMetrics(ownScores,overseas,env);
+   return {earned:own.earnedBoard?normalizePossessionBoard108(own.earnedBoard):null,cnOpPct:own.opPct??null,cnRating:own.rating??null};
   }
   const merged=new Map();
   const put=(arr,pref)=>{
@@ -868,7 +867,7 @@ async function computeUserEarnedBoard259(env,user,source,payload){
   put(payload?.scores,sourcePreferenceData(source));
   let complete=!payload?.partial;
   const others=(await env.DB.prepare("SELECT provider,payload,preferences FROM sources WHERE user_id=? AND id!=? AND provider NOT IN ('manual','rinnet','shironet','munet','csv')").bind(user.id,source.id).all().catch(()=>({results:[]}))).results||[];
-  for(const o of others){try{const p=JSON.parse(o.payload||'{}');const oCat=p?.jsonCatalog||p?.meta?.jsonCatalog||null;if(oCat==='jp'||oCat==='jp_all'||p.partial)continue;complete=true;put(p.scores,JSON.parse(o.preferences||'{}'));}catch{}}
+  for(const o of others){try{const p=JSON.parse(o.payload||'{}');if(sourceOverseasRegion(o.provider,p)||p.partial)continue;complete=true;put(p.scores,JSON.parse(o.preferences||'{}'));}catch{}}
   // Incomplete data (partial scrape / CSV / developer token) can neither prove nor revoke a board.
   if(!complete)return {earned:null,cnOpPct:null,cnRating:null};
   const cm=await computeCnStandardMetrics107([...merged.values()],sourcePreferenceData(source),env);
@@ -3717,7 +3716,7 @@ self.addEventListener('fetch',e=>{
    let rawStoredPref={};try{rawStoredPref=JSON.parse(source.preferences||'{}');}catch{}
    const hadLegacyLocks=rawStoredPref._opLocksEpoch!==OP_LOCKS_RESET_EPOCH&&Boolean(rawStoredPref.opExcludedSongs?.length||rawStoredPref.opExcludedCharts?.length||rawStoredPref.opUnlockedSongs?.length||rawStoredPref.opUnlockedCharts?.length);
    const prevLocks={opExcludedSongs:previousPreferences.opExcludedSongs||[],opExcludedCharts:previousPreferences.opExcludedCharts||[],...(previousPreferences.opUnlockedSongs?.length?{opUnlockedSongs:previousPreferences.opUnlockedSongs}:{}),...(previousPreferences.opUnlockedCharts?.length?{opUnlockedCharts:previousPreferences.opUnlockedCharts}:{})};
-   if((hadLegacyLocks||JSON.stringify(opExclusions)!==JSON.stringify(prevLocks))&&['lxns','fish','direct'].includes(source.provider)){
+   if((hadLegacyLocks||JSON.stringify(opExclusions)!==JSON.stringify(prevLocks))&&['lxns','fish','direct'].includes(source.provider)&&!sourceOverseasRegion(source.provider,payload)){
     try{
      const metrics=await computeCnStandardMetrics107(payload.scores||[],savedPreferences,env);
      let summary={};try{summary=JSON.parse(source.summary_meta||'{}');}catch{}

@@ -870,6 +870,22 @@
     }
   }
 
+  /* Beside the sidebar the three parts do not fit in one row. */
+  @media (min-width: 768px) and (max-width: 959px) {
+    #calculatorPage .calc-target-bar {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    #calculatorPage .calc-target-bar > .feature-controls:first-child {
+      grid-column: 1 / -1;
+    }
+
+    #calculatorPage .calc-target-bar > [hidden] + .calc-target-submit {
+      justify-self: start;
+      margin-top: 0;
+    }
+  }
+
   @media (max-width: 640px) {
     #calculatorPage .calc-target-bar .calc-target-submit {
       margin-top: 0;
@@ -1527,6 +1543,10 @@
       min-height: 40px;
       height: 40px;
     }
+  }
+
+  #selectedFilters:empty {
+    display: none;
   }
 
   /* Small inline controls keep their visual size but get a ≥40px hit area. */
@@ -5488,7 +5508,7 @@
 
   #profilePage .home-challenge-entry .hce-sub {
     font-size: 12px;
-    color: var(--ds-muted, #64748b);
+    color: var(--ds-ink-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
