@@ -1988,215 +1988,156 @@ async function qq164BrowserVersionTrophy(spec,region,version,resolvedTheme){
 // v153 · QQ Bot Complete Command Guide One-Image Infographic (帮助一图流)
 // Replaces text help entirely with a crisp, scannable, theme-matched visual sheet
 // ============================================================================
+// The sheet has its own rounded Simplified Chinese face, subset to the characters it prints; loaded only when a help image is drawn.
+// The render page is long-lived, so each weight is registered once; a failed load is retried on the next draw.
+const qqHelpFontLoads=new Map();
+async function qqHelpLoadFont(){
+ await Promise.all([['help-sc-medium','500'],['help-sc-bold','700']].map(async([file,weight])=>{
+  if(!qqHelpFontLoads.has(file))qqHelpFontLoads.set(file,new FontFace('DeepChuni Help SC',`url(/theme/${file}?v=1)`,{weight}).load());
+  try{document.fonts.add(await qqHelpFontLoads.get(file));}catch{qqHelpFontLoads.delete(file);}
+ }));
+}
+// Mix two #rrggbb colours; amount is the share of the second one.
+function qqHelpMix(a,b,amount){
+ const at=(hex,i)=>parseInt(hex.slice(1+i*2,3+i*2),16);
+ return '#'+[0,1,2].map(i=>Math.round(at(a,i)*(1-amount)+at(b,i)*amount).toString(16).padStart(2,'0')).join('');
+}
 async function qq152BrowserHelpInfographic(spec,resolvedTheme){
  const themeKey=QQ151_VALID_THEMES.includes(resolvedTheme)?resolvedTheme:'xvx';
- const tSpec=shareExportThemeSpec108(themeKey);
- const isDark=Boolean(tSpec.isDark);
- const W=1440,H=1696,pad=40;
-
- const canvas=document.createElement('canvas');
- canvas.width=W;canvas.height=H;
- const ctx=canvas.getContext('2d');
-
- // 1. Rich Theme-Matched Backdrop
- const [bgImg,mascotImg,logoImg,mysteryImages]=await Promise.all([
-  tSpec.bgPath?shareExportImage(tSpec.bgPath,3500):Promise.resolve(null),
-  shareExportImage('/theme/avatar-blue-whale-reference',2500),
-  tSpec.logoPath?shareExportImage(tSpec.logoPath,2500):Promise.resolve(null),
-  tSpec.isMystery?shareExportLoadAssets({kind:'help',theme:themeKey}):Promise.resolve(null)
+ const t=shareExportThemeSpec108(themeKey);
+ const sheet=QQ_HELP_SHEET;
+ // Laid out on a 1080-unit sheet and exported at 1440px: the smallest text stays readable when QQ fits the image to a phone screen.
+ const W=1080,SCALE=4/3,pad=32,gap=18,inner=30,panelW=W-pad*2,bodyW=panelW-inner*2,x0=pad+inner;
+ const [images]=await Promise.all([
+  shareExportLoadAssets({kind:'help',theme:themeKey,avatar:'/theme/avatar-blue-whale-reference'}),
+  qqHelpLoadFont()
  ]);
- const grad=ctx.createLinearGradient(0,0,W,H);
- (tSpec.bgStops||['#eef7ff','#e5ecff','#f4ecff']).forEach((c,i,arr)=>grad.addColorStop(i/Math.max(1,arr.length-1),c));
- ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
- if(bgImg&&bgImg.naturalWidth){
-  ctx.save();ctx.globalAlpha=isDark?0.24:0.22;
-  shareCanvasImage(ctx,bgImg,0,0,W,H,true,0);
-  ctx.restore();
- }
- const veil=ctx.createLinearGradient(0,0,0,H);
- if(isDark){
-  veil.addColorStop(0,'rgba(8,13,26,0.72)');veil.addColorStop(0.5,'rgba(10,16,32,0.82)');veil.addColorStop(1,'rgba(8,13,26,0.90)');
- }else{
-  veil.addColorStop(0,'rgba(255,255,255,0.72)');veil.addColorStop(0.5,'rgba(246,250,255,0.84)');veil.addColorStop(1,'rgba(240,246,255,0.90)');
- }
- ctx.fillStyle=veil;ctx.fillRect(0,0,W,H);
- if(mysteryImages)mysteryDrawImperialBackdrop232(ctx,mysteryImages,W,H);
+ // Calm reading colours: near-neutral paper and ink, with the theme colour only in the commands and small marks.
+ const dark=Boolean(t.isDark);
+ const paper=dark?qqHelpMix('#1d1f27',t.sectionAccent,0.03):qqHelpMix('#fbfaf8',t.sectionAccent,0.025);
+ const ink=dark?'#dcdce0':'#34363d',sub=dark?'#a3a5ae':'#676a74';
+ const accent=dark?qqHelpMix(t.sectionAccent,'#cfcfd6',0.45):qqHelpMix(t.sectionAccent,'#2b3040',0.5);
+ const tint=qqHelpMix(paper,accent,dark?0.14:0.08),line=qqHelpMix(paper,ink,0.12),edge=qqHelpMix(paper,accent,0.28);
+ const chipBg=qqHelpMix(paper,accent,dark?0.34:0.24),chipInk=dark?qqHelpMix(accent,'#ffffff',0.45):qqHelpMix(accent,'#1d2130',0.3);
 
- const inkMain=mysteryImages?tSpec.ink:isDark?'#f8fafc':'#0f1c36';
- const inkSub=mysteryImages?tSpec.inkSub:isDark?'#94a3b8':'#475b7c';
- const cardBg=mysteryImages?tSpec.cardBg:isDark?'rgba(15,23,42,0.88)':'rgba(255,255,255,0.92)';
- const cardBorder=mysteryImages?tSpec.cardBorder:isDark?'rgba(148,163,184,0.22)':'rgba(96,132,214,0.24)';
- const rowBg=mysteryImages?'#fff4ce':isDark?'rgba(255,255,255,0.045)':'rgba(241,246,255,0.85)';
- const accent=(mysteryImages?tSpec.sectionAccent:tSpec.accent)||'#0284c7';
- const accent2=tSpec.accent2||'#6366f1';
-
- // 2. Top Hero Header Card (Vibrant Gradient Accent Trim)
- const heroY=34,heroH=152;
- ctx.save();
- ctx.shadowColor=isDark?'rgba(0,0,0,0.45)':'rgba(36,64,132,0.14)';
- ctx.shadowBlur=24;ctx.shadowOffsetY=8;
- ctx.fillStyle=isDark?'rgba(15,23,42,0.95)':'rgba(255,255,255,0.97)';
- shareCanvasRound(ctx,pad,heroY,W-pad*2,heroH,22);ctx.fill();
- ctx.shadowColor='transparent';
- ctx.strokeStyle=cardBorder;ctx.lineWidth=1.8;ctx.stroke();
- ctx.save();
- shareCanvasRound(ctx,pad,heroY,W-pad*2,heroH,22);ctx.clip();
- const topBar=ctx.createLinearGradient(pad,heroY,W-pad,heroY);
- (tSpec.accentBar||['#0284c7','#6366f1','#ec4899']).forEach((c,i,a)=>topBar.addColorStop(i/Math.max(1,a.length-1),c));
- ctx.fillStyle=topBar;
- ctx.fillRect(pad,heroY,W-pad*2,7);
- ctx.restore();
- ctx.restore();
- if(mysteryImages)mysteryDrawHeroInlay232(ctx,mysteryImages,pad,heroY+8,W-pad*2,heroH-12,0.76);
-
- const avX=pad+28,avY=heroY+30,avS=96;
- ctx.save();
- shareCanvasImage(ctx,mascotImg,avX,avY,avS,avS,true,18);
- ctx.strokeStyle=accent;ctx.lineWidth=2.4;
- shareCanvasRound(ctx,avX,avY,avS,avS,18);ctx.stroke();
- ctx.restore();
-
- const htx=avX+avS+22;
- shareCanvasPill108(ctx,'DEEPCHUNI QQ BOT · 完整指令参考',htx,heroY+26,{size:13,weight:900,height:26,padX:12,radius:8,bg:isDark?'rgba(56,189,248,0.16)':'rgba(14,165,233,0.12)',border:accent,color:accent});
- shareCanvasText(ctx,'大肥鹅 · 中二节奏查分与谱面机器人',htx,heroY+94,760,35,inkMain,900);
- const modeHint=spec.group
-  ?'群聊可 @大肥鹅，开启全量消息的群可免 @（常用指令直发或加 / . ! 前缀） · 私聊直接发'
-  :'私聊直接发指令（群聊支持 @大肥鹅 或开启全量权限后免 @ 直发 / 前缀触发）';
- shareCanvasText(ctx,modeHint,htx,heroY+129,920,16,inkSub,700);
-
- if(logoImg&&logoImg.naturalWidth){
-  shareCanvasImageContain108(ctx,logoImg,W-pad-220,heroY+32,192,92,0.9,0.5);
- }
-
- // 3. 1-Step Quick Binding Strip (y = 204..312)
- const bindY=204,bindH=108;
- ctx.save();
- ctx.fillStyle=cardBg;
- shareCanvasRound(ctx,pad,bindY,W-pad*2,bindH,18);ctx.fill();
- ctx.strokeStyle=cardBorder;ctx.lineWidth=1.5;ctx.stroke();
- ctx.restore();
- shareCanvasText(ctx,'账号绑定与管理（1 步快速绑定 · 即粘即用）',pad+22,bindY+33,540,18.5,inkMain,900);
- ctx.save();
- ctx.textAlign='right';ctx.font=shareCanvasFont108(14.5,700);ctx.fillStyle=inkSub;
- ctx.fillText(QQ_HELP_GROUP_LINE,W-pad-22,bindY+32);
- ctx.restore();
-
- const steps=[
-  ['STEP 01','网页一键复制指令','登录 deepchuni.xyz/qq-bot 复制专属「绑定 <8位码>」','#0ea5e9'],
-  ['STEP 02','发给大肥鹅直接绑定','在 QQ 群 @大肥鹅 或私聊发送「绑定 <8位码>」，一步完成绑定','#10b981'],
-  ['TIPS','安全管理与旧版兼容','绑定码用完即作废；已绑定用户不掉线，支持「绑定状态 / 解绑」','#8b5cf6']
- ];
- const stepGap=14,stepW=(W-pad*2-44-stepGap*2)/3;
- steps.forEach(([tag,ttl,desc,col],i)=>{
-  const sx=pad+22+i*(stepW+stepGap),sy=bindY+46,sh=50;
-  ctx.save();
-  ctx.fillStyle=rowBg;shareCanvasRound(ctx,sx,sy,stepW,sh,12);ctx.fill();
-  ctx.strokeStyle=col+'44';ctx.lineWidth=1.2;ctx.stroke();
-  ctx.fillStyle=col;shareCanvasRound(ctx,sx,sy+7,5,sh-14,2.5);ctx.fill();
-  ctx.restore();
-  const tp=shareCanvasPill108(ctx,tag,sx+14,sy+6,{size:11.5,weight:900,height:20,padX:8,radius:6,bg:col+'24',color:col});
-  const ttlX=tp.x+tp.w+8;
-  shareCanvasText(ctx,ttl,ttlX,sy+20,Math.max(80,sx+stepW-ttlX-10),15.5,inkMain,850);
-  shareCanvasText(ctx,desc,sx+14,sy+42,stepW-24,12.5,inkSub,700);
- });
-
- // 4. Two Main Command Columns (y = 330..1326, 8 crisp rows per column — perfectly balanced!)
- const colY=330,colGap=22,colW=(W-pad*2-colGap)/2,colH=996;
-
- const publicCmds=QQ_HELP_PUBLIC_CMDS;
-
- const personalCmds=QQ_HELP_PERSONAL_CMDS;
-
- const drawCommandCol=(x,title,subtitle,colGrad,items)=>{
-  ctx.save();
-  ctx.shadowColor=isDark?'rgba(0,0,0,0.36)':'rgba(36,64,132,0.12)';
-  ctx.shadowBlur=20;ctx.shadowOffsetY=6;
-  ctx.fillStyle=cardBg;
-  shareCanvasRound(ctx,x,colY,colW,colH,20);ctx.fill();
-  ctx.shadowColor='transparent';
-  ctx.strokeStyle=cardBorder;ctx.lineWidth=1.5;ctx.stroke();
-
-  // Vibrant Gradient Column Header
-  ctx.save();
-  shareCanvasRound(ctx,x,colY,colW,colH,20);ctx.clip();
-  const hg=ctx.createLinearGradient(x,colY,x+colW,colY+68);
-  hg.addColorStop(0,colGrad[0]);hg.addColorStop(1,colGrad[1]);
-  ctx.fillStyle=hg;
-  ctx.fillRect(x,colY,colW,68);
-  ctx.restore();
-  ctx.restore();
-
-  shareCanvasText(ctx,title,x+22,colY+33,colW-44,21.5,'#ffffff',900);
-  shareCanvasText(ctx,subtitle,x+22,colY+55,colW-44,13,'rgba(255,255,255,0.88)',700);
-
-  let ry=colY+80;
-  const rowH=104,rowGap=10;
-  for(const item of items){
-   ctx.save();
-   ctx.fillStyle=rowBg;
-   shareCanvasRound(ctx,x+16,ry,colW-32,rowH,13);ctx.fill();
-   ctx.strokeStyle=isDark?'rgba(148,163,184,0.16)':'rgba(96,132,214,0.18)';
-   ctx.lineWidth=1.1;ctx.stroke();
-   ctx.restore();
-
-   ctx.save();
-   ctx.font=shareCanvasFont108(15.5,900);
-   const pillW=Math.ceil(ctx.measureText(item.cmd).width)+22;
-   ctx.font=shareCanvasFont108(12,850);
-   const tw=Math.ceil(ctx.measureText(item.tag).width)+18;
-   ctx.restore();
-   shareCanvasPill108(ctx,item.cmd,x+26,ry+12,{size:15.5,weight:900,height:29,padX:10,radius:8,bg:item.tagCol+'22',border:item.tagCol+'66',color:isDark?'#f8fafc':item.tagCol});
-   shareCanvasText(ctx,'全称：'+item.alias,x+26+pillW+10,ry+31,Math.max(110,colW-pillW-tw-72),13.5,inkSub,750);
-   shareCanvasPill108(ctx,item.tag,x+colW-26-tw,ry+15,{size:12,weight:850,height:23,padX:9,radius:7,bg:item.tagCol,color:'#ffffff'});
-
-   shareCanvasText(ctx,item.desc,x+28,ry+64,colW-56,14,inkMain,750);
-   shareCanvasText(ctx,'示例：'+item.ex,x+28,ry+89,colW-56,12.5,isDark?'#93c5fd':'#1d4ed8',700);
-
-   ry+=rowH+rowGap;
+ const font=(size,weight)=>`${weight} ${size}px "DeepChuni Help SC","Noto Sans CJK SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif`;
+ const canvas=document.createElement('canvas');
+ const ctx=canvas.getContext('2d');
+ const widthOf=(value,size,weight)=>{ctx.font=font(size,weight);return ctx.measureText(value).width;};
+ const text=(value,x,y,size,color,weight=500,align='left')=>{ctx.font=font(size,weight);ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(value,x,y);ctx.textAlign='left';};
+ const wrap=(value,size,maxW)=>{
+  const lines=[''];
+  for(const token of value.match(/[A-Za-z0-9+:.]+[、，]?|.[、，。]?/gu)||[]){
+   if(lines.at(-1)&&widthOf(lines.at(-1)+token,size,500)>maxW)lines.push(token);else lines[lines.length-1]+=token;
   }
+  return lines;
+ };
+ const GOAL=24,TIP=20,CMD=25,cmdX=486,bubbleH=44;
+ // One command: its trigger word (and synonyms) as solid chips, then the arguments. Returns the width; draws only when draw is true.
+ const bubble=(cmd,x,y,{also=[],size=CMD,h=bubbleH,suffix=false,draw=true}={})=>{
+  const trigger=suffix?'':cmd.match(/^[^ ‹]+/)[0],rest=cmd.slice(trigger.length);
+  const orW=28,chips=trigger?[trigger,...also]:[],chipW=chips.map(word=>Math.ceil(widthOf(word,size,700))+20);
+  const args=rest.trim(),argsW=args?widthOf(args.replace(/[‹›]/g,''),size,500):0;
+  const chipsW=chipW.reduce((sum,w)=>sum+w,0)+Math.max(0,chips.length-1)*orW;
+  const lead=chips.length?6+chipsW+(args?(rest.startsWith(' ')?11:5):6):14;
+  const w=Math.ceil(lead+(args?argsW+14:0));
+  if(!draw)return w;
+  const base=y+h/2+size*0.36;
+  ctx.fillStyle=tint;shareCanvasRound(ctx,x,y,w,h,12);ctx.fill();
+  let cx=x+6;
+  chips.forEach((word,i)=>{
+   ctx.fillStyle=chipBg;shareCanvasRound(ctx,cx,y+6,chipW[i],h-12,8);ctx.fill();
+   text(word,cx+10,base,size,chipInk,700);
+   if(i<chips.length-1)text('或',cx+chipW[i]+orW/2,base-1,17,sub,500,'center');
+   cx+=chipW[i]+orW;
+  });
+  cx=x+lead;
+  for(const part of args.split(/(‹[^›]+›)/)){
+   if(!part)continue;
+   const slot=part.startsWith('‹'),label=slot?part.slice(1,-1):part;
+   text(label,cx,base,size,suffix?(slot?accent:sub):ink,suffix&&slot?700:500);
+   const lw=ctx.measureText(label).width;
+   if(slot){ctx.fillStyle=accent;ctx.globalAlpha=0.6;ctx.fillRect(cx,base+size*0.24,lw,2);ctx.globalAlpha=1;}
+   cx+=lw;
+  }
+  return w;
  };
 
- drawCommandCol(pad,'公开查谱、查版本与达成率榜','无需绑定账号 · 曲目总览、谱面、版本全曲长图与国/日/国际服达成率',['#0284c7','#6366f1'],publicCmds);
- drawCommandCol(pad+colW+colGap,'个人查分、版本称号与报表长图','绑定 DeepChuni 账号后可用 · 分数列表、版本牌进度、B20–B200 与 OP 报表',['#7c3aed','#db2777'],personalCmds);
-
- // 5. Bottom Parameter Reference (3 Vibrant Top-Accented Cards, y = 1344..1606)
- const refY=1344,refH=262,refGap=18,refW=(W-pad*2-refGap*2)/3;
- const refCards=QQ_HELP_PARAM_CARDS;
-
- refCards.forEach((rc,i)=>{
-  const rx=pad+i*(refW+refGap);
-  ctx.save();
-  ctx.fillStyle=cardBg;
-  shareCanvasRound(ctx,rx,refY,refW,refH,18);ctx.fill();
-  ctx.strokeStyle=cardBorder;ctx.lineWidth=1.5;ctx.stroke();
-  ctx.save();
-  shareCanvasRound(ctx,rx,refY,refW,refH,18);ctx.clip();
-  ctx.fillStyle=rc.accent;
-  ctx.fillRect(rx,refY,refW,6);
-  ctx.restore();
-  ctx.restore();
-
-  shareCanvasText(ctx,rc.title,rx+20,refY+37,refW-40,18,inkMain,900);
-  let ly=refY+70;
-  for(const [k,v] of rc.lines){
-   shareCanvasPill108(ctx,k,rx+18,ly-16,{size:11.5,weight:850,height:24,padX:8,radius:6,bg:rc.accent+'20',color:rc.accent});
-   shareCanvasText(ctx,v,rx+106,ly+1,refW-122,13.5,inkMain,700);
-   ly+=38;
-  }
+ const HEAD=64,STRIP=64,CELL=94;
+ const sections=sheet.sections.map(section=>{
+  let h=HEAD+(section.strip?STRIP:0);
+  const rows=section.rows.map((row,i)=>{
+   if(section.grid)return {...row,x:(i%3)*(bodyW/3),y:h+Math.floor(i/3)*CELL};
+   const tips=row.tip?wrap(row.tip,TIP,cmdX-28):[];
+   const out={...row,tips,y:h,h:58+Math.max(0,tips.length*27-5)};
+   h+=out.h;
+   return out;
+  });
+  if(section.grid)h+=Math.ceil(rows.length/3)*CELL;
+  return {...section,rows,h:h+10};
  });
+ const heroH=302,footH=58;
+ const H=pad+heroH+gap+sections.reduce((sum,s)=>sum+s.h+gap,0)+footH;
+ canvas.width=Math.round(W*SCALE);canvas.height=Math.round(H*SCALE);
+ shareCanvasThemeBackdrop108(ctx,themeKey,images,canvas.width,canvas.height);
+ ctx.globalAlpha=dark?0.35:0.4;ctx.fillStyle=paper;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.globalAlpha=1;
+ ctx.scale(SCALE,SCALE);
 
- // 6. Footer Bar (y = 1628..1674)
- ctx.save();
- ctx.fillStyle=isDark?'rgba(15,23,42,0.85)':'rgba(255,255,255,0.86)';
- shareCanvasRound(ctx,pad,1628,W-pad*2,44,12);ctx.fill();
- ctx.strokeStyle=cardBorder;ctx.lineWidth=1;ctx.stroke();
- ctx.restore();
- shareCanvasText(ctx,'DeepChuni · 深度查分  |  网页端绑定与工具箱：https://deepchuni.xyz/qq-bot',pad+20,1656,840,15.5,inkSub,800);
- ctx.save();
- ctx.textAlign='right';ctx.font=shareCanvasFont108(15,850);ctx.fillStyle=accent;
- ctx.fillText('发送「help 主题:air」或「help 主题:origin」预览新主题  ·  Generated by DeepChuni',W-pad-20,1656);
- ctx.restore();
- if(mysteryImages&&typeof mysteryDrawPiercingEyeOverlay242==='function')mysteryDrawPiercingEyeOverlay242(ctx);
+ const panel=(y,h)=>{
+  ctx.fillStyle=paper;shareCanvasRound(ctx,pad,y,panelW,h,22);ctx.fill();
+  ctx.strokeStyle=edge;ctx.lineWidth=1.2;ctx.stroke();
+ };
+ let y=pad;
+ panel(y,heroH);
+ shareCanvasImage(ctx,images.get('avatar'),x0,y+24,96,96,true,22);
+ text(sheet.title,x0+120,y+70,44,ink,700);
+ text(spec.group?sheet.hint.group:sheet.hint.direct,x0+120,y+108,22,sub);
+ const logo=images.get('logo');
+ if(logo&&logo.naturalWidth)shareCanvasImageContain108(ctx,logo,W-pad-inner-210,y+22,210,100,1,0.5);
+ // Worked example: one command taken apart.
+ ctx.fillStyle=line;ctx.fillRect(x0,y+140,bodyW,1.5);
+ text(sheet.howto.title,x0,y+180,26,ink,700);
+ sheet.howto.note.forEach((note,i)=>text(note,x0+bodyW,y+226+i*32,20,ink,500,'right'));
+ let px=x0;
+ for(const [cmd,caption,synonym] of sheet.howto.parts){
+  const w=bubble(cmd,px,y+198,{also:synonym?[synonym]:[],size:30,h:52,suffix:cmd.startsWith('‹')});
+  text(caption,px+2,y+277,20,sub);
+  px+=Math.max(w,widthOf(caption,20,500))+32;
+ }
+ y+=heroH+gap;
+
+ for(const section of sections){
+  panel(y,section.h);
+  text(section.title,x0,y+45,30,ink,700);
+  text(section.note,x0+bodyW,y+43,20,sub,500,'right');
+  if(section.strip){
+   ctx.fillStyle=tint;shareCanvasRound(ctx,x0,y+HEAD-4,bodyW,54,14);ctx.fill();
+   text(section.strip[0],x0+18,y+HEAD+31,22,accent,700);
+   text(section.strip[1],x0+18+widthOf(section.strip[0],22,700)+22,y+HEAD+31,22,ink);
+  }
+  section.rows.forEach((row,i)=>{
+   const ry=y+row.y;
+   if(section.grid){
+    if(bubble(row.cmds[0],0,0,{also:row.also,draw:false})>bodyW/3-8)console.warn('help sheet cell too wide: '+row.goal);
+    if(i&&i%3===0){ctx.fillStyle=line;ctx.fillRect(x0,ry-1,bodyW,1.2);}
+    text(row.goal,x0+row.x,ry+31,21,ink);
+    bubble(row.cmds[0],x0+row.x,ry+42,{also:row.also,h:42});
+    return;
+   }
+   if(i){ctx.fillStyle=line;ctx.fillRect(x0,ry,bodyW,1.2);}
+   const mid=ry+row.h/2,top=mid-(row.tips.length*27)/2;
+   text(row.goal,x0,top+9,GOAL,ink,700);
+   row.tips.forEach((tip,n)=>text(tip,x0,top+37+n*27,TIP,sub));
+   let bx=x0+cmdX;
+   row.cmds.forEach((cmd,n)=>{bx+=bubble(cmd,bx,mid-bubbleH/2,{also:n?[]:row.also,suffix:section.suffix})+10;});
+   if(bx-10>x0+bodyW)console.warn('help sheet row too wide: '+row.goal);
+  });
+  y+=section.h+gap;
+ }
+ const footW=widthOf(sheet.footer,22,700)+48;
+ ctx.fillStyle=paper;shareCanvasRound(ctx,(W-footW)/2,y-6,footW,44,22);ctx.fill();
+ text(sheet.footer,W/2,y+24,22,ink,700,'center');
+ if(themeKey==='mystery'&&typeof mysteryDrawPiercingEyeOverlay242==='function'){ctx.setTransform(1,0,0,1,0,0);mysteryDrawPiercingEyeOverlay242(ctx);}
 
  return {canvas,label:'大肥鹅完整指令一图流'};
 }

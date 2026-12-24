@@ -15,5 +15,9 @@ referenced or bundled for visual and data fidelity:
   **chunirec**, **ChuniSupport**, **sdvx.in**, **chuni-const**, and CHUNITHM
   wikis. Those datasets remain subject to their respective authors' terms and
   attributions.
+- **975Yuan font (霞鹜975圆体)**: `src/assets/help-sc-medium.woff2` and
+  `help-sc-bold.woff2` are subsets of [lxgw/975Yuan](https://github.com/lxgw/975Yuan)
+  26.07.26, used to draw the QQ help image. Licensed under the SIL Open Font
+  License 1.1; see [`src/assets/help-sc-OFL.txt`](src/assets/help-sc-OFL.txt).
 - **Visual Provenance**: See [`docs/art-sources.md`](docs/art-sources.md) for
   detailed asset provenance records.

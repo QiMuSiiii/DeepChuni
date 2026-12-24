@@ -696,7 +696,7 @@ try{
  assert.ok(cachedReads.length>0&&cachedReads.every(key=>key===cacheKey));
  const panel=await worker.fetch(new Request(bindingPage),env);
  const panelHtml=await panel.text();
- // /qq-bot lists exactly the commands of the QQ help image (shared src/qqbot-help-commands.js)
+ // /qq-bot lists every command documented in src/qqbot-help-commands.js
  const helpData=new Function(readFileSync(new URL('../src/qqbot-help-commands.js',import.meta.url),'utf8')+';return {QQ_HELP_PUBLIC_CMDS,QQ_HELP_PERSONAL_CMDS,QQ_HELP_GROUP_CMDS,QQ_HELP_PARAM_CARDS};')();
  const esc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
  for(const item of [...helpData.QQ_HELP_PUBLIC_CMDS,...helpData.QQ_HELP_PERSONAL_CMDS,...helpData.QQ_HELP_GROUP_CMDS]){
