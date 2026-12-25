@@ -17,6 +17,7 @@ try {
     assert.deepEqual(await shown('#searchRow'), ['searchInput', 'sortSelect', 'sortDirection']);
     assert.deepEqual(await shown('.listtools'), ['quickOpInversionBtn146', 'exportLevelSheet99', 'exportOpReportBtn151']);
     for (const row of ['#searchRow', '#listHeader']) assert.ok(await page.locator(row).evaluate((e) => e.offsetHeight) < 56, `${row} is one row at ${width}px`);
+    assert.equal(new Set(await page.locator('#searchRow > *:visible').evaluateAll((all) => all.map((e) => e.offsetHeight))).size, 1, `search and sort are equally high at ${width}px`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
   }
   // Sorting still works from its new place.
