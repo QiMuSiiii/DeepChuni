@@ -95,7 +95,7 @@ function updateNavRoomsBadge194(total){
  el.textContent=String(n);
  el.hidden=n<=0;
 }
-function signedOut(){stopRoomsTimer194();clearAdminApiCache166();state.profileRequest=(state.profileRequest||0)+1;state.userRequest=(state.userRequest||0)+1;state.request++;state.user=null;document.querySelectorAll('dialog[open]').forEach(x=>x.close());$('#console').hidden=true;$('#logout').hidden=true;const who=$('#adminWho');if(who){who.hidden=true;who.textContent='';}$('#loginPanel').hidden=false;$('#resultValue').textContent='';$('#content').innerHTML='';$('#detailContent').innerHTML='';$('#scoreContent').innerHTML='';document.title='登录 · DeepChuni 管理后台';}
+function signedOut(){stopRoomsTimer194();clearAdminApiCache166();state.profileRequest=(state.profileRequest||0)+1;state.userRequest=(state.userRequest||0)+1;state.request++;state.user=null;document.querySelectorAll('dialog[open]').forEach(x=>x.close());$('#console').hidden=true;$('#logout').hidden=true;const who=$('#adminWho');if(who){who.hidden=true;who.textContent='';}$('#loginPanel').hidden=false;$('#resultValue').textContent='';$('#content').innerHTML='';$('#detailContent').innerHTML='';$('#scoreContent').innerHTML='';document.title='登录 · DEEPCHUNI 管理后台';}
 async function api(path,method='GET',data,opts={}){
  const isGet=method==='GET'&&!data;
  const ttl=isGet&&!opts.fresh?adminCacheTtl166(path):0;
@@ -139,8 +139,8 @@ async function api(path,method='GET',data,opts={}){
  throw lastErr;
 }
 function overviewSkeletonHtml(){
- return '<div class="stats-grid admin-skel-grid" aria-hidden="true">'
-  +'<div class="stat admin-skel-card"><span class="admin-skel-line is-sm"></span><span class="admin-skel-line is-lg"></span><span class="admin-skel-line is-md"></span></div>'.repeat(4)
+ return '<div class="admin-skel-grid" aria-hidden="true">'
+  +'<div class="admin-skel-card"><span class="admin-skel-line is-sm"></span><span class="admin-skel-line is-lg"></span><span class="admin-skel-line is-md"></span></div>'.repeat(4)
   +'</div><div class="overview-grid" aria-hidden="true"><section class="panel admin-skel-panel"><span class="admin-skel-line is-md"></span><span class="admin-skel-line is-full"></span><span class="admin-skel-line is-full"></span><span class="admin-skel-line is-md"></span></section><section class="panel admin-skel-panel"><span class="admin-skel-line is-md"></span><span class="admin-skel-line is-full"></span><span class="admin-skel-line is-md"></span></section></div>';
 }
 async function signedIn(preloadedSession=null){
@@ -222,7 +222,7 @@ async function view(name,prefetchedOverview=null,forceFresh=false){
  const titles={overview:'站点概览',rooms:'联机实时房间',traffic:'实时流量监控',qqbot:'QQ 机器人控制台',cloudflare:'Cloudflare 网络与边缘监控',aliases:'乐曲与曲师/谱师/马甲别名审计',users:'用户管理',leaderboard:'榜单与匿名',samples:'群体样本',feedback:'许愿箱',announcements:'公告管理',challenges:'挑战课题与人工审核',collectibles:'收藏品库、商店与企鹅币',audit:'操作记录'};
  const pageTitle=titles[name]||'站点管理';
  $('#sectionTitle').textContent=pageTitle;
- document.title=pageTitle+' · DeepChuni 管理后台';
+ document.title=pageTitle+' · DEEPCHUNI 管理后台';
  document.querySelectorAll('[data-view]').forEach(b=>{
   const active=b.dataset.view===name;
   b.classList.toggle('active',active);
@@ -297,19 +297,20 @@ async function view(name,prefetchedOverview=null,forceFresh=false){
     +'<section class="panel"><div class="panel-head"><h3>数据源与玩家分布</h3><button type="button" data-jump-view="users">进入用户管理</button></div>'
     +'<div class="ov-dist-list">'+provDistHtml+'</div>'
     +'<div class="ov-sub-section"><div class="ov-sub-label">拥有底板</div><div class="overview-boards115">'+boardSummary+'</div></div>'
-    +'<div class="ov-mini-metrics">'
-    +`<button type="button" class="ov-mini-chip" data-jump-anon><span>榜单匿名</span><b>${Number(st.anonymous_users||0).toLocaleString()}</b><small>不上榜 ${Number(st.opted_out_users||0)} · 隐等级 ${Number(st.hide_level_users||0)}</small></button>`
-    +`<button type="button" class="ov-mini-chip" data-jump-view="samples"><span>已撤回 / 无法加入样本</span><b>${Number(st.withdrawn_samples||0).toLocaleString()} / ${Number(st.unjoinable_samples||0).toLocaleString()}</b><small>在池样本 ${Number(st.samples||0).toLocaleString()} 人</small></button>`
+    +'<div class="stats-grid ov-mini-metrics">'
+    +`<button type="button" class="stat ov-mini-chip" data-jump-anon><span>榜单匿名</span><b>${Number(st.anonymous_users||0).toLocaleString()}</b><small>不上榜 ${Number(st.opted_out_users||0)} · 隐等级 ${Number(st.hide_level_users||0)}</small></button>`
+    +`<button type="button" class="stat ov-mini-chip" data-jump-view="samples"><span>无法加入样本</span><b>${Number(st.unjoinable_samples||0).toLocaleString()}</b><small>未绑定/不完整/非街机</small></button>`
+    +`<button type="button" class="stat ov-mini-chip" data-jump-view="samples"><span>已撤回样本</span><b>${Number(st.withdrawn_samples||0).toLocaleString()}</b><small>在池样本 ${Number(st.samples||0).toLocaleString()} 人</small></button>`
     +'</div></section>'
     +mpPreviewHtml
     +'</div>'
     +'<div class="ov-col-side">'
     +'<section class="panel"><div class="panel-head"><h3>社区与实时动态</h3></div>'
-    +'<div class="ov-side-kpis">'
-    +`<button type="button" class="ov-side-kpi" data-jump-view="feedback"><span>心愿留言</span><b>${Number(st.feedbacks||0).toLocaleString()}</b><small>评论 ${Number(st.feedback_comments||0)} 条</small></button>`
-    +`<button type="button" class="ov-side-kpi" data-jump-view="announcements"><span>站内公告</span><b>${Number(st.announcements||0).toLocaleString()}</b><small>未读提醒同步</small></button>`
-    +`<button type="button" class="ov-side-kpi" data-jump-view="rooms"><span>实时联机</span><b>${Number(mpSum.totalRooms||0).toLocaleString()}</b><small>在线 ${Number(mpSum.onlinePlayers||0)} / ${Number(mpSum.totalPlayers||0)} 人</small></button>`
-    +(state.adminSession?.activityEconomy?`<button type="button" class="ov-side-kpi" data-jump-view="challenges"><span>待审课题</span><b>${Number(st.pending_challenge_reviews||0).toLocaleString()}</b><small>人工证明队列</small></button>`:'')
+    +'<div class="stats-grid ov-side-kpis">'
+    +`<button type="button" class="stat ov-side-kpi" data-jump-view="feedback"><span>心愿留言</span><b>${Number(st.feedbacks||0).toLocaleString()}</b><small>评论 ${Number(st.feedback_comments||0)} 条</small></button>`
+    +`<button type="button" class="stat ov-side-kpi" data-jump-view="announcements"><span>站内公告</span><b>${Number(st.announcements||0).toLocaleString()}</b><small>未读提醒同步</small></button>`
+    +`<button type="button" class="stat ov-side-kpi" data-jump-view="rooms"><span>实时联机</span><b>${Number(mpSum.totalRooms||0).toLocaleString()}</b><small>在线 ${Number(mpSum.onlinePlayers||0)} / ${Number(mpSum.totalPlayers||0)} 人</small></button>`
+    +(state.adminSession?.activityEconomy?`<button type="button" class="stat ov-side-kpi" data-jump-view="challenges"><span>待审课题</span><b>${Number(st.pending_challenge_reviews||0).toLocaleString()}</b><small>人工证明队列</small></button>`:'')
     +'</div>'
     +'<div class="ov-quick-grid"><button type="button" data-jump-view="traffic" class="primary">实时流量监控</button><button type="button" data-jump-view="qqbot">QQ 机器人</button><button type="button" data-jump-view="cloudflare">Cloudflare 监控</button><button type="button" data-jump-view="aliases">别名审计</button><button type="button" data-jump-view="leaderboard">榜单与匿名</button><button type="button" data-jump-view="audit">操作记录</button></div>'
     +'</section>'
