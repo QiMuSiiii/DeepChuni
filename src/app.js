@@ -377,12 +377,10 @@ function syncOpConsoleCollapse(){
  for(const b of document.querySelectorAll('[data-op-console-toggle]')){b.setAttribute('aria-expanded',String(open));b.textContent=open?'收起':'展开详情';}
 }
 function opConsoleToggleButton(){return '<button type="button" class="textbtn panel-collapse-toggle" data-op-console-toggle aria-controls="achievementConsole"></button>';}
-// The expanded console's 收起 sits beside its OVER POWER title; #overview is re-rendered, so remount it each time.
+// The expanded console's 收起 is where 展开详情 was, so a second tap on the same spot folds it back.
 function mountOpConsoleToggle(){
- const host=$('#overview .op-label')||$('#achievementConsole');if(typeof host?.insertAdjacentHTML!=='function')return;
- let btn=$('#opConsoleToggle');
- if(!btn){host.insertAdjacentHTML('beforeend',opConsoleToggleButton());btn=host.lastElementChild;btn.id='opConsoleToggle';btn.onclick=toggleOpConsole;}
- else if(btn.parentElement!==host)host.append(btn);
+ const host=$('#achievementConsole');if(typeof host?.insertAdjacentHTML!=='function'||$('#opConsoleToggle'))return;
+ host.insertAdjacentHTML('afterbegin',opConsoleToggleButton());const btn=host.firstElementChild;btn.id='opConsoleToggle';btn.onclick=toggleOpConsole;
 }
 function renderOpSummaryRow(s,weOnly=false){
  const consoleEl=$('#achievementConsole');if(typeof consoleEl?.after!=='function'||typeof document.createElement!=='function')return;

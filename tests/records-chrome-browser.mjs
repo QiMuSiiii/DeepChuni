@@ -56,8 +56,20 @@ try{
  assert.equal(await visible('achievementConsole'),true,'expanded console visible');
  assert.equal(await visible('opSummaryRow'),false,'summary hidden while expanded');
  assert.equal(await page.evaluate(()=>localStorage.getItem('chuni-op-console-open')),'1');
- const toggle=await page.evaluate(()=>{const t=document.getElementById('opConsoleToggle'),r=t.getBoundingClientRect(),p=document.querySelector('#overview .op-result').getBoundingClientRect();return{inLabel:!!t.closest('#overview .op-label'),clear:r.right<=p.left||r.bottom<=p.top||r.top>=p.bottom};});
- assert.deepEqual(toggle,{inLabel:true,clear:true},'收起 sits beside the OVER POWER title, clear of the percentage');
+ // 收起 is where 展开详情 was, at every width, and clear of the title and the percentage.
+ for(const width of [1440,1000,768,412,375,320]){
+  await page.setViewportSize({width,height:900});
+  const box=(sel)=>page.locator(sel).evaluate(e=>{const r=e.getBoundingClientRect();return{left:r.left,right:r.right,mid:(r.top+r.bottom)/2+scrollY};});
+  const less=await box('#opConsoleToggle');
+  const covered=await page.evaluate(()=>{const t=document.getElementById('opConsoleToggle').getBoundingClientRect(),range=document.createRange();return['.op-label','.op-result strong','.op-result small'].filter(sel=>{const e=document.querySelector('#overview '+sel);if(!e)return false;range.selectNodeContents(e);const r=range.getBoundingClientRect();return r.right>t.left&&r.left<t.right&&r.bottom>t.top&&r.top<t.bottom;});});
+  assert.deepEqual(covered,[],`${width}px: 收起 covers nothing`);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,`${width}px: no sideways scroll`);
+  await page.locator('#opConsoleToggle').click();
+  const more=await box('#opSummaryRow [data-op-console-toggle]');
+  assert.ok(Math.abs(less.right-more.right)<=1.5&&Math.abs(less.mid-more.mid)<=1.5,`${width}px: ${JSON.stringify({less,more})}`);
+  await page.locator('#opSummaryRow [data-op-console-toggle]').click();
+ }
+ await page.setViewportSize({width:1440,height:900});
  await page.locator('#opConsoleToggle').click();
  assert.equal(await visible('achievementConsole'),false,'collapse from inside the console');
  await page.locator('.tabs [data-tab="op"]').click();

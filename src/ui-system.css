@@ -2858,34 +2858,22 @@
     display: none;
   }
 
-  /* 收起 sits inline after the OVER POWER title, clear of the big percentage on the right. */
-  body[data-view="records"] #overview .op-label:has(#opConsoleToggle) {
-    display: flex;
-    align-items: center;
-    gap: var(--ds-space-2);
-    white-space: nowrap;
+  /* 收起 takes the exact place 展开详情 has in the summary row; the title and the percentage leave room for it. */
+  body[data-view="records"] #achievementConsole {
+    --fold-top: 9px;
+    --fold-right: 12px;
+    --fold-room: 72px;
   }
 
-  @media (max-width: 760px) {
-    body[data-view="records"] #overview .op-label:has(#opConsoleToggle) {
-      gap: var(--ds-space-1);
-    }
-
-    body[data-view="records"] #achievementConsole #opConsoleToggle {
-      padding-inline: 7px;
-      min-height: 26px;
-    }
+  body[data-view="records"] #opConsoleToggle {
+    position: absolute;
+    z-index: 3;
+    top: var(--fold-top);
+    right: var(--fold-right);
   }
 
-  @media (max-width: 360px) {
-    body[data-view="records"] #achievementConsole #opConsoleToggle::after {
-      display: none;
-    }
-  }
-
-  body[data-view="records"] #achievementConsole #opConsoleToggle {
-    letter-spacing: normal;
-    text-transform: none;
+  body[data-view="records"] #achievementConsole .op-main-heading {
+    padding-right: var(--fold-room);
   }
 
   body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
@@ -2983,6 +2971,12 @@
   }
 
   @media (max-width: 760px) {
+    body[data-view="records"] #achievementConsole {
+      --fold-top: 6.5px;
+      --fold-right: 9.5px;
+      --fold-room: 56px;
+    }
+
     body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
       gap: 6px 6px;
       min-height: 0;
@@ -3009,7 +3003,7 @@
       text-overflow: ellipsis;
     }
 
-    #opSummaryRow .panel-collapse-toggle {
+    :is(#opSummaryRow, #achievementConsole) .panel-collapse-toggle {
       min-height: 26px;
       padding: 0 7px;
       font-size: 11.5px;
@@ -3026,6 +3020,12 @@
   }
 
   @media (max-width: 440px) {
+    body[data-view="records"] #achievementConsole {
+      --fold-top: 5.5px;
+      --fold-right: 7.5px;
+      --fold-room: 52px;
+    }
+
     body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
       gap: 5px 4px;
       padding: 6px 8px;
@@ -3053,13 +3053,13 @@
       margin-left: 1px;
     }
 
-    #opSummaryRow .panel-collapse-toggle {
+    :is(#opSummaryRow, #achievementConsole) .panel-collapse-toggle {
       min-height: 24px;
       padding: 0 6px;
       font-size: 11px;
     }
 
-    #opSummaryRow .panel-collapse-toggle::after {
+    :is(#opSummaryRow, #achievementConsole) .panel-collapse-toggle::after {
       margin-left: 3px;
       width: 4px;
       height: 4px;
@@ -3067,6 +3067,12 @@
   }
 
   @media (max-width: 370px) {
+    body[data-view="records"] #achievementConsole {
+      --fold-top: 5.5px;
+      --fold-right: 5.5px;
+      --fold-room: 30px;
+    }
+
     body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
       gap: 5px 3px;
       padding: 6px 6px;
@@ -3081,12 +3087,12 @@
       font-size: 10.5px;
     }
 
-    #opSummaryRow .panel-collapse-toggle {
+    :is(#opSummaryRow, #achievementConsole) .panel-collapse-toggle {
       padding: 0 5px;
       font-size: 10.5px;
     }
 
-    #opSummaryRow .panel-collapse-toggle::after {
+    :is(#opSummaryRow, #achievementConsole) .panel-collapse-toggle::after {
       display: none;
     }
   }
