@@ -1,14 +1,14 @@
-# v408 · 单曲详情、角色故事在手机上更好读，深色主题里选中的按钮看得清
+# v408 · 管理后台稳定性修复、登录提速与排版重构
 
 2026-12-25，基于 v407。
 
 - 变更：
-  - **单曲详情**：往下滑时顶上留一条窄栏，写着歌名和难度定数，「关闭」就在这条栏里，不再盖住「排行榜」按钮和难度。
-  - **选中的页签和按钮**：单曲详情的页签、导出弹窗的「按等级」、MATE 主题的「外部数据」「下载 PNG」等，选中后统一用主题强调色作底，配这个主题能看清的字色；深色主题里不再是灰字压渐变、白字压亮绿亮黄。「下载 PNG」不再随所选的图片主题变色。
-  - **角色故事**：手机上角色收成一行，点「换角色」展开列表，选完自动收起；资料折叠，故事第一屏就开始，正文用深色、字大一号。电脑上列表仍在左边，资料默认展开。「在我的角色中展示」改叫「设为我的角色」。故事内容不变。
+  - **修复管理后台「站点概览」频繁报错（`管理操作失败，请稍后重试`）**：`/api/admin/console/overview` 改为独立纯 SQL 聚合查询（覆盖索引统计数据源、SQL 汇总活跃/隐私/底板/样本状态）并接入 45 秒进程内缓存与并发合流，不再全表拉取 3.5 MB 用户/数据源 JSON 并在主线程执行数千次 `JSON.parse`；移除冷启动热路径上同步阻塞的 `PRAGMA` + `UPDATE users` 写锁操作；所有子查询与 `sampleChartCounts99` 均增加 D1 瞬态错误单次自动重试与独立降级保护（降级时返回清晰横幅提示而非整页 500）。
+  - **大幅提升后台登录与进入速度**：`scripts/prepare-admin73.mjs` 与 `scripts/dx-runtime.mjs` 为 `/admin/assets/style.css` 和 `/admin/assets/app.js` 自动注入内容哈希 `?v=` 并由 `admin-console.mjs` 启用 `public, max-age=31536000, immutable` 长期缓存（告别每次访问重下 ~650 KB 无缓存资源）；`/api/admin/console/account-login` 与 `/api/admin/console/login` 去重一次用户预查、通过 `ctx.waitUntil` 异步落库审计日志并直接返回会话数据；前端 `signedIn()` 改为立即解锁控制台骨架屏并与 `overview` 并行预取（消除登录卡死与失败二次重拉），同时优化 `buildAdminUsersDataset107` 仅提取 `$.leaderboard` 字段减少 3× 传输量。
+  - **重构美化管理后台排版与交互**：`src/admin73.html` / `src/admin73.css` / `src/admin73.js` 切换为克制的浅灰蓝操作台视觉体系，桌面端升级为分组左侧固定导航栏（总览 / 玩家与数据 / 社区与活动 / 运维与监控 + 统一线框图标），移动端自动折叠为单行横向滚动吸附导航条；概览页重构为「4 核心指标卡 + 非对称双栏（数据源比例分布条/底板/隐私 + 社区动态/快捷入口/运行自检与备份）」结构，移除全部内联样式以严格遵循 `style-src 'self'` CSP，并顺带减少 10 处 `!important` 样式债务。
 - 验证：
-  - 三项改动均由用户在本机逐项对照新旧效果后认可。三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过；新增单曲详情窄栏和选中字色的浏览器测试，更新角色故事的测试，全部测试由 CI 运行。
-  - 独立审查发现窄栏出现后切换页签，新内容开头会被页签栏盖住，以及从别处再打开角色故事时角色列表仍摊开，均已修正；前者补了测试。
+  - 扩充 `tests/admin73.mjs` 验证版本化资源不可变缓存、登录直返会话以及模拟 `sample_charts` D1 故障时的优雅降级。
+  - 通过三端构建、`verify-release`、`dx:doctor`、`debt-check` 及 `admin73` / `admin74` / `admin87` / `admin95` / `read-cache99` / `visits97` / `admin-ops-api` / `mp-rooms-pacing-admin` / `admin73-browser` / `admin-account-browser` / `visits97-browser` / `social100-browser` / `challenges-browser` / `prod-activity-shop-browser` / `v243-partner-monitor` / `first-load-budget` 全套单测、浏览器回归与 1440px / 390px 截屏验收。
 - 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站。无数据库迁移，NoneBot 插件无需更新。
 - 已知限制：无新增。
 
