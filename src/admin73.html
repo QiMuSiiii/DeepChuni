@@ -1,14 +1,98 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DEEPCHUNI 管理后台</title><link rel="stylesheet" href="/admin/assets/style.css"><script src="/admin/assets/app.js" defer></script></head><body>
-<header><a class="brand" href="/admin"><i>DC</i><span>DEEPCHUNI<small>管理控制台 · v105</small></span></a><div class="header-actions"><a href="/" target="_blank" rel="noopener">查看站点 ↗</a><button id="logout" hidden>退出管理</button></div></header>
-<main><section id="loginPanel" class="login-card panel"><small class="eyebrow">ADMIN ACCESS</small><h1>站点管理</h1><p>使用管理员账号和现有登录密码进入。已在本站登录管理员账号时可直接进入后台。</p><form id="accountLoginForm"><label for="adminUsername">管理员账号</label><input id="adminUsername" placeholder="输入管理员账号" autocomplete="username" required maxlength="24"><label for="adminPassword">账号密码</label><input id="adminPassword" type="password" autocomplete="current-password" required maxlength="128"><p id="accountLoginError" class="error" role="alert"></p><button class="primary" id="accountLoginSubmit">使用账号登录后台</button></form><details><summary>备用管理令牌登录</summary><form id="loginForm"><label for="adminToken">管理令牌</label><input id="adminToken" type="password" autocomplete="off" required maxlength="256"><p class="error" id="loginError" role="alert"></p><button class="primary" id="loginSubmit">使用备用令牌</button></form><p class="note">仅供紧急维护，无需向普通用户提供。</p></details></section>
-<div id="console" hidden><div class="workspace-heading"><div><small class="eyebrow">OPERATIONS / LIVE DATA</small><h1 id="sectionTitle">站点概览</h1></div><span class="environment">● deepchuni.xyz</span></div><nav aria-label="后台栏目"><button data-view="overview" class="active">概览</button><button data-view="users">用户管理</button><button data-view="leaderboard">榜单与匿名</button><button data-view="samples">群体样本</button><button data-view="feedback">许愿箱</button><button data-view="challenges" id="navChallengesBtn" hidden>挑战课题 <span id="navChallengesBadge" class="nav-live-badge194" hidden>0</span></button><button data-view="collectibles" id="navCollectiblesBtn" hidden>收藏品与商店</button><button data-view="aliases">别名审计</button><button data-view="traffic">实时流量</button><button data-view="qqbot">QQ 机器人</button><button data-view="cloudflare">Cloudflare 监控</button><button data-view="rooms">实时房间 <span id="navRoomsBadge194" class="nav-live-badge194" hidden>0</span></button><button data-view="audit">操作记录</button></nav>
-<p id="status" class="status" role="status"></p><section id="content"></section></div></main>
-<dialog id="detailDialog"><div class="dialog-heading"><h2 id="detailTitle">用户资料</h2><button data-close="detailDialog" aria-label="关闭用户详情">关闭</button></div><div id="detailContent"></div></dialog>
-<dialog id="scoreDialog"><div class="dialog-heading"><h2>档案成绩</h2><button data-close="scoreDialog" aria-label="关闭档案成绩">关闭</button></div><div class="toolbar score-toolbar115"><input id="scoreSearch" type="search" placeholder="曲名 / 别名 / 拼音 / 曲师 / 谱师 / ID" aria-label="按曲名、别名、拼音、曲师、谱师或曲目 ID 搜索成绩"><select id="scoreDiff" aria-label="谱面难度"><option value="">全部难度</option><option value="0">BASIC</option><option value="1">ADVANCED</option><option value="2">EXPERT</option><option value="3">MASTER</option><option value="4">ULTIMA</option></select><select id="scoreStatusFilter" aria-label="成绩状态"><option value="all">全部成绩</option><option value="corrected">仅已修订</option><option value="deleted">仅已删除</option><option value="sssp">仅 SSS+</option><option value="aj">仅 AJ / AJC</option><option value="fc">仅 FC 及以上</option></select><select id="scoreSortSelect" aria-label="成绩排序"><option value="id">按曲目 ID</option><option value="score_desc">按分数降序</option><option value="score_asc">按分数升序</option></select><button id="scoreFind" class="primary">查询</button></div><div id="scoreContent"></div></dialog>
-<dialog id="scoreEditDialog"><div class="dialog-heading"><h2>成绩修订</h2><button data-close="scoreEditDialog">关闭</button></div><p id="scoreEditTitle"></p><form id="scoreEditForm"><label for="scoreValue">分数</label><input id="scoreValue" type="number" min="0" max="1010000" step="1" required><label for="scoreCombo">达成标记</label><select id="scoreCombo"><option value="">无</option><option value="fullcombo">FC</option><option value="alljustice">AJ</option><option value="alljusticecritical">AJC</option></select><label for="scoreChain">合奏标记</label><select id="scoreChain"><option value="">无</option><option value="fullchain">FULL CHAIN</option><option value="fullchain2">FULL CHAIN+</option></select><p class="note">修订不会覆盖数据源原始成绩，可通过“恢复源成绩”撤销。</p><p id="scoreError" class="error" role="alert"></p><button class="primary">保存修订</button></form></dialog>
-<dialog id="confirmDialog"><div class="dialog-heading"><h2 id="confirmTitle">确认管理操作</h2><button data-close="confirmDialog">取消</button></div><p id="confirmText"></p><form id="confirmForm"><label id="confirmLabel" for="confirmInput">输入确认文本</label><input id="confirmInput" autocomplete="off" required><p id="confirmError" class="error" role="alert"></p><button class="danger" id="confirmSubmit">确认执行</button></form></dialog>
-<dialog id="resultDialog"><div class="dialog-heading"><h2>管理操作结果</h2><button data-close="resultDialog">关闭</button></div><p id="resultMessage"></p><pre id="resultValue"></pre><p class="note">临时密码只在本次响应中显示，请妥善交付给账号本人。</p></dialog>
-<dialog id="aliasEditDialog222"><div class="dialog-heading"><h2 id="aliasEditTitle222">编辑别名</h2><button data-close="aliasEditDialog222">取消</button></div><p id="aliasEditDesc222" class="note"></p><form id="aliasEditForm222"><label id="aliasEditLabel222" for="aliasEditInput222">别名内容</label><input id="aliasEditInput222" autocomplete="off" required maxlength="240" placeholder="多个别名可用逗号分隔"><p id="aliasEditError222" class="error" role="alert"></p><div class="action-strip"><button type="submit" class="primary" id="aliasEditSubmit222">保存</button><button type="button" data-close="aliasEditDialog222">取消</button></div></form></dialog>
-<dialog id="creatorCreateDialog222"><div class="dialog-heading"><h2>新建曲师 / 谱师 / 马甲组</h2><button data-close="creatorCreateDialog222">取消</button></div><form id="creatorCreateForm222"><label for="creatorCreateRole222">归属类型</label><select id="creatorCreateRole222"><option value="artist">曲师 (Artist)</option><option value="designer">谱师 (Note Designer)</option><option value="penname">马甲 / 合作名义组</option></select><label for="creatorCreateName222">主名 / 显示名称</label><input id="creatorCreateName222" required maxlength="80" placeholder="例如：t+pazolite 或 じゃこレモン"><label for="creatorCreateIdentities222">马甲 / 署名名义（逗号分隔）</label><input id="creatorCreateIdentities222" maxlength="300" placeholder="曲库中实际出现的署名或马甲，例如：MONSTER, Lem Nemesis"><label for="creatorCreateAliases222">搜索别名 / 昵称（逗号分隔）</label><input id="creatorCreateAliases222" maxlength="300" placeholder="玩家常用简称或中文别名，例如：柠檬, 杂鱼柠檬, nm"><p id="creatorCreateError222" class="error" role="alert"></p><div class="action-strip"><button type="submit" class="primary" id="creatorCreateSubmit222">创建并生效</button><button type="button" data-close="creatorCreateDialog222">取消</button></div></form></dialog>
-<dialog id="qqKeyDialog222"><div class="dialog-heading"><h2 id="qqKeyDialogTitle222">创建 QQ 机器人 API 密钥</h2><button data-close="qqKeyDialog222">取消</button></div><form id="qqKeyForm222"><label for="qqKeyBotId222">Bot ID（唯一标识，字母/数字/下划线/短横线）</label><input id="qqKeyBotId222" required maxlength="64" pattern="[A-Za-z0-9_-]{1,64}" placeholder="例如：napcat_main"><label for="qqKeyLabel222">备注名称</label><input id="qqKeyLabel222" maxlength="60" placeholder="例如：主力群 NapCat 机器人"><label for="qqKeyGroups222">群号白名单（逗号分隔，留空表示不限群）</label><input id="qqKeyGroups222" maxlength="600" placeholder="例如：1129249044, 987654321"><label class="qq-checkbox-row222"><input type="checkbox" id="qqKeyAllowPrivate222" checked><span>允许私聊调用</span></label><label class="qq-checkbox-row222"><input type="checkbox" id="qqKeyEnabled222" checked><span>启用此 API 密钥</span></label><p id="qqKeyError222" class="error" role="alert"></p><div class="action-strip"><button type="submit" class="primary" id="qqKeySubmit222">保存并生效</button><button type="button" data-close="qqKeyDialog222">取消</button></div></form></dialog>
-<footer>DEEPCHUNI / 管理操作会记录时间、类型与对象。用户密码及数据源密钥不会展示。</footer></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>站点概览 · DeepChuni 管理后台</title>
+<link rel="stylesheet" href="/admin/assets/style.css">
+<script src="/admin/assets/app.js" defer></script>
+</head>
+<body>
+<header class="admin-topbar">
+  <a class="brand" href="/admin"><i aria-hidden="true">DC</i><span>DeepChuni<small>管理控制台 · v105</small></span></a>
+  <div class="header-actions">
+    <span id="adminWho" class="admin-who" hidden></span>
+    <a href="/" target="_blank" rel="noopener">查看站点 ↗</a>
+    <button type="button" id="logout" hidden>退出管理</button>
+  </div>
+</header>
+
+<main>
+  <section id="loginPanel" class="login-card panel" aria-labelledby="loginHeading">
+    <h1 id="loginHeading">站点管理登录</h1>
+    <p class="login-lead">使用管理员账号和密码登录。若已在主站保持管理员会话，将自动进入控制台。</p>
+    <form id="accountLoginForm">
+      <label for="adminUsername">管理员账号</label>
+      <input id="adminUsername" placeholder="输入管理员账号" autocomplete="username" required maxlength="24">
+      <label for="adminPassword">账号密码</label>
+      <input id="adminPassword" type="password" autocomplete="current-password" required maxlength="128">
+      <p id="accountLoginError" class="error" role="alert"></p>
+      <button type="submit" class="primary" id="accountLoginSubmit">使用账号登录后台</button>
+    </form>
+    <details>
+      <summary>备用管理令牌登录</summary>
+      <form id="loginForm">
+        <label for="adminToken">管理令牌</label>
+        <input id="adminToken" type="password" autocomplete="off" required maxlength="256">
+        <p class="error" id="loginError" role="alert"></p>
+        <button type="submit" class="primary" id="loginSubmit">使用备用令牌</button>
+      </form>
+      <p class="note">仅供紧急维护使用，无需向普通用户提供。</p>
+    </details>
+  </section>
+
+  <div id="console" class="admin-shell" hidden>
+    <aside class="admin-sidebar">
+      <nav aria-label="后台栏目" class="admin-nav">
+        <span class="admin-nav-group">总览</span>
+        <button type="button" data-view="overview" class="active" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>概览</span></button>
+
+        <span class="admin-nav-group">玩家与数据</span>
+        <button type="button" data-view="users"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>用户管理</span></button>
+        <button type="button" data-view="leaderboard"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span>榜单与匿名</span></button>
+        <button type="button" data-view="samples"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg><span>群体样本</span></button>
+
+        <span class="admin-nav-group">社区与活动</span>
+        <button type="button" data-view="announcements"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3Z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg><span>公告管理</span></button>
+        <button type="button" data-view="feedback"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>许愿箱</span></button>
+        <button type="button" data-view="challenges" id="navChallengesBtn" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg><span>挑战课题</span><span id="navChallengesBadge" class="nav-live-badge194" hidden>0</span></button>
+        <button type="button" data-view="collectibles" id="navCollectiblesBtn" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>收藏品与商店</span></button>
+
+        <span class="admin-nav-group">运维与监控</span>
+        <button type="button" data-view="aliases"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29a1 1 0 0 0 1.41 0l6.59-6.59a1 1 0 0 0 0-1.41L12 2Z"/><circle cx="7" cy="7" r="1"/></svg><span>别名审计</span></button>
+        <button type="button" data-view="traffic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>实时流量</span></button>
+        <button type="button" data-view="qqbot"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16.01"/><line x1="16" y1="16" x2="16" y2="16.01"/></svg><span>QQ 机器人</span></button>
+        <button type="button" data-view="cloudflare"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg><span>Cloudflare 监控</span></button>
+        <button type="button" data-view="rooms"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg><span>实时房间</span><span id="navRoomsBadge194" class="nav-live-badge194" hidden>0</span></button>
+        <button type="button" data-view="audit"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>操作记录</span></button>
+      </nav>
+    </aside>
+
+    <div class="admin-workspace">
+      <div class="workspace-heading">
+        <div>
+          <h1 id="sectionTitle">站点概览</h1>
+        </div>
+        <div class="workspace-meta">
+          <span class="environment">● deepchuni.xyz</span>
+          <button type="button" class="admin-refresh-btn" data-reload-view>刷新</button>
+        </div>
+      </div>
+      <p id="status" class="status" role="status"></p>
+      <section id="content"></section>
+    </div>
+  </div>
+</main>
+
+<dialog id="detailDialog" closedby="any" aria-labelledby="detailTitle"><div class="dialog-heading"><h2 id="detailTitle">用户资料</h2><button type="button" data-close="detailDialog" aria-label="关闭用户详情">关闭</button></div><div id="detailContent"></div></dialog>
+<dialog id="scoreDialog" closedby="any" aria-labelledby="scoreDialogTitle"><div class="dialog-heading"><h2 id="scoreDialogTitle">档案成绩</h2><button type="button" data-close="scoreDialog" aria-label="关闭档案成绩">关闭</button></div><div class="toolbar score-toolbar115"><input id="scoreSearch" type="search" placeholder="曲名 / 别名 / 拼音 / 曲师 / 谱师 / ID" aria-label="按曲名、别名、拼音、曲师、谱师或曲目 ID 搜索成绩"><select id="scoreDiff" aria-label="谱面难度"><option value="">全部难度</option><option value="0">BASIC</option><option value="1">ADVANCED</option><option value="2">EXPERT</option><option value="3">MASTER</option><option value="4">ULTIMA</option></select><select id="scoreStatusFilter" aria-label="成绩状态"><option value="all">全部成绩</option><option value="corrected">仅已修订</option><option value="deleted">仅已删除</option><option value="sssp">仅 SSS+</option><option value="aj">仅 AJ / AJC</option><option value="fc">仅 FC 及以上</option></select><select id="scoreSortSelect" aria-label="成绩排序"><option value="id">按曲目 ID</option><option value="score_desc">按分数降序</option><option value="score_asc">按分数升序</option></select><button type="button" id="scoreFind" class="primary">查询</button></div><div id="scoreContent"></div></dialog>
+<dialog id="scoreEditDialog" aria-labelledby="scoreEditHeading"><div class="dialog-heading"><h2 id="scoreEditHeading">成绩修订</h2><button type="button" data-close="scoreEditDialog">关闭</button></div><p id="scoreEditTitle"></p><form id="scoreEditForm"><label for="scoreValue">分数</label><input id="scoreValue" type="number" min="0" max="1010000" step="1" required><label for="scoreCombo">达成标记</label><select id="scoreCombo"><option value="">无</option><option value="fullcombo">FC</option><option value="alljustice">AJ</option><option value="alljusticecritical">AJC</option></select><label for="scoreChain">合奏标记</label><select id="scoreChain"><option value="">无</option><option value="fullchain">FULL CHAIN</option><option value="fullchain2">FULL CHAIN+</option></select><p class="note">修订不会覆盖数据源原始成绩，可通过“恢复源成绩”撤销。</p><p id="scoreError" class="error" role="alert"></p><button type="submit" class="primary">保存修订</button></form></dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle"><div class="dialog-heading"><h2 id="confirmTitle">确认管理操作</h2><button type="button" data-close="confirmDialog">取消</button></div><p id="confirmText"></p><form id="confirmForm"><label id="confirmLabel" for="confirmInput">输入确认文本</label><input id="confirmInput" autocomplete="off" required><p id="confirmError" class="error" role="alert"></p><button type="submit" class="danger" id="confirmSubmit">确认执行</button></form></dialog>
+<dialog id="resultDialog" closedby="any" aria-labelledby="resultDialogTitle"><div class="dialog-heading"><h2 id="resultDialogTitle">管理操作结果</h2><button type="button" data-close="resultDialog">关闭</button></div><p id="resultMessage"></p><pre id="resultValue"></pre><p class="note">临时密码只在本次响应中显示，请妥善交付给账号本人。</p></dialog>
+<dialog id="aliasEditDialog222" aria-labelledby="aliasEditTitle222"><div class="dialog-heading"><h2 id="aliasEditTitle222">编辑别名</h2><button type="button" data-close="aliasEditDialog222">取消</button></div><p id="aliasEditDesc222" class="note"></p><form id="aliasEditForm222"><label id="aliasEditLabel222" for="aliasEditInput222">别名内容</label><input id="aliasEditInput222" autocomplete="off" required maxlength="240" placeholder="多个别名可用逗号分隔"><p id="aliasEditError222" class="error" role="alert"></p><div class="action-strip"><button type="submit" class="primary" id="aliasEditSubmit222">保存</button><button type="button" data-close="aliasEditDialog222">取消</button></div></form></dialog>
+<dialog id="creatorCreateDialog222" aria-labelledby="creatorCreateTitle222"><div class="dialog-heading"><h2 id="creatorCreateTitle222">新建曲师 / 谱师 / 马甲组</h2><button type="button" data-close="creatorCreateDialog222">取消</button></div><form id="creatorCreateForm222"><label for="creatorCreateRole222">归属类型</label><select id="creatorCreateRole222"><option value="artist">曲师 (Artist)</option><option value="designer">谱师 (Note Designer)</option><option value="penname">马甲 / 合作名义组</option></select><label for="creatorCreateName222">主名 / 显示名称</label><input id="creatorCreateName222" required maxlength="80" placeholder="例如：t+pazolite 或 じゃこレモン"><label for="creatorCreateIdentities222">马甲 / 署名名义（逗号分隔）</label><input id="creatorCreateIdentities222" maxlength="300" placeholder="曲库中实际出现的署名或马甲，例如：MONSTER, Lem Nemesis"><label for="creatorCreateAliases222">搜索别名 / 昵称（逗号分隔）</label><input id="creatorCreateAliases222" maxlength="300" placeholder="玩家常用简称或中文别名，例如：柠檬, 杂鱼柠檬, nm"><p id="creatorCreateError222" class="error" role="alert"></p><div class="action-strip"><button type="submit" class="primary" id="creatorCreateSubmit222">创建并生效</button><button type="button" data-close="creatorCreateDialog222">取消</button></div></form></dialog>
+<dialog id="qqKeyDialog222" aria-labelledby="qqKeyDialogTitle222"><div class="dialog-heading"><h2 id="qqKeyDialogTitle222">创建 QQ 机器人 API 密钥</h2><button type="button" data-close="qqKeyDialog222">取消</button></div><form id="qqKeyForm222"><label for="qqKeyBotId222">Bot ID（唯一标识，字母/数字/下划线/短横线）</label><input id="qqKeyBotId222" required maxlength="64" pattern="[A-Za-z0-9_-]{1,64}" placeholder="例如：napcat_main"><label for="qqKeyLabel222">备注名称</label><input id="qqKeyLabel222" maxlength="60" placeholder="例如：主力群 NapCat 机器人"><label for="qqKeyGroups222">群号白名单（逗号分隔，留空表示不限群）</label><input id="qqKeyGroups222" maxlength="600" placeholder="例如：1129249044, 987654321"><label class="qq-checkbox-row222"><input type="checkbox" id="qqKeyAllowPrivate222" checked><span>允许私聊调用</span></label><label class="qq-checkbox-row222"><input type="checkbox" id="qqKeyEnabled222" checked><span>启用此 API 密钥</span></label><p id="qqKeyError222" class="error" role="alert"></p><div class="action-strip"><button type="submit" class="primary" id="qqKeySubmit222">保存并生效</button><button type="button" data-close="qqKeyDialog222">取消</button></div></form></dialog>
+
+<footer>DeepChuni 管理控制台 · 操作记录仅保存时间、类型与对象，用户密码及数据源密钥永不展示。</footer>
+</body>
+</html>

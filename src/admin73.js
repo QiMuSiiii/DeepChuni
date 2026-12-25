@@ -84,7 +84,7 @@ const adminApiCache166=new Map();
 function clearAdminApiCache166(){adminApiCache166.clear();}
 function adminCacheTtl166(path){
  if(path.startsWith('/api/admin/console/health-audit'))return 60000;
- if(path.startsWith('/api/admin/console/overview')||path.startsWith('/api/admin/users')||path.startsWith('/api/admin/samples')||path.startsWith('/api/admin/console/anonymous')||path.startsWith('/api/admin/console/leaderboard'))return 25000;
+ if(path.startsWith('/api/admin/console/overview')||path.startsWith('/api/admin/users')||path.startsWith('/api/admin/samples')||path.startsWith('/api/admin/console/anonymous')||path.startsWith('/api/admin/console/leaderboard'))return 30000;
  return 0;
 }
 function stopRoomsTimer194(){if(state.roomTimer){clearTimeout(state.roomTimer);state.roomTimer=null;}if(typeof stopOpsTimers222==='function')stopOpsTimers222();}
@@ -95,7 +95,7 @@ function updateNavRoomsBadge194(total){
  el.textContent=String(n);
  el.hidden=n<=0;
 }
-function signedOut(){stopRoomsTimer194();clearAdminApiCache166();state.profileRequest=(state.profileRequest||0)+1;state.userRequest=(state.userRequest||0)+1;state.request++;state.user=null;document.querySelectorAll('dialog[open]').forEach(x=>x.close());$('#console').hidden=true;$('#logout').hidden=true;$('#loginPanel').hidden=false;$('#resultValue').textContent='';$('#content').innerHTML='';$('#detailContent').innerHTML='';$('#scoreContent').innerHTML='';}
+function signedOut(){stopRoomsTimer194();clearAdminApiCache166();state.profileRequest=(state.profileRequest||0)+1;state.userRequest=(state.userRequest||0)+1;state.request++;state.user=null;document.querySelectorAll('dialog[open]').forEach(x=>x.close());$('#console').hidden=true;$('#logout').hidden=true;const who=$('#adminWho');if(who){who.hidden=true;who.textContent='';}$('#loginPanel').hidden=false;$('#resultValue').textContent='';$('#content').innerHTML='';$('#detailContent').innerHTML='';$('#scoreContent').innerHTML='';document.title='登录 · DeepChuni 管理后台';}
 async function api(path,method='GET',data,opts={}){
  const isGet=method==='GET'&&!data;
  const ttl=isGet&&!opts.fresh?adminCacheTtl166(path):0;
@@ -104,18 +104,81 @@ async function api(path,method='GET',data,opts={}){
   if(hit&&hit.expires>Date.now())return hit.data;
  }
  const reqUrl=opts.fresh&&isGet?(path+(path.includes('?')?'&':'?')+'fresh=1'):path;
- const r=await fetch(reqUrl,{method,credentials:'same-origin',cache:'no-store',headers:data?{'Content-Type':'application/json'}:{},...(data?{body:JSON.stringify(data)}:{})});
- const result=await r.json();
- if(!r.ok){if(r.status===401)signedOut();throw Object.assign(Error(result.error||'读取失败'),{status:r.status,code:result.code});}
- if(!isGet)clearAdminApiCache166();
- else if(ttl>0){
-  if(adminApiCache166.size>=48){const oldest=adminApiCache166.keys().next().value;if(oldest!==undefined)adminApiCache166.delete(oldest);}
-  adminApiCache166.set(path,{expires:Date.now()+ttl,data:result});
+ const maxAttempts=isGet&&!opts.noRetry?2:1;
+ let lastErr;
+ for(let attempt=0;attempt<maxAttempts;attempt++){
+  const ctrl=typeof AbortController==='function'&&isGet?new AbortController():null;
+  const timer=ctrl?setTimeout(()=>ctrl.abort(),18000):null;
+  try{
+   const r=await fetch(reqUrl,{method,credentials:'same-origin',cache:'no-store',...(ctrl?{signal:ctrl.signal}:{}),headers:data?{'Content-Type':'application/json'}:{},...(data?{body:JSON.stringify(data)}:{})});
+   const text=await r.text();
+   let result={};
+   try{result=text?JSON.parse(text):{};}catch{result={error:r.ok?'返回数据格式异常':`服务暂时不可用 (${r.status})`};}
+   if(!r.ok){
+    if(r.status===401)signedOut();
+    const err=Object.assign(Error(result.error||`读取失败 (${r.status})`),{status:r.status,code:result.code});
+    if(isGet&&attempt+1<maxAttempts&&[502,503,504,522,524].includes(r.status)){lastErr=err;await new Promise(res=>setTimeout(res,350));continue;}
+    throw err;
+   }
+   if(!isGet)clearAdminApiCache166();
+   else if(ttl>0){
+    if(adminApiCache166.size>=48){const oldest=adminApiCache166.keys().next().value;if(oldest!==undefined)adminApiCache166.delete(oldest);}
+    adminApiCache166.set(path,{expires:Date.now()+ttl,data:result});
+   }
+   return result;
+  }catch(err){
+   if(err?.name==='AbortError')err=Object.assign(Error('请求超时，请稍后重试'),{status:504,code:'TIMEOUT'});
+   lastErr=err;
+   const retryable=isGet&&attempt+1<maxAttempts&&(!err.status||[502,503,504,522,524].includes(err.status));
+   if(!retryable)throw err;
+   await new Promise(res=>setTimeout(res,350));
+  }finally{
+   if(timer)clearTimeout(timer);
+  }
  }
- return result;
+ throw lastErr;
 }
-async function signedIn(){const [r,ov]=await Promise.all([api('/api/admin/console/session'),api('/api/admin/console/overview').catch(()=>null)]);if(!r.authenticated)throw Error('管理会话未保存，请允许本站Cookie');state.adminSession=r;$('#loginPanel').hidden=true;$('#console').hidden=false;$('#logout').hidden=false;const actOn=Boolean(r.activityEconomy);const chNav=$('#navChallengesBtn');if(chNav)chNav.hidden=!actOn;const vaultNav=$('#navCollectiblesBtn');if(vaultNav)vaultNav.hidden=!actOn;const envPill=$('.environment');if(envPill&&r.devSite)envPill.textContent='● dev.deepchuni.xyz (测试站)';if(actOn&&typeof updateNavChallengesBadge==='function')updateNavChallengesBadge(ov?.stats?.pending_challenge_reviews||0);const rawHash=String(location.hash||'').replace(/^#/,'').trim();const validViews=['overview','users','leaderboard','samples','announcements','feedback','aliases','traffic','qqbot','cloudflare','rooms','audit',...(actOn?['challenges','collectibles']:[])];const initView=validViews.includes(rawHash)?rawHash:'overview';await view(initView,initView==='overview'?ov:null);}
-function table(head,rows,ariaLabel='数据表格'){return '<div class="table-scroll" tabindex="0" role="region" aria-label="'+esc(ariaLabel)+'"><table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';}
+function overviewSkeletonHtml(){
+ return '<div class="stats-grid admin-skel-grid" aria-hidden="true">'
+  +'<div class="stat admin-skel-card"><span class="admin-skel-line is-sm"></span><span class="admin-skel-line is-lg"></span><span class="admin-skel-line is-md"></span></div>'.repeat(4)
+  +'</div><div class="overview-grid" aria-hidden="true"><section class="panel admin-skel-panel"><span class="admin-skel-line is-md"></span><span class="admin-skel-line is-full"></span><span class="admin-skel-line is-full"></span><span class="admin-skel-line is-md"></span></section><section class="panel admin-skel-panel"><span class="admin-skel-line is-md"></span><span class="admin-skel-line is-full"></span><span class="admin-skel-line is-md"></span></section></div>';
+}
+async function signedIn(preloadedSession=null){
+ const rawHash=String(location.hash||'').replace(/^#/,'').trim();
+ const shouldPrefetchOverview=!rawHash||rawHash==='overview';
+ let r=preloadedSession;
+ let ovPromise=null;
+ if(!r){
+  const sessPromise=api('/api/admin/console/session');
+  if(shouldPrefetchOverview){
+   ovPromise=api('/api/admin/console/overview');
+   ovPromise.catch(()=>{});
+  }
+  r=await sessPromise;
+ }else if(shouldPrefetchOverview){
+  ovPromise=api('/api/admin/console/overview');
+  ovPromise.catch(()=>{});
+ }
+ if(!r?.authenticated)throw Error('管理会话未保存，请允许本站Cookie');
+ state.adminSession=r;
+ $('#loginPanel').hidden=true;
+ $('#console').hidden=false;
+ $('#logout').hidden=false;
+ const who=$('#adminWho');
+ if(who){
+  who.textContent=r.mode==='account'?(r.displayName||r.username||'管理员'):'令牌会话';
+  who.hidden=false;
+ }
+ const actOn=Boolean(r.activityEconomy);
+ const chNav=$('#navChallengesBtn');if(chNav)chNav.hidden=!actOn;
+ const vaultNav=$('#navCollectiblesBtn');if(vaultNav)vaultNav.hidden=!actOn;
+ const envPill=$('.environment');
+ if(envPill)envPill.textContent=r.devSite?'● dev.deepchuni.xyz (测试站)':'● deepchuni.xyz';
+ const validViews=['overview','users','leaderboard','samples','announcements','feedback','aliases','traffic','qqbot','cloudflare','rooms','audit',...(actOn?['challenges','collectibles']:[])];
+ const initView=validViews.includes(rawHash)?rawHash:'overview';
+ await view(initView,initView==='overview'?ovPromise:null);
+}
+function table(head,rows,ariaLabel='数据表格'){return '<div class="table-scroll" tabindex="0" role="region" aria-label="'+esc(ariaLabel)+'"><table><thead><tr>'+head.map(x=>'<th scope="col">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';}
 function pages(page,size,total,kind){const last=Math.max(1,Math.ceil(total/size));return '<div class="pagination"><span>共 '+total+' 条 · 第 '+page+' / '+last+' 页</span><div><button data-page="'+kind+'" data-n="'+(page-1)+'" '+(page<=1?'disabled':'')+'>上一页</button><button data-page="'+kind+'" data-n="'+(page+1)+'" '+(page>=last?'disabled':'')+'>下一页</button></div></div>';}
 
 function buildUsersQuery115(override={}){
@@ -157,52 +220,114 @@ async function view(name,prefetchedOverview=null,forceFresh=false){
  if(name!=='traffic'&&typeof stopOpsTimers222==='function')stopOpsTimers222();
  state.view=name;
  const titles={overview:'站点概览',rooms:'联机实时房间',traffic:'实时流量监控',qqbot:'QQ 机器人控制台',cloudflare:'Cloudflare 网络与边缘监控',aliases:'乐曲与曲师/谱师/马甲别名审计',users:'用户管理',leaderboard:'榜单与匿名',samples:'群体样本',feedback:'许愿箱',announcements:'公告管理',challenges:'挑战课题与人工审核',collectibles:'收藏品库、商店与企鹅币',audit:'操作记录'};
- $('#sectionTitle').textContent=titles[name]||'站点管理';
- document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
+ const pageTitle=titles[name]||'站点管理';
+ $('#sectionTitle').textContent=pageTitle;
+ document.title=pageTitle+' · DeepChuni 管理后台';
+ document.querySelectorAll('[data-view]').forEach(b=>{
+  const active=b.dataset.view===name;
+  b.classList.toggle('active',active);
+  if(active){
+   b.setAttribute('aria-current','page');
+   if(b.closest('nav')&&typeof b.scrollIntoView==='function')b.scrollIntoView({block:'nearest',inline:'nearest'});
+  }else{
+   b.removeAttribute('aria-current');
+  }
+ });
  status('');
  const warmPath=name==='overview'?'/api/admin/console/overview':name==='users'?buildUsersQuery115():name==='samples'?'/api/admin/samples':name==='leaderboard'?'/api/admin/console/anonymous':null;
- const isWarm=!forceFresh&&((name==='overview'&&prefetchedOverview)||(warmPath&&adminApiCache166.get(warmPath)?.expires>Date.now()));
- if(!isWarm)$('#content').innerHTML='<div class="loading">正在读取…</div>';
+ const hasResolvedPrefetch=!forceFresh&&name==='overview'&&prefetchedOverview&&typeof prefetchedOverview.then!=='function';
+ const isWarm=!forceFresh&&(hasResolvedPrefetch||(warmPath&&adminApiCache166.get(warmPath)?.expires>Date.now()));
+ if(!isWarm)$('#content').innerHTML=name==='overview'?overviewSkeletonHtml():'<div class="loading">正在读取…</div>';
  const ticket=++state.request;
  try{
   if(name==='overview'){
-   const d=(!forceFresh&&prefetchedOverview)||await api('/api/admin/console/overview','GET',null,{fresh:forceFresh});
+   const d=(!forceFresh&&prefetchedOverview)?(await prefetchedOverview):await api('/api/admin/console/overview','GET',null,{fresh:forceFresh});
    if(ticket!==state.request)return;
    const st=d.stats||{};
+   const pc=d.providerCounts||{};
    const mpSum=d.mpRooms?.summary||{totalRooms:st.mp_rooms_total||0,publicRooms:st.mp_rooms_public||0,privateRooms:st.mp_rooms_private||0,playingRooms:st.mp_rooms_playing||0,lobbyRooms:st.mp_rooms_lobby||0,finishedRooms:st.mp_rooms_finished||0,totalPlayers:st.mp_players_total||0,onlinePlayers:st.mp_players_online||0};
    updateNavRoomsBadge194(mpSum.totalRooms);
-   const cards=[
-    ['users','注册用户','24h 活跃 '+Number(st.visited_today||0)+' 人 · 7日 '+Number(st.visited_7d||0)+' 人',''],
-    ['total_visits','累计访问次数','全站用户累计访问计数','accent-cyan'],
-    ['sources','绑定数据源','落雪 '+Number(st.lxns_users||0)+' · 水鱼 '+Number(st.fish_users||0)+' · 直连 '+Number(st.direct_users||0)+' · 私服卡号 '+Number(st.private_card_users??(Number(st.rinnet_users||0)+Number(st.shironet_users||0)+Number(st.munet_users||0)))+'（MuNET '+Number(st.munet_users||0)+'） · JSON '+Number(st.json_users||0),'accent-emerald'],
-    ['anonymous_users','榜单匿名用户','不参与排名 '+Number(st.opted_out_users||0)+' 人 · 隐藏等级 '+Number(st.hide_level_users||0)+' 人','accent-violet','jump_anon'],
-    ['sample_charts','样本谱面','在池 '+Number(st.samples||0).toLocaleString()+' 人','accent-cyan'],
-    ['unjoinable_samples','无法加入样本','未绑定/不完整/非国服街机','accent-amber'],
-    ['withdrawn_samples','已撤回样本','主动撤回统计的玩家','accent-amber'],
-    ['feedbacks','心愿留言','玩家评论 '+Number(st.feedback_comments||0)+' 条','accent-rose'],
-    ['announcements','站内公告','新注册用户默认未读红点提醒',''],
-    ['mp_rooms_total','实时联机房间',`公开 ${Number(mpSum.publicRooms||0)} · 私密 ${Number(mpSum.privateRooms||0)} ｜ ${Number(mpSum.totalPlayers||0)} 人（在线 ${Number(mpSum.onlinePlayers||0)}）· 对局中 ${Number(mpSum.playingRooms||0)}`,'accent-emerald','jump_rooms']
+   if(state.adminSession?.activityEconomy&&typeof updateNavChallengesBadge==='function'){
+    updateNavChallengesBadge(st.pending_challenge_reviews||0);
+   }
+   const totalUsers=Math.max(0,Number(st.users)||0);
+   const boundUsers=Math.max(0,totalUsers-(Number(pc.unbound)||0));
+   const avgVisits=totalUsers>0?(Number(st.total_visits||0)/totalUsers).toFixed(1):'0.0';
+   const heroCards=[
+    ['users','注册用户',`24h 活跃 ${Number(st.visited_today||0).toLocaleString()} · 7日 ${Number(st.visited_7d||0).toLocaleString()}`,'users'],
+    ['total_visits','累计访问',`人均 ${avgVisits} 次`,'traffic'],
+    ['sources','绑定数据源',`已绑 ${boundUsers.toLocaleString()} 人 · 未绑 ${Number(pc.unbound||0).toLocaleString()} 人`,'users'],
+    ['sample_charts','样本谱面',`在池 ${Number(st.samples||0).toLocaleString()} 人 · 未入池 ${Number(st.unjoinable_samples||0).toLocaleString()} 人`,'samples']
    ];
+   const privCardTotal=Number(st.private_card_users??(Number(st.rinnet_users||0)+Number(st.shironet_users||0)+Number(st.munet_users||0)));
+   const provRows=[
+    ['lxns','落雪 LXNS',Number(st.lxns_users||0),'is-lxns'],
+    ['private_card',`私服卡号 (Rin ${Number(st.rinnet_users||0)} / Shiro ${Number(st.shironet_users||0)} / Mu ${Number(st.munet_users||0)})`,privCardTotal,'is-priv'],
+    ['direct','直连',Number(st.direct_users||0),'is-direct'],
+    ['json','JSON (MATE)',Number(st.json_users||0),'is-json'],
+    ['fish','水鱼 Fish',Number(st.fish_users||0),'is-fish'],
+    ['unbound','未绑定数据源',Number(pc.unbound||0),'is-unbound']
+   ];
+   const maxProv=Math.max(1,...provRows.map(r=>r[2]));
+   const provDistHtml=provRows.map(([key,label,cnt,cls])=>{
+    const pct=totalUsers>0?Math.round((cnt/totalUsers)*100):0;
+    const barW=cnt>0?Math.max(2,Math.round((cnt/maxProv)*100)):0;
+    return `<button type="button" class="ov-dist-row" data-jump-prov="${esc(key)}"><span class="ov-dist-head"><span class="ov-dist-name">${esc(label)}</span><span class="ov-dist-val"><b>${cnt.toLocaleString()}</b><small>${pct}%</small></span></span><progress class="ov-dist-bar ${cls}" max="100" value="${barW}"></progress></button>`;
+   }).join('');
    const boardSummary=[
     ['rainbow','虹底',st.rainbow_users||0],
     ['platina','白金底',st.platina_users||0],
     ['gold','金底',st.gold_users||0],
     ['silver','银底',st.silver_users||0]
-   ].map(([bk,bl,cnt])=>`<button type="button" class="admin-board-badge115 board-${bk}" data-jump-board="${bk}">${bl} ${Number(cnt)} 人</button>`).join('');
+   ].map(([bk,bl,cnt])=>`<button type="button" class="admin-board-badge115 board-${bk}" data-jump-board="${bk}">${bl} ${Number(cnt).toLocaleString()}</button>`).join('');
+   const warnBanner=Array.isArray(d.warnings)&&d.warnings.length
+    ?`<div class="ov-warn-banner" role="status"><span>部分统计已降级读取：${esc(d.warnings.join(' · '))}</span><button type="button" data-refresh>重新同步</button></div>`
+    :'';
    const mpPreview=Array.isArray(d.mpRooms?.preview)?d.mpRooms.preview:[];
    const mpPreviewHtml=mpPreview.length
-    ?`<section class="panel admin-mp-overview-strip194"><div class="admin-users-summary107"><h3 class="admin-zero-mb194">实时联机房间动态（公开 ${mpSum.publicRooms} · 私密 ${mpSum.privateRooms} · 共 ${mpSum.totalPlayers} 人）</h3><button type="button" class="primary" data-view="rooms">进入实时房间监控 →</button></div>`
-     +table(['房间 / 类型','玩法与节奏','人数','实时进度'],mpPreview.map(rm=>`<tr><td><span class="admin-room-code194">${esc(rm.code)}</span> <b>${esc(rm.name)}</b><div class="admin-tag-strip115"><span class="admin-vis-badge194 ${rm.isPublic?'is-pub':'is-priv'}">${rm.isPublic?'🌐 公开':'🔒 私密'}</span></div></td><td><b>${esc(rm.modeLabel)}</b><small>${esc(rm.poolLabel)} · 线索 ${rm.clueSec}s</small></td><td class="number"><b>${rm.onlineCount}</b> / ${rm.playerCount} <small>在线 / 总人数</small></td><td><span class="admin-room-st194 is-${esc(rm.status)}">${esc(rm.statusLabel)}</span><small>${esc(rm.progressText)}</small></td></tr>`))
+    ?`<section class="panel admin-mp-overview-strip194"><div class="panel-head"><h3>实时联机房间（公开 ${mpSum.publicRooms} · 私密 ${mpSum.privateRooms} · 共 ${mpSum.totalPlayers} 人）</h3><button type="button" data-jump-view="rooms">查看全部</button></div>`
+     +table(['房间 / 可见性','玩法与节奏','人数','实时进度'],mpPreview.map(rm=>`<tr><td><span class="admin-room-code194">${esc(rm.code)}</span> <b>${esc(rm.name)}</b><div class="admin-tag-strip115"><span class="admin-vis-badge194 ${rm.isPublic?'is-pub':'is-priv'}">${rm.isPublic?'公开':'私密'}</span></div></td><td><b>${esc(rm.modeLabel)}</b><small>${esc(rm.poolLabel)} · 线索 ${rm.clueSec}s</small></td><td class="number"><b>${rm.onlineCount}</b> / ${rm.playerCount} <small>在线 / 总人数</small></td><td><span class="admin-room-st194 is-${esc(rm.status)}">${esc(rm.statusLabel)}</span><small>${esc(rm.progressText)}</small></td></tr>`),'实时联机房间动态')
      +'</section>'
     :'';
-   const auditHTML=`<div id="adminHealthAuditMount" class="health-audit-box"><b>运行与存储自检</b> · <span class="muted">正在异步检测…</span></div>`;
-   $('#content').innerHTML='<div class="stats-grid">'+cards.map(([k,label,sub,accent,cta])=>'<article class="stat '+accent+'"><span>'+esc(label)+'</span><b>'+Number(st[k]||0).toLocaleString()+'</b>'+(sub?'<small class="stat-sub107">'+esc(sub)+'</small>':'')+(cta==='jump_anon'?'<button type="button" class="stat-cta115" data-jump-anon>查看匿名用户 →</button>':cta==='jump_rooms'?'<button type="button" class="stat-cta115" data-view="rooms">查看实时房间 →</button>':'')+'</article>').join('')+'</div>'+mpPreviewHtml+'<div class="two-columns"><section class="panel"><h3>运行信息与快捷入口</h3><dl class="info-list"><dt>正式站</dt><dd><a href="https://deepchuni.xyz" target="_blank" rel="noopener">deepchuni.xyz ↗</a></dd><dt>系统版本</dt><dd>'+esc(d.version)+'</dd><dt>数据库</dt><dd>'+esc(d.database)+'</dd><dt>权限</dt><dd>站点管理员</dd></dl><div class="overview-boards115">'+boardSummary+'</div><div class="action-strip"><button data-view="traffic" class="primary">实时流量监控</button><button data-view="qqbot">QQ 机器人</button><button data-view="cloudflare">Cloudflare 监控</button><button data-view="aliases">别名审计</button><button data-view="rooms">实时房间</button><button data-view="users">用户查询</button><button data-refresh>刷新数据</button></div>'+auditHTML+'</section><section class="panel"><h3>数据备份</h3><p class="note">备份包含完整用户数据和配套加密密钥。请仅保存至私有位置。</p><a class="button primary" href="/api/admin/export">下载完整备份 ZIP</a><p class="note">ZIP 包含数据库 SQL、原密钥和图片关联信息。R2 图片需单独备份，恢复说明随包提供。</p></section></div>';
+   const auditHTML=`<div id="adminHealthAuditMount" class="health-audit-box"><div class="health-head"><b>运行与存储自检</b><span class="muted">正在异步检测…</span></div></div>`;
+   $('#content').innerHTML=warnBanner
+    +'<div class="stats-grid">'+heroCards.map(([k,label,sub,target])=>`<article class="stat"><div class="stat-head"><span>${esc(label)}</span><button type="button" class="stat-link" data-jump-view="${target}">查看 →</button></div><b>${Number(st[k]||0).toLocaleString()}</b><small class="stat-sub107">${esc(sub)}</small></article>`).join('')+'</div>'
+    +'<div class="overview-grid">'
+    +'<div class="ov-col-main">'
+    +'<section class="panel"><div class="panel-head"><h3>数据源与玩家分布</h3><button type="button" data-jump-view="users">进入用户管理</button></div>'
+    +'<div class="ov-dist-list">'+provDistHtml+'</div>'
+    +'<div class="ov-sub-section"><div class="ov-sub-label">拥有底板</div><div class="overview-boards115">'+boardSummary+'</div></div>'
+    +'<div class="ov-mini-metrics">'
+    +`<button type="button" class="ov-mini-chip" data-jump-anon><span>榜单匿名</span><b>${Number(st.anonymous_users||0).toLocaleString()}</b><small>不上榜 ${Number(st.opted_out_users||0)} · 隐等级 ${Number(st.hide_level_users||0)}</small></button>`
+    +`<button type="button" class="ov-mini-chip" data-jump-view="samples"><span>已撤回 / 无法加入样本</span><b>${Number(st.withdrawn_samples||0).toLocaleString()} / ${Number(st.unjoinable_samples||0).toLocaleString()}</b><small>在池样本 ${Number(st.samples||0).toLocaleString()} 人</small></button>`
+    +'</div></section>'
+    +mpPreviewHtml
+    +'</div>'
+    +'<div class="ov-col-side">'
+    +'<section class="panel"><div class="panel-head"><h3>社区与实时动态</h3></div>'
+    +'<div class="ov-side-kpis">'
+    +`<button type="button" class="ov-side-kpi" data-jump-view="feedback"><span>心愿留言</span><b>${Number(st.feedbacks||0).toLocaleString()}</b><small>评论 ${Number(st.feedback_comments||0)} 条</small></button>`
+    +`<button type="button" class="ov-side-kpi" data-jump-view="announcements"><span>站内公告</span><b>${Number(st.announcements||0).toLocaleString()}</b><small>未读提醒同步</small></button>`
+    +`<button type="button" class="ov-side-kpi" data-jump-view="rooms"><span>实时联机</span><b>${Number(mpSum.totalRooms||0).toLocaleString()}</b><small>在线 ${Number(mpSum.onlinePlayers||0)} / ${Number(mpSum.totalPlayers||0)} 人</small></button>`
+    +(state.adminSession?.activityEconomy?`<button type="button" class="ov-side-kpi" data-jump-view="challenges"><span>待审课题</span><b>${Number(st.pending_challenge_reviews||0).toLocaleString()}</b><small>人工证明队列</small></button>`:'')
+    +'</div>'
+    +'<div class="ov-quick-grid"><button type="button" data-jump-view="traffic" class="primary">实时流量监控</button><button type="button" data-jump-view="qqbot">QQ 机器人</button><button type="button" data-jump-view="cloudflare">Cloudflare 监控</button><button type="button" data-jump-view="aliases">别名审计</button><button type="button" data-jump-view="leaderboard">榜单与匿名</button><button type="button" data-jump-view="audit">操作记录</button></div>'
+    +'</section>'
+    +'<section class="panel"><div class="panel-head"><h3>运行信息与维护</h3><a class="button" href="/api/admin/export">下载备份 ZIP</a></div>'
+    +'<dl class="info-list"><dt>站点地址</dt><dd><a href="'+esc(d.site||'https://deepchuni.xyz')+'" target="_blank" rel="noopener">'+esc(String(d.site||'https://deepchuni.xyz').replace(/^https?:\/\//,''))+' ↗</a></dd><dt>系统版本</dt><dd class="mono-val">'+esc(d.version)+'</dd><dt>数据库</dt><dd class="mono-val">'+esc(d.database)+'</dd><dt>数据备份</dt><dd>含 SQL、密钥与图片关联（R2 需另备）</dd></dl>'
+    +auditHTML
+    +'</section>'
+    +'</div>'
+    +'</div>';
    api('/api/admin/console/health-audit','GET',null,{fresh:forceFresh}).then(ha=>{
     const box=$('#adminHealthAuditMount');if(!box||ticket!==state.request||state.view!=='overview')return;
-    box.innerHTML=`<b>运行与存储自检</b> · R2 待清理 <strong>${ha.pendingR2Cleanup}</strong> 条（${(ha.pendingR2Bytes/1024).toFixed(1)} KB） · 不合资格样本 <strong>${ha.ineligibleSamples}</strong> 份 · 低于 950k 谱面 <strong>${ha.belowFloorCharts||0}</strong> 条 · 缺摘要数据源 <strong>${ha.missingSummaryMeta}</strong> 份 · 卡住续期 <strong>${ha.stuckRefreshes}</strong> 个<div class="action-strip"><button type="button" id="runHealthRepair" class="primary">一键排空 R2 清理并修复异常</button><button type="button" id="runBackfillSamples">全量重建本站样本池</button></div>`;
+    const hasIssues=(ha.pendingR2Cleanup||0)+(ha.ineligibleSamples||0)+(ha.belowFloorCharts||0)+(ha.missingSummaryMeta||0)+(ha.stuckRefreshes||0)>0;
+    box.innerHTML=`<div class="health-head"><b>运行与存储自检</b><span class="health-badge ${hasIssues?'is-warn':'is-ok'}">${hasIssues?'发现待处理项':'状态正常'}</span></div>`
+     +`<div class="health-metrics"><span>R2 待清理 <strong>${ha.pendingR2Cleanup}</strong>（${(ha.pendingR2Bytes/1024).toFixed(1)} KB）</span><span>不合格样本 <strong>${ha.ineligibleSamples}</strong></span><span>低分谱面 <strong>${ha.belowFloorCharts||0}</strong></span><span>缺摘要 <strong>${ha.missingSummaryMeta}</strong></span><span>卡住续期 <strong>${ha.stuckRefreshes}</strong></span></div>`
+     +`<div class="action-strip"><button type="button" id="runHealthRepair" class="primary">清理 R2 并修复异常</button><button type="button" id="runBackfillSamples">全量重建样本池</button></div>`;
     if($('#runHealthRepair'))$('#runHealthRepair').onclick=async e=>{e.target.disabled=true;try{const rep=await api('/api/admin/console/health-repair','POST',{});status(`已清理 ${rep.cleanedR2||0} 条 R2 记录，移除 ${rep.removedSamples||0} 份不合格样本，清理 ${rep.removedCharts||0} 条低分谱面，补全 ${rep.backfilledMeta||0} 条摘要`);await view('overview',null,true);}catch(ex){status(ex.message,true);e.target.disabled=false;}};
     if($('#runBackfillSamples'))$('#runBackfillSamples').onclick=async e=>{e.target.disabled=true;try{let offset=0,enrolled=0,skipped=0,done=false;while(!done){const r=await api('/api/admin/console/backfill-samples','POST',{offset,limit:15,resetInvalid:offset===0});enrolled+=r.enrolled||0;skipped+=r.skipped||0;offset=r.nextOffset;done=r.done;status(`正在重算并重建样本：${Math.min(offset,r.totalUsers||offset)} / ${r.totalUsers||0}（已纳入 ${enrolled}）…`);}status(`样本池重建完成：纳入 ${enrolled} 份，跳过 ${skipped} 份`);await view('overview',null,true);}catch(ex){status(ex.message,true);e.target.disabled=false;}};
-   }).catch(()=>{const box=$('#adminHealthAuditMount');if(box&&ticket===state.request)box.innerHTML='<b>运行与存储自检</b> · <span class="muted">自检信息暂不可用</span>';});
+   }).catch(()=>{const box=$('#adminHealthAuditMount');if(box&&ticket===state.request)box.innerHTML='<div class="health-head"><b>运行与存储自检</b><span class="muted">自检信息暂不可用</span></div>';});
    return;
   }
   if(name==='rooms'){await roomsView194(ticket,forceFresh);return;}
@@ -224,7 +349,7 @@ async function view(name,prefetchedOverview=null,forceFresh=false){
   }
   if(name==='audit'){await auditView115(ticket);return;}
  }catch(e){
-  if(ticket===state.request){status(e.message,true);$('#content').innerHTML='<div class="panel"><p>暂时无法读取此栏目。</p><button data-refresh>重试</button></div>';}
+  if(ticket===state.request){status(e.message,true);$('#content').innerHTML='<div class="panel admin-error-state"><p>暂时无法读取此栏目。</p><p class="muted">'+esc(e.message||'请稍后重试')+'</p><button type="button" class="primary" data-refresh>重试</button></div>';}
  }
 }
 
@@ -247,25 +372,25 @@ function renderRoomsTable194(data){
    ||(rm.players||[]).some(p=>String(p?.name||'').toLowerCase().includes(q));
  });
  const kpis=`<div class="stats-grid admin-rooms-kpis194">
-  <article class="stat accent-emerald"><span>当前活跃房间</span><b>${Number(sum.totalRooms||0)}</b><small class="stat-sub107">对局中 ${sum.playingRooms||0} · 大厅准备 ${sum.lobbyRooms||0} · 已完赛 ${sum.finishedRooms||0}</small></article>
-  <article class="stat accent-cyan"><span>🌐 公开房间</span><b>${Number(sum.publicRooms||0)}</b><small class="stat-sub107">大厅可见 · 共 ${sum.publicPlayers||0} 人在房</small></article>
-  <article class="stat accent-amber"><span>🔒 私密房间</span><b>${Number(sum.privateRooms||0)}</b><small class="stat-sub107">仅凭码/链接 · 共 ${sum.privatePlayers||0} 人在房</small></article>
-  <article class="stat accent-violet"><span>实时房内人数</span><b>${Number(sum.totalPlayers||0)}</b><small class="stat-sub107">近 60 秒在线 ${sum.onlinePlayers||0} 人</small></article>
+  <article class="stat"><span>当前活跃房间</span><b>${Number(sum.totalRooms||0)}</b><small class="stat-sub107">对局中 ${sum.playingRooms||0} · 大厅准备 ${sum.lobbyRooms||0} · 已完赛 ${sum.finishedRooms||0}</small></article>
+  <article class="stat"><span>公开房间</span><b>${Number(sum.publicRooms||0)}</b><small class="stat-sub107">大厅可见 · 共 ${sum.publicPlayers||0} 人在房</small></article>
+  <article class="stat"><span>私密房间</span><b>${Number(sum.privateRooms||0)}</b><small class="stat-sub107">仅凭码/链接 · 共 ${sum.privatePlayers||0} 人在房</small></article>
+  <article class="stat"><span>实时房内人数</span><b>${Number(sum.totalPlayers||0)}</b><small class="stat-sub107">近 60 秒在线 ${sum.onlinePlayers||0} 人</small></article>
  </div>`;
  const visTabs=[
   ['all','全部房间',sum.totalRooms||0],
-  ['public','🌐 公开房间',sum.publicRooms||0],
-  ['private','🔒 私密房间',sum.privateRooms||0]
+  ['public','公开房间',sum.publicRooms||0],
+  ['private','私密房间',sum.privateRooms||0]
  ].map(([k,lbl,cnt])=>`<button type="button" class="admin-prov-tab107 ${state.roomVis===k?'active':''}" data-room-vis="${k}"><span>${lbl}</span><b>${cnt}</b></button>`).join('');
  const updatedStr=new Date(Number(data?.serverNow||sum.updatedAt||Date.now())).toLocaleTimeString('zh-CN',{hour12:false});
  const bodyHtml=filtered.length
   ?table(['房间 / 可见性','玩法与节奏','人数与成员','实时进度','活跃与过期'],filtered.map(rm=>{
    const ttlMin=rm.expiresAt?Math.max(0,Math.ceil((rm.expiresAt-Date.now())/60000)):null;
-   const membersHtml=(rm.players||[]).map(p=>`<span class="admin-room-member194 ${p.online?'is-on':'is-off'}" title="${p.online?'在线':'离线'} · ${p.score||0}分"><i class="admin-dot194"></i>${p.isHost?'👑 ':''}${esc(p.name)}<em>${p.score||0}</em></span>`).join('');
+   const membersHtml=(rm.players||[]).map(p=>`<span class="admin-room-member194 ${p.online?'is-on':'is-off'}" title="${p.online?'在线':'离线'} · ${p.score||0}分"><i class="admin-dot194"></i>${p.isHost?'[房主] ':''}${esc(p.name)}<em>${p.score||0}</em></span>`).join('');
    const pct=Math.max(0,Math.min(100,Number(rm.progressPct)||0));
    const remTxt=rm.remainingSec!=null?` · 剩余 ${rm.remainingSec}s`:'';
    return `<tr>
-    <td><div><span class="admin-room-code194">${esc(rm.code)}</span> <b>${esc(rm.name)}</b></div><div class="admin-tag-strip115"><span class="admin-vis-badge194 ${rm.isPublic?'is-pub':'is-priv'}">${rm.isPublic?'🌐 公开':'🔒 私密'}</span><span class="badge">房主 ${esc(rm.hostName)}</span></div></td>
+    <td><div><span class="admin-room-code194">${esc(rm.code)}</span> <b>${esc(rm.name)}</b></div><div class="admin-tag-strip115"><span class="admin-vis-badge194 ${rm.isPublic?'is-pub':'is-priv'}">${rm.isPublic?'公开':'私密'}</span><span class="badge">房主 ${esc(rm.hostName)}</span></div></td>
     <td><b>${esc(rm.modeLabel)}</b><small>${esc(rm.poolLabel)}</small><small>线索 ${rm.clueSec}s · 冲刺 ${rm.sprintSec}s · 揭晓 ${rm.revealSec}s · 单轮 ${rm.turnSec}s</small></td>
     <td><div class="number"><b>${rm.onlineCount}</b> / ${rm.playerCount} <small class="admin-inline-sub194">/ ${rm.maxPlayers} 人（在线/总）</small></div><div class="admin-room-members194">${membersHtml}</div></td>
     <td class="admin-room-prog-cell194"><div class="admin-room-prog-top194"><span class="admin-room-st194 is-${esc(rm.status)}">${esc(rm.statusLabel)}</span><small>${esc(rm.roundNo)}/${esc(rm.rounds)} 轮${esc(remTxt)}</small></div><div class="admin-room-prog-text194">${esc(rm.progressText)}</div><progress class="admin-room-prog194" max="100" value="${pct}"></progress></td>
@@ -340,11 +465,12 @@ async function users(ticket=++state.request,forceFresh=false){
   const privBandCnt=b.private_card??((b.rinnet||0)+(b.shironet||0)+(b.munet||0));
   if(privBandCnt)srcParts.push(`私服卡号 ${privBandCnt}${b.munet?` (MuNET ${b.munet})`:''}`);
   if(b.json)srcParts.push(`JSON ${b.json}`);
-  return `<button type="button" class="admin-band-chip107 ${tier} ${state.ratingBand===b.band?'active':''}" data-band-filter="${esc(b.band)}" title="点击筛选 ${esc(b.label)} 分段玩家"><div class="band-top107"><span class="band-label107">${esc(b.label)}</span><b class="band-count107">${b.count} 人</b></div>${isUnrated?'':`<div class="band-bar-track107"><i class="band-bar-fill107" style="width:${pct}%"></i></div>`}<small class="band-src-meta107">${srcParts.length?srcParts.join(' · '):(isUnrated?'暂无有效定数成绩':'—')}</small></button>`;
+  const barHtml=isUnrated?'':`<progress class="band-bar-progress" max="100" value="${pct}"></progress>`;
+  return `<button type="button" class="admin-band-chip107 ${tier} ${state.ratingBand===b.band?'active':''}" data-band-filter="${esc(b.band)}" title="点击筛选 ${esc(b.label)} 分段玩家"><div class="band-top107"><span class="band-label107">${esc(b.label)}</span><b class="band-count107">${b.count} 人</b></div>${barHtml}<small class="band-src-meta107">${srcParts.length?srcParts.join(' · '):(isUnrated?'暂无有效定数成绩':'—')}</small></button>`;
  }).join('')}</div>`:''}</div>`:'';
 
  const advCount=activeAdvFilterCount115();
- const advHtml=`<div class="admin-adv-wrap115"><div class="admin-adv-head115"><div class="admin-adv-title115"><span>多维高级筛选</span>${advCount?`<span class="admin-adv-active-count115">已启用 ${advCount} 项</span>`:'<span class="muted">隐私 · 底板 · 样本 · 活跃度 · Rating 区间</span>'}</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-toggle-adv>${state.advOpen?'收起筛选 ▴':'展开筛选 ▾'}</button><button type="button" id="exportUsersCsv115">导出 CSV</button></div></div>${state.advOpen?`<div class="admin-adv-grid115">
+ const advHtml=`<div class="admin-adv-wrap115"><div class="admin-adv-head115"><div class="admin-adv-title115"><span>多维高级筛选</span>${advCount?`<span class="admin-adv-active-count115">已启用 ${advCount} 项</span>`:'<span class="muted">隐私 · 底板 · 样本 · 活跃度 · Rating 区间</span>'}</div><div class="admin-adv-actions"><button type="button" data-toggle-adv>${state.advOpen?'收起筛选':'展开筛选'}</button><button type="button" id="exportUsersCsv115">导出 CSV</button></div></div>${state.advOpen?`<div class="admin-adv-grid115">
   <label class="admin-adv-field115">榜单隐私<select id="adminPrivacyFilter">
    <option value="all"${state.privacy==='all'?' selected':''}>全部 (${prc.all})</option>
    <option value="anonymous"${state.privacy==='anonymous'?' selected':''}>匿名上榜 (${prc.anonymous})</option>
@@ -486,24 +612,24 @@ async function leaderboardView115(ticket=++state.request,forceFresh=false){
    <button type="button" class="${state.lbOnlyAnon?'primary':''}" data-lb-only-anon>${state.lbOnlyAnon?'✓ 仅看匿名上榜 ('+(lbData?.anonymousInTop100||0)+')':'仅看匿名上榜 ('+(lbData?.anonymousInTop100||0)+')'}</button>
    <button type="button" data-refresh>刷新快照</button>
   </div>
-  <p class="note" style="margin:0 0 12px">快照日期：<b>${esc(lbData?.dayKey||'—')}</b> · 有效入榜 <b>${Number(lbData?.totalEligible||0)}</b> 人 · Top 100 中匿名 <b>${Number(lbData?.anonymousInTop100||0)}</b> 人 · 全部匿名上榜 <b>${Number(lbData?.totalAnonymousRanked||0)}</b> 人 · 不参与排名 <b>${Number(lbData?.optedOutCount||0)}</b> 人。</p>`
+  <p class="note admin-note-mb">快照日期：<b>${esc(lbData?.dayKey||'—')}</b> · 有效入榜 <b>${Number(lbData?.totalEligible||0)}</b> 人 · Top 100 中匿名 <b>${Number(lbData?.anonymousInTop100||0)}</b> 人 · 全部匿名上榜 <b>${Number(lbData?.totalAnonymousRanked||0)}</b> 人 · 不参与排名 <b>${Number(lbData?.optedOutCount||0)}</b> 人。</p>`
   +(rows.length?table(['排名','公开榜单展示名','真实用户（仅后台可见）','底板',isOp?'OP / 达成率':'国服 Rating','操作'],rows.map(r=>{
    const isAnon=r.mode==='anonymous';
    const scoreText=isOp?`<b>${r.op!=null?Number(r.op).toFixed(2):'—'}</b><small>${r.opPct!=null?Number(r.opPct).toFixed(2)+'%':'—'}</small>`:`<b>${r.rating!=null?Number(r.rating).toFixed(2):'—'}</b>`;
    return '<tr'+(isAnon?' class="admin-lb-row-anon115"':'')+'><td class="number">#'+r.rank+(r.tied?' <small>并列</small>':'')+'</td><td><b>'+esc(r.publicName)+'</b><div class="admin-tag-strip115">'+(isAnon?'<span class="admin-priv-badge115 priv-anon">匿名上榜</span>':'<span class="admin-priv-badge115 priv-public">公开</span>')+(r.hideLevel?'<span class="admin-priv-badge115 priv-hidelv">隐藏等级</span>':'')+(r.sourceOrigin?providerBadge107(r.sourceOrigin):'')+'</div></td><td><button class="user-name-link" data-user="'+esc(r.userId)+'">'+esc(r.playerName||r.displayName)+'</button><small>@'+esc(r.username)+' · 显示名 '+esc(r.displayName)+'</small></td><td>'+boardBadge115(r.board)+'</td><td class="number">'+scoreText+'</td><td><button data-user="'+esc(r.userId)+'">查看资料卡</button></td></tr>';
   })):'<p class="empty">当前筛选条件下无匹配上榜记录</p>');
   if((lbData?.optedOut||[]).length&&!state.lbOnlyAnon&&!q){
-   bodyHtml+='<h3 style="margin-top:20px">已设为「不参与排名」的符合条件玩家 ('+lbData.optedOut.length+')</h3>'+table(['真实用户','游戏昵称','底板','OP / Rating','操作'],lbData.optedOut.map(o=>'<tr><td><button class="user-name-link" data-user="'+esc(o.userId)+'">'+esc(o.displayName)+'</button><small>@'+esc(o.username)+'</small></td><td>'+esc(o.playerName)+(o.sourceOrigin?' '+providerBadge107(o.sourceOrigin):'')+'</td><td>'+boardBadge115(o.board)+'</td><td class="number">'+(o.opPct!=null?Number(o.opPct).toFixed(2)+'%':'—')+' / '+(o.rating!=null?Number(o.rating).toFixed(2):'—')+'</td><td><button data-user="'+esc(o.userId)+'">查看资料卡</button></td></tr>'));
+   bodyHtml+='<h3 class="admin-sub-h3">已设为「不参与排名」的符合条件玩家 ('+lbData.optedOut.length+')</h3>'+table(['真实用户','游戏昵称','底板','OP / Rating','操作'],lbData.optedOut.map(o=>'<tr><td><button class="user-name-link" data-user="'+esc(o.userId)+'">'+esc(o.displayName)+'</button><small>@'+esc(o.username)+'</small></td><td>'+esc(o.playerName)+(o.sourceOrigin?' '+providerBadge107(o.sourceOrigin):'')+'</td><td>'+boardBadge115(o.board)+'</td><td class="number">'+(o.opPct!=null?Number(o.opPct).toFixed(2)+'%':'—')+' / '+(o.rating!=null?Number(o.rating).toFixed(2):'—')+'</td><td><button data-user="'+esc(o.userId)+'">查看资料卡</button></td></tr>'));
   }
  }else{
   const wishes=anonData.anonWishes||[],comments=anonData.anonComments||[];
-  bodyHtml='<h3 style="margin-top:4px">匿名心愿 ('+wishes.length+')</h3>'
+  bodyHtml='<h3 class="admin-sub-h3-tight">匿名心愿 ('+wishes.length+')</h3>'
    +(wishes.length?table(['编号 / 匿名代号','真实提交账号','内容','范围','时间'],wishes.map(w=>'<tr><td>#'+w.id+'<small>'+esc(w.username||w.anon_avatar_name||'匿名')+'</small></td><td>'+(w.user_id?'<button class="user-name-link" data-user="'+esc(w.user_id)+'">'+esc(w.real_display_name||w.real_username)+'</button><small>@'+esc(w.real_username)+'</small>':'<span class="muted">游客</span>')+'</td><td><div class="feedback-content">'+richAdminHtml(w.content)+'</div></td><td>'+(w.is_public?'公开':'仅管理员')+'</td><td>'+esc(w.created_at)+'</td></tr>')):'<p class="empty">暂无匿名心愿</p>')
-   +'<h3 style="margin-top:22px">匿名评论 ('+comments.length+')</h3>'
+   +'<h3 class="admin-sub-h3">匿名评论 ('+comments.length+')</h3>'
    +(comments.length?table(['编号 / 匿名代号','真实提交账号','评论内容','所属心愿','时间'],comments.map(c=>'<tr><td>#'+c.id+'<small>'+esc(c.username||'匿名')+'</small></td><td>'+(c.user_id?'<button class="user-name-link" data-user="'+esc(c.user_id)+'">'+esc(c.real_display_name||c.real_username)+'</button><small>@'+esc(c.real_username)+'</small>':'<span class="muted">游客</span>')+'</td><td><div class="feedback-content">'+richAdminHtml(c.content)+'</div></td><td>#'+c.feedback_id+'<small>'+esc(window.DeepRichText?DeepRichText.excerpt(c.wish_content,48):(c.wish_content||'').slice(0,48))+'</small></td><td>'+esc(c.created_at)+'</td></tr>')):'<p class="empty">暂无匿名评论</p>');
  }
 
- $('#content').innerHTML='<section class="panel"><div class="admin-users-summary107"><h3 style="margin:0">榜单隐私与匿名用户透视</h3><div class="admin-visit-pill107">匿名上榜 <b>'+sum.anonymous+'</b> 人 · 不参与排名 <b>'+sum.off+'</b> 人 · 隐藏等级 <b>'+sum.hideLevel+'</b> 人</div></div>'+subNav+bodyHtml+'</section>';
+ $('#content').innerHTML='<section class="panel"><div class="admin-users-summary107"><h3 class="admin-zero-mb194">榜单隐私与匿名用户透视</h3><div class="admin-visit-pill107">匿名上榜 <b>'+sum.anonymous+'</b> 人 · 不参与排名 <b>'+sum.off+'</b> 人 · 隐藏等级 <b>'+sum.hideLevel+'</b> 人</div></div>'+subNav+bodyHtml+'</section>';
  window.DeepRichText?.paint($('#content'));
  if($('#lbAnonFilter115'))$('#lbAnonFilter115').onchange=e=>{state.lbAnonFilter=e.target.value;leaderboardView115();};
  if($('#lbAnonSearch115'))$('#lbAnonSearch115').oninput=e=>{state.lbQ=e.target.value;leaderboardView115();};
@@ -530,7 +656,7 @@ async function samplesView115(ticket=++state.request,forceFresh=false){
   else if(state.sampleSort==='charts_desc')list=[...list].sort((a,b)=>(Number(b.chartCount)||0)-(Number(a.chartCount)||0));
   bodyHtml=table(['用户','版本 / 拟合 Rating','样本谱面','提交时间','操作'],list.map(s=>'<tr><td><button class="user-name-link" data-user="'+esc(s.userId)+'">'+esc(s.displayName)+'</button><small>@'+esc(s.username)+'</small></td><td>'+esc(s.version)+' / '+esc(s.rating!=null?Number(s.rating).toFixed(2):s.ratingBand)+'</td><td class="number">'+esc(s.chartCount)+'</td><td>'+esc(date(s.submittedAt))+'</td><td><button class="danger" data-withdraw="'+esc(s.sampleKey)+'" data-name="'+esc(s.username)+'">撤回样本</button></td></tr>'))+'<p class="note">已入池共 '+d.total+' 份样本（当前匹配 '+list.length+' 份）；无法加入 '+sum.unjoinable+' 人、已撤回 '+sum.withdrawn+' 人。</p>';
  }
- $('#content').innerHTML='<section class="panel"><h3 style="margin-bottom:12px">本站样本池状态分区</h3>'+subNav+filterBar+bodyHtml+'</section>';
+ $('#content').innerHTML='<section class="panel"><h3 class="admin-sub-h3-mb">本站样本池状态分区</h3>'+subNav+filterBar+bodyHtml+'</section>';
  if($('#sampleSearch115'))$('#sampleSearch115').oninput=e=>{state.sampleQ=e.target.value;samplesView115();};
  if($('#sampleSort115'))$('#sampleSort115').onchange=e=>{state.sampleSort=e.target.value;samplesView115();};
 }
@@ -559,7 +685,7 @@ async function userDetail(id){
     <small>${lp.hideLevel?'已隐藏玩家等级':'正常显示玩家等级'} · 样本池：${({enrolled:'已入池',withdrawn:'已撤回',unjoinable:'未入池'}[d.user.sampleStatus]||'未入池')}${(d.user.anonWishCount||d.user.anonCommentCount)?` · 匿名心愿 ${d.user.anonWishCount} / 匿名评论 ${d.user.anonCommentCount}`:''}</small>
    </div>
   </div>
-  <div class="admin-tag-strip115" style="margin-top:0">${privacyBadges115(lp,true)}${sampleBadge115(d.user.sampleStatus)}</div>
+  <div class="admin-tag-strip115 admin-tag-strip-flush">${privacyBadges115(lp,true)}${sampleBadge115(d.user.sampleStatus)}</div>
  </section>`;
 
  $('#detailContent').innerHTML='<section id="adminPlayerCard87" aria-live="polite">正在读取资料卡…</section>'+privacyCardHtml+'<form id="userProfileForm"><div class="two-columns"><div><label for="editDisplay">显示名称</label><input id="editDisplay" required maxlength="32" value="'+esc(d.user.display_name)+'"></div><div><label for="editQQ">联系QQ</label><input id="editQQ" inputmode="numeric" value="'+esc(d.user.qq||'')+'"></div></div><p class="note">联系QQ与第三方登录身份分开管理。不会展示密码或绑定密钥。</p><button class="primary">保存账号资料</button></form><dl class="info-list"><dt>账号ID</dt><dd>'+esc(d.user.id)+'</dd><dt>访问次数</dt><dd><b>'+Number(d.user.visit_count||0).toLocaleString()+'</b> 次（累计登录 '+Number(d.user.login_count||0)+' 次）</dd><dt>最近访问</dt><dd>'+esc(d.user.last_visit_at?date(d.user.last_visit_at):'尚未记录')+'</dd><dt>最近同步时间</dt><dd>'+esc(d.user.last_sync?date(d.user.last_sync):'尚未同步')+'</dd><dt>注册时间</dt><dd>'+esc(date(d.user.created_at))+'</dd><dt>有效登录</dt><dd>'+Number(d.user.sessions)+' 个会话</dd><dt>第三方身份</dt><dd>'+esc(d.user.methods.join(' / ')||'未关联')+'</dd></dl><h3>绑定档案</h3>'+table(['数据源类型','玩家 / 好友码','Rating / 拟合 B50','绑定时间','同步时间','操作'],d.sources.map(s=>'<tr><td>'+providerBadge107(s.provider)+'</td><td><b>'+esc(s.playerName||'—')+'</b><small>'+esc(s.friend_code)+'</small></td><td class="number">'+(s.rating!=null?'<b>'+Number(s.rating).toFixed(2)+'</b><small>'+esc(s.ratingScopeLabel||'B50')+'</small>':'—')+'<small class="admin-source-fitted108" data-source-fitted="'+esc(s.id)+'">'+(s.fittedRating!=null?'拟合 B50: '+Number(s.fittedRating).toFixed(2):'')+'</small></td><td>'+esc(s.bound_at?date(s.bound_at):'历史未记录')+'</td><td>'+esc(date(s.synced_at))+'</td><td><div class="row-actions"><button data-source="'+esc(s.id)+'">查看 / 修订成绩</button><button class="danger" data-unbind="'+esc(s.id)+'">解绑</button></div></td></tr>'))+'<div class="action-strip"><button data-revoke>注销该账号全部登录</button><button data-password>重置用户密码</button><button class="danger" data-delete-user>删除账号</button></div>';
@@ -610,10 +736,11 @@ document.addEventListener('submit',async e=>{
  e.preventDefault();
  const button=e.target.querySelector('button[type=submit],button:not([type])');
  if(button?.disabled)return;
- if(button)button.disabled=true;
+ const origText=button?button.textContent:'';
+ if(button){button.disabled=true;if(id==='accountLoginForm'||id==='loginForm')button.textContent='登录中…';}
  try{
-  if(id==='accountLoginForm'){$('#accountLoginError').textContent='';await api('/api/admin/console/account-login','POST',{username:$('#adminUsername').value,password:$('#adminPassword').value});$('#adminPassword').value='';await signedIn();}
-  if(id==='loginForm'){$('#loginError').textContent='';await api('/api/admin/console/login','POST',{token:$('#adminToken').value});$('#adminToken').value='';await signedIn();}
+  if(id==='accountLoginForm'){$('#accountLoginError').textContent='';const res=await api('/api/admin/console/account-login','POST',{username:$('#adminUsername').value,password:$('#adminPassword').value});$('#adminPassword').value='';await signedIn(res?.session||null);}
+  if(id==='loginForm'){$('#loginError').textContent='';const res=await api('/api/admin/console/login','POST',{token:$('#adminToken').value});$('#adminToken').value='';await signedIn(res?.session||null);}
   if(id==='userSearchForm'){state.q=$('#userSearch').value.trim();state.page=1;await users();}
   if(id==='userProfileForm'){await api('/api/admin/console/profile','PATCH',{userId:state.user.id,displayName:$('#editDisplay').value,qq:$('#editQQ').value});status('账号资料已保存');await userDetail(state.user.id);}
   if(id==='scoreEditForm'){await scoreAction(state.editScore,'PATCH',{score:Number($('#scoreValue').value),full_combo:$('#scoreCombo').value||null,full_chain:$('#scoreChain').value||null});$('#scoreEditDialog').close();}
@@ -624,7 +751,7 @@ document.addEventListener('submit',async e=>{
   else if(id==='scoreEditForm')$('#scoreError').textContent=error.message;
   else if(id==='confirmForm')$('#confirmError').textContent=error.message;
   else status(error.message,true);
- }finally{if(button)button.disabled=false;}
+ }finally{if(button){button.disabled=false;if(origText)button.textContent=origText;}}
 });
 
 document.addEventListener('click',async e=>{
@@ -632,6 +759,8 @@ document.addEventListener('click',async e=>{
  try{
   if(b.dataset.close){$('#'+b.dataset.close).close();if(b.dataset.close==='resultDialog')$('#resultValue').textContent='';return;}
   if(b.dataset.view){await view(b.dataset.view);return;}
+  if(b.dataset.jumpView){await view(b.dataset.jumpView);return;}
+  if(b.dataset.jumpProv){state.provider=b.dataset.jumpProv;state.privacy='all';state.page=1;await view('users');return;}
   if(b.hasAttribute('data-jump-anon')){state.privacy='anonymous';state.provider='all';state.page=1;state.advOpen=true;await view('users');return;}
   if(b.dataset.jumpBoard){state.board=b.dataset.jumpBoard;state.provider='all';state.privacy='all';state.page=1;state.advOpen=true;await view('users');return;}
   if(b.dataset.sampleTab){state.sampleTab=b.dataset.sampleTab;await view('samples');return;}
@@ -641,7 +770,7 @@ document.addEventListener('click',async e=>{
   if(b.hasAttribute('data-toggle-bands')){state.bandsOpen=!state.bandsOpen;await users();return;}
   if(b.hasAttribute('data-quick-anon')){state.privacy=state.privacy==='anonymous'?'all':'anonymous';if(state.privacy==='anonymous')state.advOpen=true;state.page=1;await users();return;}
   if(b.hasAttribute('data-audit-reset')){state.auditAction='all';state.auditQ='';state.auditPage=1;await auditView115();return;}
-  if(b.hasAttribute('data-refresh')){clearAdminApiCache166();await view(state.view,null,true);return;}
+  if(b.hasAttribute('data-refresh')||b.hasAttribute('data-reload-view')){clearAdminApiCache166();await view(state.view,null,true);return;}
   if(b.dataset.page){
    if(b.dataset.page==='users'){state.page=Number(b.dataset.n);await users();}
    if(b.dataset.page==='scores'){state.scorePage=Number(b.dataset.n);await scores();}
@@ -676,4 +805,12 @@ $('#scoreDiff').onchange=async()=>{state.scorePage=1;try{await scores();}catch(e
 if($('#scoreStatusFilter'))$('#scoreStatusFilter').onchange=async()=>{state.scorePage=1;try{await scores();}catch(e){status(e.message,true);}};
 if($('#scoreSortSelect'))$('#scoreSortSelect').onchange=async()=>{state.scorePage=1;try{await scores();}catch(e){status(e.message,true);}};
 $('#resultDialog').addEventListener('close',()=>{$('#resultValue').textContent='';});
+if(typeof HTMLDialogElement==='function'&&!('closedBy' in HTMLDialogElement.prototype)){
+ const outside=(e,dlg)=>{const r=dlg.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;};
+ for(const dlg of document.querySelectorAll('dialog[closedby="any"]')){
+  let downOutside=false;
+  dlg.addEventListener('pointerdown',e=>{downOutside=outside(e,dlg);});
+  dlg.addEventListener('pointerup',e=>{if(downOutside&&outside(e,dlg))dlg.close();downOutside=false;});
+ }
+}
 signedIn().catch(e=>{signedOut();if(!e.message.includes('先登录'))$('#accountLoginError').textContent=e.message;});
