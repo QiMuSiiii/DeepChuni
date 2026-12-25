@@ -69,7 +69,7 @@ const DEMO_HOME_LABELS={
  'sample-rainbow':'虹底','sample-kiwami':'虹极底','sample-platina':'白金底','sample-gold':'金底','sample-silver':'银底',
  'sample-extreme92':'虹极','sample-entry92':'上虹玩家','sample-15892':'新手','theory-versex':'全理论值'
 };
-const DEMO_PRESETS=[...[...DEMO_SAMPLES,...RATING_DEMOS92].map(p=>({...p,sample:true})),{id:'theory-versex',name:'全理论值',theoretical:true,board:'rainbow',score:1010000,lamp:'alljusticecritical',avatar:'avatar-verse-x-god',description:'全谱理论值'},{id:'perfect',name:'全理论值',board:'rainbow',score:1010000,lamp:'alljusticecritical'},{id:'high',name:'高水平虹',board:'rainbow',score:1009800,lamp:'alljustice'},{id:'entry',name:'刚上虹',board:'rainbow',score:1009700,lamp:'alljustice'},{id:'platina',name:'白金',board:'platina',score:1009000,lamp:'alljustice'},{id:'gold',name:'金',board:'gold',score:1006000,lamp:'fullcombo'},{id:'silver',name:'银',board:'silver',score:1001000,lamp:'fullcombo'},{id:'regular',name:'进阶玩家',board:'none',score:990000,lamp:null},{id:'beginner',name:'新手',board:'none',score:965000,lamp:null}];
+const DEMO_PRESETS=[...[...DEMO_SAMPLES,...RATING_DEMOS92].map(p=>({...p,sample:true})),{id:'theory-versex',name:'全理论值',theoretical:true,board:'rainbow',score:1010000,lamp:'alljusticecritical',avatar:'avatar-verse-x-god',description:'全谱理论值'},{id:'perfect',name:'全理论值',board:'rainbow',score:1010000,lamp:'alljusticecritical'},{id:'high',name:'高水平虹',board:'rainbow',score:1009800,lamp:'alljustice'},{id:'entry',name:'刚上虹',board:'rainbow',score:1009700,lamp:'alljustice'},{id:'platina',name:'白金',board:'platina',score:1009650,lamp:'alljustice'},{id:'gold',name:'金',board:'gold',score:1006000,lamp:'fullcombo'},{id:'silver',name:'银',board:'silver',score:1001000,lamp:'fullcombo'},{id:'regular',name:'进阶玩家',board:'none',score:990000,lamp:null},{id:'beginner',name:'新手',board:'none',score:965000,lamp:null}];
 function isTheoreticalDemo(a){return demoIdentity(a)&&DEMO_PRESETS.some(p=>p.id===a.demoId&&p.theoretical);}
 function demoPresetLabel(p){return p.previewLabel||(p.theoretical?'全理论值':({silver:'银底',gold:'金底',platina:'白金底',rainbow:'虹底',kiwami:'虹极底'}[p.board]))||p.name;}
 function personalDemoPresets(){return DEMO_PREVIEW_ORDER92.map(id=>DEMO_PRESETS.find(p=>p.id===id));}
@@ -145,34 +145,56 @@ function demoChartNotes(c){
  const d=Number(c.level_index),cv=Number.isFinite(c.constant)?c.constant:12;
  return Math.round(d===0?280+cv*35:d===1?450+cv*50:d===2?600+cv*85:900+Math.max(0,cv-10)*320);
 }
-// Enforce real CHUNITHM note-count physics: no impossible 1-Justice void, 1-Attack cap on FC, 1-Miss cap on clear.
-function demoFinalizeScoreLamp(rawScore,wantLamp,notes,floor=0){
+function demoPhi(x){return 1/(1+Math.exp(-1.702*Math.max(-6,Math.min(6,x))));}
+function demoGaussStream(pSeed,id,d,s1,s2){const u1=Math.max(1e-6,demoU01(pSeed,id,d,s1)),u2=demoU01(pSeed,id,d,s2);return Math.max(-2.6,Math.min(2.6,Math.sqrt(-2*Math.log(u1))*Math.cos(6.283185307179586*u2)));}
+const DEMO_MIN_AJ_SCORE=1009500;
+// Enforce real CHUNITHM note-count physics & AJ realism: AJ is strictly >= 1,009,500, no 1-Justice void, 1-Attack cap on FC, 1-Miss cap on clear.
+function demoFinalizeScoreLamp(rawScore,wantLamp,notes,floor=0,uTail=0.5){
  const n=Math.max(100,notes||1600),oneJ=1010000-Math.ceil(10000/n),oneA=1010000-Math.ceil(510000/n),oneM=1010000-Math.ceil(1010000/n);
  let s=Math.max(Math.max(600000,floor),Math.min(1010000,Math.round(rawScore))),lp=wantLamp;
- if(lp==='alljusticecritical'||s>=1010000)return {score:1010000,full_combo:'alljusticecritical'};
+ if(lp==='alljusticecritical')return {score:1010000,full_combo:'alljusticecritical'};
  if(lp==='alljustice'){
-  if(s<1000000)lp=s>=975000?'fullcombo':null;
-  else{const j=Math.max(1,Math.round((1010000-Math.min(oneJ,s))*n/10000));return {score:Math.max(Math.max(1000000,floor),Math.min(oneJ,Math.floor(1010000-j*10000/n))),full_combo:'alljustice'};}
+  if(s<DEMO_MIN_AJ_SCORE)lp=s>=990000?'fullcombo':null;
+  else{
+   const minAj=Math.max(DEMO_MIN_AJ_SCORE,floor);
+   const jMax=Math.max(1,Math.floor((1010000-minAj)*n/10000));
+   const j=Math.max(1,Math.min(jMax,Math.round((1010000-Math.min(oneJ,s))*n/10000)));
+   const sc=Math.floor(1010000-j*10000/n);
+   return {score:Math.max(minAj,Math.min(oneJ,sc)),full_combo:'alljustice'};
+  }
  }
  if(lp==='fullcombo'){
-  if(s>oneA)s=Math.max(floor,oneA-Math.round(Math.max(0,(s-oneA)*0.15)));
-  if(s<950000)lp=null;
-  else return {score:Math.max(Math.max(500000,floor),s>oneJ?oneJ:s),full_combo:'fullcombo'};
+  if(floor>oneA)return demoFinalizeScoreLamp(Math.max(DEMO_MIN_AJ_SCORE,floor),'alljustice',n,floor,uTail);
+  if(s>oneA)s=Math.max(floor,oneA-Math.round(Math.max(0,(s-oneA)*0.18)+uTail*110));
+  if(s<990000&&floor<990000)lp=null;
+  else return {score:Math.max(Math.max(500000,floor),Math.min(oneA,s)),full_combo:'fullcombo'};
  }
- if(s>oneM)s=Math.max(floor,Math.min(oneM,s));
+ if(s>oneM){
+  if(floor>oneM)return floor<=oneA?{score:Math.max(floor,Math.min(oneA,s)),full_combo:'fullcombo'}:demoFinalizeScoreLamp(Math.max(DEMO_MIN_AJ_SCORE,floor),'alljustice',n,floor,uTail);
+  s=Math.max(floor,oneM-Math.round(uTail*180));
+ }
  return {score:s>oneJ&&s<1010000?oneJ:s,full_combo:null};
 }
+function demoAjScore(effC,ajTight,uAj,notes,floor=0){
+ const n=Math.max(100,notes||1600),oneJ=1010000-Math.ceil(10000/n),minAj=Math.max(DEMO_MIN_AJ_SCORE,floor);
+ // Realistic AJ Justice deficit: strictly <= 500 pts (score >= 1,009,500), natural right-skewed tail across [1,009,500, oneJ].
+ const diffScale=Math.max(0.30,Math.min(1.55,0.44+Math.max(0,effC-10.2)*0.185));
+ const maxDef=Math.min(500,Math.max(95,Math.round(480*diffScale*ajTight)));
+ const baseDef=Math.min(maxDef-20,Math.round(22*diffScale*ajTight));
+ const def=baseDef+Math.pow(1-Math.max(0,Math.min(1,uAj)),1.22)*(maxDef-baseDef);
+ return Math.max(minAj,Math.min(oneJ,1010000-def));
+}
 const DEMO_EXP_X=[8,11,12.5,13.5,14.5],DEMO_MAS_X=[11,12.5,13.5,14.2,14.8,15.1,15.4,15.6,15.9];
-// [opTarget,floor,play0-4,playMFlat,bas,adv,expDef10,expSd,masDef10,masSd,b30Push,ajcFlat,ajFlat,fcFlat]
+// [opTarget,floor,play0-4,playMFlat,bas,adv,expDef10,expSd,masDef10,masSd,b30Push,ajcFlat,ajFlat,fcFlat,ajTight]
 const DEMO_EMPIRICAL_PROFILES={
- 'sample-15892':[0,0,[.06,.09,.25,.14],[11,.36,13,.48,14,.56,14.5,.34,15,.12,15.5,.04],[1008950,1050,.04,.74,.93],[1003500,3100,.01,.24,.48],[440,840,1080,1440,2250],3700,[550,680,960,1400,2190,2660,3140,3445,3900],3700,[13.3,14.5,5800],[10,.04,12,.01,12.8,0],[10,.16,12.5,.06,13.4,.015,14,0],[10,.34,12.5,.18,13.5,.08,14.3,.025,15,0]],
- 'sample-entry92':[0,0,[.06,.09,.23,.2],[11,.4,13,.52,14.2,.62,14.8,.44,15.1,.18,15.5,.06],[1009100,1000,.06,.76,.93],[1004200,2900,.01,.26,.5],[360,720,940,1260,1950],3400,[460,600,840,1200,1860,2260,2680,2970,3400],3500,[13.6,14.8,5600],[10,.06,12.2,.015,13,0],[10,.22,12.5,.09,13.6,.02,14.3,0],[10,.4,12.5,.22,13.8,.11,14.6,.035,15.2,0]],
- 'sample-extreme92':[0,0,[.05,.07,.18,.68],[11,.44,13,.6,14.5,.78,15.1,.9,15.5,.8],[1009550,600,.4,.9,.96],[1007500,1750,.16,.58,.72],[150,380,520,700,960],2200,[190,250,340,410,490,560,850,1180,1600],1900,[14.7,15.5,4400],[10,.1,12.5,.025,13.4,.004,14,0],[10,.5,12.5,.34,13.5,.18,14.2,.07,14.8,.015,15.2,0],[10,.68,12.5,.54,13.5,.4,14.4,.25,15,.13,15.4,.03,15.7,.005]],
- 'sample-silver':[96.55,975000,[.12,.15,.28,1],[11,1],[1009350,720,.22,.86,.95],[1006400,2000,.06,.44,.62],[220,500,680,900,1250],2300,[35,75,135,215,360,620,1180,1850,2650],1350,[14.6,15.3,1400],[10,.34,12,.18,13,.06,13.8,0],[10,.88,12.5,.76,13.5,.58,14.2,.34,14.8,.12,15.2,.02,15.45,0],[10,.94,12.5,.88,13.5,.76,14.4,.58,15,.34,15.4,.08,15.7,.01]],
- 'sample-gold':[98.25,990000,[.18,.22,.36,1],[11,1],[1009650,500,.34,.92,.97],[1007900,1400,.14,.68,.82],[140,340,480,660,920],1750,[9,24,52,92,160,270,600,1080,1550],860,[14.8,15.5,800],[10,.64,12.5,.44,13.6,.22,14.3,.06,14.7,0],[10,.98,12.8,.95,13.8,.88,14.4,.74,14.9,.46,15.2,.18,15.45,.025,15.6,0],[10,.99,13,.97,14,.93,14.6,.84,15.1,.64,15.45,.25,15.7,.04]],
- 'sample-platina':[99.18,1000000,[.26,.3,.46,1],[11,1],[1009800,360,.42,.95,.985],[1008700,1050,.22,.78,.89],[90,210,310,440,650],1250,[1.5,5,13,28,58,105,295,580,820],480,[14.9,15.5,450],[10,.88,12.8,.74,13.8,.5,14.4,.26,14.9,.08,15.2,0],[10,.998,13,.992,14,.975,14.6,.92,15,.74,15.25,.42,15.5,.08,15.65,0],[10,.999,13.5,.992,14.5,.96,15,.88,15.4,.48,15.7,.12]],
- 'sample-rainbow':[99.6,1007500,[1,1,1,1],[11,1],[1009910,220,.54,.97,.995],[1009420,620,.32,.9,.96],[40,95,150,210,300],700,[.4,1,2.8,8,21,44,90,163,215],210,[15,15.55,160],[10,.98,13.2,.94,14.2,.84,14.8,.62,15.1,.3,15.32,.08,15.48,0],[10,.999,13.8,.997,14.6,.99,15,.95,15.28,.78,15.48,.42,15.68,.1,15.85,0],[10,.999,14.2,.996,14.9,.985,15.3,.92,15.6,.64,15.8,.3,15.98,.14]],
- 'sample-kiwami':[99.82,1007500,[1,1,1,1],[11,1],[1009970,120,.76,.992,.998],[1009750,350,.54,.96,.988],[12,44,74,110,160],400,[0,.2,.4,1,2.5,6,19,60,115],105,[15.1,15.6,90],[10,.998,13.8,.994,14.5,.98,15,.92,15.28,.76,15.5,.46,15.66,.14,15.76,0],[10,.9998,14.8,.999,15.25,.994,15.5,.96,15.7,.78,15.86,.44,15.98,.1,16.08,0],[10,.9998,15.2,.999,15.55,.98,15.78,.92,15.94,.72,16.08,.4]]
+ 'sample-15892':[0,0,[.06,.09,.25,.14],[11,.36,13,.48,14,.56,14.5,.34,15,.12,15.5,.04],[1008500,1450,.03,.60,.84],[1002800,3200,.005,.14,.36],[480,880,1150,1520,2350],3700,[620,760,1040,1480,2250,2720,3200,3500,3950],3700,[13.3,14.5,5800],[10,.02,11.6,.004,12.2,0],[10,.10,12.0,.04,13.0,.015,13.6,0],[10,.30,12.5,.15,13.5,.06,14.3,.02,15,0],1.35],
+ 'sample-entry92':[0,0,[.06,.09,.23,.2],[11,.4,13,.52,14.2,.62,14.8,.44,15.1,.18,15.5,.06],[1008800,1250,.05,.68,.88],[1003500,3000,.01,.20,.42],[390,760,1000,1340,2050],3400,[520,660,900,1260,1920,2320,2740,3020,3450],3500,[13.6,14.8,5600],[10,.03,11.8,.006,12.5,0],[10,.16,12.2,.06,13.2,.025,13.9,0],[10,.36,12.5,.20,13.8,.09,14.6,.03,15.2,0],1.30],
+ 'sample-extreme92':[0,0,[.05,.07,.18,.68],[11,.44,13,.6,14.5,.78,15.1,.9,15.5,.8],[1009100,900,.30,.84,.93],[1006600,1950,.14,.52,.68],[210,440,600,790,1080],2200,[240,310,410,490,580,660,960,1290,1700],1900,[14.7,15.5,4400],[10,.07,12.4,.02,13.3,.003,13.8,0],[10,.46,12.5,.34,13.5,.16,14.2,.06,14.8,.012,15.2,0],[10,.66,12.5,.54,13.5,.36,14.4,.22,15,.11,15.4,.02,15.7,.004],1.20],
+ 'sample-silver':[96.55,975000,[.12,.15,.28,1],[11,1],[1009200,820,.20,.82,.94],[1006000,2100,.08,.44,.64],[260,540,730,960,1320],2200,[75,140,225,345,540,860,1380,1980,2680],1400,[14.6,15.3,1350],[10,.18,12.2,.10,13.2,.035,14.0,0],[10,.80,12.6,.66,13.6,.46,14.3,.25,14.9,.08,15.3,.015,15.48,0],[10,.92,12.8,.84,13.8,.70,14.5,.50,15,.26,15.4,.07,15.7,.01],1.10],
+ 'sample-gold':[98.25,990000,[.18,.22,.36,1],[11,1],[1009450,620,.30,.88,.96],[1007500,1550,.14,.64,.80],[180,380,530,720,1000],1750,[36,75,135,220,350,550,920,1280,1620],920,[14.8,15.5,780],[10,.34,12.5,.24,13.6,.10,14.3,.025,14.8,0],[10,.94,12.8,.88,13.8,.78,14.4,.62,14.9,.36,15.25,.14,15.48,.02,15.62,0],[10,.98,13,.94,14,.88,14.6,.76,15.1,.54,15.45,.22,15.7,.04],0.96],
+ 'sample-platina':[99.18,1000000,[.26,.3,.46,1],[11,1],[1009620,460,.40,.93,.98],[1008400,1150,.22,.76,.88],[110,240,350,490,710],1250,[16,40,78,135,220,350,580,760,860],540,[14.9,15.5,420],[10,.50,12.8,.38,13.8,.22,14.4,.09,14.9,.02,15.25,0],[10,.985,13,.96,14,.91,14.6,.80,15,.58,15.28,.28,15.5,.06,15.65,0],[10,.996,13.5,.98,14.5,.93,15,.80,15.4,.46,15.7,.14],0.82],
+ 'sample-rainbow':[99.60,1007500,[1,1,1,1],[11,1],[1009780,300,.52,.97,.994],[1009200,680,.36,.92,.975],[60,130,195,270,380],700,[10,24,46,78,122,175,210,235,260],340,[15,15.55,150],[10,.64,13.2,.52,14.2,.38,14.8,.20,15.15,.06,15.36,.012,15.5,0],[10,.998,13.8,.992,14.6,.965,15,.84,15.28,.60,15.48,.22,15.66,.04,15.82,0],[10,.9995,14.2,.995,14.9,.975,15.3,.88,15.6,.56,15.8,.26,15.98,.10],0.68],
+ 'sample-kiwami':[99.80,1007500,[1,1,1,1],[11,1],[1009880,180,.78,.994,.998],[1009600,400,.62,.98,.994],[25,68,110,160,230],420,[6,14,28,54,96,150,205,255,305],240,[15.1,15.6,90],[10,.86,13.8,.78,14.5,.68,15,.50,15.28,.30,15.5,.10,15.66,.02,15.76,0],[10,.9995,14.8,.995,15.25,.965,15.5,.78,15.7,.42,15.86,.16,15.98,.04,16.08,0],[10,.9998,15.2,.996,15.55,.94,15.78,.78,15.94,.50,16.08,.24],0.52]
 };
 function demoSamplePlayed(p,c){
  const prof=DEMO_EMPIRICAL_PROFILES[p.id],constant=Number.isFinite(c.constant)?c.constant:parseFloat(c.level)||12,d=c.level_index;
@@ -197,42 +219,54 @@ function demoSamplePlayed(p,c){
 function demoSampleResult(p,c,calibrated=0){
  const prof=DEMO_EMPIRICAL_PROFILES[p.id],constant=Number.isFinite(c.constant)?c.constant:parseFloat(c.level)||12,d=c.level_index;
  const vec=demoChartProfileVec(c),effC=constant+(constant>=15.6&&vec.hard<0?vec.hard*0.45:vec.hard),notes=demoChartNotes(c);
- const pSeed=demoPresetSeed(p.id),z=demoGauss(pSeed,c.id,d),uL=demoU01(pSeed,c.id,d,29);
+ const pSeed=demoPresetSeed(p.id),z=demoGauss(pSeed,c.id,d),uL=demoU01(pSeed,c.id,d,29),uAj=demoU01(pSeed,c.id,d,59),uTail=demoU01(pSeed,c.id,d,67);
  if(prof){
+  const ajTight=prof[14]||1;
+  const z2=demoGaussStream(pSeed,c.id,d,37,43);
+  const perf=demoPhi(0.74*z+0.67*z2+0.34*vec.ajBias);
   if(d<=1){
-   const [muB,sd,pAjc,pAj,pFc]=prof[d===0?4:5];
-   const raw=muB-Math.max(0,constant-(d===1?7:4))*(d===1?550:120)+z*sd;
-   const ajcT=pAjc*(raw>=1009500?1.35:0.45);
-   const want=uL<ajcT?'alljusticecritical':uL<Math.max(ajcT,pAj*(raw>=1006500?1.05:0.45))?'alljustice':uL<pFc&&raw>=980000?'fullcombo':null;
-   return demoFinalizeScoreLamp(want==='alljusticecritical'?1010000:raw,want,notes);
+   const [muB,sd,pAjc0,pAj0,pFc0]=prof[d===0?4:5];
+   const diffPen=Math.max(0,constant-(d===1?7:4))*(d===1?0.045:0.015);
+   const pAjc=Math.max(0,Math.min(0.90,pAjc0-diffPen*0.5));
+   const pAj=Math.max(pAjc,Math.min(0.996,pAj0-diffPen));
+   const pFc=Math.max(pAj,Math.min(0.999,pFc0-diffPen*0.5));
+   const want=perf>=1-pAjc?'alljusticecritical':perf>=1-pAj?'alljustice':perf>=1-pFc?'fullcombo':null;
+   if(want==='alljusticecritical')return {score:1010000,full_combo:'alljusticecritical'};
+   if(want==='alljustice')return demoFinalizeScoreLamp(demoAjScore(d===0?10.2:11.6,ajTight,uAj,notes),'alljustice',notes,0,uTail);
+   const raw=muB-Math.max(0,constant-(d===1?7:4))*(d===1?520:110)+z*sd-(want==='fullcombo'?450:1400);
+   return demoFinalizeScoreLamp(raw,want,notes,0,uTail);
   }
-  const calib=Number.isFinite(calibrated)?calibrated:0,effShift=calib*(prof[0]?Math.max(0,Math.min(1,(15.32-effC)/0.95)):1);
-  let mu,sd;
-  if(d===2){mu=demoLerpGrid(effC-effShift*0.35,DEMO_EXP_X,prof[6]);sd=prof[7];}
-  else{
+  const calib=Number.isFinite(calibrated)?calibrated:0,effShift=calib*(prof[0]?Math.max(0,Math.min(1,(15.58-effC)/0.85)):1);
+  let mu,sd,lC;
+  if(d===2){
+   mu=demoLerpGrid(effC-effShift*0.35,DEMO_EXP_X,prof[6]);sd=prof[7];
+   // EXPERT lamp probabilities stay cleanly below ADV/BAS so BAS >= ADV >= EXP naturally holds.
+   lC=effC+(prof[0]>=99.5?2.05:prof[0]>0?1.85:1.55)-effShift*0.30;
+  }else{
    mu=demoLerpGrid(effC-effShift,DEMO_MAS_X,prof[8]);
    sd=prof[9]*(effC>=15.2?1.15:effC<=13?0.65:1);
    const bp=prof[10];
    if(bp&&constant>=bp[0]&&constant<=bp[1]&&vec.b30>0.12&&demoU01(pSeed,c.id,d,41)<0.35+0.55*vec.b30){
     const mid=(bp[0]+bp[1])/2;mu+=bp[2]*vec.b30*(0.45+0.55*Math.max(0,1-Math.abs(constant-mid)/((bp[1]-bp[0])/2+0.1)));
    }
+   lC=effC-effShift*0.75;
   }
-  let raw=mu+z*sd;
+  const ajcK=prof[11],ajK=prof[12];
+  const pAjc=effC>=ajcK[ajcK.length-2]?0:Math.max(0,Math.min(0.93,demoLerpFlat(lC,ajcK)));
+  const pAj=effC>=ajK[ajK.length-2]?0:Math.max(pAjc,Math.min(0.999,demoLerpFlat(lC,ajK)));
+  const pFc=Math.max(pAj,Math.min(0.9995,demoLerpFlat(lC,prof[13])));
   const floor=d>=3&&prof[1]?prof[1]:0;
+  const want=perf>=1-pAjc?'alljusticecritical':perf>=1-pAj?'alljustice':perf>=1-pFc?'fullcombo':null;
+  if(want==='alljusticecritical')return {score:1010000,full_combo:'alljusticecritical'};
+  if(want==='alljustice')return demoFinalizeScoreLamp(demoAjScore(Math.max(10.5,lC),ajTight,uAj,notes,floor),'alljustice',notes,floor,uTail);
+  let raw=mu+z*sd+(want==='fullcombo'?Math.round(sd*0.48):0);
+  if(want==='fullcombo')raw=Math.min(raw,1009650-Math.round((1-uTail)*220));
+  else if(prof[0]>=99.5&&raw>1009150)raw-=Math.round(140+(1-uTail)*280);
   if(floor){
-   const mg=floor>=1007500?360:floor>=1000000?1100:1600;
-   if(raw<floor+mg)raw=floor+25+(mg-25)*Math.exp((raw-(floor+mg))/Math.max(800,mg*2.1));
+   const mg=floor>=1007500?460:floor>=1000000?1100:1600;
+   if(raw<floor+mg)raw=floor+40+(mg-40)*Math.exp((raw-(floor+mg))/Math.max(850,mg*2.1));
   }
-  const lC=effC-effShift*0.75,ajM=Math.exp(vec.ajBias*0.45+z*0.25),ajcK=prof[11],ajK=prof[12];
-  let pAjc=effC>=ajcK[ajcK.length-2]?0:Math.max(0,demoLerpFlat(lC,ajcK));
-  let pAj=effC>=ajK[ajK.length-2]?0:Math.max(0,demoLerpFlat(lC,ajK));
-  let pFc=Math.max(0,demoLerpFlat(lC,prof[13]));
-  pAjc=raw<1009100?0:Math.min(0.992,pAjc*Math.min(1.35,ajM));
-  pAj=raw<(effC<=13.2?1005200:1006800)?0:Math.min(0.998,Math.max(pAjc,pAj*Math.min(1.25,ajM)));
-  pFc=raw<995000?0:Math.min(0.999,Math.max(pAj,pFc*Math.min(1.2,Math.exp(vec.ajBias*0.25+z*0.15))));
-  if(raw>=1009990&&pAjc>0.05)pAjc=Math.max(pAjc,0.85);
-  const want=uL<pAjc?'alljusticecritical':uL<pAj?'alljustice':uL<pFc?'fullcombo':null;
-  return demoFinalizeScoreLamp(want==='alljusticecritical'?1010000:Math.min(raw,1010000-Math.ceil(10000/Math.max(100,notes))),want,notes,floor);
+  return demoFinalizeScoreLamp(raw,want,notes,floor,uTail);
  }
  let sc=990000,lp=null;
  if(p.style==='rookie')sc=995000-Math.max(0,effC-5)*11500+z*5200;
@@ -241,8 +275,8 @@ function demoSampleResult(p,c,calibrated=0){
  else if(p.style==='master')sc=1006500-Math.max(0,effC-12)*7200+z*2800;
  else if(p.style==='ultima')sc=1008500-Math.max(0,effC-14.2)*4600+z*1800;
  else if(p.style==='combo'){sc=1007800-Math.max(0,effC-11)*7500+z*2600;lp=sc>=990000&&uL<0.72?'fullcombo':null;}
- const want=lp||(sc>=1008500&&uL<0.28?'alljustice':sc>=994000&&uL<0.22?'fullcombo':null);
- return demoFinalizeScoreLamp(Math.min(sc,1010000-Math.ceil(10000/Math.max(100,notes))),want,notes);
+ const want=lp||(sc>=DEMO_MIN_AJ_SCORE&&uL<0.65?'alljustice':sc>=994000&&uL<0.24?'fullcombo':null);
+ return demoFinalizeScoreLamp(Math.min(sc,1010000-Math.ceil(10000/Math.max(100,notes))),want,notes,0,uTail);
 }
 const demoOffsetCache92=new Map();
 function demoCalibShift(preset,all,version,options){
@@ -263,7 +297,7 @@ function demoCalibShift(preset,all,version,options){
   if(isBoard){const mp=new Map(recs.map(r=>[chartKey(r),r]));return calculateOP(activeAll.map(c=>mp.get(chartKey(c))||{...c,played:false,score:null,op:0}),true).pct;}
   return (options.region==='jp'?profileRating(recs,version).value:nationalProfileRating(recs).value)??0;
  };
- let lo=-1.4,hi=1.4;
+ let lo=-1.6,hi=1.8;
  for(let i=0;i<20;i++){const mid=(lo+hi)/2;if(val(mid)>=target)hi=mid;else lo=mid;}
  if(!isBoard){
   let v=val(hi);
@@ -320,14 +354,14 @@ function buildDemo(preset,all,version,options={}){
   if(preset.id==='regular'){
    const base=constant<=10?1007800:constant<=12?1002500:constant<=13.4?996000:constant<=14.4?982000:950000;
    score=Math.max(900000,Math.min(1009999,base+(seed%16001)-8000));
-   lamp=score>=1000000&&seed%7===0?'alljustice':score>=975000&&seed%3===0?'fullcombo':null;
+   lamp=score>=DEMO_MIN_AJ_SCORE&&seed%2===0?'alljustice':score>=990000&&seed%3===0?'fullcombo':null;
   }
   if(preset.id==='beginner'){
    const base=constant<=7?995000:constant<=10?973000:constant<=12?943000:900000;
    score=Math.max(750000,Math.min(1009999,base+(seed%30001)-15000));
-   lamp=score>=1000000&&seed%19===0?'alljustice':score>=950000&&seed%7===0?'fullcombo':null;
+   lamp=score>=DEMO_MIN_AJ_SCORE&&seed%5===0?'alljustice':score>=985000&&seed%7===0?'fullcombo':null;
   }
-  if(lamp==='alljustice'&&score<1000000)lamp=score>=975000?'fullcombo':null;
+  if(lamp==='alljustice'&&score<DEMO_MIN_AJ_SCORE)lamp=score>=990000?'fullcombo':null;
   if(score===1010000)lamp='alljusticecritical';
   return {id:c.id,level_index:c.level_index,score,full_combo:lamp,full_chain:null};
  });
@@ -366,8 +400,8 @@ function buildDemo(preset,all,version,options={}){
    const seed=demoChartSeed(pseudo);
    const baseSc=preset.score||1005000;
    const sc=Math.max(850000,Math.min(1010000,baseSc+(seed%2401)-1200));
-   const lp=sc===1010000?'alljusticecritical':sc>=1007500&&seed%3===0?'alljustice':sc>=1000000&&seed%2===0?'fullcombo':null;
-   weScores207.push({id:wid,level_index:5,score:sc,full_combo:lp,full_chain:null});
+   const lp=sc===1010000?'alljusticecritical':sc>=DEMO_MIN_AJ_SCORE&&seed%3===0?'alljustice':sc>=1000000&&seed%2===0?'fullcombo':null;
+   weScores207.push({id:wid,level_index:5,...demoFinalizeScoreLamp(sc,lp,demoChartNotes(pseudo)),full_chain:null});
   }
  }
  const finalScores207=weScores207.length?scores.concat(weScores207):scores;

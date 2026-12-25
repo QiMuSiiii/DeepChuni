@@ -1,3 +1,15 @@
+# v411 · 演示数据 AJ 真实性校验与灯效分数对齐
+
+2026-12-26，基于 v410。
+
+- 变更：
+  - **演示数据强制 `ALL JUSTICE >= 1,009,500` 与灯效-分数联合生成**：重构 `src/refactor-domain.js` 演示档案生成流程，先由相关潜性能变量判定灯效（AJC / AJ / FC / Clear），再在对应灯效的真实物理区间内生成分数——所有 AJ 成绩严格落在 `[1,009,500, oneJ]` 并按谱面物量整数 Justice 量化，彻底消除此前 23 套演示档案中上万条低于 `1,009,500` 的不合理 AJ；非 AJC 成绩不再因高正偏差意外溢出成 `1,010,000` AJC，补齐 BAS/ADV/EXP 难度梯度（`BAS >= ADV >= EXP`）与虹底/虹极底高定数段分数真实分布。同步收紧历史兼容预设、WORLD'S END 演示成绩、最近 50 游玩及 `src/app.js` `demoAccountBase()` 的 AJ 下限。
+  - **回归测试加强**：`tests/demo46.mjs` 将 AJ 断言从 `>= 1,000,000` 收紧至 `>= 1,009,500`，并覆盖全 23 套预设（国/日服、含 WORLD'S END 与 `recents`）及 `demoAccountBase()`。
+- 验证：
+  - `node scripts/build.mjs`、`node scripts/build-cloudflare.mjs`、`node scripts/package-selfhost.mjs`、`node scripts/verify-release.mjs`、`npm run dx:doctor`、`node scripts/debt-check.mjs` 全部通过；`demo46`、`refactor`、`community48`、`insights45`、`evolution45`、`tools67`、`version48`、`demo-records-browser`、`official-plate-colors-browser` 通过，全量测试由 `DeepChuni CI` 运行。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站。无数据库迁移，NoneBot 插件无需更新。
+- 已知限制：无新增。
+
 # v410 · 资料卡的缎带和段位改用图标，乐曲成绩手机上第一首歌更早出现
 
 2026-12-25，基于 v409。

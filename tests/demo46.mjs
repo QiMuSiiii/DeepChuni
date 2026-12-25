@@ -32,10 +32,18 @@ for(const region of ['cn','jp']){
   assert.deepEqual(new Map(demo.scores.map(r=>[r.id+':'+r.level_index,r])),new Map(repeated.scores.map(r=>[r.id+':'+r.level_index,r])));
   assert.ok(new Set(demo.scores.map(r=>r.score)).size>50,'varied scores for '+preset.id);
   assert.ok(demo.scores.every(r=>Number.isInteger(r.score)&&r.score>=0&&r.score<=1010000));
-  assert.ok(demo.scores.every(r=>r.full_combo!=='alljustice'||r.score>=1000000));
+  assert.ok(demo.scores.every(r=>r.full_combo!=='alljustice'||r.score>=1009500),`${preset.id} ${region} must never have AJ below 1009500`);
+  assert.ok((demo.recents||[]).every(r=>r.full_combo!=='alljustice'||r.score>=1009500),`${preset.id} ${region} recents must never have AJ below 1009500`);
   assert.ok(demo.scores.every(r=>(r.score===1010000)===(r.full_combo==='alljusticecritical')));
   if(region==='cn')signatures.add([demo.scores.length,demo.demoOP.op,demo.player.rating].join(':'));
   if(region==='jp')assert.ok(demo.scores.some(r=>r.score>0&&!ctx.cn.songs.some(s=>s.id===r.id)),'JP-exclusive songs are represented');
+ }
+ for(const preset of run('DEMO_PRESETS.filter(p=>!p.sample)')){
+  ctx.id=preset.id;
+  const legacyDemo=run('buildDemo(DEMO_PRESETS.find(p=>p.id===id),sampleRows46,version,{region,source:scope})');
+  assert.ok(legacyDemo.scores.every(r=>r.full_combo!=='alljustice'||r.score>=1009500),`${preset.id} ${region} must never have AJ below 1009500`);
+  assert.ok((legacyDemo.recents||[]).every(r=>r.full_combo!=='alljustice'||r.score>=1009500),`${preset.id} ${region} recents must never have AJ below 1009500`);
+  assert.ok(legacyDemo.scores.every(r=>(r.score===1010000)===(r.full_combo==='alljusticecritical')),`${preset.id} ${region} AJC consistency`);
  }
  const theory=run('buildDemo(resolvePersonalDemoPreset("theory-versex"),sampleRows46,version,{region})');
  assert.equal(theory.demoId,'theory-versex');assert.equal(theory.scores.length,run('sampleRows46.length'));
@@ -79,7 +87,11 @@ assert.equal(signatures.size,14,'fourteen distinct player situations');
   assert.equal(d.recents.length,50,`${d.demoId} must have 50 recents`);
   const weRecents=d.recents.filter(r=>r.level_index===5).length;
   assert.ok(weRecents<=5,`${d.demoId} recents must not be dominated by WE (got ${weRecents}/50)`);
+  assert.ok(d.scores.every(r=>r.full_combo!=='alljustice'||r.score>=1009500),`${d.demoId} scores (incl. WE) must never have AJ below 1009500`);
+  assert.ok(d.recents.every(r=>r.full_combo!=='alljustice'||r.score>=1009500),`${d.demoId} recents must never have AJ below 1009500`);
  }
+ run('charts=chartsForCatalog(cn);');
+ assert.ok(run('demoAccountBase().scores.every(r=>r.full_combo!=="alljustice"||r.score>=1009500)'),'demoAccountBase must never have AJ below 1009500');
 }
 
 ctx.account={key:'demo-perfect',player:{rating_possession:'rainbow'}};
