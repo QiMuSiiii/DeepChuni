@@ -24,6 +24,11 @@ try{
  assert.ok(points.length>=2,'both sources have snapshots: '+points.length);
  assert.ok(points.some(p=>p.archived),'the deleted source keeps its snapshot');
 
+ const report=async id=>call('/api/sources/'+encodeURIComponent(second)+'/growth?kind=report&snapshot='+id);
+ assert.ok((await report(points[0].id)).previous,'an earlier snapshot of the same source type is compared with');
+ const other=await DB.prepare("INSERT INTO source_snapshots(source_id,recorded_at,fingerprint,summary,changes,records) SELECT source_id,recorded_at+1000,'other',json_set(summary,'$.provider','fish'),'[]','[]' FROM source_snapshots WHERE id=? RETURNING id").bind(points[0].id).first();
+ assert.equal((await report(other.id)).previous,null,'another source type is not compared with');
+
  const daily=kind=>({kind,mode:'daily',won:true,dateKey:'2026-12-08'});
  await call('/api/annual/beacon','POST',{pv:1,clk:3,games:[daily('wordle'),daily('chartle'),daily('lens'),{kind:'hl',mode:'endless',won:true,streak:12},{kind:'wordle',mode:'endless',won:false,streak:0}]});
  const {minigames,syncStats}=(await call('/api/annual/summary')).summary;

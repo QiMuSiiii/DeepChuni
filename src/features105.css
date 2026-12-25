@@ -99,10 +99,6 @@ body[data-art-theme=mate] .merge-control105 select{color:var(--ds-ink-2,#533b0a)
 #siteAccountBody #sourceHub79>.source79-actions>.source79-auth{
  width:100%!important;min-width:0!important;margin:0!important;display:flex!important;
 }
-#siteAccountBody #sourceHub79>.source79-actions>#accountLookup79{
- grid-column:1/-1;width:100%!important;margin:0!important;min-height:42px!important;
- display:inline-flex!important;align-items:center!important;justify-content:center!important;
-}
 body dialog:not(.arcade-dialog151) .dialoghead,body .insight-dialog .dialoghead{
  background:linear-gradient(180deg,rgba(244,250,255,.97),rgba(236,245,255,.94))!important;
 }
@@ -173,9 +169,6 @@ body[data-art-theme=mate]:is(.mobile-render104,.lowmotion,.webview-render101)>he
 
 .source105-tag-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:.82rem}
 .source105-tag-row select{padding:4px 8px;border-radius:8px;font-size:.8rem}
-.source105-sample-flag{padding:2px 8px;border-radius:999px;font-size:.75rem;font-weight:700}
-.source105-sample-flag.is-ok{background:rgba(36,168,151,.14);color:#0f6f66}
-.source105-sample-flag.is-off{background:rgba(160,120,40,.14);color:#8a5d10}
 
 
 .community-sample-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

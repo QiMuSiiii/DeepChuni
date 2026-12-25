@@ -31,7 +31,7 @@ async function signedIn(){
  const statusIs=text=>page.waitForFunction(text=>document.querySelector('.ar-status')?.textContent.includes(text),text);
  // A failed request keeps the profile data, and the next open tries again.
  respond=r=>r.fulfill({status:503,json:{error:'temporarily unavailable'}});
- await page.evaluate(()=>openGrowth79('annual-test-source'));await page.locator('#growth79Dialog .growth-tabs107 [data-growth-annual]').click();
+ await page.evaluate(()=>openGrowth79('annual-test-source'));await page.locator('#growth79Dialog [data-growth-annual]').click();
  await page.waitForFunction(()=>document.querySelector('.ar-status')?.textContent==='2026 年记录读取失败');assert.ok(await page.locator('[data-ar-action="retry"]').isVisible());assert.equal((await draft()).playerName,'年报测试玩家');await page.keyboard.press('Escape');
  respond=r=>r.fulfill({json:{ok:true,hasData:false}});
  await page.evaluate(()=>window.openAnnualReportDialog());await statusIs('没有其他记录');await page.keyboard.press('Escape');

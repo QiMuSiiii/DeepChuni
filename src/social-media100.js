@@ -70,7 +70,7 @@ window.SocialMedia100=(()=>{
  }
  function composer(root,{admin=false,existing=[],announcement=false,canUpload=()=>true}={}){
   let entries=existing.map(i=>({...i,existing:true})),disposed=false,busy=false;root.classList.add('social-upload100');
-  root.innerHTML='<div class="social-upload-previews100"></div><label class="btn small social-add-images100">＋ 添加图片<input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden></label><small class="social-upload-note100">最多9张 · JPG / PNG / WebP · 原图≤10MB</small><p class="social-error100" role="alert"></p>';
+  root.innerHTML='<div class="social-upload-previews100"></div><label class="btn small social-add-images100">＋ 添加图片<input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden></label><small class="social-upload-note100">最多 9 张，每张不超过 10MB</small><p class="social-error100" role="alert"></p>';
   const previews=root.querySelector('.social-upload-previews100'),error=root.querySelector('[role=alert]'),input=root.querySelector('input');
   function previewURL(entry){
    if(!entry.thumbURL)return url(entry.id,announcement?'preview':true);

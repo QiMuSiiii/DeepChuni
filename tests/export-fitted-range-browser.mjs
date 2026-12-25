@@ -108,7 +108,8 @@ try {
 
   // 3. Desktop UI check: Constant Table dialog & Score List dialog (compact, ZERO ugly wraps, fitted toggle renders real PNG!)
   await page.evaluate(() => openShareExport('const-table', { level: '15' }));
-  await page.waitForSelector('#shareExportFittedToggle209');
+  await page.waitForSelector('#shareExportFittedToggle209', { state: 'attached' });
+  await page.locator('#shareExportMore').evaluate((d) => { d.open = true; });
   await page.click('#shareExportFittedToggle209');
   await page.waitForFunction(() => {
     const img = document.querySelector('#shareExportPreview img');
@@ -117,8 +118,11 @@ try {
   }, { timeout: 20000 });
   const ctDesktopUI = await page.evaluate(() => {
     const ctrl = document.querySelector('#shareExportDialog .share-export-controls');
+    const more = ctrl.querySelector('#shareExportMore');
+    const overflowOpen = ctrl.scrollWidth > ctrl.clientWidth + 2;
+    more.open = false;
     const footer = ctrl.querySelector('.export-const-footer187');
-    const toggles = footer.querySelector('.export-footer-toggles209');
+    const toggles = more.querySelector('summary');
     const actions = footer.querySelector('.export-actions-row108');
     const pill = document.querySelector('#shareExportFittedToggle209')?.checked ? '拟合' : '';
     const img = document.querySelector('#shareExportPreview img');
@@ -126,7 +130,7 @@ try {
       ctrlH: Math.round(ctrl.getBoundingClientRect().height),
       footerH: Math.round(footer.getBoundingClientRect().height),
       sameFooterRow: Math.abs(toggles.getBoundingClientRect().top - actions.getBoundingClientRect().top) < 8,
-      overflow: ctrl.scrollWidth > ctrl.clientWidth + 2,
+      overflow: overflowOpen || ctrl.scrollWidth > ctrl.clientWidth + 2,
       pill,
       imgW: img?.naturalWidth,
       imgH: img?.naturalHeight
@@ -140,7 +144,8 @@ try {
 
   // Score List desktop check
   await page.evaluate(() => openShareExport('level', { level: '15' }));
-  await page.waitForSelector('#shareExportFittedToggle209');
+  await page.waitForSelector('#shareExportFittedToggle209', { state: 'attached' });
+  await page.locator('#shareExportMore').evaluate((d) => { d.open = true; });
   await page.click('#shareExportFittedToggle209');
   await page.waitForFunction(() => {
     const img = document.querySelector('#shareExportPreview img');
@@ -149,8 +154,11 @@ try {
   }, { timeout: 20000 });
   const lvDesktopUI = await page.evaluate(() => {
     const ctrl = document.querySelector('#shareExportDialog .share-export-controls');
+    const more = ctrl.querySelector('#shareExportMore');
+    const overflowOpen = ctrl.scrollWidth > ctrl.clientWidth + 2;
+    more.open = false;
     const footer = ctrl.querySelector('.export-const-footer187');
-    const toggles = footer.querySelector('.export-footer-toggles209');
+    const toggles = more.querySelector('summary');
     const actions = footer.querySelector('.export-actions-row108');
     const diffBar = ctrl.querySelector('.export-diff-filter143');
     const img = document.querySelector('#shareExportPreview img');
@@ -159,7 +167,7 @@ try {
       diffH: Math.round(diffBar.getBoundingClientRect().height),
       footerH: Math.round(footer.getBoundingClientRect().height),
       sameFooterRow: Math.abs(toggles.getBoundingClientRect().top - actions.getBoundingClientRect().top) < 8,
-      overflow: ctrl.scrollWidth > ctrl.clientWidth + 2,
+      overflow: overflowOpen || ctrl.scrollWidth > ctrl.clientWidth + 2,
       imgW: img?.naturalWidth,
       imgH: img?.naturalHeight
     };
@@ -171,7 +179,7 @@ try {
   // 4. Mobile 390px UI check: zero horizontal overflow & crisp compact layout
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => openShareExport('const-table', { level: '15', fittedMode: 'hyb' }));
-  await page.waitForSelector('#shareExportFittedToggle209');
+  await page.waitForSelector('#shareExportFittedToggle209', { state: 'attached' });
   const ctMobUI = await page.evaluate(() => {
     const dlg = document.querySelector('#shareExportDialog');
     const ctrl = dlg.querySelector('.share-export-controls');
@@ -234,7 +242,7 @@ try {
 
   // 3. Desktop UI & PNG check: 分数列表导出 -> 定数范围 14.5-15.2 + 仅计入 OP
   await page.evaluate(() => openShareExport('level', { constMin: '14.5', constMax: '15.2', opContribOnly: true }));
-  await page.waitForSelector('#shareExportOpContrib213');
+  await page.waitForSelector('#shareExportOpContrib213', { state: 'attached' });
   await page.waitForFunction(() => {
     const img = document.querySelector('#shareExportPreview img');
     const st = document.querySelector('#shareExportDialog')?.dataset.exportResult || '';
@@ -242,8 +250,11 @@ try {
   }, { timeout: 25000 });
   const lvOpUI = await page.evaluate(() => {
     const ctrl = document.querySelector('#shareExportDialog .share-export-controls');
+    const more = ctrl.querySelector('#shareExportMore');
+    const overflowOpen = ctrl.scrollWidth > ctrl.clientWidth + 2;
+    more.open = false;
     const footer = ctrl.querySelector('.export-const-footer187');
-    const toggles = footer.querySelector('.export-footer-toggles209');
+    const toggles = more.querySelector('summary');
     const actions = footer.querySelector('.export-actions-row108');
     const pill = document.querySelector('#shareExportOpContrib213')?.checked ? '计入 OP' : '';
     const img = document.querySelector('#shareExportPreview img');
@@ -251,7 +262,7 @@ try {
       ctrlH: Math.round(ctrl.getBoundingClientRect().height),
       footerH: Math.round(footer.getBoundingClientRect().height),
       sameFooterRow: Math.abs(toggles.getBoundingClientRect().top - actions.getBoundingClientRect().top) < 8,
-      overflow: ctrl.scrollWidth > ctrl.clientWidth + 2,
+      overflow: overflowOpen || ctrl.scrollWidth > ctrl.clientWidth + 2,
       pill,
       imgW: img?.naturalWidth,
       imgH: img?.naturalHeight
@@ -265,7 +276,7 @@ try {
   // 4. Mobile 390px check for BOTH op-report const-range AND level opContribOnly
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => openShareExport('level', { constMin: '14.5', constMax: '15.2', opContribOnly: true }));
-  await page.waitForSelector('#shareExportOpContrib213');
+  await page.waitForSelector('#shareExportOpContrib213', { state: 'attached' });
   const mobLv = await page.evaluate(() => {
     const dlg = document.querySelector('#shareExportDialog');
     const ctrl = dlg.querySelector('.share-export-controls');

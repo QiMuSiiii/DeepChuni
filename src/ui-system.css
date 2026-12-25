@@ -31,7 +31,8 @@
     --ds-page-card-pad: 18px 20px;
     --ds-page-card-radius: var(--ds-r-lg);
     --ds-page-gap: 12px;
-    --ds-dialog-pad: 16px 18px;
+    --ds-dialog-pad-y: 16px;
+    --ds-dialog-pad-x: 18px;
     --ds-seg-h: 36px;
     --ds-seg-btn-h: 28px;
 
@@ -48,7 +49,8 @@
     :root {
       --ds-page-card-pad: 12px 12px;
       --ds-page-gap: 10px;
-      --ds-dialog-pad: 14px;
+      --ds-dialog-pad-y: 14px;
+      --ds-dialog-pad-x: 14px;
     }
   }
 }
@@ -91,6 +93,137 @@
     flex-wrap: wrap;
     gap: 6px;
     min-width: 0;
+  }
+
+  /* 地图与课题曲: one line per map, its areas unfold in the page itself. */
+  .map-grid107 {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
+    grid-auto-flow: dense;
+    align-items: start;
+    gap: 0 24px;
+  }
+
+  .map-item {
+    min-width: 0;
+    border-top: 1px solid var(--ds-border-2);
+  }
+
+  .map-item[open] {
+    grid-column: 1 / -1;
+    padding-bottom: 6px;
+  }
+
+  .map-item > .course-rows {
+    padding-bottom: 8px;
+  }
+
+  .map-item > summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 10px 2px;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .map-item > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .map-item > summary::after {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin: 0 4px 3px 0;
+    border: solid var(--ds-ink-2);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+
+  .map-item[open] > summary::after {
+    margin-bottom: -3px;
+    transform: rotate(225deg);
+  }
+
+  .map-item > summary > span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .map-item > summary b {
+    display: block;
+    color: var(--ds-ink);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .map-item > summary small {
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .map-item > summary > .map-pictures {
+    display: grid;
+    flex: 1 0 100%;
+    order: 1;
+    grid-template-columns: repeat(10, minmax(0, 36px));
+    gap: 4px;
+  }
+
+  .map-pictures > img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 5px;
+    background: var(--ds-l3-bg);
+    object-fit: cover;
+  }
+
+  .map-pictures > small {
+    align-self: center;
+    text-align: center;
+  }
+
+  /* Open, the same pictures stand beside their names below. */
+  .map-item[open] .map-pictures {
+    display: none;
+  }
+
+  .map-item-songs {
+    flex: none;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .map-item > h5 {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: var(--ds-l3-bg);
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .map-item > h5 > small {
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .map-reward {
+    margin: 0;
+    padding: 8px 2px;
+    color: var(--ds-ink-2);
+    font-size: 12px;
   }
 
   /* One choice out of 2-4. Shared by the tool dialogs. */
@@ -1535,7 +1668,7 @@
      7. Unified <dialog> Chrome
      -------------------------------------------------------------------------- */
   dialog {
-    padding: var(--ds-dialog-pad);
+    padding: var(--ds-dialog-pad-y) var(--ds-dialog-pad-x);
     border-radius: var(--ds-r-lg);
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -1667,6 +1800,14 @@
     box-sizing: border-box;
   }
 
+  /* Heads are tinted, so they reach the dialog edges. Dialogs listed here set their own padding. */
+  dialog:not(.detail-dialog223):not(.story-archive-dialog139):where(:not(#profileEditor, #annualReportDialog, #toolboxDialog, #shareExportDialog, #mascotGallery, #versionImpactDialog)) > .dialoghead {
+    width: auto;
+    top: calc(-1 * var(--ds-dialog-pad-y));
+    padding: 6px var(--ds-dialog-pad-x);
+    margin: calc(-1 * var(--ds-dialog-pad-y)) calc(-1 * var(--ds-dialog-pad-x)) 12px;
+  }
+
   dialog:not(.detail-dialog223):not(.story-archive-dialog139) > .dialoghead > :is(h1, h2, h3),
   .export-head-title108 > h2 {
     padding-top: 0;
@@ -1685,6 +1826,118 @@
   }
 
   /* Compact #appearanceDialog layout & header reset action */
+  /* Growth records */
+  .growth-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-bottom: 12px;
+  }
+
+  .growth-bar > .ui-seg {
+    flex: 1 1 300px;
+    max-width: 420px;
+  }
+
+  .growth-acts {
+    display: flex;
+    gap: 6px;
+  }
+
+  .growth-acts .btn {
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .growth-kpis107 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0 0 12px;
+  }
+
+  :is(.growth-ranges, .growth-sources) {
+    max-width: 320px;
+    margin-bottom: 10px;
+  }
+
+  .growth-list-title {
+    margin: 14px 0 0;
+    font-size: 14px;
+  }
+
+  .growth-list-title small {
+    margin-left: 4px;
+    color: var(--ds-ink-muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .growth-history-list107 {
+    display: block;
+  }
+
+  .growth-snap-row222 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 9px 0;
+    border: 0;
+    border-top: 1px solid var(--ds-border-2);
+    border-radius: 0;
+    background: none;
+  }
+
+  .growth-snap-row222:first-child {
+    border-top: 0;
+  }
+
+  .growth-snap-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .growth-snap-info > b {
+    font-size: 13px;
+  }
+
+  .growth-snap-info > span {
+    color: var(--ds-ink-2);
+  }
+
+  .growth-snap-info em {
+    font-style: normal;
+    font-weight: 700;
+  }
+
+  /* Mixed with the ink, so both read on light and dark themes. */
+  .growth-snap-info .is-up {
+    color: color-mix(in srgb, #10b981 60%, var(--ds-ink));
+  }
+
+  .growth-snap-info .is-down {
+    color: color-mix(in srgb, #ef4444 65%, var(--ds-ink));
+  }
+
+  .growth-snap-actions222 {
+    grid-row: span 2;
+    display: flex;
+    gap: 6px;
+  }
+
+  .growth-snap-actions222 .btn {
+    min-height: 28px;
+    padding: 0 9px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
   #appearanceDialog > .dialoghead {
     margin-bottom: 8px;
     gap: 8px;
@@ -2012,23 +2265,64 @@
     }
   }
 
-  /* 使用说明: each paragraph opens with <b>小标题</b><br>; give that lead-in its
-     own line and weight so sections scan, and tighten the body leading. */
-  #helpDialog > p {
-    margin: 0 0 var(--ds-space-4);
-    color: inherit;
+  /* 使用说明: one question a line, its answer unfolds below. */
+  #helpDialog > details {
+    border-top: 1px solid var(--ds-border-2);
+    font-size: 14px;
     line-height: 1.7;
   }
 
-  #helpDialog > p > b:first-child {
-    display: block;
-    margin-bottom: var(--ds-space-1);
-    font-size: 15px;
-    font-weight: 700;
+  #helpDialog summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 2px;
+    color: var(--ds-ink);
+    font-size: 15px !important;
+    font-weight: 600;
+    line-height: 1.4;
+    list-style: none;
+    cursor: pointer;
   }
 
-  #helpDialog > p > b:first-child + br {
+  #helpDialog summary::-webkit-details-marker {
     display: none;
+  }
+
+  #helpDialog summary::after {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin: 0 4px 3px 0;
+    border: solid var(--ds-ink-2);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+
+  #helpDialog details[open] > summary::after {
+    margin-bottom: -3px;
+    transform: rotate(225deg);
+  }
+
+  #helpDialog details > :is(p, ul) {
+    font-size: 14px;
+    margin: 0 2px 10px;
+    color: var(--ds-ink-2);
+  }
+
+  #helpDialog ul {
+    padding-left: 18px;
+  }
+
+  #helpDialog li + li {
+    margin-top: 4px;
+  }
+
+  #helpDialog b {
+    color: var(--ds-ink);
+    font-weight: 600;
   }
 
   /* Native range/checkbox controls follow the theme accent instead of the
@@ -2737,6 +3031,104 @@
      Leaderboard privacy dialog: per-board modes and per-field visibility
      -------------------------------------------------------------------------- */
   /* Setting rows: what it does on the left, a switch or a button on the right. */
+  /* B50 模拟沙盒 */
+  .sb-total {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    color: var(--ds-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sb-total > b {
+    font-size: 26px;
+    line-height: 1.2;
+  }
+
+  .sb-total > :is(small, i, span) {
+    color: var(--ds-ink-2);
+    font-size: 14px;
+    font-style: normal;
+  }
+
+  #b50SandboxDialog105 .is-up {
+    color: color-mix(in srgb, #059669 72%, var(--ds-ink));
+  }
+
+  #b50SandboxDialog105 .is-down {
+    color: color-mix(in srgb, #f43f5e 78%, var(--ds-ink));
+  }
+
+  #b50SandboxDialog105 .note {
+    margin: 4px 0 8px;
+    font-size: 12px;
+  }
+
+  #sbSearch105 {
+    width: 100%;
+    height: 40px;
+    margin: 4px 0 0;
+  }
+
+  #sbHint:empty {
+    display: none;
+  }
+
+  .sb-mod {
+    border-top: 1px solid var(--ds-border-2);
+  }
+
+  .sb-mod > .course-row {
+    border-bottom: 0;
+  }
+
+  .sb-target {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sb-target > label {
+    display: flex;
+    flex: 1 1 130px;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .sb-target input {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    min-height: 36px;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sb-target > .ui-seg {
+    flex: 1 1 150px;
+  }
+
+  .sb-actions {
+    display: flex;
+    gap: 8px;
+    padding: 0 0 10px;
+  }
+
+  #b50SandboxDialog105 :is(.course-row, .sb-actions) > .btn {
+    position: relative;
+    z-index: 1;
+    width: auto;
+    min-height: 34px;
+    margin: 0;
+    padding-block: 0;
+    white-space: nowrap;
+  }
+
   .ui-switch-row {
     display: flex;
     align-items: center;
@@ -2783,6 +3175,57 @@
     width: auto;
     margin: 0;
     white-space: nowrap;
+  }
+
+  .social-form-card107,
+  .social-form-settings107 {
+    padding: 14px;
+  }
+
+  .social-form-card107 .fieldtitle {
+    margin: 0 0 8px;
+  }
+
+  .social-upload100 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin: 10px 0 0;
+  }
+
+  .social-upload100 > .btn {
+    flex: none;
+    align-items: center;
+    width: auto;
+    min-height: 34px;
+    margin: 0;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .social-upload100 > :is(.social-upload-previews100, .social-error100) {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .social-upload100 > :is(.social-upload-previews100, .social-error100):empty {
+    display: none;
+  }
+
+  .wish-identity-buttons96 > .btn {
+    margin: 0;
+  }
+
+  .social-tabs100 > .btn {
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+
+  /* 写心愿, 发言身份: the switches sit in a card of their own. */
+  :is(.social-form-settings107, .social-identity-details100) .ui-switch-row {
+    padding: 4px 0;
+    border-top: 0;
   }
 
   input.ui-switch {
@@ -3436,6 +3879,12 @@
     }
   }
 
+  #siteAccountBody .source79-card-acts226 .source-export-toggle {
+    height: 33px;
+    border-radius: 9px;
+    font-size: 13px;
+  }
+
   .source-export-menu[open] > .source-export-toggle {
     border-color: var(--ds-accent);
     background: var(--ds-accent-soft);
@@ -3478,7 +3927,10 @@
     border-radius: var(--ds-r-xs);
     background: transparent;
     color: var(--ds-ink);
-    font: 600 12px/1.25 inherit;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
     white-space: nowrap;
     text-align: left;
     cursor: pointer;
@@ -5580,6 +6032,179 @@
     }
   }
 
+  /* 推 Rating, 补 OP */
+  .advice-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .advice-top > .ui-seg > button {
+    padding-inline: 2px;
+  }
+
+  .advice-top > .btn {
+    width: auto;
+    min-height: 34px;
+    margin: 0;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  /* One row: the drop-downs, and 「更多」 whose fields open below. */
+  .advice-bar {
+    position: relative;
+    margin-top: 6px;
+  }
+
+  .advice-filters {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding-right: 62px;
+  }
+
+  .advice-filters > select {
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    min-height: 32px;
+    margin: 0;
+    padding: 0 4px 0 8px;
+    font-size: 12px;
+  }
+
+  .advice-more > summary {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 56px;
+    height: 32px;
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .advice-more > summary::after {
+    content: "";
+    width: 5px;
+    height: 5px;
+    margin-bottom: 3px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+
+  .advice-more[open] > summary::after {
+    margin-bottom: -3px;
+    transform: rotate(225deg);
+  }
+
+  .advice-more > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 8px;
+    padding: 8px 0 6px;
+  }
+
+  .advice-more :is(.advice-search, .advice-order, .checkbox-row) {
+    grid-column: 1 / -1;
+  }
+
+  .advice-order > .btn {
+    padding-inline: 8px;
+  }
+
+  .advice-more .checkbox-row {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .advice-more label:not(.checkbox-row) {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    font-size: 12px;
+  }
+
+  .advice-more :is(input:not([type="checkbox"]), select, .btn) {
+    box-sizing: border-box;
+    width: 100%;
+    height: 34px;
+    min-height: 34px;
+    margin: 0;
+    padding-block: 0;
+    font-size: 13px;
+  }
+
+  .advice-order {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 72px;
+    align-items: end;
+    gap: 6px;
+  }
+
+  #adviceStatus,
+  #adviceSettingsHint93 {
+    margin: 6px 0 4px;
+    color: var(--ds-ink-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #adviceSettingsHint93 {
+    margin-top: 0;
+  }
+
+  #adviceSettingsHint93:empty {
+    display: none;
+  }
+
+  .advice-row .advice-score {
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .advice-score > span {
+    margin-left: 4px;
+    color: var(--ds-ink-muted);
+  }
+
+  .advice-end {
+    display: grid;
+    justify-items: end;
+    gap: 6px;
+  }
+
+  .advice-end > strong {
+    color: var(--ds-accent-text);
+    font-size: 15px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .advice-end > .course-row-todo {
+    min-height: 28px;
+    padding-block: 0;
+  }
+
+  .advice-end > strong > small {
+    margin-left: 3px;
+    color: var(--ds-ink-muted);
+    font-size: 11px;
+    font-weight: 400;
+  }
+
   /* 图片导出：顶部一行 = 类型分段切换 + 主题按钮（主题卡片收进弹出层） */
   #shareExportDialog .export-top-row {
     display: flex;
@@ -5885,6 +6510,82 @@
   }
 
   /* 底部行的链接与旁边勾选项同字号同字重同行高，只靠颜色区分。 */
+  #shareExportDialog .export-more {
+    grid-column: 1 / -1;
+    min-width: 0;
+    border-top: 1px solid var(--ds-border-2);
+  }
+
+  #shareExportDialog .export-more > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    color: var(--ds-ink);
+    font-size: 13px;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  #shareExportDialog .export-more > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  #shareExportDialog .export-more > summary > small {
+    overflow: hidden;
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #shareExportDialog .export-more > summary::after {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin: 0 4px 3px auto;
+    border: solid var(--ds-ink-2);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+
+  #shareExportDialog .export-more[open] > summary::after {
+    margin-bottom: -3px;
+    transform: rotate(225deg);
+  }
+
+  #shareExportDialog .export-more > :not(summary) {
+    padding-bottom: 10px;
+  }
+
+  /* Wide screens: while folded, the buttons share the summary's row. */
+  @media (min-width: 761px) {
+    #shareExportDialog .export-more:not([open]) {
+      margin-right: 230px;
+    }
+
+    #shareExportDialog .export-more:not([open]) + .export-const-footer187 {
+      align-self: start;
+      margin-top: -44px !important;
+      justify-self: end;
+    }
+  }
+
+  #shareExportDialog .export-own {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-self: end;
+    gap: 0 10px;
+    min-width: 0;
+    min-height: 32px;
+  }
+
+  #shareExportDialog .export-own > * {
+    margin: 0;
+  }
+
   #shareExportDialog .export-const-footer187 .export-more-link {
     align-self: center;
     padding-inline: 0;

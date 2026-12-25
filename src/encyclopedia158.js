@@ -674,14 +674,13 @@ async function openTrophyGuide158(){
 // 4. Toolbox: 【乐曲情报】 Full-Catalog Song Intel Browser (Master-Detail + Mobile Accordion)
 // ============================================================================
 const INTEL_FACETS158=[
- ['all','全部情报'],
- ['wikiwiki','CHUNITHM Wiki'],
- ['port','移植 / 联动'],
+ ['all','全部主题'],
+ ['port','移植与联动'],
  ['tenkaichi','天下一 / KOP'],
  ['map_task','地图与课题曲'],
- ['lore','曲名典故 / 彩蛋'],
- ['contest','公募 / 企划'],
- ['special','删曲 / 特殊']
+ ['lore','曲名由来'],
+ ['contest','公募与企划'],
+ ['special','删除曲与特殊']
 ];
 
 async function openSongIntelExplorer158(initialSongId=null){
@@ -732,24 +731,22 @@ async function openSongIntelExplorer158(initialSongId=null){
  body.innerHTML=`
   <div class="encyc-toolbar158">
    <div class="encyc-search-row158">
-    <input type="search" id="intelSearch158" placeholder="搜曲名 / 曲师 / 别名 / 移植 / 天下一 / 课题曲 / 曲名典故…" autocomplete="off" aria-label="搜索乐曲情报">
+    <input type="search" id="intelSearch158" placeholder="搜索曲名、曲师、别名或情报内容" autocomplete="off" aria-label="搜索乐曲情报">
+    <select id="intelFacet158" aria-label="按情报主题筛选">${INTEL_FACETS158.map(([id,label])=>`<option value="${id}">${esc(label)}</option>`).join('')}</select>
     <select id="intelGenre158" aria-label="按分类筛选">
-     <option value="all">全部风格</option>
+     <option value="all">全部分类</option>
      ${genres.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')}
     </select>
     <select id="intelSort158" aria-label="排序方式">
-     <option value="rich">按情报完整度</option>
-     <option value="date_desc">收录日期最新</option>
-     <option value="date_asc">收录日期最早</option>
-     <option value="title">按曲名排序</option>
+     <option value="rich">资料多的在前</option>
+     <option value="date_desc">最近收录</option>
+     <option value="date_asc">最早收录</option>
+     <option value="title">按曲名</option>
     </select>
-   </div>
-   <div class="encyc-pills158 is-scroll158" id="intelFacetBar158" role="group" aria-label="按情报主题筛选">
-    ${INTEL_FACETS158.map(([id,label])=>`<button type="button" class="encyc-chip158${id==='all'?' is-active':''}" data-intel-facet="${id}">${esc(label)}</button>`).join('')}
    </div>
    <div class="encyc-stats-line158">
     <span id="intelHitCount158"></span>
-    <span>资料来源 · CHUNITHM Wiki、RemyWiki</span>
+    <span>资料来自 CHUNITHM Wiki、RemyWiki</span>
    </div>
   </div>
   <div class="intel-split158">
@@ -765,12 +762,11 @@ async function openSongIntelExplorer158(initialSongId=null){
 
  const renderIntelRowHtml=it=>{
   const sel=it.id===state.selectedId;
-  const srcTag=srcLabel158(it.s?.[0]);
   return `<div class="intel-list-item158${sel?' is-selected':''}" role="button" tabindex="0" data-intel-id="${Number(it.id)}">
    <img src="/jacket/${Number(it.id)}?v=90" width="44" height="44" loading="lazy" decoding="async" alt="">
    <div class="intel-item-copy158">
     <div class="intel-item-title158">${esc(it.ti)}</div>
-    <div class="intel-item-sub158">${esc(it.ar||'')} · ${esc(it.g||'')} · ${esc(srcTag)}</div>
+    <div class="intel-item-sub158">${esc([it.ar,it.g].filter(Boolean).join(' · '))}</div>
     <div class="intel-item-prev158">${esc(it.p||'点击查看详情')}</div>
    </div>
    <div class="intel-inline-detail158" data-inline-box="${Number(it.id)}"></div>
@@ -821,11 +817,7 @@ async function openSongIntelExplorer158(initialSongId=null){
   const normTerms=terms.map(t=>typeof searchNorm173==='function'?searchNorm173(t):t);
   filtered=items.filter(it=>{
    if(state.genre!=='all'&&it.g!==state.genre)return false;
-   if(state.facet==='wikiwiki'){
-    if(!(it.s||[]).includes('w'))return false;
-   }else if(state.facet!=='all'){
-    if(!(it.t||[]).includes(state.facet))return false;
-   }
+   if(state.facet!=='all'&&!(it.t||[]).includes(state.facet))return false;
    if(terms.length&&!terms.every((t,i)=>it._hay158.includes(t)||(normTerms[i]&&it._hay158.includes(normTerms[i]))))return false;
    return true;
   });
@@ -836,10 +828,7 @@ async function openSongIntelExplorer158(initialSongId=null){
    return ((b.s||[]).includes('w')?2000:0)-( (a.s||[]).includes('w')?2000:0 )||((b.l||0)-(a.l||0))||(b.id-a.id);
   });
   const hitEl=body.querySelector('#intelHitCount158');
-  if(hitEl){
-   const wikiCnt=items.filter(x=>(x.s||[]).includes('w')).length;
-   hitEl.innerHTML=`共收录 <b>${items.length.toLocaleString()}</b> 首乐曲情报（含 <b>${wikiCnt}</b> 首含 CHUNITHM Wiki 情报）· 命中 <b>${filtered.length.toLocaleString()}</b> 首`;
-  }
+  if(hitEl)hitEl.textContent=`${filtered.length.toLocaleString()} 首`;
   if(state.selectedId!=null&&!filtered.some(x=>x.id===state.selectedId)){
    state.selectedId=filtered[0]?.id??null;
   }
@@ -959,13 +948,7 @@ async function openSongIntelExplorer158(initialSongId=null){
  };
  body.querySelector('#intelGenre158').onchange=e=>{state.genre=e.target.value;state.limit=60;renderList();};
  body.querySelector('#intelSort158').onchange=e=>{state.sort=e.target.value;state.limit=60;renderList();};
- body.querySelectorAll('[data-intel-facet]').forEach(btn=>{
-  btn.onclick=()=>{
-   state.facet=btn.dataset.intelFacet;state.limit=60;
-   body.querySelectorAll('[data-intel-facet]').forEach(b=>b.classList.toggle('is-active',b===btn));
-   renderList();
-  };
- });
+ body.querySelector('#intelFacet158').onchange=e=>{state.facet=e.target.value;state.limit=60;renderList();};
  renderList();
 }
 

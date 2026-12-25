@@ -389,16 +389,8 @@ async function renderAttendanceCanvas198(model,themeId=null){
  const jacketIds=[...new Set([model.mvp?.id,...topItems.map(x=>x.id)].filter(Boolean))];
  const rankKeys=[...new Set([model.mvp,...topItems].filter(Boolean).map(x=>attRankKey222(x.newScore)))];
  const lampKeys=[...new Set([model.mvp,...topItems].filter(Boolean).map(x=>x.newLamp).filter(x=>['fullcombo','alljustice','alljusticecritical'].includes(x)))];
- const avatarSrc=(()=>{
-  const domImg=document.getElementById('partnerArt');
-  if(domImg?.src)return domImg.src;
-  try{
-   const pref=typeof preferences==='function'?preferences():null;
-   if(pref?.avatarData)return pref.avatarData;
-   if(pref?.avatar&&typeof themeHeadURL==='function')return themeHeadURL(pref.avatar);
-  }catch{}
-  return '/theme/avatar-blue-whale-reference?head=1';
- })();
+ // The head crop, as on the other share images; #partnerArt on the page is the full-body art.
+ const avatarSrc=current&&!current.empty?avatarHeadURL(preferences()):themeHeadURL('avatar-blue-whale-reference');
  const logoUrl=th.id==='mate'?'/theme/mate-logo':th.id==='xvx'?'/theme/xvx-logo?v=xvx56':'';
 
  const jacketMap=new Map(),rankMap=new Map(),lampMap=new Map();
@@ -663,7 +655,7 @@ async function renderAttendanceCanvas198(model,themeId=null){
   ctx.strokeStyle=th.cardBorder;ctx.lineWidth=1.5;ctx.stroke();
   ctx.fillStyle=th.inkSub||'#475569';
   ctx.font='700 22px "Segoe UI","PingFang SC",sans-serif';
-  ctx.fillText(model.mode==='snapshot'?(model.baseline?'首次基线记录，不计作新增进步。':'本次同步没有新增或变更谱面。'):'暂无推新曲目，去机厅打几首再回来同步吧！',heroX+28,cursorY+60);
+  ctx.fillText(model.mode==='snapshot'?(model.baseline?'这是第一次记录，之后的进步从这里算起。':'本次同步没有新增或变更谱面。'):'暂无推新曲目，去机厅打几首再回来同步吧！',heroX+28,cursorY+60);
   cursorY+=124;
  }else{
   for(const it of topItems){
@@ -799,7 +791,7 @@ async function openAttendanceReport198(opts={}){
   const noticeTxt=model.mode==='live'
    ?`已捕获 ${formatDateUTC8_198(model.capturedAt)} 同步变动（${esc198(model.provider)}）`
    :model.mode==='snapshot'
-   ?(model.noSnapshot?'暂无本站同步记录，先同步一次成绩':model.baseline?`首次基线记录（${formatDateUTC8_198(model.capturedAt)}）· 不计作新增进步`:`${model.isHistorical?`历史成长记录（Rating ${model.afterRating!=null?fixed198(model.afterRating,2):'—'}）`:'最近一次本站同步记录'}（${formatDateUTC8_198(model.capturedAt)}）· ${model.snapshotTotal||0} 张谱面${model.partial?' · 部分成绩':''}`)
+   ?(model.noSnapshot?'暂无本站同步记录，先同步一次成绩':model.baseline?`第一次记录（${formatDateUTC8_198(model.capturedAt)}）· 之后的进步从这里算起`:`${model.isHistorical?`历史成长记录（Rating ${model.afterRating!=null?fixed198(model.afterRating,2):'—'}）`:'最近一次本站同步记录'}（${formatDateUTC8_198(model.capturedAt)}）· ${model.snapshotTotal||0} 张谱面${model.partial?' · 部分成绩':''}`)
    :model.mode==='simulated'
    ?'模拟成长战报预览：展示 11 套官方游戏主题 1080px 战报长图效果'
    :'当前档案暂无本站同步记录，先同步一次成绩再生成战报';
@@ -839,7 +831,7 @@ async function openAttendanceReport198(opts={}){
          <b>${Number(it.newScore||0).toLocaleString()}</b>
          <small class="${it.scoreDelta>0?'is-up':''}">${it.scoreDelta>0?`+${it.scoreDelta.toLocaleString()}`:(it.newLamp&&LAMP_LABEL198[it.newLamp]?LAMP_LABEL198[it.newLamp]:'—')}</small>
         </span>
-       </button>`).join(''):`<p class="insight198-empty">${model.mode==='snapshot'?(model.noSnapshot?'暂无本站同步记录，先同步一次成绩。':model.baseline?'首次基线记录不计作新增。':'本次同步没有新增或变更谱面。'):'暂无推新记录，同步最新成绩后自动生成。'}</p>`}
+       </button>`).join(''):`<p class="insight198-empty">${model.mode==='snapshot'?(model.noSnapshot?'暂无本站同步记录，先同步一次成绩。':model.baseline?'这是第一次记录，之后的进步从这里算起。':'本次同步没有新增或变更谱面。'):'暂无推新记录，同步最新成绩后自动生成。'}</p>`}
      </div>
     </div>
     <div class="att198-preview-col">

@@ -42,7 +42,7 @@ try{
   if(url.pathname==='/api/notifications')mineReads++;
   if(url.pathname==='/api/announcements'&&url.searchParams.get('format')==='summary')summaryReads++;
   if(/^\/api\/feedbacks\/\d+$/.test(url.pathname)&&url.searchParams.has('target'))targetReads++;
- });await page.goto(server.url);await page.waitForFunction(()=>!!siteUser&&!!current&&!queryBusy);await page.locator('#notificationBell100').waitFor();await page.locator('#siteFeedbackBtn').click();await page.locator('#fbTabSubmit').click();await page.locator('#wishForm .rte-toolbar').waitFor();await page.locator('#fbContent').fill('手机图片测试 <script>window.socialXss100=true</script>');await page.locator('#wishForm input[type=file]').setInputFiles('src/assets/avatar-blue-whale-reference.webp');await page.locator('.social-upload-previews100 img').waitFor();
+ });await page.goto(server.url);await page.waitForFunction(()=>!!siteUser&&!!current&&!queryBusy);await page.locator('#notificationBell100').waitFor();await page.locator('#siteFeedbackBtn').click();await page.locator('#fbTabSubmit').click();await page.locator('#wishForm .rte-surface').waitFor();await page.locator('#fbContent').fill('手机图片测试 <script>window.socialXss100=true</script>');await page.locator('#wishForm input[type=file]').setInputFiles('src/assets/avatar-blue-whale-reference.webp');await page.locator('.social-upload-previews100 img').waitFor();
  const wishEditor=page.locator('#feedbackDialog'),wishPreview=page.locator('#socialPostPreview282');
  await page.locator('#fbPreviewBtn282').click();
  await wishPreview.waitFor();

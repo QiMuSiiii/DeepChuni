@@ -54,7 +54,7 @@ try{
  // The custom table's Rating (moved from v146): with a custom filter on, B50 export reports the custom table's own mean,
  // labelled 自定义分表 RATING; the official, mixed B30 and profile exports keep their own Rating and label.
  await page.evaluate(()=>{demoChoice('sample-gold');goto('records');});await page.waitForFunction(()=>current&&queryCatalog&&!queryBusy);
- await page.locator('[data-record-view="b50"]').click();await page.locator('#comboToggleBtn107').click();await page.locator('#comboDiff107').selectOption('2');await page.waitForTimeout(150);
+ await page.locator('[data-record-view="b50"]').click();await page.locator('#comboToggleBtn107').click();await page.locator('#comboMore>summary').click();await page.locator('#comboDiff107').selectOption('2');assert.equal(await page.locator('#comboMore').evaluate(e=>e.open&&e.querySelector('summary').textContent.includes('已选 1 项')),true,'conditions stay open and are counted');await page.waitForTimeout(150);
  await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
  const rating=await page.evaluate(()=>{const opt=extra=>shareExportModel(extra.kind||'b50',true,{catalog:queryCatalog,independent:true,...extra});
   const official=opt({mode:'official',ignoreCombo:true}),combo=opt({mode:'official',ignoreCombo:false}),mixed30=opt({mode:'mixed30',ignoreCombo:true}),profile=opt({kind:'profile'});

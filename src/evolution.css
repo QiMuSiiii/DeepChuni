@@ -106,9 +106,6 @@ img.mark-ajc {
   max-width: 77px !important;
 }
 
-
-
-
 /* ==========================================================================
    CHUNITHM-NET 官方风格称号框 (NET Trophy Plates)
    支持: 彩虹 (rainbow) / 白金 (platina) / 金 (gold) / 银 (silver) / 铜 (copper) / 普通 (normal)
@@ -797,27 +794,10 @@ img.mark-ajc {
   opacity: 1 !important;
   transform: scale(1.15) !important;
 }
-.advice-range-inputs {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  flex-wrap: nowrap !important;
-  white-space: nowrap !important;
-}
-.advice-range-inputs label {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 4px !important;
-  white-space: nowrap !important;
-  margin: 0 !important;
-}
+
 @media (max-width: 760px) {
-  .advice-range-inputs {
-    gap: 4px !important;
-  }
-  .advice-range-inputs input {
-    width: 62px !important;
-  }
+  
+  
 }
 
 /* Long unbroken song titles (e.g. WARNING×WARNING×WARNING) must wrap inside goal cards instead of widening the page. */

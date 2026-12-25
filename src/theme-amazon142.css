@@ -319,7 +319,6 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) :is(
   .lb-empty107,
   .insight-empty,
   .social-empty100,
-  .sb-empty139 span,
   .story-no-ep139,
   .story-empty-roster139
 ) {
@@ -336,7 +335,6 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) :is(
   .community-tabs,
   .source79-tabs,
   .lb-tabs107,
-  .advice-kind-switch,
   .social-tabs100
 ) {
   background: rgba(236, 252, 244, 0.88) !important;
@@ -347,7 +345,6 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) :is(
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) :is(
   .v105-subtabs,
   .lb-tabs107,
-  .advice-kind-switch,
   .social-tabs100
 ) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
@@ -494,28 +491,24 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) :is(#feedback
   color: #0e2b20 !important;
 }
 
-html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) :is(.social-hero-banner107, .social-highlights105) {
+html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) :is(.social-highlights105) {
   background: linear-gradient(135deg, rgba(244, 254, 248, 0.96) 0%, rgba(254, 252, 232, 0.90) 100%) !important;
   border-color: rgba(16, 185, 129, 0.38) !important;
 }
 
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) :is(
-  .social-hero-copy107 strong,
   .social-highlights-head107 strong,
   .social-post-title107,
   .social-post-head100 b,
   .social-form-card107 .fieldtitle,
-  .social-form-setting-block107 b,
   .social-empty100 b
 ) {
   color: #0e2b20 !important;
 }
 
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) :is(
-  .social-hero-copy107 span,
   .social-highlights-head107 span,
   .social-post-head100 small,
-  .social-form-setting-block107 small,
   .social-empty100 small,
   .social-empty-comments101,
   .social-comment-compose-title101,
@@ -701,7 +694,6 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___).lowmotion #mo
     will-change: auto !important;
   }
 }
-
 
 /* v227: Zero-flicker scroll pause & mobile static backdrop */
 html:root body[data-art-theme="amazon"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,

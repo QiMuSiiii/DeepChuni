@@ -179,6 +179,8 @@ const EXTRA_DESIGNER_ALIASES107={
  'sskr':['sasakure.uk','sskr','ささくれ']
 };
 
+// 「更多条件」 open or closed: the player's choice once made, before that open where there is room.
+let comboMoreOpen=null;
 let comboState107={
  open:false,
  command:'',
@@ -806,6 +808,7 @@ function renderComboQueryPanel107(){
   return false;
  };
 
+ const moreCount=[s.fittedMode,s.genre,s.version,s.diff,s.level,s.constant,s.designer,s.ach,s.exactScore,s.song50Key,s.poolMode==='withNew',![30,50].includes(cnt)].filter(Boolean).length;
  const availLevels=['16','15+','15','14+','14','13+','13','12+','12','11+','11','10+','10'];
  const regInfo164=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion):{base:'cn',includeDeleted:libraryRegion==='jp_all'};
  const activeCutoff114=Number(comboScope107(regInfo164.base,constantVersion).version||constantVersion);
@@ -843,12 +846,14 @@ function renderComboQueryPanel107(){
     </div>
    </div>
    <form class="combo-cmd-row107" id="comboCmdForm107">
-    <input type="search" id="comboCmdInput107" value="${esc(s.command)}" placeholder="快捷筛选指令（例：拟合50、拟合站内50、拟合站外30、1JUSTICE30、东方紫寸50、AJ30）" aria-label="自定义分表快捷指令">
-    <button type="submit" class="btn gold small">应用指令</button>
-    <button type="button" class="btn small" id="comboClearBtn107">清空条件</button>
+    <input type="search" id="comboCmdInput107" value="${esc(s.command)}" placeholder="如 东方紫寸50、AJ30" aria-label="自定义分表快捷指令">
+    <button type="submit" class="btn gold small">应用</button>
+    <button type="button" class="btn small" id="comboClearBtn107">清空</button>
    </form>
+   <details class="combo-more" id="comboMore"${comboMoreOpen??matchMedia('(min-width:761px)').matches?' open':''}>
+   <summary>更多条件${moreCount?` <b>已选 ${moreCount} 项</b>`:''}</summary>
    <div class="combo-grid107">
-    <label class="combo-field107" style="grid-column:1 / -1">使用定数
+    <label class="combo-field107">使用定数
      <select id="comboFitted188">
       <option value="" ${s.fittedMode===''?'selected':''}>官方定数（默认）</option>
       <option value="hyb" ${s.fittedMode==='hyb'?'selected':''}>拟合定数 · 混合统计（站内+站外）</option>
@@ -899,14 +904,9 @@ function renderComboQueryPanel107(){
     <label class="combo-field107">指定分数
      <input type="number" id="comboExactScore107" min="0" max="1010000" step="1" value="${esc(s.exactScore)}" placeholder="如 1007499">
     </label>
-    <div class="combo-field107" style="grid-column:1 / -1">
-     <span>分表曲目数</span>
-     <div style="display:flex;gap:6px;align-items:center">
-      <input type="number" id="comboLimitInput107" min="1" max="200" step="1" value="${cnt}" title="1～200 首" style="flex:1;min-width:68px">
-      <button type="button" class="btn small ${cnt===30?'gold':''}" data-combo-limit="30" style="width:auto;min-width:52px">30首</button>
-      <button type="button" class="btn small ${cnt===50?'gold':''}" data-combo-limit="50" style="width:auto;min-width:52px">50首</button>
-     </div>
-    </div>
+    <label class="combo-field107">分表曲目数（1～200）
+     <input type="number" id="comboLimitInput107" min="1" max="200" step="1" value="${cnt}">
+    </label>
     <label class="combo-field107">分池策略
      <select id="comboPoolMode107">
       <option value="all50" ${s.poolMode==='all50'?'selected':''}>完整填满 (按 Rating 降序取前 ${cnt} 首)</option>
@@ -920,6 +920,7 @@ function renderComboQueryPanel107(){
      </select>
     </label>
    </div>
+   </details>
    <div class="combo-summary-bar107">
     <span>当前分表条件：<b>${esc(comboSummaryLabel107())}</b></span>
     <div style="display:flex;gap:6px">
@@ -929,6 +930,8 @@ function renderComboQueryPanel107(){
   </div>`:''}
  `;
 
+ const more=panel.querySelector('#comboMore>summary');
+ if(more)more.onclick=()=>{comboMoreOpen=!more.parentElement.open;};
  panel.querySelectorAll('[data-combo-preset]').forEach(btn=>{
   btn.onclick=()=>{
    const pid=btn.dataset.comboPreset;
@@ -1379,21 +1382,49 @@ const MAP_VERSIONS107=[
  ['origin','ORIGIN / PLUS']
 ];
 
+// One list render looks up hundreds of task songs, so the charts are indexed once and the index is dropped when that render ends.
+let taskSongIndex=null;
+function indexTaskSongs(){
+ if(taskSongIndex)return taskSongIndex;
+ const all=[...(typeof rows!=='undefined'?rows:[]),...getDeletedRows107()],group=key=>{const m=new Map();for(const r of all){const k=key(r);if(m.has(k))m.get(k).push(r);else m.set(k,[r]);}return m;};
+ let titles;
+ taskSongIndex={byId:group(r=>Number(r.id)),get byTitle(){return titles??=group(r=>normalizedAliasText(r.title));}};
+ queueMicrotask(()=>{taskSongIndex=null;});
+ return taskSongIndex;
+}
 function findRowForTaskSong107(taskSong){
  if(!taskSong)return null;
- const allActive=[...(typeof rows!=='undefined'?rows:[]),...getDeletedRows107()];
- if(taskSong.id!=null){
-  const byId=allActive.filter(r=>Number(r.id)===Number(taskSong.id));
-  if(byId.length){
-   return byId.find(r=>r.level_index===3)||byId[byId.length-1];
-  }
- }
- if(taskSong.title){
-  const q=normalizedAliasText(taskSong.title);
-  const byTitle=allActive.filter(r=>normalizedAliasText(r.title)===q);
-  if(byTitle.length)return byTitle.find(r=>r.level_index===3)||byTitle[0];
- }
- return null;
+ const index=indexTaskSongs(),byId=taskSong.id!=null&&index.byId.get(Number(taskSong.id));
+ if(byId)return byId.find(r=>r.level_index===3)||byId[byId.length-1];
+ const byTitle=taskSong.title&&index.byTitle.get(normalizedAliasText(taskSong.title));
+ return byTitle?byTitle.find(r=>r.level_index===3)||byTitle[0]:null;
+}
+
+// Maps the player has unfolded stay open while filtering, paging and adding to 待打.
+const openMaps=new Set();
+const mapRow=(image,main,action='')=>`<article class="course-row"><img class="course-track-jacket107" src="${esc(image)}" width="38" height="38" loading="lazy" decoding="async" alt=""><div class="course-row-main">${main}</div>${action}</article>`;
+const mapSongImage=(song,r=findRowForTaskSong107(song))=>{const id=r?.jacket??r?.id??song.id;return id!=null?'/jacket/'+id:'/theme/xvx-logo';};
+const mapCharacterImage=ch=>ch.id?themeHeadURL(ch.id):ch.gameId!=null?'/game-art/character/'+ch.gameId:'/asset/penguin';
+// The folded row shows what a map gives, so one can be found by its pictures. Two lines at most.
+function mapPictures(areas){
+ const all=[...areas.filter(a=>a.taskSong).map(a=>[mapSongImage(a.taskSong),a.taskSong.title]),...areas.filter(a=>a.character).map(a=>[mapCharacterImage(a.character),a.character.name])],shown=all.length>20?all.slice(0,19):all;
+ return all.length?`<span class="map-pictures">${shown.map(([src,name])=>`<img src="${esc(src)}" width="32" height="32" loading="lazy" decoding="async" alt="" title="${esc(name)}">`).join('')}${all.length>shown.length?`<small>+${all.length-shown.length}</small>`:''}</span>`:'';
+}
+function mapSongRow(song){
+ if(!song)return '';
+ const r=findRowForTaskSong107(song),k=r&&`${r.id}:${r.level_index}`,title=esc(r?.title||song.title),added=Boolean(r&&window.DeepChuni105?.isInTodo?.(r.id,r.level_index));
+ const chart=r?`${DIFF[r.level_index]} ${r.level}${r.constant!=null?' · '+r.constant.toFixed(1):''}`:song.masLevel?`MASTER ${song.masLevel}${song.masConst!=null?' · '+Number(song.masConst).toFixed(1):''}`:'';
+ const notes=[r?.played&&r.score!=null?r.score.toLocaleString()+(r.full_combo?' '+(HOME_LAMP_LABEL[r.full_combo]||r.full_combo.toUpperCase()):''):'未打过',song.unlockUltima?'解禁 ULTIMA':'',r?.deleted||song.deleted?'删除曲':''].filter(Boolean).join(' · ');
+ return mapRow(mapSongImage(song,r),`<b>${r?`<button type="button" class="course-row-open" data-map-detail="${k}"${songTitleLangAttr200(r.title)}>${title}</button>`:`<span>${title}</span>`}</b><small>${chart?`<span class="course-diff-pill107 diff-${r?.level_index??3}">${esc(chart)}</span>`:''}<span>${esc(notes)}</span></small>`,
+  r?`<button type="button" class="btn small todo-btn105 course-row-todo${added?' is-added':''}" data-map-todo="${k}" data-quick-todo105="${k}" aria-pressed="${added}">${added?'已待打':'+ 待打'}</button>`:'');
+}
+function mapCharacterRow(ch){
+ if(!ch)return '';
+ return mapRow(mapCharacterImage(ch),`<b>${ch.id?`<button type="button" class="course-row-open" data-map-chara="${esc(ch.id)}" data-map-chara-name="${esc(ch.name)}">${esc(ch.name)}</button>`:`<span>${esc(ch.name)}</span>`}</b><small>解禁角色</small>`);
+}
+function mapRewardRow({reward,taskSong,character}){
+ if(!reward||(taskSong&&reward.includes('ULTIMA'))||(character&&reward.includes('メイト')))return '';
+ return `<p class="map-reward">奖励：${esc(reward)}</p>`;
 }
 
 function renderMapExplorerInto107(container,opts={}){
@@ -1425,7 +1456,7 @@ function renderMapExplorerInto107(container,opts={}){
   return true;
  });
 
- const pageSize=12;
+ const pageSize=20;
  const totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));
  mapPage107=Math.min(Math.max(1,mapPage107),totalPages);
  const shown=filtered.slice((mapPage107-1)*pageSize,mapPage107*pageSize);
@@ -1440,18 +1471,18 @@ function renderMapExplorerInto107(container,opts={}){
      <select${idAttr('mapVerSel107')} data-map-ver aria-label="地图版本筛选">${MAP_VERSIONS107.map(([k,l])=>`<option value="${k}" ${mapVerFilter107===k?'selected':''}>${esc(l)}</option>`).join('')}</select>
      <select${idAttr('mapCatSel107')} data-map-cat aria-label="地图类型筛选">
       <option value="all" ${mapCatFilter107==='all'?'selected':''}>全部类型</option>
-      <option value="main" ${mapCatFilter107==='main'?'selected':''}>主线课题</option>
-      <option value="collab" ${mapCatFilter107==='collab'?'selected':''}>常驻联动</option>
-      <option value="special" ${mapCatFilter107==='special'?'selected':''}>虹石/特殊</option>
+      <option value="main" ${mapCatFilter107==='main'?'selected':''}>主线</option>
+      <option value="collab" ${mapCatFilter107==='collab'?'selected':''}>联动</option>
+      <option value="special" ${mapCatFilter107==='special'?'selected':''}>特殊</option>
      </select>
      <select${idAttr('mapTaskSel107')} data-map-task aria-label="课题曲状态筛选">
       <option value="all" ${mapTaskFilter107==='all'?'selected':''}>全部状态</option>
-      <option value="has_task" ${mapTaskFilter107==='has_task'?'selected':''}>含课题曲</option>
-      <option value="unplayed" ${mapTaskFilter107==='unplayed'?'selected':''}>未游玩课题</option>
-      <option value="un_sss" ${mapTaskFilter107==='un_sss'?'selected':''}>未达SSS课题</option>
+      <option value="has_task" ${mapTaskFilter107==='has_task'?'selected':''}>有课题曲</option>
+      <option value="unplayed" ${mapTaskFilter107==='unplayed'?'selected':''}>课题曲未打过</option>
+      <option value="un_sss" ${mapTaskFilter107==='un_sss'?'selected':''}>课题曲没到 SSS</option>
      </select>
     </div>
-    <input type="search"${idAttr('mapSearchInput107')} data-map-search value="${esc(mapSearch107)}" placeholder="搜索地图名、课题曲名或解禁角色名…" aria-label="搜索地图或课题曲">
+    <input type="search"${idAttr('mapSearchInput107')} data-map-search value="${esc(mapSearch107)}" placeholder="搜索地图、课题曲或角色" aria-label="搜索地图或课题曲">
    </div>
 
    <div class="map-grid107"${idAttr('mapExplorerGrid107')} data-map-grid></div>
@@ -1477,74 +1508,24 @@ function renderMapExplorerInto107(container,opts={}){
  }
 
  const gridEl=container.querySelector('[data-map-grid]');
+ const searching=Boolean(q)&&shown.length<=3;
  gridEl.innerHTML=shown.map(m=>{
-  const catBadge=m.category==='main'?'<span class="v105-chip ok">主线课题</span>':m.category==='collab'?'<span class="v105-chip warn">常驻联动</span>':'<span class="v105-chip">特殊秘境</span>';
-  const rewardAreas=m.areas.filter(a=>a.taskSong||a.character||a.reward);
-  const displayAreas=rewardAreas.length?rewardAreas:m.areas.slice(0,4);
-  const omittedCount=Math.max(0,m.areas.length-displayAreas.length);
-  return `<article class="map-card107">
-   <div class="map-card-head107">
-    <div>
-     <h4>${esc(m.name)}</h4>
-     <small>${esc(m.versionLabel)} · ${m.areaCount} 个奖励区域${m.totalSteps?` · 合计 ${m.totalSteps.toLocaleString()} マス`:''}</small>
-    </div>
-    ${catBadge}
-   </div>
-   <div class="map-areas107">
-    ${displayAreas.map(a=>{
-     const ts=a.taskSong;
-     const r=ts?findRowForTaskSong107(ts):null;
-     const ch=a.character;
-     const stepTxt=a.steps?`${a.steps} マス${a.totalSteps&&a.totalSteps!==a.steps?` (累计 ${a.totalSteps})`:''}`:'特殊条件';
-     let songHtml='';
-     if(ts){
-      const sid=r?.id??ts.id;
-      const lvTxt=r?`${DIFF[r.level_index]} ${r.level}${r.constant!=null?' ('+r.constant.toFixed(1)+')':''}`:(ts.masLevel?`MAS ${ts.masLevel}${ts.masConst!=null?' ('+Number(ts.masConst).toFixed(1)+')':''}`:'課題曲');
-      const scoreTxt=r?.played&&r.score!=null?`我的成绩：${r.score.toLocaleString()}${r.full_combo?' · '+r.full_combo.toUpperCase():''}`:'未游玩';
-      const inTodo=Boolean(r&&window.DeepChuni105?.isInTodo?.(r.id,r.level_index));
-      songHtml=`<div class="map-reward-item107">
-       <img src="${sid!=null?'/jacket/'+(r?.jacket??sid):'/theme/xvx-logo'}" alt="" loading="lazy" decoding="async">
-       <div class="map-reward-meta107">
-        <b>${esc(r?.title||ts.title)}${ts.unlockUltima?' [ULTIMA解禁]':''}${r?.deleted||ts.deleted?' · 删除曲':''}</b>
-        <small>${esc(lvTxt)} · ${esc(scoreTxt)}</small>
-       </div>
-       ${r?`<div class="map-reward-actions107">
-        <button type="button" class="btn small" data-map-todo="${r.id}:${r.level_index}">${inTodo?'已待打':'+ 待打'}</button>
-        <button type="button" class="btn small" data-map-detail="${r.id}:${r.level_index}">详情</button>
-       </div>`:''}
-      </div>`;
-     }
-     let charaHtml='';
-     if(ch){
-      const avatarSrc=ch.id?themeURL(ch.id):(ch.gameId!=null?'/game-art/character/'+ch.gameId:'/asset/penguin');
-      charaHtml=`<div class="map-reward-item107">
-       <img src="${esc(avatarSrc)}" alt="" loading="lazy" decoding="async">
-       <div class="map-reward-meta107">
-        <b>${esc(ch.name)}</b>
-        <small>解禁角色${ch.gameId!=null?' · ID #'+ch.gameId:''}</small>
-       </div>
-       ${ch.id?`<div class="map-reward-actions107"><button type="button" class="btn small" data-map-chara="${esc(ch.id)}" data-map-chara-name="${esc(ch.name)}">查看立绘</button></div>`:''}
-      </div>`;
-     }
-     let rewardHtml='';
-     if(a.reward&&(!ts||!a.reward.includes('ULTIMA'))&&(!ch||!a.reward.includes('メイト'))){
-      rewardHtml=`<div class="map-reward-meta107"><small>奖励：<b>${esc(a.reward)}</b></small></div>`;
-     }
-     return `<div class="map-area-row107">
-      <div class="map-area-top107"><span>Area ${a.area}</span><span>${esc(stepTxt)}</span></div>
-      ${songHtml}${charaHtml}${rewardHtml}
-     </div>`;
-    }).join('')}
-    ${omittedCount>0?`<small class="note" style="margin:2px 4px">另有 ${omittedCount} 个区域为常规游戏货币 / 强化道具节点（已折叠）</small>`:''}
-   </div>
-  </article>`;
- }).join('')||'<p class="empty">没有符合当前筛选条件的地图或课题曲。</p>';
+  const areas=m.areas.filter(a=>a.taskSong||a.character||a.reward),listed=areas.length?areas:m.areas.slice(0,4),omitted=m.areas.length-listed.length;
+  const songs=m.areas.filter(a=>a.taskSong).map(a=>findRowForTaskSong107(a.taskSong)),unplayed=songs.filter(r=>!r?.played).length;
+  const category={main:'主线',collab:'联动'}[m.category]||'特殊';
+  return `<details class="map-item" data-map-id="${esc(m.id)}"${openMaps.has(m.id)||searching?' open':''}>
+   <summary><span><b>${esc(m.name)}</b><small>${esc(m.versionLabel.replace(/^CHUNITHM /,''))} · ${category} · ${m.areaCount} 区${m.totalSteps?` · 共 ${m.totalSteps.toLocaleString()} 格`:''}</small></span>${songs.length?`<small class="map-item-songs">课题曲 ${songs.length} 首<br>${unplayed?unplayed+' 首未打过':'全部打过'}</small>`:''}${mapPictures(m.areas)}</summary>
+   ${listed.map(a=>`<h5>第 ${a.area} 区<small>${a.steps?`${a.steps} 格${a.totalSteps&&a.totalSteps!==a.steps?`，累计 ${a.totalSteps.toLocaleString()} 格`:''}`:'特殊条件'}</small></h5><div class="course-rows">${mapSongRow(a.taskSong)}${mapCharacterRow(a.character)}${mapRewardRow(a)}</div>`).join('')}
+   ${omitted>0?`<p class="note">另有 ${omitted} 个区只给游戏内货币或道具，没有列出。</p>`:''}
+  </details>`;
+ }).join('')||'<p class="empty">没有符合条件的地图。</p>';
+ gridEl.querySelectorAll('.map-item').forEach(el=>{el.ontoggle=()=>openMaps[el.open?'add':'delete'](el.dataset.mapId);});
 
  const pagerEl=container.querySelector('[data-map-pager]');
  if(pagerEl){
   pagerEl.innerHTML=`
    <button type="button" class="btn small"${idAttr('mapPrevBtn107')} data-map-prev ${mapPage107<=1?'disabled':''}>上一页</button>
-   <span>第 ${mapPage107} / ${totalPages} 页 · 共 ${filtered.length} 张地图</span>
+   <span>${mapPage107} / ${totalPages} · ${filtered.length} 张地图</span>
    <button type="button" class="btn small"${idAttr('mapNextBtn107')} data-map-next ${mapPage107>=totalPages?'disabled':''}>下一页</button>
   `;
   pagerEl.querySelector('[data-map-prev]').onclick=()=>{mapPage107--;renderMapExplorerInto107(container,{inDialog});};
@@ -1592,7 +1573,7 @@ async function renderMapSection125(container){
 }
 
 async function openMapExplorerDialog107(){
- const d=insightDialog('mapExplorerDialog107','地图奖励与课题曲预览');
+ const d=insightDialog('mapExplorerDialog107','地图与课题曲');
  d.classList.add('v105-dialog');
  d.style.maxWidth='1040px';
  const body=d.querySelector('.insight-body');
