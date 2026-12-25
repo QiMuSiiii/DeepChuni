@@ -758,7 +758,7 @@ function renderTrophyStack297(trophies, theoretical, { forPreview = false } = {}
   }
   const list = (Array.isArray(trophies) ? trophies : []).filter(item => item && item.name).slice(0, 3);
   if (!list.length) {
-    return forPreview ? '<div class="trophy-empty-note297">未佩戴称号（主页将自动收起称号区，不留空白）</div>' : '';
+    return forPreview ? '<div class="trophy-empty-note297">还没有佩戴称号</div>' : '';
   }
   if (list.length === 1) {
     return forPreview
@@ -1383,13 +1383,14 @@ function profileEditor(){const initDevEq=siteUser&&!isDemo(current)&&typeof acti
     </div>
    </div>
    <div id="avatarCrop" class="pe238-crop" hidden><label>缩放<input id="avatarZoom" type="range" min="1" max="3" step=".05" value="1"></label><label>横向<input id="avatarX" type="range" min="0" max="1" step=".01" value=".5"></label><label>纵向<input id="avatarY" type="range" min="0" max="1" step=".01" value=".5"></label></div>
-   <label class="pe238-inline-chk"><input type="checkbox" id="profileAutoSyncAvatar107" ${settingsDraft.autoSyncAvatar!==false?'checked':''}><span>同步成绩时自动同步角色头像</span></label>
+   <label class="pe238-inline-chk"><input type="checkbox" id="profileAutoSyncAvatar107" ${settingsDraft.autoSyncAvatar!==false?'checked':''}><span>同步成绩时，头像也跟着更新</span></label>
   </section>
 
   <section class="pe238-card">
-   <div class="pe238-sec-head"><b>底板样式</b><small>已解锁 ${esc(BOARD_NAMES[unlocked])}</small></div>
+   <div class="pe238-sec-head"><b>底板样式</b></div>
    <select id="boardSelect" class="sr-only" aria-label="底板样式">${allBoardKeys.map(b=>{const ok=unlockedList.includes(b);return `<option value="${b}" ${settingsDraft.board===b?'selected':''} ${!ok?'disabled':''}>${boardReqs[b]}</option>`;}).join('')}</select>
    <div class="pe238-board-chips" role="group" aria-label="选择底板">${allBoardKeys.map(b=>{const ok=unlockedList.includes(b);return `<button type="button" class="pe238-board-chip is-${b}${settingsDraft.board===b?' is-on':''}" data-board-chip238="${b}" ${ok?'':'disabled'} aria-pressed="${settingsDraft.board===b}">${boardReqs[b]}</button>`;}).join('')}</div>
+   ${unlockedList.length<allBoardKeys.length?`<p class="pe238-locked">未解锁：${allBoardKeys.filter(b=>!unlockedList.includes(b)).map(b=>boardReqs[b]).join('、')}</p>`:''}
    <div id="boardPreview" class="board-preview pe238-board-prev possession-${settingsDraft.board}">${boardPreviewMarkup(settingsDraft.board)}</div>
    <div class="pe238-sec-head pe238-subgap"><b>段位标识</b><div class="pe238-ce-inline" id="classEmblemPreview120">${cePreview120()}</div></div>
    <div class="pe238-two-col">
@@ -1406,18 +1407,19 @@ function profileEditor(){const initDevEq=siteUser&&!isDemo(current)&&typeof acti
     <button type="button" class="trophy-slot-tab297" data-trophy-slot-tab="1" role="tab" aria-selected="false"><b>副称号 1</b><small>${esc(slotShortName297(equippedSlots297[1]))}</small></button>
     <button type="button" class="trophy-slot-tab297" data-trophy-slot-tab="2" role="tab" aria-selected="false"><b>副称号 2</b><small>${esc(slotShortName297(equippedSlots297[2]))}</small></button>
    </div>
-   <label class="pe238-inline-chk"><input type="checkbox" id="profileAutoSyncTrophy300" ${settingsDraft.autoSyncTrophy!==false?'checked':''}><span>同步成绩时自动同步源站佩戴称号</span></label>
+   <label class="pe238-inline-chk"><input type="checkbox" id="profileAutoSyncTrophy300" ${settingsDraft.autoSyncTrophy!==false?'checked':''}><span>同步成绩时，称号也跟着更新</span></label>
    <div class="trophy-inventory109 pe238-trophy-drawer" id="trophyPickerDrawer238" hidden><input id="trophyFind109" type="search" aria-label="搜索可佩戴称号" placeholder="搜索称号"><select id="equippedTrophy"><option value="">沿用源站称号 / 不佩戴</option>${equipped&&settingsDraft.trophyId!=null&&settingsDraft.trophyId!==0?`<option value="${esc(String(equipped.id))}" selected>${esc(equipped.name)}</option>`:''}</select>${current.sourceId?`<small id="trophyListStatus109" role="status">正在读取可佩戴称号…</small>`:''}</div>
   </section>
 
   <section class="pe238-card">
-   <div class="pe238-sec-head"><b>目标 OP 与显示</b></div>
+   <div class="pe238-sec-head"><b>目标 OP%</b></div>
    <div class="pe238-target-row">
-    <input id="profileTargetOpPct107" type="number" min="0.01" max="100" step="0.01" value="${settingsDraft.targetOpPct!=null&&settingsDraft.targetOpPct!==''?esc(settingsDraft.targetOpPct):''}" placeholder="自定义目标 OP%（如 99.50，留空按 0.01%）" aria-label="自定义目标 OP 达成率">
-    <button type="button" class="btn small" id="clearProfileTargetOp107">恢复 0.01%</button>
+    <input id="profileTargetOpPct107" type="number" min="0.01" max="100" step="0.01" value="${settingsDraft.targetOpPct!=null&&settingsDraft.targetOpPct!==''?esc(settingsDraft.targetOpPct):''}" placeholder="不填就追下一个 0.01%" aria-label="目标 OP%">
+    <button type="button" class="btn small" id="clearProfileTargetOp107">清空</button>
    </div>
    <div class="pe238-toggle-pills">
-    <label class="pe238-pill-chk"><input type="checkbox" id="profileShowHomePenguin297" ${settingsDraft.showHomePenguin!==false?'checked':''}><span>主页显示我的企鹅</span></label>
+    <b class="pe238-pills-title">主页显示</b>
+    <label class="pe238-pill-chk"><input type="checkbox" id="profileShowHomePenguin297" ${settingsDraft.showHomePenguin!==false?'checked':''}><span>显示我的企鹅</span></label>
     <label class="pe238-pill-chk"><input type="checkbox" id="profileHideFriendCode" ${settingsDraft.hideFriendCode?'checked':''}><span>隐藏好友码</span></label>
     ${siteUser?`<label class="pe238-pill-chk"><input type="checkbox" id="profileHideLevel" ${leaderboardPreferences(siteUser.preferences).hideLevel?'checked':''}><span>隐藏等级与星数</span></label>`:''}
     <label class="pe238-pill-chk"><input type="checkbox" id="profileShowCharacterLevel" ${settingsDraft.showCharacterLevel===true?'checked':''}><span>显示角色 RANK</span></label>

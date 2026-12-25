@@ -203,6 +203,9 @@ try {
     [['none', false], ['silver', true], ['gold', true], ['platina', true], ['rainbow', true], ['kiwami', true]],
     'kiwami is locked when unlocked=none, just like silver..rainbow'
   );
+  // Locked boards are one line of text, not five faded buttons.
+  assert.equal(await page.locator('[data-board-chip238]:visible').count(), 1);
+  assert.equal(await page.locator('.pe238-locked').innerText(), '未解锁：银底、金底、白金底、虹底、虹极底');
   assert.match(await page.locator('#boardPreview').getAttribute('class'), /possession-none/);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('#profileEditor')?.open);

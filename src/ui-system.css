@@ -6975,6 +6975,27 @@
     }
   }
 
+  /* 编辑资料卡 */
+  #profileEditor :is(.pe238-board-chip, .pe238-muted, .pe238-crop label, .trophy-slot-tab297 :is(b, small), .source79-prov226) {
+    font-size: 12px;
+  }
+
+  #profileEditor :is(.pe238-board-chip:disabled, .board-preview.possession-none) {
+    display: none;
+  }
+
+  #profileEditor .pe238-locked {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ds-ink-muted);
+  }
+
+  #profileEditor .pe238-pills-title {
+    flex: 1 0 100%;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
   /* 称号查询 */
   .trophy-tools {
     display: grid;

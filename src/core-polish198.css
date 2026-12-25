@@ -3187,7 +3187,7 @@ html:root body dialog#profileEditor[open]{
   display:grid;
   gap:2px;
   margin:0!important;
-  font-size:11px!important;
+  font-size:12px!important;
   font-weight:700;
 }
 .pe238-inline-chk{
@@ -3358,7 +3358,7 @@ html:root body dialog#profileEditor[open]{
   height:26px!important;
   padding:0 9px!important;
   margin:0!important;
-  font-size:11px!important;
+  font-size:12px!important;
   border-radius:8px!important;
 }
 #profileEditor .pe238-trophy-prev{
