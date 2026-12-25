@@ -723,9 +723,13 @@ function buildDirectBookmarkletScript224(token){
   for(const b of $$('#directViaBtns [data-direct-via]')){const on=b.dataset.directVia===via;b.classList.toggle('is-active',on);b.setAttribute('aria-checked',String(on));}
   for(const p of $$('#bindDialog [data-direct-via-panel]'))p.hidden=p.dataset.directViaPanel!==via;
  };
- for(const b of $$('#directViaBtns [data-direct-via]'))b.onclick=()=>{setDirectVia(b.dataset.directVia);try{localStorage.setItem('chuni-direct-via',JSON.stringify(b.dataset.directVia));}catch{}};
- const savedVia=read('chuni-direct-via','wifi');
+ // The next visit opens the way of binding, and the way of turning the proxy on, that were used last.
+ const keepChoice=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
+ for(const b of $$('#directViaBtns [data-direct-via]'))b.onclick=()=>{setDirectVia(b.dataset.directVia);keepChoice('chuni-direct-via',b.dataset.directVia);keepChoice('chuni-bind-way','direct');};
+ for(const way of $$('#bindDialog [data-bind-method]'))way.querySelector('summary').addEventListener('click',()=>{if(!way.open)keepChoice('chuni-bind-way',way.dataset.bindMethod);});
+ const savedVia=read('chuni-direct-via',''),savedWay=read('chuni-bind-way',savedVia?'direct':'');
  if(['clash','rocket'].includes(savedVia))setDirectVia(savedVia);
+ if(['oauth','direct','key','file'].includes(savedWay))openBindMethod(savedWay);
  if(proxyCopyBtn)proxyCopyBtn.onclick=async()=>{
   try{await navigator.clipboard.writeText('proxy.deepchuni.xyz');toast('已复制服务器，端口填 8080');}catch{toast('服务器：proxy.deepchuni.xyz，端口：8080');}
  };

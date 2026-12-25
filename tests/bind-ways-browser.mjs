@@ -29,8 +29,15 @@ try {
   assert.deepEqual(await via(), ['clash']);
   assert.ok(await dialog.locator('#directClashImportBtn226').isVisible());
   assert.equal(await page.evaluate(() => read('chuni-direct-via', '')), 'clash');
+  // After the browser is closed and opened again, the dialog starts where the player left it: 直连 with Clash.
+  await page.reload();
+  await page.waitForFunction(() => !!siteUser && !!current && !document.body.classList.contains('app-loading'));
+  await page.evaluate(() => show('bindDialog'));
+  assert.deepEqual(await open(), ['direct'], 'the way used last is open');
+  assert.deepEqual(await via(), ['clash'], 'and so is Clash');
   await page.evaluate(() => updateAuthModeUI('fish'));
   assert.deepEqual(await open(), ['key']);
+  assert.equal(await page.evaluate(() => read('chuni-bind-way', '')), 'direct', 'only the player changes what is kept');
   for (const width of [320, 375, 812]) {
     await page.setViewportSize({ width, height: 812 });
     assert.ok(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth) <= 1, 'no sideways scroll at ' + width);
