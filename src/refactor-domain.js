@@ -146,7 +146,10 @@ function demoChartNotes(c){
  return Math.round(d===0?280+cv*35:d===1?450+cv*50:d===2?600+cv*85:900+Math.max(0,cv-10)*320);
 }
 function demoPhi(x){return 1/(1+Math.exp(-1.702*Math.max(-6,Math.min(6,x))));}
-function demoGaussStream(pSeed,id,d,s1,s2){const u1=Math.max(1e-6,demoU01(pSeed,id,d,s1)),u2=demoU01(pSeed,id,d,s2);return Math.max(-2.6,Math.min(2.6,Math.sqrt(-2*Math.log(u1))*Math.cos(6.283185307179586*u2)));}
+function demoGaussPair(pSeed,id,d){
+ const u1=Math.max(1e-6,demoU01(pSeed,id,d,11)),th=6.283185307179586*demoU01(pSeed,id,d,17),r=Math.sqrt(-2*Math.log(u1));
+ return [Math.max(-2.25,Math.min(2.25,r*Math.cos(th))),Math.max(-2.6,Math.min(2.6,r*Math.sin(th)))];
+}
 const DEMO_MIN_AJ_SCORE=1009500;
 // Enforce real CHUNITHM note-count physics & AJ realism: AJ is strictly >= 1,009,500, no 1-Justice void, 1-Attack cap on FC, 1-Miss cap on clear.
 function demoFinalizeScoreLamp(rawScore,wantLamp,notes,floor=0,uTail=0.5){
@@ -216,58 +219,67 @@ function demoSamplePlayed(p,c){
  if(p.style==='ultima')return d===4||d===3&&seed%10<4||d<=2&&seed%10<3;
  return true;
 }
-function demoSampleResult(p,c,calibrated=0){
- const prof=DEMO_EMPIRICAL_PROFILES[p.id],constant=Number.isFinite(c.constant)?c.constant:parseFloat(c.level)||12,d=c.level_index;
+function demoPrepEmpirical(pSeed,prof,c){
+ const constant=Number.isFinite(c.constant)?c.constant:parseFloat(c.level)||12,d=c.level_index;
  const vec=demoChartProfileVec(c),effC=constant+(constant>=15.6&&vec.hard<0?vec.hard*0.45:vec.hard),notes=demoChartNotes(c);
- const pSeed=demoPresetSeed(p.id),z=demoGauss(pSeed,c.id,d),uL=demoU01(pSeed,c.id,d,29),uAj=demoU01(pSeed,c.id,d,59),uTail=demoU01(pSeed,c.id,d,67);
- if(prof){
-  const ajTight=prof[14]||1;
-  const z2=demoGaussStream(pSeed,c.id,d,37,43);
-  const perf=demoPhi(0.74*z+0.67*z2+0.34*vec.ajBias);
-  if(d<=1){
-   const [muB,sd,pAjc0,pAj0,pFc0]=prof[d===0?4:5];
-   const diffPen=Math.max(0,constant-(d===1?7:4))*(d===1?0.045:0.015);
-   const pAjc=Math.max(0,Math.min(0.90,pAjc0-diffPen*0.5));
-   const pAj=Math.max(pAjc,Math.min(0.996,pAj0-diffPen));
-   const pFc=Math.max(pAj,Math.min(0.999,pFc0-diffPen*0.5));
-   const want=perf>=1-pAjc?'alljusticecritical':perf>=1-pAj?'alljustice':perf>=1-pFc?'fullcombo':null;
-   if(want==='alljusticecritical')return {score:1010000,full_combo:'alljusticecritical'};
-   if(want==='alljustice')return demoFinalizeScoreLamp(demoAjScore(d===0?10.2:11.6,ajTight,uAj,notes),'alljustice',notes,0,uTail);
-   const raw=muB-Math.max(0,constant-(d===1?7:4))*(d===1?520:110)+z*sd-(want==='fullcombo'?450:1400);
-   return demoFinalizeScoreLamp(raw,want,notes,0,uTail);
-  }
-  const calib=Number.isFinite(calibrated)?calibrated:0,effShift=calib*(prof[0]?Math.max(0,Math.min(1,(15.58-effC)/0.85)):1);
-  let mu,sd,lC;
-  if(d===2){
-   mu=demoLerpGrid(effC-effShift*0.35,DEMO_EXP_X,prof[6]);sd=prof[7];
-   // EXPERT lamp probabilities stay cleanly below ADV/BAS so BAS >= ADV >= EXP naturally holds.
-   lC=effC+(prof[0]>=99.5?2.05:prof[0]>0?1.85:1.55)-effShift*0.30;
-  }else{
-   mu=demoLerpGrid(effC-effShift,DEMO_MAS_X,prof[8]);
-   sd=prof[9]*(effC>=15.2?1.15:effC<=13?0.65:1);
-   const bp=prof[10];
-   if(bp&&constant>=bp[0]&&constant<=bp[1]&&vec.b30>0.12&&demoU01(pSeed,c.id,d,41)<0.35+0.55*vec.b30){
-    const mid=(bp[0]+bp[1])/2;mu+=bp[2]*vec.b30*(0.45+0.55*Math.max(0,1-Math.abs(constant-mid)/((bp[1]-bp[0])/2+0.1)));
-   }
-   lC=effC-effShift*0.75;
-  }
-  const ajcK=prof[11],ajK=prof[12];
-  const pAjc=effC>=ajcK[ajcK.length-2]?0:Math.max(0,Math.min(0.93,demoLerpFlat(lC,ajcK)));
-  const pAj=effC>=ajK[ajK.length-2]?0:Math.max(pAjc,Math.min(0.999,demoLerpFlat(lC,ajK)));
-  const pFc=Math.max(pAj,Math.min(0.9995,demoLerpFlat(lC,prof[13])));
-  const floor=d>=3&&prof[1]?prof[1]:0;
+ const [z,z2]=demoGaussPair(pSeed,c.id,d);
+ const perf=demoPhi(0.74*z+0.67*z2+0.34*vec.ajBias);
+ const uAj=demoU01(pSeed,c.id,d,59),uTail=demoU01(pSeed,c.id,d,67);
+ let b30Bonus=0;
+ const bp=prof[10];
+ if(d>=3&&bp&&constant>=bp[0]&&constant<=bp[1]&&vec.b30>0.12&&demoU01(pSeed,c.id,d,41)<0.35+0.55*vec.b30){
+  const mid=(bp[0]+bp[1])/2;b30Bonus=bp[2]*vec.b30*(0.45+0.55*Math.max(0,1-Math.abs(constant-mid)/((bp[1]-bp[0])/2+0.1)));
+ }
+ return {c,constant,d,effC,notes,z,perf,uAj,uTail,b30Bonus};
+}
+function demoEvalEmpirical(prof,q,calibrated=0){
+ const {constant,d,effC,notes,z,perf,uAj,uTail,b30Bonus}=q,ajTight=prof[14]||1;
+ if(d<=1){
+  const [muB,sd,pAjc0,pAj0,pFc0]=prof[d===0?4:5];
+  const diffPen=Math.max(0,constant-(d===1?7:4))*(d===1?0.045:0.015);
+  const pAjc=Math.max(0,Math.min(0.90,pAjc0-diffPen*0.5));
+  const pAj=Math.max(pAjc,Math.min(0.996,pAj0-diffPen));
+  const pFc=Math.max(pAj,Math.min(0.999,pFc0-diffPen*0.5));
   const want=perf>=1-pAjc?'alljusticecritical':perf>=1-pAj?'alljustice':perf>=1-pFc?'fullcombo':null;
   if(want==='alljusticecritical')return {score:1010000,full_combo:'alljusticecritical'};
-  if(want==='alljustice')return demoFinalizeScoreLamp(demoAjScore(Math.max(10.5,lC),ajTight,uAj,notes,floor),'alljustice',notes,floor,uTail);
-  let raw=mu+z*sd+(want==='fullcombo'?Math.round(sd*0.48):0);
-  if(want==='fullcombo')raw=Math.min(raw,1009650-Math.round((1-uTail)*220));
-  else if(prof[0]>=99.5&&raw>1009150)raw-=Math.round(140+(1-uTail)*280);
-  if(floor){
-   const mg=floor>=1007500?460:floor>=1000000?1100:1600;
-   if(raw<floor+mg)raw=floor+40+(mg-40)*Math.exp((raw-(floor+mg))/Math.max(850,mg*2.1));
-  }
-  return demoFinalizeScoreLamp(raw,want,notes,floor,uTail);
+  if(want==='alljustice')return demoFinalizeScoreLamp(demoAjScore(d===0?10.2:11.6,ajTight,uAj,notes),'alljustice',notes,0,uTail);
+  const raw=muB-Math.max(0,constant-(d===1?7:4))*(d===1?520:110)+z*sd-(want==='fullcombo'?450:1400);
+  return demoFinalizeScoreLamp(raw,want,notes,0,uTail);
  }
+ const calib=Number.isFinite(calibrated)?calibrated:0,effShift=calib*(prof[0]?Math.max(0,Math.min(1,(15.58-effC)/0.85)):1);
+ let mu,sd,lC;
+ if(d===2){
+  mu=demoLerpGrid(effC-effShift*0.35,DEMO_EXP_X,prof[6]);sd=prof[7];
+  // EXPERT lamp probabilities stay cleanly below ADV/BAS so BAS >= ADV >= EXP naturally holds.
+  lC=effC+(prof[0]>=99.5?2.05:prof[0]>0?1.85:1.55)-effShift*0.30;
+ }else{
+  mu=demoLerpGrid(effC-effShift,DEMO_MAS_X,prof[8])+b30Bonus;
+  sd=prof[9]*(effC>=15.2?1.15:effC<=13?0.65:1);
+  lC=effC-effShift*0.75;
+ }
+ const ajcK=prof[11],ajK=prof[12];
+ const pAjc=effC>=ajcK[ajcK.length-2]?0:Math.max(0,Math.min(0.93,demoLerpFlat(lC,ajcK)));
+ const pAj=effC>=ajK[ajK.length-2]?0:Math.max(pAjc,Math.min(0.999,demoLerpFlat(lC,ajK)));
+ const pFc=Math.max(pAj,Math.min(0.9995,demoLerpFlat(lC,prof[13])));
+ const floor=d>=3&&prof[1]?prof[1]:0;
+ const want=perf>=1-pAjc?'alljusticecritical':perf>=1-pAj?'alljustice':perf>=1-pFc?'fullcombo':null;
+ if(want==='alljusticecritical')return {score:1010000,full_combo:'alljusticecritical'};
+ if(want==='alljustice')return demoFinalizeScoreLamp(demoAjScore(Math.max(10.5,lC),ajTight,uAj,notes,floor),'alljustice',notes,floor,uTail);
+ let raw=mu+z*sd+(want==='fullcombo'?Math.round(sd*0.48):0);
+ if(want==='fullcombo')raw=Math.min(raw,1009650-Math.round((1-uTail)*220));
+ else if(prof[0]>=99.5&&raw>1009150)raw-=Math.round(140+(1-uTail)*280);
+ if(floor){
+  const mg=floor>=1007500?460:floor>=1000000?1100:1600;
+  if(raw<floor+mg)raw=floor+40+(mg-40)*Math.exp((raw-(floor+mg))/Math.max(850,mg*2.1));
+ }
+ return demoFinalizeScoreLamp(raw,want,notes,floor,uTail);
+}
+function demoSampleResult(p,c,calibrated=0){
+ const prof=DEMO_EMPIRICAL_PROFILES[p.id],pSeed=demoPresetSeed(p.id);
+ if(prof)return demoEvalEmpirical(prof,demoPrepEmpirical(pSeed,prof,c),calibrated);
+ const constant=Number.isFinite(c.constant)?c.constant:parseFloat(c.level)||12,d=c.level_index;
+ const vec=demoChartProfileVec(c),effC=constant+(constant>=15.6&&vec.hard<0?vec.hard*0.45:vec.hard),notes=demoChartNotes(c);
+ const z=demoGauss(pSeed,c.id,d),uL=demoU01(pSeed,c.id,d,29),uTail=demoU01(pSeed,c.id,d,67);
  let sc=990000,lp=null;
  if(p.style==='rookie')sc=995000-Math.max(0,effC-5)*11500+z*5200;
  else if(p.style==='returning')sc=1004500-Math.max(0,effC-10)*9500+z*3600;
@@ -286,19 +298,22 @@ function demoCalibShift(preset,all,version,options){
  if(!isBoard&&!Number.isFinite(preset.targetRating))return 0;
  const delIds=options.excludeDeletedIds;
  const activeAll=delIds?.size?all.filter(c=>!delIds.has(c.id)):all;
- const played=activeAll.filter(c=>demoSamplePlayed(preset,c));
+ const played=isBoard?activeAll.filter(c=>c.level_index===3||c.level_index===4):activeAll.filter(c=>demoSamplePlayed(preset,c));
  let hx=0,hs=0;
  for(const c of played){const h=demoMix32(Number(c.id)||0,Number(c.level_index)||0,Math.round((Number(c.constant)||0)*100)^Number(c.chartVersion??c.version??0));hx=(hx^h)>>>0;hs=(hs+h)>>>0;}
  const sig=[preset.id,options.region||'cn',version,played.length,hx.toString(36),hs.toString(36)].join('|');
  if(demoOffsetCache92.has(sig))return demoOffsetCache92.get(sig);
+ const pSeed=demoPresetSeed(preset.id);
+ const evalList=isBoard?played:(()=>{const hi=played.filter(c=>Number.isFinite(c.constant)&&c.constant>=preset.targetRating-3.5);return hi.length>=80?hi:played;})();
+ const prepped=evalList.map(c=>demoPrepEmpirical(pSeed,prof,c));
  const target=isBoard?prof[0]:preset.targetRating+0.004;
  const val=sh=>{
-  const recs=played.map(c=>{const r=demoSampleResult(preset,c,sh);return {...c,...r,played:true,rating:rating(c.constant,r.score,version),op:power(c.constant,r.score,r.full_combo)};});
-  if(isBoard){const mp=new Map(recs.map(r=>[chartKey(r),r]));return calculateOP(activeAll.map(c=>mp.get(chartKey(c))||{...c,played:false,score:null,op:0}),true).pct;}
+  const recs=prepped.map(q=>{const r=demoEvalEmpirical(prof,q,sh);return {...q.c,...r,played:true,rating:rating(q.c.constant,r.score,version),op:power(q.c.constant,r.score,r.full_combo)};});
+  if(isBoard)return calculateOP(recs,true).pct;
   return (options.region==='jp'?profileRating(recs,version).value:nationalProfileRating(recs).value)??0;
  };
  let lo=-1.6,hi=1.8;
- for(let i=0;i<20;i++){const mid=(lo+hi)/2;if(val(mid)>=target)hi=mid;else lo=mid;}
+ for(let i=0;i<12;i++){const mid=(lo+hi)/2;if(val(mid)>=target)hi=mid;else lo=mid;}
  if(!isBoard){
   let v=val(hi);
   for(let k=0;k<8&&v<preset.targetRating+0.002;k++){hi+=0.006;v=val(hi);}

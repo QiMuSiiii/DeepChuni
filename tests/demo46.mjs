@@ -14,7 +14,7 @@ const run=s=>vm.runInContext(s,ctx);
 assert.equal(run('DEMO_SAMPLES.length'),11);
 assert.equal(run('DEMO_PRESETS.length'),23,'retain the eight original demos plus kiwami sample');
 assert.equal(run('new Set(DEMO_PRESETS.map(p=>p.id)).size'),23);
-const signatures=new Set();
+const signatures=new Set(),cnBuilt=new Map();
 run('let sampleRows46;');
 for(const region of ['cn','jp']){
  const version=region==='cn'?24500:25000;
@@ -23,8 +23,9 @@ for(const region of ['cn','jp']){
  run('sampleRows46=chartsForCatalog(scope)');
  for(const preset of run('DEMO_PRESETS.filter(p=>p.sample)')){
   ctx.id=preset.id;
-  const demo=run('buildDemo(DEMO_PRESETS.find(p=>p.id===id),sampleRows46,version,{region})');
-  const repeated=run('buildDemo(DEMO_PRESETS.find(p=>p.id===id),sampleRows46.slice().reverse(),version,{region})');
+  const demo=run('buildDemo(DEMO_PRESETS.find(p=>p.id===id),sampleRows46,version,{region,source:scope})');
+  const repeated=run('buildDemo(DEMO_PRESETS.find(p=>p.id===id),sampleRows46.slice().reverse(),version,{region,source:scope})');
+  if(region==='cn')cnBuilt.set(preset.id,demo);
   assert.equal(demo.player.rating_possession==='normal'?'none':demo.player.rating_possession,preset.board,preset.id+' '+region);
   if(Number.isFinite(preset.targetRating)){assert.ok(demo.player.rating>=preset.targetRating&&demo.player.rating<preset.targetRating+.01,JSON.stringify({region,id:preset.id,rating:demo.player.rating,target:preset.targetRating}));}
   assert.equal(demo.player.level+100*demo.player.reborn_count,preset.level);
@@ -60,7 +61,7 @@ assert.equal(signatures.size,14,'fourteen distinct player situations');
 {
  const cnCharts=run('chartsForCatalog(cn)');
  const byKey=new Map(cnCharts.map(c=>[c.id+':'+c.level_index,c]));
- const build=id=>run(`buildDemo(DEMO_PRESETS.find(p=>p.id===${JSON.stringify(id)}),chartsForCatalog(cn),24500,{region:'cn',source:cn})`);
+ const build=id=>cnBuilt.get(id)||run(`buildDemo(DEMO_PRESETS.find(p=>p.id===${JSON.stringify(id)}),chartsForCatalog(cn),24500,{region:'cn',source:cn})`);
  const d158=build('sample-15892'),d160=build('sample-entry92'),d171=build('sample-extreme92');
  const dSilver=build('sample-silver'),dGold=build('sample-gold'),dPlatina=build('sample-platina'),dRainbow=build('sample-rainbow'),dKiwami=build('sample-kiwami');
  const basTotal=cnCharts.filter(c=>c.level_index===0).length;
