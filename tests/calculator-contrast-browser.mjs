@@ -155,7 +155,7 @@ try {
   assert.match(await page.locator('#ratingResult').innerText(), /^16\.90/);
   await page.locator('#calcScore').fill('1009000');
   assert.match(await page.locator('#ratingResult').innerText(), /^17\.05/);
-  assert.match(await page.locator('#calcResult').innerText(), /OP/);
+  assert.match(await page.locator('#calcResult').innerText(), /满分 [\d.]+ · 达成 [\d.]+%/);
   await page.locator('[data-calc-preset="1007500"]').click();
 
   // Select a real song via #calcSongSearch
