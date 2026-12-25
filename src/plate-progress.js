@@ -103,14 +103,8 @@ function renderPlateProgressSection(host,regionBase='cn',opts={}){
  const pctText=p.opPct!=null?p.opPct.toFixed(2)+'%':'—';
  const rtText=p.rating!=null?p.rating.toFixed(2):'—';
  const rtGap=p.rating!=null&&!p.ratingMet?Math.max(0,activeTier.needRating-p.rating).toFixed(2):null;
- const opGapText=activeTier.needPct==null?'无需 OP% 门槛':activeTier.opPctMet?'已达成':(activeTier.opGap!=null?`差 ${opFixed(activeTier.opGap,2)} OP`:'未达成');
+ const opGapText=activeTier.opPctMet?'已达成':(activeTier.opGap!=null?`差 ${opFixed(activeTier.opGap,2)} OP`:'未达成');
  const diffFiltered=activeTier.entries.filter(r=>plateDiffFilter==='all'||String(r.level_index)===plateDiffFilter);
- const statusCounts={
-  missing:diffFiltered.filter(r=>!r.achieved).length,
-  unplayed:diffFiltered.filter(r=>!r.played||!Number.isInteger(r.score)).length,
-  all:diffFiltered.length,
-  achieved:diffFiltered.filter(r=>r.achieved).length
- };
  const filtered=sortPlateEntries(diffFiltered.filter(r=>{
   if(plateStatusFilter==='missing')return !r.achieved;
   if(plateStatusFilter==='unplayed')return !r.played||!Number.isInteger(r.score);
@@ -145,50 +139,33 @@ function renderPlateProgressSection(host,regionBase='cn',opts={}){
        <span class="plate-rule-pill">${esc(ruleTag)}</span>
        <strong class="plate-verdict ${activeTier.achieved?'is-ok':''}">${activeTier.achieved?'✦ 已达成':'未达成'}</strong>
       </div>
-      <p class="plate-rule-desc">要求：Rating ≥ ${activeTier.needRating.toFixed(2)}，${activeTier.needPct!=null?`OP% ≥ ${activeTier.needPct.toFixed(2)}%，`:'无 OP% 要求，'}且${esc(regLabel)}全部已解禁 MASTER / ULTIMA 谱面均达 ${esc(activeTier.needGrade)}（${activeTier.needScore.toLocaleString()}）及以上。</p>
      </div>
     </div>
    </div>
-   <div class="plate-checks-grid">
-    <div class="plate-check-item ${activeTier.ratingMet?'is-ok':'is-miss'}">
-     <span class="plate-check-label">Rating 门槛</span>
-     <b class="tabular-nums">${rtText} <small>/ ≥ ${activeTier.needRating.toFixed(2)}</small></b>
-     <em>${activeTier.ratingMet?'✓ 已达成':(rtGap?`差 ${rtGap}`:'未达成')}</em>
-    </div>
-    <div class="plate-check-item ${activeTier.opPctMet?'is-ok':'is-miss'}">
-     <span class="plate-check-label">OP% 门槛</span>
-     <b class="tabular-nums">${pctText} <small>${activeTier.needPct!=null?`/ ≥ ${activeTier.needPct.toFixed(2)}%`:'· 无要求'}</small></b>
-     <em>${activeTier.opPctMet?'✓ '+opGapText:esc(opGapText)}</em>
-    </div>
-    <div class="plate-check-item ${activeTier.chartsMet?'is-ok':'is-miss'}">
-     <span class="plate-check-label">紫黑全谱 ${esc(activeTier.needGrade)}</span>
-     <b class="tabular-nums">${activeTier.complete} / ${activeTier.total} <small>（MAS ${activeTier.masComplete}/${activeTier.masTotal} · ULT ${activeTier.ultComplete}/${activeTier.ultTotal}）</small></b>
-     <em>${activeTier.chartsMet?'✓ 全部达标':`剩 ${activeTier.missingCount} 谱（未玩 ${activeTier.unplayedCount}）`}</em>
-     <div class="mini-track" role="img" aria-label="${esc(activeTier.name)}谱面达标进度 ${activeTier.complete} / ${activeTier.total}"><i style="width:${chartPct}%"></i></div>
-    </div>
+   <div class="plate-checks">
+    ${[
+     [`Rating ≥ ${activeTier.needRating.toFixed(2)}`,activeTier.ratingMet,rtText,rtGap?`差 ${rtGap}`:'未达成'],
+     activeTier.needPct!=null&&[`OP% ≥ ${activeTier.needPct.toFixed(2)}%`,activeTier.opPctMet,pctText,esc(opGapText)],
+     [`紫谱、黑谱全部 ${esc(activeTier.needGrade)}（${activeTier.needScore.toLocaleString()}）`,activeTier.chartsMet,`${activeTier.complete.toLocaleString()} / ${activeTier.total.toLocaleString()}`,`差 ${activeTier.missingCount} 张`]
+    ].filter(Boolean).map(([need,ok,now,left])=>`<div class="plate-check${ok?' is-ok':''}"><span>${need}</span><b>${now}</b><em>${ok?'✓ 达成':left}</em></div>`).join('')}
+    <div class="mini-track" role="img" aria-label="${esc(activeTier.name)}谱面达标进度 ${activeTier.complete} / ${activeTier.total}"><i style="width:${chartPct}%"></i></div>
    </div>
    <div class="plate-toolbar">
-    <label>状态<select id="plateStatusFilter" aria-label="底板谱面状态筛选">
-     <option value="missing" ${plateStatusFilter==='missing'?'selected':''}>仅未达标 (${statusCounts.missing})</option>
-     <option value="unplayed" ${plateStatusFilter==='unplayed'?'selected':''}>仅未游玩 (${statusCounts.unplayed})</option>
-     <option value="all" ${plateStatusFilter==='all'?'selected':''}>全部谱面 (${statusCounts.all})</option>
-     <option value="achieved" ${plateStatusFilter==='achieved'?'selected':''}>已达标 (${statusCounts.achieved})</option>
-    </select></label>
-    <label>难度<select id="plateDiffFilter" aria-label="底板谱面难度筛选">
-     <option value="all" ${plateDiffFilter==='all'?'selected':''}>全部 (MAS + ULT)</option>
-     <option value="3" ${plateDiffFilter==='3'?'selected':''}>MASTER · 紫谱 (${activeTier.masTotal})</option>
-     <option value="4" ${plateDiffFilter==='4'?'selected':''}>ULTIMA · 黑谱 (${activeTier.ultTotal})</option>
-    </select></label>
-    <label>排序<select id="plateSortMode" aria-label="底板谱面排序">
+    <select id="plateStatusFilter" aria-label="底板谱面状态筛选">
+     ${[['missing','没达标'],['unplayed','没打过'],['all','全部'],['achieved','已达标']].map(([v,n])=>`<option value="${v}" ${plateStatusFilter===v?'selected':''}>${n}</option>`).join('')}
+    </select>
+    <select id="plateDiffFilter" aria-label="底板谱面难度筛选">
+     ${[['all','紫＋黑'],['3','紫谱'],['4','黑谱']].map(([v,n])=>`<option value="${v}" ${plateDiffFilter===v?'selected':''}>${n}</option>`).join('')}
+    </select>
+    <select id="plateSortMode" aria-label="底板谱面排序">
      ${sortOptions.map(([v,n])=>`<option value="${v}" ${plateSortMode===v?'selected':''}>${n}</option>`).join('')}
-    </select></label>
+    </select>
    </div>
-   <p class="title-list-summary">当前筛选 ${filtered.length} 谱 · 要求 ≥ ${esc(activeTier.needGrade)} (${activeTier.needScore.toLocaleString()}) · ${esc(regLabel)}全部可游玩紫/黑谱（不含删除曲，不受手动未解禁排除放宽）</p>
-   <div class="title-song-grid">
+   <p class="title-list-summary">共 ${filtered.length.toLocaleString()} 张。不含删除曲；标了未解禁的歌也算在内。</p>
+   <div class="course-rows title-rows">
     ${slice.map(r=>{
      const played=Boolean(r.played&&Number.isInteger(r.score));
-     const scoreInfo=played?(r.achieved?r.score.toLocaleString():`${r.score.toLocaleString()} · 差 ${r.gap.toLocaleString()}`):'未游玩';
-     return `<button type="button" class="title-song ${r.achieved?'song-achieved':'song-locked'}" data-plate-song="${chartKey(r)}" style="--d:${COLORS[r.level_index]}"><img class="jacket" src="/jacket/${r.jacket||r.id}?v=90" loading="lazy" decoding="async" width="54" height="54" alt=""><span><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b><small>${DIFF[r.level_index]} ${esc(r.level||'—')} · 定数 ${r.constant?.toFixed(1)??'未知'}</small><small>要求 ${esc(activeTier.needGrade)} · ${esc(scoreInfo)}</small></span><em>${r.achieved?'✦ 达成':played?'未达标':'未游玩'}</em></button>`;
+     return songGoalRow(r,'data-plate-song',r.achieved?'✓ 达成':played?'差 '+r.gap.toLocaleString():'没打过');
     }).join('')||(plateStatusFilter==='missing'&&activeTier.missingCount===0
      ?`<p class="note">当前难度下全部谱面均已达到 ${esc(activeTier.needGrade)}（${activeTier.needScore.toLocaleString()}）要求！</p>`
      :'<p class="note">当前筛选条件下没有匹配谱面。</p>')}

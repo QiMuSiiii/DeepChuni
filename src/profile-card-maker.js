@@ -58,7 +58,7 @@ function openProfileCardMaker(options={}){
      '</div>'+
      '<div class="cm-stage-right">'+
       '<span class="cm-sync-pill" data-card-sync-badge></span>'+
-      '<span class="cm-count-pill" data-card-count>0 项</span>'+
+      '<span class="cm-count-pill" data-card-count hidden></span>'+
      '</div>'+
     '</div>'+
     '<div class="cm-stage-frame">'+
@@ -88,7 +88,7 @@ function openProfileCardMaker(options={}){
       '<fieldset class="card-maker-themes"><legend>主题原画</legend><div>'+
        PROFILE_CARD_THEME_IDS.map(id=>'<button type="button" class="btn card-maker-theme" data-card-theme="'+id+'" aria-pressed="false"><strong>'+shareExportThemeSpec108(id).name+'</strong></button>').join('')+
       '</div></fieldset>'+
-      '<label class="card-maker-check"><input type="checkbox" data-card-setting="details"><span><b>显示完整档案</b><small>关闭后为自由画布</small></span></label>'+
+      '<label class="card-maker-check"><input type="checkbox" data-card-setting="details"><span><b>显示完整档案</b><small>关掉就是空白画布</small></span></label>'+
      '</section>'+
      '<section class="card-maker-panel" data-card-panel="name" hidden>'+
       '<div class="cm-subhead"><span>自定义昵称</span><button type="button" class="cm-link-btn" data-card-clear-name>恢复档案昵称</button></div>'+
@@ -108,10 +108,10 @@ function openProfileCardMaker(options={}){
       '<div class="card-maker-actions"><button type="button" class="btn gold" data-card-add-text>＋ 添加文字</button><button type="button" class="btn" data-card-edit-text disabled>更新选中文字</button></div>'+
      '</section>'+
      '<section class="card-maker-panel" data-card-panel="character" hidden>'+
-      '<div class="cm-subhead"><span>角色构图方式</span><label class="cm-inline-select"><span class="sr-only">角色构图</span><select data-card-crop><option value="full">全身 / 完整立绘</option><option value="portrait">半身头像</option></select></label></div>'+
+      '<div class="cm-subhead"><span>怎么截取角色</span><select data-card-crop hidden><option value="full"></option><option value="portrait"></option></select></div>'+
       '<div class="cm-crop-cards" role="group" aria-label="快捷选择角色构图">'+
-       '<button type="button" class="cm-crop-card" data-card-crop-card="full" aria-pressed="true"><b>全身 / 完整立绘</b><small>保留完整比例透明立绘</small></button>'+
-       '<button type="button" class="cm-crop-card" data-card-crop-card="portrait" aria-pressed="false"><b>半身头像</b><small>透明背景上身裁切</small></button>'+
+       '<button type="button" class="cm-crop-card" data-card-crop-card="full" aria-pressed="true"><b>全身</b><small>完整立绘</small></button>'+
+       '<button type="button" class="cm-crop-card" data-card-crop-card="portrait" aria-pressed="false"><b>半身</b><small>只留上半身</small></button>'+
       '</div>'+
       '<button type="button" class="btn gold cm-full-btn" data-card-choose>＋ 从角色库选择并添加</button>'+
      '</section>'+
@@ -127,13 +127,14 @@ function openProfileCardMaker(options={}){
        '<button type="button" class="btn small cm-icon-btn" data-card-deselect title="取消选中" aria-label="取消选中">完成</button>'+
       '</div>'+
       '<div class="cm-depth-row" role="group" aria-label="图层前后位置">'+
-       '<span class="cm-depth-label">叠放层级</span>'+
+       '<span class="cm-depth-label">放在</span>'+
        '<div class="cm-depth-seg">'+
-        '<button type="button" class="cm-depth-btn" data-card-depth="front" aria-pressed="true">前景 · 卡片上方</button>'+
-        '<button type="button" class="cm-depth-btn" data-card-depth="back" aria-pressed="false">底纹 · 信息下方</button>'+
+        '<button type="button" class="cm-depth-btn" data-card-depth="front" aria-pressed="true">卡片上面</button>'+
+        '<button type="button" class="cm-depth-btn" data-card-depth="back" aria-pressed="false">文字下面</button>'+
        '</div>'+
       '</div>'+
-      '<div class="cm-transform-row">'+
+      '<p class="card-maker-hint">在卡片上拖动它；拖右下角的圆点，或用两根手指，缩放和旋转。</p>'+
+      '<details class="cm-exact"><summary>精确调整</summary><div class="cm-transform-row">'+
        '<div class="card-maker-nudge" role="group" aria-label="微调位置">'+
         '<button type="button" class="btn small cm-nudge-up" aria-label="向上移动" data-card-x="0" data-card-y="-8">↑</button>'+
         '<button type="button" class="btn small cm-nudge-left" aria-label="向左移动" data-card-x="-8" data-card-y="0">←</button>'+
@@ -142,10 +143,10 @@ function openProfileCardMaker(options={}){
         '<button type="button" class="btn small cm-nudge-down" aria-label="向下移动" data-card-x="0" data-card-y="8">↓</button>'+
        '</div>'+
        '<div class="cm-sliders">'+
-        '<label class="card-maker-field cm-slider-field"><span>缩放</span><output data-card-scale-label>100%</output><input type="range" data-card-scale min="25" max="250" value="100"></label>'+
+        '<label class="card-maker-field cm-slider-field"><span>缩放</span><output data-card-scale-label>100%</output><input type="range" data-card-scale min="25" max="400" value="100"></label>'+
         '<label class="card-maker-field cm-slider-field"><span>旋转</span><output data-card-angle-label>0°</output><input type="range" data-card-angle min="-180" max="180" value="0"></label>'+
        '</div>'+
-      '</div>'+
+      '</div></details>'+
       '<div class="card-maker-actions cm-layer-ops">'+
        '<button type="button" class="btn small" data-card-front title="移至最顶层">置顶</button>'+
        '<button type="button" class="btn small" data-card-up title="上移一层">上移</button>'+
@@ -161,7 +162,7 @@ function openProfileCardMaker(options={}){
    '<aside class="card-maker-apply-col" aria-label="应用到成绩导图与导出">'+
     '<section class="card-maker-apply-panel">'+
      '<div class="cm-apply-head">'+
-      '<div class="cm-apply-title"><b>套用到导图</b><small>'+(siteUser?'网页 & QQ 同步':'本地导图生效')+'</small></div>'+
+      '<div class="cm-apply-title"><b>套用到导图</b><small>'+(siteUser?'网页和 QQ 出图都会用':'只在这台设备生效')+'</small></div>'+
       '<div class="cm-apply-quick"><button type="button" class="cm-link-btn" data-card-apply-all>全选</button><span aria-hidden="true">·</span><button type="button" class="cm-link-btn" data-card-apply-none>清空</button></div>'+
      '</div>'+
      '<div class="cm-apply-grid">'+applyTargetsHTML+'</div>'+
@@ -187,7 +188,7 @@ function openProfileCardMaker(options={}){
 
  const get=selector=>body.querySelector(selector),all=selector=>[...body.querySelectorAll(selector)];
  const layoutRoot=get('.card-maker-layout');
- const canvas=get('canvas'),ctx=canvas.getContext('2d'),stage=get('.card-maker-stage'),handleHost=get('.card-maker-layers');
+ const canvas=get('canvas'),ctx=canvas.getContext('2d'),stage=get('.card-maker-stage'),handleHost=get('.card-maker-layers'),pointers=new Map();
  const backdropCanvas=document.createElement('canvas');
  const overlayCanvas=document.createElement('canvas');
  const status=get('.card-maker-status'),save=get('[data-card-save]'),share=get('[data-card-share]');
@@ -211,7 +212,9 @@ function openProfileCardMaker(options={}){
 
  const active=()=>dialog.open&&canvas.isConnected&&current?.key===owner&&(siteUser?.id||'guest')===user;
  const themeButtons=all('[data-card-theme]'),settings=all('[data-card-setting]');
- const viewport=(x,y)=>({x:cardClamp(x,canvas.width/2,0,canvas.width),y:cardClamp(y,canvas.height/2,0,canvas.height)});
+ // A sticker may hang over the edge of the card; part of it always stays on the card.
+ const place=(layer,x,y)=>{const [w,h]=cardLayerSize(layer);[layer.x,layer.y]=stickerWithin(x,y,w*layer.scale,h*layer.scale,layer.angle,canvas.width,canvas.height).map(v=>Math.round(v*10)/10);};
+ const turnTo=(layer,scale,angle)=>{layer.scale=cardClamp(scale,1,.25,4);layer.angle=stickerAngle(angle);};
  const label=layer=>layer.kind==='character'?avatarLibraryName(layer.value):layer.kind==='part'?PROFILE_CARD_PARTS[layer.variant].label+' · '+layer.value:layer.value.replace(/\s+/g,' ').slice(0,28);
  const canAdd=()=>true;
  const store=()=>{
@@ -280,6 +283,12 @@ function openProfileCardMaker(options={}){
    handle.classList.toggle('is-selected',index===selected);
    handle.classList.toggle('is-back',layer.depth==='back');
   });
+  const layer=draft.layers[selected],grips=handleHost.querySelectorAll('[data-card-grip]');
+  grips.forEach(grip=>{grip.hidden=!layer;});
+  if(!layer)return;
+  const [width,height]=cardLayerSize(layer),k=handleHost.clientWidth/canvas.width;
+  const at=stickerGrips(layer.x*k,layer.y*k,width*layer.scale*k,height*layer.scale*k,layer.angle,canvas.width*k,canvas.height*k,-4);
+  grips.forEach(grip=>{const [left,top]=at[grip.dataset.cardGrip];grip.style.left=left+'px';grip.style.top=top+'px';});
  }
  const schedule=()=>{if(!frame)frame=requestAnimationFrame(paint);};
  const flushPaint=()=>{if(frame)cancelAnimationFrame(frame);paint();};
@@ -409,9 +418,10 @@ function openProfileCardMaker(options={}){
  }
  function refreshLayers(index=selected){
   const select=get('[data-card-layer-select]');
-  select.innerHTML=draft.layers.map((layer,i)=>'<option value="'+i+'">'+(i+1)+' · '+(layer.depth==='back'?'[底纹] ':'')+esc(label(layer))+'</option>').join('');
-  handleHost.innerHTML=draft.layers.map((layer,i)=>'<button type="button" class="card-maker-layer" data-card-index="'+i+'" data-card-layer="'+(layer.kind==='text'?'signature':layer.kind)+'" aria-label="移动 '+esc(label(layer))+'"></button>').join('');
-  get('[data-card-count]').textContent=draft.layers.length+' 项';
+  select.innerHTML=draft.layers.map((layer,i)=>'<option value="'+i+'">'+(i+1)+' · '+(layer.depth==='back'?'[文字下面] ':'')+esc(label(layer))+'</option>').join('');
+  handleHost.innerHTML=draft.layers.map((layer,i)=>'<button type="button" class="card-maker-layer" data-card-index="'+i+'" data-card-layer="'+(layer.kind==='text'?'signature':layer.kind)+'" aria-label="'+esc(label(layer))+'，方向键移动，加减号缩放，方括号旋转，Delete 删除"></button>').join('')+
+   '<span class="card-maker-grip" data-card-grip="turn" title="拖动来缩放和旋转" hidden></span><button type="button" class="card-maker-grip" data-card-grip="remove" aria-label="删除选中的图层" title="删除" hidden>×</button>';
+  const count=get('[data-card-count]');count.textContent=draft.layers.length+' 个图层';count.hidden=!draft.layers.length;
   chooseLayer(index);
   ensureLayers();
  }
@@ -437,6 +447,7 @@ function openProfileCardMaker(options={}){
     y:Math.round((l.y/prevSize.height)*nextSize.height*10)/10
    }));
    syncCanvasDims();
+   for(const layer of draft.layers)place(layer,layer.x,layer.y);
    refreshSettings();refreshLayers(selected);refreshBackground();commit();
   }
  }
@@ -487,12 +498,8 @@ function openProfileCardMaker(options={}){
  function move(dx,dy){
   const layer=draft.layers[selected];
   if(!layer)return;
-  Object.assign(layer,viewport(layer.x+dx,layer.y+dy));
+  place(layer,layer.x+dx,layer.y+dy);
   schedule();commit();
- }
- function locate(e){
-  const rect=stage.getBoundingClientRect();
-  return {x:(e.clientX-rect.left)*canvas.width/rect.width,y:(e.clientY-rect.top)*canvas.height/rect.height};
  }
 
  async function saveAndSyncCloud(shouldReturn=false){
@@ -605,7 +612,7 @@ function openProfileCardMaker(options={}){
  get('[data-card-add-text]').onclick=()=>{const fields=textFields();if(fields.value)add({kind:'text',...fields});else get('[data-card-signature]').focus();};
  get('[data-card-edit-text]').onclick=()=>{
   const layer=draft.layers[selected],fields=textFields();
-  if(layer?.kind==='text'&&fields.value){Object.assign(layer,fields);refreshLayers();commit();}
+  if(layer?.kind==='text'&&fields.value){Object.assign(layer,fields);place(layer,layer.x,layer.y);refreshLayers();commit();}
  };
  get('[data-card-choose]').onclick=()=>openAvatarLibrary('card',{onChoose:id=>{
   if(active())add({kind:'character',value:id,variant:get('[data-card-crop]').value});
@@ -654,7 +661,7 @@ function openProfileCardMaker(options={}){
  get('[data-card-dup]').onclick=()=>{
   const layer=draft.layers[selected];
   if(!layer||!canAdd())return;
-  add({...layer,x:cardClamp(layer.x+28,canvas.width/2,0,canvas.width),y:cardClamp(layer.y+24,canvas.height/2,0,canvas.height)});
+  const copy={...layer};place(copy,layer.x+28,layer.y+24);add(copy);
  };
  get('[data-card-center]').onclick=()=>{
   const layer=draft.layers[selected];if(!layer)return;
@@ -667,32 +674,49 @@ function openProfileCardMaker(options={}){
  get('[data-card-layer-select]').onchange=e=>chooseLayer(Number(e.target.value),true);
  for(const [selector,key,divisor] of [['[data-card-scale]','scale',100],['[data-card-angle]','angle',1]]){
   const input=get(selector);
-  input.oninput=()=>{const layer=draft.layers[selected];if(!layer)return;layer[key]=input.valueAsNumber/divisor;updateLayerValues();schedule();};
+  input.oninput=()=>{const layer=draft.layers[selected];if(!layer)return;layer[key]=input.valueAsNumber/divisor;place(layer,layer.x,layer.y);updateLayerValues();schedule();};
   input.onchange=commit;
  }
  all('[data-card-x]').forEach(button=>button.onclick=()=>move(Number(button.dataset.cardX),Number(button.dataset.cardY)));
+ // One finger moves a sticker. Its corner grip, or a second finger anywhere on the card, scales and turns it.
+ const begin=()=>{const layer=draft.layers[drag.index];drag.from={points:[...pointers.values()],...layer};};
+ const track=e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});stage.setPointerCapture(e.pointerId);begin();};
  stage.onpointerdown=e=>{
-  const handle=e.target.closest('[data-card-index]');
-  if(!handle){if(selected>=0)chooseLayer(-1);return;}
-  if(e.button!==0||drag)return;
-  const index=Number(handle.dataset.cardIndex);
-  chooseLayer(index,true);
-  const point=locate(e),layer=draft.layers[index];
-  drag={id:e.pointerId,index,dx:point.x-layer.x,dy:point.y-layer.y};
-  stage.setPointerCapture(e.pointerId);
+  if(drag){if(pointers.size===1&&!drag.turn&&e.pointerType==='touch'){e.preventDefault();track(e);}return;}
+  const grip=e.target.closest('[data-card-grip]')?.dataset.cardGrip,handle=e.target.closest('[data-card-index]');
+  if(grip==='remove')return;
+  if(!handle&&!grip){if(selected>=0)chooseLayer(-1);return;}
+  if(e.button!==0)return;
+  if(handle)chooseLayer(Number(handle.dataset.cardIndex),true);
+  drag={index:selected,turn:grip==='turn'};track(e);
  };
+ stage.ondragstart=e=>e.preventDefault();// the browser's own drag and drop would cut the movement short
  stage.onpointermove=e=>{
-  if(drag?.id!==e.pointerId)return;
-  const point=locate(e),layer=draft.layers[drag.index];
-  if(layer){Object.assign(layer,viewport(point.x-drag.dx,point.y-drag.dy));schedule();}
+  if(!drag||!pointers.has(e.pointerId))return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const layer=draft.layers[drag.index],{from}=drag,rect=stage.getBoundingClientRect(),k=canvas.width/rect.width;
+  if(!layer)return;
+  const by=stickerGesture(from.points,[...pointers.values()],drag.turn?{x:rect.left+from.x/k,y:rect.top+from.y/k}:null);
+  if(by.turned)turnTo(layer,from.scale*by.scale,from.angle+by.angle);
+  place(layer,from.x+by.dx*k,from.y+by.dy*k);updateLayerValues();schedule();
  };
- stage.onlostpointercapture=e=>{if(drag?.id===e.pointerId){drag=null;commit();}};
+ stage.onlostpointercapture=e=>{
+  if(!pointers.delete(e.pointerId)||!drag)return;
+  if(pointers.size)begin();else{drag=null;commit();}
+ };
+ handleHost.onclick=e=>{if(e.target.closest('[data-card-grip=remove]'))get('[data-card-remove]').click();};
  stage.onkeydown=e=>{
   const handle=e.target.closest('[data-card-index]');
   if(!handle)return;
   if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseLayer(Number(handle.dataset.cardIndex),true);return;}
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();chooseLayer(Number(handle.dataset.cardIndex));get('[data-card-remove]').click();return;}
   const steps={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,-8],ArrowDown:[0,8]};
+  const size={'+':1.08,'=':1.08,'-':1/1.08}[e.key],turn={'[':-5,']':5}[e.key];
+  if(size||turn){
+   e.preventDefault();chooseLayer(Number(handle.dataset.cardIndex));
+   const layer=draft.layers[selected];turnTo(layer,layer.scale*(size||1),layer.angle+(turn||0));place(layer,layer.x,layer.y);
+   updateLayerValues();schedule();commit();return;
+  }
   if(!Object.hasOwn(steps,e.key))return;
   e.preventDefault();chooseLayer(Number(handle.dataset.cardIndex));move(...steps[e.key]);
  };

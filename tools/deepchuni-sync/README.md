@@ -9,7 +9,7 @@
 
 ## 使用步骤（3 步完成）
 
-1. 登录 [https://deepchuni.xyz](https://deepchuni.xyz) → 点击右上角「绑定数据源」→ 在 **DeepChuni 原生直连扒分** 卡片点击 **「生成 / 刷新密钥」** 并复制 `dc_sync_...` 密钥。
+1. 登录 [https://deepchuni.xyz](https://deepchuni.xyz) → 点击右上角「绑定数据源」→ 展开「DeepChuni 直连」里的「国服，用电脑微信」，点击 **「生成密钥」** 并复制 `dc_sync_...` 密钥。
 2. 运行 `deepchuni-sync.exe`（Windows）或 `deepchuni-sync`（macOS）：
    - 首次运行会自动为本机生成独立自签 CA 根证书并安装到用户信任库（用于解密 `chunithm.wahlap.com`），并自动切换系统代理；同步完成后会自动恢复原代理并退出，也可按 `Ctrl+C` 提前退出。
    - 按提示粘贴 `dc_sync_...` 密钥，校验通过后会自动保存到同目录 `deepchuni-sync.json`。

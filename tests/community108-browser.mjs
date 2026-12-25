@@ -28,7 +28,7 @@ try{
  await page.waitForFunction(()=>current?.demoScope&&!queryBusy);
  await page.locator('[data-tab=community]').click();
  await page.waitForSelector('#externalTableWrap tr[data-external-chart]');
- assert.deepEqual(await page.locator('#externalSource108 option').allTextContents(),['混合统计','ChuniSupport','chunirec']);
+ assert.deepEqual(await page.locator('#externalSource108 option').allTextContents(),['混合','ChuniSupport','chunirec']);
  assert.equal(await page.locator('#externalSummary, #chunirecPanel .public-stat-intro, #externalTableWrap .external-src108').count(),0);
  assert.equal(await page.locator('#externalTableWrap th').count(),8);
 

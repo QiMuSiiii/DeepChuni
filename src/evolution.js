@@ -593,9 +593,7 @@ function setupCalculatorSongAutocomplete(){
      if(typeof selectCalculatorChart91==='function')selectCalculatorChart91(r);
      $('#calcSongSelectedInfo').textContent='已载入：'+r.title+' · '+DIFF[r.level_index]+' '+r.level+' (定数 '+(r.constant?.toFixed(1)??'—')+' · 记录 '+(r.score!=null?r.score.toLocaleString():'未游玩')+')';
      if($('#calcConstant'))$('#calcConstant').value=Number.isFinite(r.constant)?r.constant.toFixed(1):'';
-     if($('#ratingConstant'))$('#ratingConstant').value=Number.isFinite(r.constant)?r.constant.toFixed(1):'';
      if($('#calcScore'))$('#calcScore').value=r.score!=null?r.score:1007500;
-     if($('#ratingScore'))$('#ratingScore').value=r.score!=null?r.score:1007500;
      if($('#calcCombo'))$('#calcCombo').value=r.full_combo==='fullcombo'?'fullcombo':['alljustice','alljusticecritical'].includes(r.full_combo)?'alljustice':'';
      if(typeof opCalculator==='function')opCalculator();
      if(typeof ratingCalculator==='function')ratingCalculator();

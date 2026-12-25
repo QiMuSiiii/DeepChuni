@@ -176,7 +176,7 @@ body[data-art-theme=mate] .possession-none.compact-profile{
 .compact-profile .profile-actions .btn:not(.gold){
  border-color:rgba(130,112,162,.30);
 }
-.scorecard,.categorycard,.title-choices .trophy-card,.selected-title,.title-song,.op-reconcile{
+.scorecard,.categorycard,.title-choices .trophy-card,.selected-title,.op-reconcile{
  background:var(--glass-card)!important;
  border:1px solid var(--glass-border)!important;
  border-radius:14px!important;

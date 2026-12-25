@@ -80,7 +80,7 @@ body[data-art-theme=mate] .btn:not(.gold),body[data-art-theme=mate] .insight-too
  border:1px solid var(--glass-border)!important;
  box-shadow:var(--glass-shadow)!important;
 }
-.title-choices .trophy-card,.selected-title,.title-song{
+.title-choices .trophy-card,.selected-title{
  background:var(--glass-card)!important;
  backdrop-filter:blur(14px) saturate(1.25)!important;
  -webkit-backdrop-filter:blur(14px) saturate(1.25)!important;
