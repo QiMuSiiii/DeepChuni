@@ -284,6 +284,13 @@
     font-size: 13px;
   }
 
+  .course-count > .btn {
+    height: 32px;
+    min-height: 32px;
+    margin: 0;
+    font-size: 13px;
+  }
+
   .course-group {
     display: flex;
     grid-column: 1 / -1;
