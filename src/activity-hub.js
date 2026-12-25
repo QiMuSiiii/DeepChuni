@@ -343,33 +343,51 @@ function renderChallengesView(){
   </div>
  </article>`;
 
+ const resolveWallTierTrophy=(entry,chObj)=>{
+  if(entry?.highestTierTrophy)return entry.highestTierTrophy;
+  const tiers=Array.isArray(chObj?.tiers)?chObj.tiers:[];
+  const tier=tiers.find(t=>entry?.highestTierId&&t.id===entry.highestTierId)
+   ||tiers.find(t=>entry?.highestTierName&&t.name===entry.highestTierName)
+   ||null;
+  const item=(tier?.collectibles||[]).find(c=>c&&c.type==='site_trophy')||null;
+  return item?{...item,fxEnabled:true}:null;
+ };
  const wallEntries=state.clearWalls.get(selCh.id)||[];
  const shownWall=state.wallExpanded?wallEntries:wallEntries.slice(0,5);
  const wallRowsHtml=!shownWall.length
   ?'<div class="ah-empty">暂无通关记录，成为首位登榜玩家吧。</div>'
   :`<div class="ah-wall-rows dc-fx-dense">${shownWall.map(e=>{
    const eq=e.equipped||{};
+   const rankNum=Number(e.rank||1);
+   const board=['none','silver','gold','platina','rainbow','kiwami'].includes(e.board)?e.board:'none';
    const avSrc=eq.avatar?.assetUrl||e.avatarUrl||'/asset/penguin';
    const avInner=`<img class="ah-wall-av" src="${hEsc(avSrc)}" alt="" loading="lazy">`;
    const avHtml=eq.avatar_frame&&typeof window.renderAvatarFrameHtml==='function'
     ?window.renderAvatarFrameHtml(avInner,eq.avatar_frame,{size:'sm',dense:true})
     :avInner;
-   const trophyHtml=eq.site_trophy&&typeof window.renderSiteTrophyHtml==='function'
-    ?window.renderSiteTrophyHtml(eq.site_trophy,{compact:true,dense:true})
+   const tierTrophy=resolveWallTierTrophy(e,selCh);
+   const tierTrophyHtml=tierTrophy&&typeof window.renderSiteTrophyHtml==='function'
+    ?window.renderSiteTrophyHtml(tierTrophy,{compact:true,dense:true})
     :'';
    const badgeHtml=eq.profile_badge&&typeof window.renderProfileBadgeHtml==='function'
     ?window.renderProfileBadgeHtml(eq.profile_badge,{dense:true})
     :'';
-   return `<div class="ah-wall-row">
-    <span class="ah-wall-rank">#${Number(e.rank||1)}</span>
-    ${avHtml}
-    <div class="ah-wall-who">
-     <div class="ah-wall-name"><b>${hEsc(e.displayName||'玩家')}</b>${badgeHtml}</div>
-     ${trophyHtml}
-    </div>
-    <div class="ah-wall-score">
-     <strong>${e.bestScore!=null?Number(e.bestScore).toLocaleString('en-US'):'人工认证'}</strong>
-     <small>${Number(e.clearedTierCount||1)} 档 · ${hEsc(fmtTime(e.bestUpdatedAt||e.firstClearAt))}</small>
+   const tierCount=Number(e.clearedTierCount||1);
+   const tierLabel=e.highestTierName||`${tierCount} 档`;
+   const tierChipHtml=tierTrophyHtml
+    ?`<span class="ah-wall-tier-chip" title="最高达成档位 · ${hEsc(tierLabel)}">${tierCount}档</span>`
+    :'';
+   const subSlotHtml=tierTrophyHtml
+    ?`<div class="ah-wall-trophy" title="最高达成档位 · ${hEsc(tierLabel)}">${tierTrophyHtml}</div>`
+    :`<span class="ah-wall-tier-pill" title="最高达成档位 · ${hEsc(tierLabel)}">${hEsc(tierLabel)}</span>`;
+   return `<div class="ah-wall-row board-${board}${e.isMe?' is-me':''}" data-rank="${rankNum}">
+    <span class="ah-wall-rank${rankNum<=3?' is-top-'+rankNum:''}">#${rankNum}</span>
+    <div class="ah-wall-av-slot">${avHtml}</div>
+    <div class="ah-wall-name"><b>${hEsc(e.displayName||'玩家')}</b>${badgeHtml}${e.isMe?'<span class="ah-wall-me">我</span>':''}${tierChipHtml}</div>
+    <strong class="ah-wall-score-val">${e.bestScore!=null?Number(e.bestScore).toLocaleString('en-US'):'人工认证'}</strong>
+    <div class="ah-wall-sub">
+     ${subSlotHtml}
+     <small class="ah-wall-time">${hEsc(fmtTime(e.bestUpdatedAt||e.firstClearAt))}</small>
     </div>
    </div>`;
   }).join('')}</div>`;
