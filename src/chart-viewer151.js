@@ -551,7 +551,7 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
  if(notesObj){
   const total=typeof notesObj==='number'?notesObj:notesObj.total;
   const parts=[];
-  if(Number.isFinite(Number(total)))parts.push(`<span>总物量 <b>${Number(total).toLocaleString()}</b></span>`);
+  if(Number.isFinite(Number(total)))parts.push(`<span>物量 <b>${Number(total).toLocaleString()}</b></span>`);
   if(typeof notesObj==='object'){
    for(const [k,lb] of [['tap','TAP'],['hold','HOLD'],['slide','SLIDE'],['air','AIR'],['flick','FLICK']]){
     if(Number.isFinite(notesObj[k]))parts.push(`<span>${lb} <b>${notesObj[k]}</b></span>`);
@@ -563,10 +563,10 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
  let scoreStripHtml='';
  if(personalRow&&personalRow.played&&Number.isInteger(personalRow.score)){
   const lamp=personalRow.full_combo==='alljusticecritical'?'AJC':personalRow.full_combo==='alljustice'?'AJ':personalRow.full_combo==='fullcombo'?'FC':'';
-  const nextGoal=personalRow.score<1007500?`距 SSS 差 ${(1007500-personalRow.score).toLocaleString()}`:personalRow.score<1009000?`距 SSS+ 差 ${(1009000-personalRow.score).toLocaleString()}`:personalRow.score<1010000?`距理论值差 ${(1010000-personalRow.score).toLocaleString()}`:'已达成理论值 1,010,000';
-  scoreStripHtml=`<div class="cv151-myscore"><span>我的最佳 <b>${personalRow.score.toLocaleString()}</b>${lamp?` <em>${lamp}</em>`:''}</span><small>${esc(nextGoal)}</small></div>`;
+  const nextGoal=personalRow.score<1007500?`差 SSS ${(1007500-personalRow.score).toLocaleString()}`:personalRow.score<1009000?`差 SSS+ ${(1009000-personalRow.score).toLocaleString()}`:personalRow.score<1010000?`差理论值 ${(1010000-personalRow.score).toLocaleString()}`:'理论值';
+  scoreStripHtml=`<div class="cv151-myscore"><span>我的成绩 <b>${personalRow.score.toLocaleString()}</b>${lamp?` <em>${lamp}</em>`:''}</span><small>${esc(nextGoal)}</small></div>`;
  }else if(sid){
-  scoreStripHtml='<div class="cv151-myscore is-empty"><span>当前档案尚未游玩此谱面</span></div>';
+  scoreStripHtml='<div class="cv151-myscore is-empty">还没打过</div>';
  }
 
  const weVariantSelect=viewerState151.diff===5&&avail.weMatches.length>1
@@ -576,11 +576,11 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
   <div class="cv151-shell">
    <div class="cv151-top">
     <div class="cv151-search-box">
-     <input type="search" id="cvSearchInput151" placeholder="搜索曲名 / 别名 / 拼音 / WE 汉字…" autocomplete="off" aria-label="搜索谱面">
+     <input type="search" id="cvSearchInput151" placeholder="搜索曲名、别名或拼音" autocomplete="off" aria-label="搜索谱面">
      <div class="ac151-list" id="cvSearchList151" hidden role="listbox"></div>
     </div>
     <select id="cvFilterSelect152" class="cv152-filter-sel" aria-label="按谱面难度筛选检索范围">
-     ${[['all','全部 EXP–WE'],['exp','仅 EXP'],['mas','仅 MAS'],['ult','仅 ULT'],['we',"仅 WORLD'S END"]].map(([k,lb])=>`<option value="${k}"${viewerState151.browseFilter===k?' selected':''}>${lb}</option>`).join('')}
+     ${[['all','全部难度'],['exp','EXPERT'],['mas','MASTER'],['ult','ULTIMA'],['we',"WORLD'S END"]].map(([k,lb])=>`<option value="${k}"${viewerState151.browseFilter===k?' selected':''}>${lb}</option>`).join('')}
     </select>
    </div>
    ${viewerState151.note?`<div class="cv151-notice">${esc(viewerState151.note)}</div>`:''}
@@ -597,9 +597,9 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
       <span>BPM <b>${esc(bpm||'—')}</b></span>
       <span>谱师 <b>${esc(designer||'—')}</b></span>
      </div>
-     ${notesBarHtml?`<div class="cv151-notes-line">${notesBarHtml}</div>`:''}
      ${scoreStripHtml}
     </div>
+    ${notesBarHtml?`<div class="cv151-notes-line">${notesBarHtml}</div>`:''}
    </div>
    <div class="cv151-toolbar">
     <div class="cv151-diff-tabs" role="group" aria-label="切换谱面难度（仅 EXP / MAS / ULT / WE）">
@@ -607,7 +607,7 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
      ${weVariantSelect}
     </div>
     <div class="cv151-controls">
-     <button type="button" class="btn small${viewerState151.mirror?' gold':''}" id="cvMirrorBtn151" aria-pressed="${viewerState151.mirror}">⇄ 镜像${viewerState151.mirror?' ON':''}</button>
+     <button type="button" class="btn small${viewerState151.mirror?' gold':''}" id="cvMirrorBtn151" aria-pressed="${viewerState151.mirror}">⇄ 镜像</button>
      <button type="button" class="btn small" id="cvStudyJumpBtn198">座学工坊</button>
      ${personalRow&&viewerState151.diff!==5?`<button type="button" class="btn small" id="cvToCalcBtn151">计算器</button>`:''}
      <a class="btn small" href="${esc(urls.sdvxPage)}" target="_blank" rel="noopener">原页</a>
@@ -615,7 +615,7 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
     </div>
    </div>
    <div class="cv151-stage-wrap">
-    <div class="cv151-stage-status" id="cvStageStatus151" role="status">正在从本站高速谱面库加载高清谱面…</div>
+    <div class="cv151-stage-status" id="cvStageStatus151" role="status">正在载入谱面…</div>
     <div class="cv151-viewport" id="cvViewport152" role="group" aria-label="独立缩放谱面视口（支持双指缩放与拖拽）">
      <div class="cv151-transform" id="cvTransform152"></div>
      <div class="cv151-zoom-hud" role="toolbar" aria-label="谱面独立缩放控制">
@@ -630,11 +630,11 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
    </div>
    <details class="cv198-study-panel" id="cvStudyPanel198">
     <summary class="cv198-study-summary">
-     <span><b>座学工坊</b> · 小节书签、拆手批注与 <code>#study</code> 分享</span>
+     <span><b>座学工坊</b> 给小节加书签、记拆手，可以分享</span>
      <em id="cvStudyCount198">0 条书签</em>
     </summary>
     <div class="cv198-study-body" id="cvStudyBody198"></div>
-   </details>`:`<div class="arcade-empty151"><b>暂无该谱面的图源记录</b><p>请通过上方搜索框选择其他曲目或切换难度（仅收录 EXP / MAS / ULT / WE）。</p></div>`}
+   </details>`:`<div class="arcade-empty151"><b>没有收录这张谱面</b><p>搜索别的曲目。这里只有 EXPERT 以上和 WORLD'S END。</p></div>`}
   </div>`;
 
  core.createSongAutocomplete(host.querySelector('#cvSearchInput151'),host.querySelector('#cvSearchList151'),{
@@ -732,7 +732,7 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
     img.draggable=false;
     transformEl.appendChild(img);
    }
-   statusEl.textContent=`已就绪（本站高速谱面）· ${img.naturalWidth}×${img.naturalHeight}px · ${viewerState151.mirror?'镜像谱面':'标准谱面'} · 双指/滚轮可独立放大`;
+   statusEl.textContent='谱面已载入，双指或滚轮放大';
    statusEl.classList.add('is-ready');
    const ctrl=bindChartPinchZoom152(viewport,transformEl,img.naturalWidth,img.naturalHeight,zoomUi);
    if(viewerState151.importedStudy?.bookmarks?.length&&ctrl){
@@ -759,7 +759,7 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
     cv.className='cv151-sheet-media';
     transformEl.innerHTML='';
     transformEl.appendChild(cv);
-    statusEl.textContent=`已就绪（备用线路）· ${w}×${h}px · ${viewerState151.mirror?'镜像谱面':'标准谱面'} · 双指/滚轮可独立放大`;
+    statusEl.textContent='谱面已载入，双指或滚轮放大';
     statusEl.classList.add('is-ready');
     const ctrl=bindChartPinchZoom152(viewport,transformEl,w,h,zoomUi);
     if(viewerState151.importedStudy?.bookmarks?.length&&ctrl){
@@ -768,7 +768,7 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
     }
    }).catch(()=>{
     if(viewport.dataset.loadToken!==loadToken)return;
-    statusEl.textContent='谱面图层暂时无法加载（离线或同步中），可点击「sdvx.in 原页」查看';
+    statusEl.textContent='谱面没载入，稍后再试，或点「原页」去 sdvx.in 看';
     statusEl.classList.add('is-error');
    });
   });
