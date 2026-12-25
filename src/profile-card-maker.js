@@ -447,6 +447,7 @@ function openProfileCardMaker(options={}){
     y:Math.round((l.y/prevSize.height)*nextSize.height*10)/10
    }));
    syncCanvasDims();
+   for(const layer of draft.layers)place(layer,layer.x,layer.y);
    refreshSettings();refreshLayers(selected);refreshBackground();commit();
   }
  }
@@ -611,7 +612,7 @@ function openProfileCardMaker(options={}){
  get('[data-card-add-text]').onclick=()=>{const fields=textFields();if(fields.value)add({kind:'text',...fields});else get('[data-card-signature]').focus();};
  get('[data-card-edit-text]').onclick=()=>{
   const layer=draft.layers[selected],fields=textFields();
-  if(layer?.kind==='text'&&fields.value){Object.assign(layer,fields);refreshLayers();commit();}
+  if(layer?.kind==='text'&&fields.value){Object.assign(layer,fields);place(layer,layer.x,layer.y);refreshLayers();commit();}
  };
  get('[data-card-choose]').onclick=()=>openAvatarLibrary('card',{onChoose:id=>{
   if(active())add({kind:'character',value:id,variant:get('[data-card-crop]').value});

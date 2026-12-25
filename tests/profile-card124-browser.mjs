@@ -131,6 +131,15 @@ try{
  await waitReady();
  assert.equal(await layer('character').count(),2);
  assert.equal(await dialog.locator('[data-card-count]').textContent(),'8 个图层');
+ // Hanging far over the top of the banner, a tall sticker is still partly on the poster after the switch.
+ await configure('[data-card-scale]',200);
+ await dialog.locator('.cm-nudge-up').evaluate(button=>{for(let i=0;i<150;i++)button.click();});
+ await dialog.locator('[data-card-layout-btn=poster]').click();
+ await waitReady();await frame();
+ const poster=await dialog.locator('.card-maker-stage').boundingBox(),tall=await layer('character').nth(1).boundingBox();
+ assert.ok(tall.y<poster.y&&tall.y+tall.height>poster.y+8,'it stays partly on the card: '+JSON.stringify([tall,poster]));
+ await dialog.locator('[data-card-undo]').click();
+ await waitReady();
 
  await tab('background');
  const themes=['xvx','mate','paradiselost'];
