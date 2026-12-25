@@ -97,8 +97,63 @@ try {
   const opAnon = (op.data.rows || []).find(row => /【匿名】$/.test(row.name));
   assert.equal(opAnon?.board, anonRow.board, 'anonymous challenge board matches the OP leaderboard');
   assert.ok(wall.data.entries.some(row => row.board !== 'none'), 'at least one challenge row publishes a non-none board');
+  assert.ok(wall.data.entries.every(row => row.highestTierTrophy === null), 'challenge without site_trophy tier rewards returns null highestTierTrophy');
 
-  console.log('PASS challenge-leaderboard-board: clear-wall publishes the same boards as other leaderboards, including hideBoard / anonymous / no-source fallbacks');
+  // Verify highestTierTrophy resolves each player's highest achieved tier's site_trophy (ignoring personal equipment)
+  await call('/api/collectibles/me');
+  await DB.batch([
+    DB.prepare(`INSERT OR IGNORE INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at)
+      VALUES('xmas-prism-snow-4','site_trophy','星穹降雪时刻','4 档圣诞称号','xmas-prism-snow-4','holo-prism','epic','challenge_exclusive','active',?,?)`).bind(now, now),
+    DB.prepare(`INSERT OR IGNORE INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at)
+      VALUES('xmas-prism-snow-6','site_trophy','圣夜星穹·万晶同辉','6 档圣诞称号','xmas-prism-snow-6','holo-prism','legendary','challenge_exclusive','active',?,?)`).bind(now, now),
+    DB.prepare(`INSERT OR IGNORE INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at)
+      VALUES('personal-shop-trophy','site_trophy','个人佩戴商店称号','非本课题称号','gold','foil-sweep','rare','shop','active',?,?)`).bind(now, now),
+    DB.prepare(`INSERT OR IGNORE INTO dev_user_collectibles(user_id,item_id,grant_key,reason,acquired_at) VALUES(?,'personal-shop-trophy','gk-shop-1','test',?)`).bind(gold.user.id, now),
+    DB.prepare(`INSERT OR REPLACE INTO dev_user_equipment(user_id,slot,item_id,fx_enabled) VALUES(?,'site_trophy','personal-shop-trophy',1)`).bind(gold.user.id)
+  ]);
+
+  const tieredSongs = JSON.stringify([{ id: 2652, difficulty: 3, title: 'Sample', level: '15', constant: 15.2 }]);
+  const tieredDef = JSON.stringify([
+    { id: 'tier_4', name: '4 档', minTotalScore: 3020000, minPerSongScore: null, minLamp: '', reward: '4 档称号', currencyAmount: 10, collectibleIds: ['xmas-prism-snow-4'] },
+    { id: 'tier_6', name: '6 档', minTotalScore: 3028000, minPerSongScore: null, minLamp: '', reward: '6 档称号', currencyAmount: 30, collectibleIds: ['xmas-prism-snow-6'] },
+    { id: 'tier_bonus', name: '附加档', minTotalScore: 3029000, minPerSongScore: null, minLamp: '', reward: '+50 企鹅币', currencyAmount: 50, collectibleIds: [] }
+  ]);
+  await DB.prepare(`INSERT INTO dev_challenges(id,title,description,songs_json,tiers_json,status,starts_at,ends_at,sort_order,created_at,updated_at)
+    VALUES('ch-tier-trophy','档位称号课题','tier trophy fixture',?,?,'active',?,?,2,?,?)`).bind(tieredSongs, tieredDef, now - 86400000, now + 86400000, now, now).run();
+  await DB.batch([
+    // kiwi: cleared tier_6, NO personal site_trophy equipped -> must show tier_6 trophy
+    DB.prepare(`INSERT INTO dev_challenge_completions(id,challenge_id,user_id,tier_id,tier_name,reward,verified_by,total_score,best_score,first_clear_at,best_updated_at,cleared_tier_count,achieved_at,updated_at)
+      VALUES('cct-1','ch-tier-trophy',?,'tier_6','6 档','6 档称号','sync',3029737,3029737,?,?,6,?,?)`).bind(kiwi.user.id, now, now, now, now),
+    // gold: cleared tier_4, HAS personal-shop-trophy equipped -> highestTierTrophy must be tier_4 trophy (NOT personal-shop-trophy), while equipped stays intact
+    DB.prepare(`INSERT INTO dev_challenge_completions(id,challenge_id,user_id,tier_id,tier_name,reward,verified_by,total_score,best_score,first_clear_at,best_updated_at,cleared_tier_count,achieved_at,updated_at)
+      VALUES('cct-2','ch-tier-trophy',?,'tier_4','4 档','4 档称号','sync',3024609,3024609,?,?,4,?,?)`).bind(gold.user.id, now, now, now, now),
+    // rain: cleared tier_bonus (no trophy itself) + granted tier_6 -> falls back to tier_6 trophy
+    DB.prepare(`INSERT INTO dev_challenge_completions(id,challenge_id,user_id,tier_id,tier_name,reward,verified_by,total_score,best_score,first_clear_at,best_updated_at,cleared_tier_count,achieved_at,updated_at)
+      VALUES('cct-3','ch-tier-trophy',?,'tier_bonus','附加档','+50 企鹅币','sync',3029500,3029500,?,?,7,?,?)`).bind(rain.user.id, now, now, now, now),
+    DB.prepare(`INSERT INTO dev_challenge_tier_grants(id,challenge_id,user_id,tier_id,tier_name,reward_snapshot_json,evidence_json,verified_by,granted_at)
+      VALUES('gr-rain-4','ch-tier-trophy',?,'tier_4','4 档','{}','{}','sync',?)`).bind(rain.user.id, now),
+    DB.prepare(`INSERT INTO dev_challenge_tier_grants(id,challenge_id,user_id,tier_id,tier_name,reward_snapshot_json,evidence_json,verified_by,granted_at)
+      VALUES('gr-rain-6','ch-tier-trophy',?,'tier_6','6 档','{}','{}','sync',?)`).bind(rain.user.id, now),
+    // anon: cleared tier_6 anonymously -> still gets challenge tier_6 trophy & real board
+    DB.prepare(`INSERT INTO dev_challenge_completions(id,challenge_id,user_id,tier_id,tier_name,reward,verified_by,total_score,best_score,first_clear_at,best_updated_at,cleared_tier_count,achieved_at,updated_at)
+      VALUES('cct-4','ch-tier-trophy',?,'tier_6','6 档','6 档称号','sync',3028900,3028900,?,?,6,?,?)`).bind(anon.user.id, now, now, now, now)
+  ]);
+
+  const trophyWall = await call('/api/challenges/ch-tier-trophy/clear-wall');
+  assert.equal(trophyWall.status, 200, trophyWall.text);
+  const tByName = Object.fromEntries((trophyWall.data.entries || []).map(row => [row.displayName, row]));
+  assert.equal(tByName['虹极选手']?.highestTierId, 'tier_6');
+  assert.equal(tByName['虹极选手']?.highestTierTrophy?.id, 'xmas-prism-snow-6', 'player without equipped trophy receives highest achieved tier trophy');
+  assert.equal(tByName['虹极选手']?.highestTierTrophy?.plateTone, 'xmas-prism-snow-6');
+  assert.equal(tByName['金底选手']?.highestTierId, 'tier_4');
+  assert.equal(tByName['金底选手']?.highestTierTrophy?.id, 'xmas-prism-snow-4', 'highestTierTrophy uses achieved tier trophy rather than personal equipped trophy');
+  assert.equal(tByName['金底选手']?.equipped?.site_trophy?.id, 'personal-shop-trophy', 'equipped.site_trophy stays preserved for Leaderboard');
+  assert.equal(tByName['虹底选手']?.highestTierTrophy?.id, 'xmas-prism-snow-6', 'tier without trophy falls back to strongest granted tier trophy');
+  const tAnon = trophyWall.data.entries.find(row => /【匿名】$/.test(row.displayName));
+  assert.equal(tAnon?.highestTierTrophy?.id, 'xmas-prism-snow-6', 'anonymous row still publishes challenge highest tier trophy');
+  assert.equal(tAnon?.equipped?.site_trophy ?? null, null, 'anonymous row still hides personal equipped trophy');
+
+  console.log('PASS challenge-leaderboard-board: clear-wall publishes boards and highest achieved tier trophies identically across public / anonymous / fallback cases');
 } finally {
   DB.close?.();
 }

@@ -819,19 +819,62 @@ async function challengeWallPlayerSources(env,userIds){
  return players;
 }
 
+function challengeWallTierTrophy(ch,completionRow,grantedTierIds=null){
+ if(!ch||!Array.isArray(ch.tiers)||!ch.tiers.length)return null;
+ const pickTrophy=tier=>{
+  const item=(tier?.collectibles||[]).find(c=>c&&c.type==='site_trophy');
+  if(!item)return null;
+  const {id,type,name,assetUrl,plateTone,fxPreset,rarity}=item;
+  return {id,type,name,assetUrl,plateTone,fxPreset,rarity,fxEnabled:true};
+ };
+ const primary=ch.tiers.find(t=>t.id===completionRow.tier_id)||ch.tiers.find(t=>t.name===completionRow.tier_name)||null;
+ const direct=pickTrophy(primary);
+ if(direct)return direct;
+ if(grantedTierIds&&grantedTierIds.size){
+  let bestTier=null;
+  for(const tier of ch.tiers){
+   if(!grantedTierIds.has(tier.id)||!pickTrophy(tier))continue;
+   if(!bestTier||compareChallengeTiers(tier,bestTier,ch.songs)>=0)bestTier=tier;
+  }
+  if(bestTier)return pickTrophy(bestTier);
+ }
+ if(primary){
+  let bestDominated=null;
+  for(const tier of ch.tiers){
+   if(tier.id===primary.id||!pickTrophy(tier))continue;
+   if(compareChallengeTiers(primary,tier,ch.songs)>0&&(!bestDominated||compareChallengeTiers(tier,bestDominated,ch.songs)>=0))bestDominated=tier;
+  }
+  if(bestDominated)return pickTrophy(bestDominated);
+ }
+ return null;
+}
+
 async function challengeClearWall(env,challengeId,currentUser=null){
  const {settings:privacy}=await leaderboardPrivacy(env);
  const mode=id=>leaderboardBoardMode(privacy.get(id),'challenge');
  const excluded=[...privacy.keys()].filter(id=>mode(id)==='off');
- const rows=await env.DB.prepare(`SELECT c.*,u.display_name,u.username FROM dev_challenge_completions c
-  JOIN users u ON u.id=c.user_id WHERE c.challenge_id=? AND c.user_id NOT IN (SELECT value FROM json_each(?))
-  ORDER BY c.best_score DESC,c.first_clear_at ASC,c.id LIMIT 100`).bind(challengeId,JSON.stringify(excluded)).all();
+ const [chRow,rows]=await Promise.all([
+  env.DB.prepare('SELECT * FROM dev_challenges WHERE id=?').bind(challengeId).first(),
+  env.DB.prepare(`SELECT c.*,u.display_name,u.username FROM dev_challenge_completions c
+   JOIN users u ON u.id=c.user_id WHERE c.challenge_id=? AND c.user_id NOT IN (SELECT value FROM json_each(?))
+   ORDER BY c.best_score DESC,c.first_clear_at ASC,c.id LIMIT 100`).bind(challengeId,JSON.stringify(excluded)).all()
+ ]);
+ const ch=chRow?parseChallengeRow(chRow):null;
  const wallUserIds=rows.results.map(r=>r.user_id);
  const publicUserIds=rows.results.filter(r=>mode(r.user_id)==='public').map(r=>r.user_id);
- const [equipment,playerSources]=await Promise.all([
+ const [equipment,playerSources,grantsRes]=await Promise.all([
   hydrateEquippedCollectibles(publicUserIds,env),
-  challengeWallPlayerSources(env,wallUserIds)
+  challengeWallPlayerSources(env,wallUserIds),
+  wallUserIds.length
+   ?env.DB.prepare('SELECT user_id,tier_id FROM dev_challenge_tier_grants WHERE challenge_id=? AND user_id IN (SELECT value FROM json_each(?))').bind(challengeId,JSON.stringify(wallUserIds)).all()
+   :Promise.resolve({results:[]}),
+  ch?hydrateChallengeRewards(env,[ch]):Promise.resolve()
  ]);
+ const grantsByUser=new Map();
+ for(const g of (grantsRes?.results||[])){
+  if(!grantsByUser.has(g.user_id))grantsByUser.set(g.user_id,new Set());
+  grantsByUser.get(g.user_id).add(g.tier_id);
+ }
  const entries=rows.results.map((r,i)=>{
   const player=playerSources.get(r.user_id),visibility=mode(r.user_id);
   const settings=privacy.get(r.user_id),anonymous=visibility==='anonymous';
@@ -844,10 +887,11 @@ async function challengeClearWall(env,challengeId,currentUser=null){
   const isMe=Boolean(currentUser?.id&&r.user_id===currentUser.id);
   // 匿名上榜仍显示底板；隐藏底板时按无底板发布。
   const board=settings?.hideBoard?'none':(player?.board||'none');
+  const highestTierTrophy=challengeWallTierTrophy(ch,r,grantsByUser.get(r.user_id));
   return {rank:i+1,isMe,displayName,avatarUrl:equipped?.avatar?.assetUrl||playerAvatar,board,
    ...publicLeaderboardDetails(player,settings,visibility),
    bestScore:r.best_score,firstClearAt:r.first_clear_at,bestUpdatedAt:r.best_updated_at,clearedTierCount:r.cleared_tier_count,
-   highestTierName:r.tier_name,equipped};
+   highestTierId:r.tier_id||null,highestTierName:r.tier_name,highestTierTrophy,equipped};
  });
  return json({ok:true,challengeId,entries},200,{'Cache-Control':'private, no-store, no-cache, must-revalidate','Vary':'Cookie'});
 }
