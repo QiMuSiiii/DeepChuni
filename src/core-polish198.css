@@ -3275,8 +3275,10 @@ html:root body dialog#profileEditor[open]{
   border-color:#c248f0;
   color:#1c1030;
 }
+/* Not earned: the same plate or emblem under a grey film. */
 .pe238-board-chip:disabled{
-  opacity:.42;
+  box-shadow:inset 0 0 0 40px rgba(148,163,184,.5);
+  filter:grayscale(1);
   cursor:not-allowed;
 }
 .pe238-board-chip.is-none.is-on{
@@ -3327,30 +3329,6 @@ html:root body dialog#profileEditor[open]{
 .pe238-muted{
   font-size:11px;
   color:var(--ds-ink-2,#64748b);
-}
-.pe238-two-col{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:6px;
-}
-.pe238-field{
-  display:grid;
-  grid-template-columns:auto minmax(0,1fr);
-  align-items:center;
-  gap:6px;
-  margin:0!important;
-  font-size:12px!important;
-  font-weight:800!important;
-}
-#profileEditor .pe238-field select{
-  width:100%!important;
-  min-width:0;
-  min-height:31px!important;
-  height:31px!important;
-  padding:2px 6px!important;
-  margin:0!important;
-  font-size:12px!important;
-  border-radius:8px!important;
 }
 #profileEditor .pe238-toggle-btn{
   width:auto!important;

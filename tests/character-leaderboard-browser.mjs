@@ -29,8 +29,20 @@ try{
  await page.locator('#editProfile').click();
  await page.locator('#boardSelect').selectOption('silver');
  assert.match(await page.locator('#boardPreview').getAttribute('class'),/possession-silver/);
- await page.locator('#classEmblemBase120').selectOption('auto');
- await page.locator('#classEmblemMedal120').selectOption('auto');
+ // Ribbons and medals are pictures. What the player has not earned is grey and cannot be picked; the saved choice stays.
+ const emblems=(field)=>page.locator(`.pe238-ce-icons [data-ce-field="${field}"]`).evaluateAll(all=>all.map(b=>[b.value,b.disabled,b.getAttribute('aria-pressed')].join()));
+ assert.deepEqual(await emblems('base'),['1,false,false','2,false,false','3,true,false','4,true,false','5,true,false','6,false,true']);
+ assert.deepEqual(await emblems('medal'),['1,false,false','2,false,false','3,false,false','4,false,false','5,true,false','6,false,true']);
+ assert.equal(await page.locator('.pe238-ce-icons img').evaluateAll(all=>all.length),12);
+ const worn=()=>page.locator('#classEmblemPreview120 [role=img]').getAttribute('aria-label');
+ await page.locator('[data-ce-field=base][value="1"]').click();
+ assert.equal(await worn(),'缎带 CLASS Ⅰ · 段位 CLASS ∞');
+ await page.locator('[data-ce-field=medal][value="0"]').click();
+ assert.equal(await worn(),'缎带 CLASS Ⅰ');
+ await page.locator('[data-ce-field=base][value=auto]').click();
+ await page.locator('[data-ce-field=medal][value=auto]').click();
+ assert.equal(await worn(),'缎带 CLASS Ⅱ · 段位 CLASS Ⅳ');
+ assert.equal(await page.locator('[data-ce-field][aria-pressed=true]').count(),2);
  await page.locator('#saveProfile').click();
  await page.waitForFunction(()=>!document.querySelector('#profileEditor').open||document.querySelector('#profileSaveError').textContent);
  assert.equal(await page.locator('#profileSaveError').textContent(),'');
