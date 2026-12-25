@@ -21,6 +21,14 @@ try {
   await page.evaluate(() => openDirectSyncGuide237());
   assert.deepEqual(await open(), ['direct']);
   assert.ok(await dialog.locator('#directGenCloudBtn226').isVisible());
+  // 直连: one way of turning the proxy on is shown at a time, and the choice is kept.
+  const via = () => dialog.locator('[data-direct-via-panel]').evaluateAll((els) => els.filter((e) => e.offsetParent).map((e) => e.dataset.directViaPanel));
+  assert.deepEqual(await via(), ['wifi']);
+  assert.match(await dialog.locator('[data-direct-via-panel=wifi]').innerText(), /proxy\.deepchuni\.xyz[\s\S]*8080/);
+  await dialog.locator('[data-direct-via=clash]').click();
+  assert.deepEqual(await via(), ['clash']);
+  assert.ok(await dialog.locator('#directClashImportBtn226').isVisible());
+  assert.equal(await page.evaluate(() => read('chuni-direct-via', '')), 'clash');
   await page.evaluate(() => updateAuthModeUI('fish'));
   assert.deepEqual(await open(), ['key']);
   for (const width of [320, 375, 812]) {

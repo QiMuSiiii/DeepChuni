@@ -616,7 +616,7 @@ async function refreshDirectSyncUI224(){
  const st=$('#directSyncStatus224'),inp=$('#directSyncTokenInput224'),copyBtn=$('#directCopyTokenBtn224'),pgChk=$('#directSyncPenguinToggle245'),lxnsChk=$('#directSyncLxnsToggle');
  if(!st)return;
  if(!siteUser){
-  st.textContent='请先登录本站账号，再生成直连密钥或上传官网 HTML。';
+  st.textContent='请先登录本站账号，再使用直连。';
   if(inp)inp.value='';
   if(copyBtn)copyBtn.hidden=true;
   if(pgChk)pgChk.checked=read('chuni-direct-sync-penguin245',true)!==false;
@@ -626,8 +626,8 @@ async function refreshDirectSyncUI224(){
  }
  try{
   const d=await api('/api/direct-sync/status');
-  const srcTxt=d.source?`已直连档案：${d.source.playerName||'玩家'}（${d.source.scoreCount} 条成绩 · ${d.source.trophyCount} 个称号）`:'尚未推送直连档案';
-  st.textContent=(d.hasToken?`当前密钥 ${d.tokenMask}（第 ${d.tokenRev} 版）· `:'尚未生成同步密钥 · ')+srcTxt;
+  st.textContent=d.source?`已经同步过：${d.source.playerName||'玩家'}，${d.source.scoreCount} 条成绩，${d.source.trophyCount} 个称号。再同步一次会更新它。`:'还没有用直连同步过。';
+  if(inp)inp.placeholder=d.hasToken?`正在使用 ${d.tokenMask}`:'密钥会显示在这里';
   if(pgChk){
    const on=d.syncPenguinOutfit!==false;
    pgChk.checked=on;
@@ -709,7 +709,7 @@ function buildDirectBookmarkletScript224(token){
    if(cloudInp)cloudInp.value=d.wechatUrl||'';
    if(cloudCopyBtn)cloudCopyBtn.hidden=!d.wechatUrl;
    if(d.wechatUrl){
-    try{await navigator.clipboard.writeText(d.wechatUrl);toast('已复制微信直连链接，10 分钟内有效');}
+    try{await navigator.clipboard.writeText(d.wechatUrl);toast('已复制，发到微信「文件传输助手」再点开');}
     catch{toast('已生成微信直连链接，请点击复制并在微信中打开');}
    }
   }catch(err){toast(err?.message||'生成微信直连链接失败');}finally{cloudGenBtn.disabled=false;}
@@ -719,8 +719,15 @@ function buildDirectBookmarkletScript224(token){
   if(!v)return;
   try{await navigator.clipboard.writeText(v);toast('已复制微信直连同步链接');}catch{toast('请手动选中复制');}
  };
+ const setDirectVia=via=>{
+  for(const b of $$('#directViaBtns [data-direct-via]')){const on=b.dataset.directVia===via;b.classList.toggle('is-active',on);b.setAttribute('aria-checked',String(on));}
+  for(const p of $$('#bindDialog [data-direct-via-panel]'))p.hidden=p.dataset.directViaPanel!==via;
+ };
+ for(const b of $$('#directViaBtns [data-direct-via]'))b.onclick=()=>{setDirectVia(b.dataset.directVia);try{localStorage.setItem('chuni-direct-via',JSON.stringify(b.dataset.directVia));}catch{}};
+ const savedVia=read('chuni-direct-via','wifi');
+ if(['clash','rocket'].includes(savedVia))setDirectVia(savedVia);
  if(proxyCopyBtn)proxyCopyBtn.onclick=async()=>{
-  try{await navigator.clipboard.writeText('proxy.deepchuni.xyz:8080');toast('已复制代理地址');}catch{toast('代理地址：proxy.deepchuni.xyz 端口 8080');}
+  try{await navigator.clipboard.writeText('proxy.deepchuni.xyz');toast('已复制服务器，端口填 8080');}catch{toast('服务器：proxy.deepchuni.xyz，端口：8080');}
  };
  if(clashCopyBtn)clashCopyBtn.onclick=async()=>{
   const url=location.origin+'/api/direct-sync/clash.yaml';

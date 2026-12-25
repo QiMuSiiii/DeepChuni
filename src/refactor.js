@@ -1866,7 +1866,7 @@ function setupRefactor(){
   const genBtn=dlg.querySelector('#directGenCloudBtn226');
   requestAnimationFrame(()=>{
    if(box){
-    box.scrollIntoView({behavior:'smooth',block:'center'});
+    box.scrollIntoView({behavior:'smooth',block:'start'});
     box.classList.remove('is-direct-focus237');
     void box.offsetWidth;
     box.classList.add('is-direct-focus237');

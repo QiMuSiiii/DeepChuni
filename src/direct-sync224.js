@@ -1724,7 +1724,7 @@ details.faq p{margin:8px 0 2px;font-size:.84375rem;color:var(--ink-2)}
    <div class="tab-panel" role="tabpanel" data-ds-panel="pc" hidden>
     <h3>Windows / macOS · PC 微信本机同步器</h3>
     <ol>
-     <li>登录 DeepChuni 主站 → 点击顶部 <strong>「绑定数据源」</strong> → 展开直连卡片下方的 <strong>「PC 本机同步器 / HTML 导入」</strong>。</li>
+     <li>登录 DeepChuni 主站 → 点击顶部 <strong>「绑定数据源」</strong> → 展开直连卡片下方的 <strong>「国服，用电脑微信」</strong>。</li>
      <li>生成同步密钥，并下载开源客户端 <code>deepchuni-sync</code>（仅监听华立域名，同步完成后自动还原系统代理）。</li>
      <li>运行客户端并在 PC 微信打开中二节奏公众号查分入口，等待页面顶部进度条走满即自动推送回 DeepChuni。</li>
      <li>如不想运行代理，也可直接在浏览器保存 CHUNITHM-NET 网页 HTML，在绑定弹窗多文件上传导入。</li>
@@ -1734,7 +1734,7 @@ details.faq p{margin:8px 0 2px;font-size:.84375rem;color:var(--ink-2)}
    <div class="tab-panel" role="tabpanel" data-ds-panel="intl" hidden>
     <h3>日服（CHUNITHM-NET JP）与国际服（International）</h3>
     <ol>
-     <li>登录 DeepChuni 主站 → <strong>「绑定数据源」</strong> → 展开直连卡片下方的 <strong>「日服 / 国际服同源直推脚本」</strong>，点击复制脚本。</li>
+     <li>登录 DeepChuni 主站 → <strong>「绑定数据源」</strong> → 展开直连卡片下方的 <strong>「日服、国际服」</strong>，点击复制脚本。</li>
      <li>在手机或电脑浏览器登录官方 CHUNITHM-NET 页面，通过书签栏或控制台运行脚本，即可把全难度成绩与收藏品直推回 DeepChuni。</li>
      <li>导入后可在主站顶部「设置」把曲库切换为 <strong>日服</strong> 或 <strong>国际服</strong>，Rating 与 OP 会按对应曲库自动重算。</li>
     </ol>

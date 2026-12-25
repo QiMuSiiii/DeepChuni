@@ -1351,6 +1351,65 @@
     margin: 6px 0 0;
   }
 
+  #bindDialog :is(.direct-why, .direct-steps p, .direct-steps ul, .direct-local-body226 > :is(p, ul)) {
+    margin: 6px 0;
+    color: var(--ds-ink-2);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  #bindDialog :is(.direct-steps, .direct-local-body226) ul {
+    padding-left: 18px;
+  }
+
+  #bindDialog .direct-proxy {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 12px;
+    margin: 8px 0;
+    font-size: 13px;
+  }
+
+  #bindDialog .direct-proxy :is(dt, dd) {
+    margin: 0;
+  }
+
+  #bindDialog .direct-proxy dd {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+  }
+
+  #bindDialog .direct-proxy .btn {
+    width: auto;
+    min-height: 32px;
+    margin: 0;
+  }
+
+  #bindDialog #directViaBtns {
+    max-width: none;
+  }
+
+  #bindDialog #directViaBtns .private-server-pill {
+    height: 36px;
+    font-size: 13px;
+  }
+
+  #bindDialog #directViaBtns .private-server-pill.is-active {
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent-text);
+  }
+
+  #bindDialog .direct-cloud-box226 {
+    scroll-margin-top: 60px;
+  }
+
+  #bindDialog .direct-local-fold226 {
+    margin: 8px 0;
+  }
+
   #bindDialog .direct-opt-toggle245 {
     background: transparent;
     border: 0;
