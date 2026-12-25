@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import worker from '../worker/index.js';
 
-const fields=new Map(['#versionPage','#trophyVersion','#versionRegion','#trophyProgress','#trophySongProgress','#trophyDifficulty','#trophySortDirection','#titlePrev','#titleNext'].map(k=>[k,{innerHTML:'',value:''}]));
+const fields=new Map(['#versionPage','#trophyVersion','#versionRegion','#trophyProgress','#trophySongProgress','#trophyDifficulty','#trophySortDirection','#trophyOpenOnly','#titlePrev','#titleNext'].map(k=>[k,{innerHTML:'',value:''}]));
 const context=vm.createContext({console,window:{addEventListener(){}},localStorage:{getItem:()=>null},document:{querySelector:s=>fields.get(s)||null,querySelectorAll:()=>[],addEventListener(){}},setTimeout,clearTimeout});
 const app=await readFile('src/app.js','utf8');
 const files=['domain.js','features.js','refactor-domain.js','insights-domain.js','community.js','csv-import.js','json-import.js','import-review.js','refactor.js','theme-controller.js','share-export.js','evolution.js'];

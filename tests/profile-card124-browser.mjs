@@ -70,6 +70,25 @@ try{
  assert.equal(await layer('signature').count(),2);
  await dialog.locator('[data-card-layer-select]').selectOption('0');
  assert.equal(await signature.inputValue(),'今夜也来推分');
+ // By hand: the corner grip scales and turns, the sticker may hang over the edge, and the grips stay in reach.
+ const mid=async l=>{const b=await l.boundingBox();return [b.x+b.width/2,b.y+b.height/2];};
+ const dragTo=async(l,to)=>{const [x,y]=await mid(l);await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move((x+to[0])/2,(y+to[1])/2);await page.mouse.move(...to);await page.mouse.up();await frame();};
+ const chosen=dialog.locator('.card-maker-layer.is-selected'),grip=name=>dialog.locator('[data-card-grip='+name+']');
+ await chosen.scrollIntoViewIfNeeded();
+ const size=async()=>Number.parseFloat(await dialog.locator('[data-card-scale-label]').textContent()),wasSize=await size();
+ const [cx,cy]=await mid(chosen),[gx,gy]=await mid(grip('turn'));
+ await dragTo(grip('turn'),[cx+(gx-cx)*1.4,cy+(gy-cy)*1.4]);
+ assert.ok(await size()>wasSize*1.2,'the grip makes it larger: '+await size());
+ const card=await dialog.locator('.card-maker-stage').boundingBox();
+ await dragTo(chosen,[card.x+4,card.y+card.height/2]);
+ const over=await chosen.boundingBox();
+ assert.ok(over.x<card.x-10&&over.x+over.width>card.x,'it hangs over the edge of the card: '+JSON.stringify([over,card]));
+ for(const name of ['turn','remove']){const [x,y]=await mid(grip(name));assert.ok(x>=card.x-6&&x<=card.x+card.width+6&&y>=card.y-6&&y<=card.y+card.height+6,name+' stays in reach');}
+ await chosen.press(']');await frame();
+ assert.match(await chosen.evaluate(el=>el.style.transform),/rotate\(5deg\)/);
+ await dragTo(chosen,[card.x+card.width/2,card.y+card.height/2]);
+ await dialog.locator('.cm-exact > summary').click();
+ await dialog.locator('[data-card-layer-select]').selectOption('0');
  const configure=async(selector,value)=>dialog.locator(selector).evaluate((input,value)=>{
   input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));
   input.dispatchEvent(new Event('change',{bubbles:true}));
@@ -105,13 +124,22 @@ try{
  await page.waitForFunction(left=>document.querySelector('[data-card-layer=character]').style.left!==left,startCharacter.left);
  const moved=await positions('character');
  report.touchDrag=moved;
- await dialog.locator('[data-card-crop]').selectOption('portrait');
+ await dialog.locator('[data-card-crop-card=portrait]').click();
  await dialog.locator('[data-card-choose]').click();
  await page.locator('#avatarLibrarySearch').fill('avatar-blue-whale-reference');
  await page.locator('#mascotGallery [data-choose-avatar=avatar-blue-whale-reference]').click();
  await waitReady();
  assert.equal(await layer('character').count(),2);
- assert.equal(await dialog.locator('[data-card-count]').innerText(),'8 项');
+ assert.equal(await dialog.locator('[data-card-count]').textContent(),'8 个图层');
+ // Hanging far over the top of the banner, a tall sticker is still partly on the poster after the switch.
+ await configure('[data-card-scale]',200);
+ await dialog.locator('.cm-nudge-up').evaluate(button=>{for(let i=0;i<150;i++)button.click();});
+ await dialog.locator('[data-card-layout-btn=poster]').click();
+ await waitReady();await frame();
+ const poster=await dialog.locator('.card-maker-stage').boundingBox(),tall=await layer('character').nth(1).boundingBox();
+ assert.ok(tall.y<poster.y&&tall.y+tall.height>poster.y+8,'it stays partly on the card: '+JSON.stringify([tall,poster]));
+ await dialog.locator('[data-card-undo]').click();
+ await waitReady();
 
  await tab('background');
  const themes=['xvx','mate','paradiselost'];
@@ -149,13 +177,13 @@ try{
 
  await dialog.locator('[data-card-reset]').click();
  await waitReady();
- assert.equal(await dialog.locator('[data-card-count]').innerText(),'0 项');
+ assert.equal(await dialog.locator('[data-card-count]').textContent(),'0 个图层');
  await dialog.locator('[data-card-undo]').click();
  await waitReady();
- assert.equal(await dialog.locator('[data-card-count]').innerText(),'8 项');
+ assert.equal(await dialog.locator('[data-card-count]').textContent(),'8 个图层');
  await dialog.locator('[data-card-redo]').click();
  await waitReady();
- assert.equal(await dialog.locator('[data-card-count]').innerText(),'0 项');
+ assert.equal(await dialog.locator('[data-card-count]').textContent(),'0 个图层');
  await dialog.locator('[data-card-undo]').click();
  await waitReady();
  await dialog.locator('[data-card-draft]').click();
@@ -183,7 +211,7 @@ try{
   await tab('text');
   await signature.fill('无限图层校验');
   await dialog.locator('[data-card-add-text]').evaluate(button=>{for(let i=0;i<51;i++)button.click();});
-  assert.equal(await dialog.locator('[data-card-count]').innerText(),'58 项');
+  assert.equal(await dialog.locator('[data-card-count]').textContent(),'58 个图层');
   assert.equal(await dialog.locator('[data-card-add-text]').isDisabled(),false);
   await dialog.locator('[data-card-standard]').click();
   await page.waitForFunction(()=>document.querySelector('#shareExportDialog[open] #shareExportDownload')?.disabled===false);
@@ -198,8 +226,8 @@ try{
    }));
   });
   await open();await waitReady();
-  assert.equal(await dialog.locator('[data-card-count]').innerText(),'2 项');
-  assert.equal(await layer('signature').first().getAttribute('aria-label'),'移动 旧版草稿');
+  assert.equal(await dialog.locator('[data-card-count]').textContent(),'2 个图层');
+  assert.match(await layer('signature').first().getAttribute('aria-label'),/^旧版草稿，方向键移动/);
   await close();
  }else await close();
  await page.setViewportSize({width:390,height:844});
@@ -215,10 +243,10 @@ try{
  }
  await page.locator('#homeClassEmblemBtn120').click();
  const course=page.locator('#versionCourseHost120');
- await course.locator('.course-card105').first().waitFor();
+ await course.locator('.course-item').first().waitFor();
  assert.equal(await page.locator('[data-tab=versions]').innerText(),'收藏品进度');
  assert.doesNotMatch(await course.innerText(),/稳过|可冲|扣血风险|短板明显|套段位/);
- assert.equal(await course.locator('[data-mastery-tier]').count(),6);
+ assert.equal(await course.locator('.course-tiers [data-course-tier]').count(),6);
  assert.ok(await course.locator('.course-row').count());
  await page.locator('[data-tab=records]').click();
  await page.locator('[data-record-view=b50]').click();

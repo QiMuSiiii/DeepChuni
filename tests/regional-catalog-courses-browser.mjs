@@ -166,9 +166,12 @@ try {
   // 9. Verify CN CRITICAL EX CHALLENGE Track 2 is ECHO (EXPERT) + Custom 3-Track Course layout + JP MATE Course default & JP Random Set pool
   await page.evaluate(() => { libraryRegion = 'cn'; constantVersion = 24500; });
   await page.evaluate(() => window.DeepChuni105.openCourseDialog());
-  await page.waitForSelector('#courseModeDialog105[open] .course-card105');
+  await page.waitForSelector('#courseModeDialog105[open] .course-item');
+  const folded = await page.locator('#courseModeDialog105 .course-item:not([open])').evaluateAll(els => els.map(e => [e.offsetHeight, e.querySelectorAll('.course-pictures > *').length]));
+  assert.ok(folded.length > 30 && folded.every(([height, songs]) => height < 100 && songs === 3), 'a folded course is one short row with its three songs: ' + JSON.stringify(folded.slice(0, 5)));
   const critExText = await page.evaluate(() => {
-    const card = [...document.querySelectorAll('#courseModeDialog105 .course-card105')].find(c => /CRITICAL EX CHALLENGE/.test(c.innerText));
+    document.querySelectorAll('#courseModeDialog105 .course-item').forEach(c => { c.open = true; });
+    const card = [...document.querySelectorAll('#courseModeDialog105 .course-item')].find(c => /CRITICAL EX CHALLENGE/.test(c.innerText));
     return card?.innerText || '';
   });
   assert.match(critExText, /ECHO/, 'CN CRITICAL EX CHALLENGE must use ECHO as Track 2');
@@ -177,15 +180,29 @@ try {
 
   // The Chinese course list has 40 courses; older editions mark their WORLD'S END charts.
   await page.evaluate(() => window.DeepChuni105.openCourseDialog());
-  await page.locator('#courseModeDialog105[open] .course-card105').first().waitFor();
-  assert.equal(await page.locator('#courseModeDialog105 .course-card105').count(), 40, 'Must default to 40 CN courses when libraryRegion is cn');
+  await page.locator('#courseModeDialog105[open] .course-item').first().waitFor();
+  assert.equal(await page.locator('#courseModeDialog105 .course-item').count(), 40, 'Must default to 40 CN courses when libraryRegion is cn');
 
+  // The list is grouped by class, and one tap on an emblem leaves that class only.
+  const panel = page.locator('#courseModePanel105'), groups = () => panel.locator('.course-group > span:not([role])').allInnerTexts();
+  assert.deepEqual(await groups(), ['CLASS ∞', 'CLASS Ⅴ', 'CLASS Ⅳ', 'CLASS Ⅲ', 'CLASS Ⅱ', 'CLASS Ⅰ', 'EXTRA']);
+  assert.equal(await panel.locator('.course-tiers [data-course-tier]').count(), 6);
+  await panel.locator('[data-course-tier="Ⅳ"]').click();
+  assert.deepEqual(await groups(), ['CLASS Ⅳ']);
+  assert.equal(await panel.locator('.course-item').count(), 7);
+  assert.match(await panel.locator('[data-course-count]').innerText(), /^共 7 个/);
+  assert.equal(await panel.locator('[data-course-tier="Ⅳ"]').getAttribute('aria-pressed'), 'true');
+  await panel.locator('[data-course-tier="EXTRA"]').click();
+  assert.deepEqual([await groups(), await panel.locator('.course-item').count()], [['EXTRA'], 4]);
+  await panel.locator('[data-course-tier="EXTRA"]').click();
+  assert.equal(await panel.locator('.course-item').count(), 40, 'a second tap shows every class again');
   await page.locator('#courseModePanel105 [data-c-ver="xverse"]').click();
   const courseState = await page.evaluate(() => {
     const panel = document.querySelector('#courseModePanel105');
+    panel.querySelectorAll('.course-item').forEach(c => { c.open = true; });
     return {
       hasWikiUrl: /wikiwiki\.jp/i.test(panel.innerText || ''),
-      horizonText: [...panel.querySelectorAll('.course-card105')].find(c => /HORIZON Set/i.test(c.innerText))?.innerText || ''
+      horizonText: [...panel.querySelectorAll('.course-item')].find(c => /HORIZON Set/i.test(c.innerText))?.innerText || ''
     };
   });
   assert.equal(courseState.hasWikiUrl, false, 'Must remove wikiwiki URL text');
@@ -193,9 +210,11 @@ try {
   assert.match(courseState.horizonText, /狂☆4/, 'HORIZON Set must show 狂☆4 level');
 
   // Test Course in-pool roll button on a Random course
+  const random = page.locator('#courseModePanel105 .course-item:has([data-course-roll])').first();
+  await random.evaluate(c => { c.open = true; });
   await page.locator('#courseModePanel105 [data-course-roll]').first().click();
   await page.waitForFunction(() => document.querySelector('#courseModePanel105 [data-course-roll]')?.textContent.includes('换一批'));
-  assert.equal(await page.locator('#courseModePanel105 select:not([data-course-tier])').count(), 0, 'random tracks are drawn, not picked from a list');
+  assert.equal(await page.locator('#courseModePanel105 select').count(), 0, 'random tracks are drawn, not picked from a list');
   // A tap anywhere on a track opens the chart; 待打 stays its own button.
   const row = page.locator('#courseModePanel105 .course-row:has(.course-row-open)').first();
   const title = await row.locator('.course-row-open').innerText();

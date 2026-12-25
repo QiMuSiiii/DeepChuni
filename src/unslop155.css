@@ -776,7 +776,7 @@ html:root body #calculatorPage .calculator-result-detail {
   margin-left: 3px;
 }
 
-/* Compact Single-Row Input Grids for Single-Chart OP & Rating */
+/* Constant, score and lamp of one chart, on one line */
 html:root body #calculatorPage .calcinputs {
   display: grid;
   gap: 7px;
@@ -787,9 +787,6 @@ html:root body #calculatorPage .calcinputs.is-op {
 }
 html:root body #calculatorPage .calcinputs.is-op > label:nth-child(3) {
   grid-column: auto;
-}
-html:root body #calculatorPage .calcinputs.is-rt {
-  grid-template-columns: 84px minmax(0, 1fr);
 }
 html:root body #calculatorPage .calcinputs > label,
 html:root body #calculatorPage .feature-controls > label,

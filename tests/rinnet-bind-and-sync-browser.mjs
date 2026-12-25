@@ -137,6 +137,7 @@ try {
   // Open bind dialog via visible #emptyBind or #globalSync button (just like a logged-in user)
   await page.click('#emptyBind');
   await page.waitForSelector('#bindDialog[open]');
+  await page.locator('#bindDialog [data-bind-method="key"]').evaluate((d) => { d.open = true; });
 
   // Verify dropdown & removed modes are gone, and direct buttons exist in exact order
   const uiCheck = await page.evaluate(() => {

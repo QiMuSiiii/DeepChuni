@@ -1,7 +1,7 @@
 // R01–R17: focused views built on the existing score and account modules.
 let manualScores=[],libraryRegion='cn',constantVersion=24527,queryBusy=false,queryError='',activeQueryKey='',queryRequestId=0;const queryCatalogCache=new Map();
 let baseCatalog=null,queryCatalog=null,recordsView='all',rankingMode='official',groupPage=1,syncBusy=false,syncMessage='',settingsDraft=null,editorImage=null,mascotLine=0,mascotTimer,trophyDetailId=null,trophyDifficulty='3',trophyPage=1;
-let trophySortDirection='desc',categorySortDirection='desc';
+let trophyOpenOnly=false,trophySortDirection='desc',categorySortDirection='desc';
 const BOARD_NAMES={none:'无底板',silver:'银 · 蓝色',gold:'金',platina:'白金',rainbow:'虹',kiwami:'虹(極)'};
 const BOARD_LABELS={none:'无底板',silver:'银底',gold:'金底',platina:'白金底',rainbow:'虹底',kiwami:'虹极底'};
 const PROFILE_VISIBILITY_ICON='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m4 4 16 16"/></svg>';
@@ -1534,7 +1534,7 @@ function renderVersionPage(){
  if(isCourses){
   $('#versionPage').innerHTML=`<div class="section-title version-heading"><h2>收藏品进度</h2>${subTabsHTML}</div><section id="versionCourseHost120" class="version-course-host120"><p class="note">正在加载官方段位进度…</p></section>`;
   $$('#versionPage [data-ver-subtab]').forEach(b=>b.onclick=()=>{versionSubTab120=b.dataset.verSubtab;renderVersionPage();});
-  if(window.DeepChuni105?.renderCourseSection)window.DeepChuni105.renderCourseSection($('#versionCourseHost120'),{showMastery:true});
+  if(window.DeepChuni105?.renderCourseSection)window.DeepChuni105.renderCourseSection($('#versionCourseHost120'));
   return;
  }
  if(isPlates){
@@ -1575,11 +1575,19 @@ function renderTrophies(){
  $('#trophyProgress').innerHTML=visible.map(t=>{const p=versionAchievement(t),status=p.achieved?'achieved':p.confirmed?'confirmed':'locked',name=t.name.split(' of ')[0];return `<button type="button" data-title-state="${status}" class="trophy-card title-${status} ${String(t.id)===String(trophyDetailId)?'selected':''}" data-title-progress="${t.id}" aria-pressed="${String(t.id)===String(trophyDetailId)}" aria-label="${esc(t.name)} · ${p.achieved?'已点亮':p.confirmed?'紫谱确认，尚未点亮':'尚未点亮'} · 查看曲目"><span class="tier-name">${name}<i aria-hidden="true">${p.achieved?'✦':p.confirmed?'✓':''}</i></span>${versionTrophyArt(t,p.achieved)}<span class="tier-count">紫谱 ${p.purpleComplete}/${p.purpleTotal}</span><span class="title-state88">${p.achieved?'已达成':p.confirmed?'紫谱已确认':'未达成'}</span></button>`}).join('');
  $$('[data-title-progress]').forEach(b=>b.onclick=()=>{trophyDetailId=b.dataset.titleProgress;trophyDifficulty='3';trophyPage=1;renderTrophies()});renderTitleSongs();
 }
+// One chart of a title or plate requirement: a plain row that opens the chart, with what is still missing at the end.
+function songGoalRow(r,attr,left){
+ return `<article class="course-row${r.achieved?' is-achieved':''}"><img class="course-track-jacket107" src="/jacket/${r.jacket||r.id}?v=90" width="38" height="38" loading="lazy" decoding="async" alt=""><div class="course-row-main"><b><button type="button" class="course-row-open" ${attr}="${chartKey(r)}"${songTitleLangAttr200(r.title)}>${esc(r.title)}</button></b><small><span class="course-diff-pill107 diff-${r.level_index}">${DIFF[r.level_index]} ${esc(r.level||'—')}</span>定数 ${r.constant?.toFixed(1)??'未知'}${Number.isInteger(r.score)&&r.played!==false?' · '+r.score.toLocaleString():''}</small></div><span class="title-row-left">${left}</span></article>`;
+}
+function titleSongRow(r){
+ const need=homeTitleEntryNeed(r);
+ return songGoalRow(r,'data-title-song',r.achieved?'✓ 达成':r.score==null?(r.played?'分数未知':'没打过'):need.gap?'差 '+need.gap.toLocaleString():'还差 '+need.lamp);
+}
 function renderTitleSongs(){
  const t=activeVersionTrophies().find(t=>String(t.id)===String(trophyDetailId)),root=$('#trophySongProgress');if(!t){root.innerHTML='';return}const progress=versionAchievement(t),name=t.name.split(' of ')[0],status=progress.achieved?'achieved':progress.confirmed?'confirmed':'locked';
- const entries=sortTitleEntries(progress.entries.filter(r=>trophyDifficulty==='all'||String(r.level_index)===trophyDifficulty),trophySortDirection,trophyDifficulty==='all'),pages=Math.max(1,Math.ceil(entries.length/16));trophyPage=Math.min(trophyPage,pages);
- root.innerHTML=`<div class="selected-title title-${status}" data-title-state="${status}"><div class="selected-title-art"><h3${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.name):''}>${esc(t.name)}</h3>${versionTrophyArt(t,progress.achieved)}</div><div class="selected-title-status"><strong class="title-verdict">${progress.achieved?name+' 已达成':'未达成'}</strong>${progress.confirmed&&!progress.achieved?'<span class="title-confirmation88">紫谱已确认</span>':''}<span>紫谱 ${progress.purpleComplete}/${progress.purpleTotal} · 全难度 ${progress.complete}/${progress.total}</span><div class="mini-track" role="img" aria-label="称号全难度进度 ${progress.complete} / ${progress.total}"><i style="width:${progress.total?progress.complete/progress.total*100:0}%"></i></div>${typeof titleGoalButtonHtml==='function'?titleGoalButtonHtml(t):''}</div></div>${t.progressOnly?'<p class="note version-progress-source">按'+(t.region==='intl'?'国际服':'日服')+' '+esc(gameVersionLabel(t.sourceVersion))+' 曲库统计 BASIC–MASTER，不含 ULTIMA。是否已领取以游戏内为准。</p>':''}<div class="title-song-heading"><label>谱面难度<select id="trophyDifficulty">${[['3','MASTER · 紫谱'],['4','ULTIMA · 黑谱'],['2','EXPERT · 红谱'],['1','ADVANCED · 黄谱'],['0','BASIC · 绿谱'],['all','全部难度 · 紫谱优先']].map(([v,n])=>`<option value="${v}" ${v===trophyDifficulty?'selected':''}>${n}</option>`).join('')}</select></label><button type="button" class="btn small sort-direction" id="trophySortDirection" aria-label="切换版本曲目定数排序方向">${trophySortDirection==='asc'?'↑ 升序':'↓ 降序'}</button></div><p class="title-list-summary">定数${trophySortDirection==='asc'?'从低到高':'从高到低'}${trophyDifficulty==='all'?' · 紫谱优先':''} · 已达成 ${entries.filter(r=>r.achieved).length}/${entries.length}</p><div class="title-song-grid">${entries.slice((trophyPage-1)*16,trophyPage*16).map(r=>`<button class="title-song ${r.achieved?'song-achieved':'song-locked'}" data-title-song="${chartKey(r)}" style="--d:${COLORS[r.level_index]}"><img class="jacket" src="/jacket/${r.jacket||r.id}?v=90" loading="lazy" decoding="async" width="54" height="54" alt=""><span><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b><small>${DIFF[r.level_index]} ${esc(r.level||'—')} · 定数 ${r.constant?.toFixed(1)??'未知'}</small><small>要求 ${esc(r.requirement)} · ${r.score==null?(r.played?'分数未知':'未打过'):r.score.toLocaleString()}</small></span><em>${r.achieved?'✦ 达成':'未达成'}</em></button>`).join('')||'<p class="note">该称号没有此难度的要求谱面。</p>'}</div><div class="group-pagination"><button class="btn small" id="titlePrev" ${trophyPage===1?'disabled':''}>上一页</button><span>${trophyPage} / ${pages}</span><button class="btn small" id="titleNext" ${trophyPage===pages?'disabled':''}>下一页</button></div>`;
- if(typeof bindTitleGoalButton==='function')bindTitleGoalButton(root,renderTitleSongs);$('#trophyDifficulty').onchange=e=>{trophyDifficulty=e.target.value;trophyPage=1;renderTitleSongs()};$('#trophySortDirection').onclick=()=>{trophySortDirection=trophySortDirection==='asc'?'desc':'asc';trophyPage=1;renderTitleSongs()};$('#titlePrev').onclick=()=>{trophyPage--;renderTitleSongs()};$('#titleNext').onclick=()=>{trophyPage++;renderTitleSongs()};$$('[data-title-song]').forEach(b=>b.onclick=()=>{const r=versionProgressRows().find(r=>chartKey(r)===b.dataset.titleSong);if(r)detail(r);else toast('当前曲库没有匹配到该要求谱面，暂不判定达成')});
+ const inDifficulty=progress.entries.filter(r=>trophyDifficulty==='all'||String(r.level_index)===trophyDifficulty),entries=sortTitleEntries(trophyOpenOnly?inDifficulty.filter(r=>!r.achieved):inDifficulty,trophySortDirection,trophyDifficulty==='all'),pages=Math.max(1,Math.ceil(entries.length/16));trophyPage=Math.min(trophyPage,pages);
+ root.innerHTML=`<div class="selected-title title-${status}" data-title-state="${status}"><div class="selected-title-art"><h3${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.name):''}>${esc(t.name)}</h3>${versionTrophyArt(t,progress.achieved)}</div><div class="selected-title-status"><strong class="title-verdict">${progress.achieved?name+' 已达成':'未达成'}</strong>${progress.confirmed&&!progress.achieved?'<span class="title-confirmation88">紫谱已确认</span>':''}<span>紫谱 ${progress.purpleComplete}/${progress.purpleTotal} · 全难度 ${progress.complete}/${progress.total}</span><div class="mini-track" role="img" aria-label="称号全难度进度 ${progress.complete} / ${progress.total}"><i style="width:${progress.total?progress.complete/progress.total*100:0}%"></i></div>${typeof titleGoalButtonHtml==='function'?titleGoalButtonHtml(t):''}</div></div>${t.progressOnly?'<p class="note version-progress-source">按'+(t.region==='intl'?'国际服':'日服')+' '+esc(gameVersionLabel(t.sourceVersion))+' 曲库统计 BASIC–MASTER，不含 ULTIMA。是否已领取以游戏内为准。</p>':''}<div class="title-song-heading"><label>谱面难度<select id="trophyDifficulty">${[['3','MASTER · 紫谱'],['4','ULTIMA · 黑谱'],['2','EXPERT · 红谱'],['1','ADVANCED · 黄谱'],['0','BASIC · 绿谱'],['all','全部难度 · 紫谱优先']].map(([v,n])=>`<option value="${v}" ${v===trophyDifficulty?'selected':''}>${n}</option>`).join('')}</select></label><button type="button" class="btn small sort-direction" id="trophySortDirection" aria-label="切换版本曲目定数排序方向">${trophySortDirection==='asc'?'↑ 升序':'↓ 降序'}</button></div><div class="title-list-summary"><span>要求 ${[...new Set(inDifficulty.map(r=>r.requirement))].map(esc).join('、')||'—'}，已达成 ${inDifficulty.filter(r=>r.achieved).length}/${inDifficulty.length}</span><label><input type="checkbox" id="trophyOpenOnly" ${trophyOpenOnly?'checked':''}>只看没达成的</label></div><div class="course-rows title-rows">${entries.slice((trophyPage-1)*16,trophyPage*16).map(titleSongRow).join('')||`<p class="note">${inDifficulty.length?'都达成了。':'该称号没有此难度的要求谱面。'}</p>`}</div><div class="group-pagination"><button class="btn small" id="titlePrev" ${trophyPage===1?'disabled':''}>上一页</button><span>${trophyPage} / ${pages}</span><button class="btn small" id="titleNext" ${trophyPage===pages?'disabled':''}>下一页</button></div>`;
+ if(typeof bindTitleGoalButton==='function')bindTitleGoalButton(root,renderTitleSongs);$('#trophyDifficulty').onchange=e=>{trophyDifficulty=e.target.value;trophyPage=1;renderTitleSongs()};$('#trophyOpenOnly').onchange=e=>{trophyOpenOnly=e.target.checked;trophyPage=1;renderTitleSongs()};$('#trophySortDirection').onclick=()=>{trophySortDirection=trophySortDirection==='asc'?'desc':'asc';trophyPage=1;renderTitleSongs()};$('#titlePrev').onclick=()=>{trophyPage--;renderTitleSongs()};$('#titleNext').onclick=()=>{trophyPage++;renderTitleSongs()};$$('[data-title-song]').forEach(b=>b.onclick=()=>{const r=versionProgressRows().find(r=>chartKey(r)===b.dataset.titleSong);if(r)detail(r);else toast('当前曲库没有匹配到该要求谱面，暂不判定达成')});
 }
 function syncQueryControls104(){
  const loading=$('#queryLoading'),message=queryBusy?'读取曲库…':queryError;if(loading&&loading.textContent!==message)loading.textContent=message;
@@ -1826,7 +1834,7 @@ function speakPartner(text,duration=3400){const bubble=$('#partnerBubble');if(!b
 function setupRefactor(){
  $('#cards').after($('#dataHealth'));setupOPMode();applyOPModeUI();
  if(!siteUser&&!manualScores.length){try{const saved=JSON.parse(sessionStorage.getItem('chuni-guest-manual-scores')||'[]');if(Array.isArray(saved)&&saved.length)manualScores=saved;}catch{}}
- for(const id of ['ratingConstant','ratingScore'])$('#'+id).oninput=ratingCalculator;
+ for(const id of ['calcConstant','calcScore'])$('#'+id).addEventListener('input',ratingCalculator);
  $('#sortDirection').onclick=()=>{scoreSortDirection=scoreSortDirection==='asc'?'desc':'asc';localStorage.setItem('chuni-score-direction',JSON.stringify(scoreSortDirection));page=1;render()};
  $('#categorySortDirection').onclick=()=>{categorySortDirection=categorySortDirection==='asc'?'desc':'asc';groupPage=1;renderGroups()};
  const exportCatOpBtn=$('#exportCategoryOpBtn151');
@@ -1860,12 +1868,13 @@ function setupRefactor(){
   show('bindDialog');
   const dlg=$('#bindDialog');
   if(!dlg||!dlg.open)return;
+  openBindMethod('direct');
   if(typeof refreshDirectSyncUI224==='function')refreshDirectSyncUI224();
   const box=dlg.querySelector('.direct-cloud-box226')||dlg.querySelector('.direct-sync-card224');
   const genBtn=dlg.querySelector('#directGenCloudBtn226');
   requestAnimationFrame(()=>{
    if(box){
-    box.scrollIntoView({behavior:'smooth',block:'center'});
+    box.scrollIntoView({behavior:'smooth',block:'start'});
     box.classList.remove('is-direct-focus237');
     void box.offsetWidth;
     box.classList.add('is-direct-focus237');
@@ -1980,12 +1989,12 @@ document.addEventListener('error',event=>{
 },true);
 
 function ratingCalculator(){
- const constant=$('#ratingConstant').value.trim(),score=$('#ratingScore').value.trim(),c=Number(constant),s=Number(score),root=$('#ratingResult');
+ const constant=$('#calcConstant').value.trim(),score=$('#calcScore').value.trim(),c=Number(constant),s=Number(score),root=$('#ratingResult');
  if(!constant||!score||!Number.isFinite(c)||c<1||c>17||!Number.isInteger(s)||s<0||s>1010000){root.textContent='请输入有效定数和分数';return;}
  const isPL=typeof isParadiseLostRating120==='function'&&isParadiseLostRating120(constantVersion);
  const rawVal=isPL&&typeof ratingRawParadiseLost120==='function'?Math.max(0,ratingRawParadiseLost120(c,s)):rating(c,s,constantVersion);
  const floorVal=typeof ratingFloor==='function'?ratingFloor(rating(c,s,constantVersion)):Math.floor(Math.max(0,rawVal)*100+1e-7)/100;
- root.innerHTML=`计入 <strong>${fixed(floorVal,2)}</strong> <span class="calculator-result-detail">${isPL?'PL 规则，SSS 封顶 · ':''}精确值 ${fixed(rawVal,4)}</span>`;
+ root.innerHTML=`<strong>${fixed(floorVal,2)}</strong> <span class="calculator-result-detail">${isPL?'PARADISE LOST 规则，SSS 封顶 · ':''}精确到 ${fixed(rawVal,4)}</span>`;
 }
 
 function resetAllRecordsSort(){scoreSortDirection='desc';if($('#sortSelect'))$('#sortSelect').value='rating';}

@@ -29,21 +29,24 @@ async function ensureSupportBand108(band){
  return data;
 }
 const EXTERNAL_RATE_SORTS154=[['rate_max','MAX 率'],['rate_sssp','SSS+ 达成率'],['rate_sss','SSS 达成率'],['rate_ssp','SS+ 达成率'],['rate_ss','SS 达成率'],['rate_aj','AJ 达成率'],['rate_fc','FC 达成率']];
+// The page size sits with the page buttons under the table; the table is drawn again with every change.
+const statsPager=(id,size,page,pages,label,prev,next)=>`<div class="local-sample-pagination">${pages>1?`<button id="${prev}" class="btn small" ${page===1?'disabled':''}>上一页</button><span>第 ${page} / ${pages} 页</span><button id="${next}" class="btn small" ${page===pages?'disabled':''}>下一页</button>`:''}<span>共 ${label}</span><select id="${id}" aria-label="每页条数">${[20,25,50,100,'all'].map(v=>`<option value="${v}"${v===size?' selected':''}>${v==='all'?'全部显示':'每页 '+v}</option>`).join('')}</select></div>`;
+const pickedPageSize=e=>e.target.value==='all'?'all':Number(e.target.value);
 function setupExternalPanel108(){
  const el=$('#chunirecPanel');if(!el)return;
  if(externalBand108!=='all'&&!externalBandKeys108().includes(externalBand108))externalBand108='all';
  const bands=externalBandKeys108();
  const dirLabel=externalSortDir108===1?'↑ 升序':'↓ 降序';
- el.innerHTML=`<div class="local-community-filters external-filters108"><div class="external-frow108"><label>统计来源<select id="externalSource108"><option value="merged"${externalSource108==='merged'?' selected':''}>混合统计</option><option value="support"${externalSource108==='support'?' selected':''}>ChuniSupport</option><option value="rec"${externalSource108==='rec'?' selected':''}>chunirec</option></select></label><label>分段<select id="externalBand108"><option value="all"${externalBand108==='all'?' selected':''}>全分段</option>${bands.map(b=>`<option value="${b}"${b===externalBand108?' selected':''}>${b==='17.7'?'17.7+':b}</option>`).join('')}</select></label><label>难度<select id="externalDiff108"><option value="all"${externalDiff108==='all'?' selected':''}>全部难度</option>${['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA'].map((v,i)=>`<option value="${i}"${String(i)===externalDiff108?' selected':''}>${v}</option>`).join('')}</select></label><label>等级<select id="externalLevel108"><option value="">全部等级</option></select></label></div><div class="external-frow108 external-frow-tools108"><label class="external-search108">搜索<input id="externalSearch108" type="search" placeholder="关键词" title="曲名 / 曲师 / 谱师 / 别名 / 拼音" autocomplete="off" value="${esc(externalSearch108)}"></label><label>每页条数<select id="externalPageSize108"><option value="20"${externalPageSize108===20?' selected':''}>20/页</option><option value="25"${externalPageSize108===25?' selected':''}>25/页</option><option value="50"${externalPageSize108===50?' selected':''}>50/页</option><option value="100"${externalPageSize108===100?' selected':''}>100/页</option><option value="all"${externalPageSize108==='all'?' selected':''}>全部</option></select></label><label class="external-sort-field108">排序<select id="externalSort108">${[['players','玩家数'],['avg','平均分'],...EXTERNAL_RATE_SORTS154,['sssp','SSS+ 人数'],['sss','SSS 人数'],['ssp','SS+ 人数'],['ss','SS 人数'],['s','S 人数'],['fc','FC'],['aj','AJ'],['max','MAX 人数'],['level','难度等级'],['title','曲名']].map(([id,label])=>`<option value="${id}"${externalSort108===id?' selected':''}>${label.replace(' 达成率','率').replace('已游玩样本','游玩数')}</option>`).join('')}</select></label><button type="button" class="btn small external-dir108" id="externalDirection108" aria-label="切换排序方向">${dirLabel}</button></div></div><div id="externalTableWrap"><div class="empty">正在读取外部数据…</div></div>`;
+ el.innerHTML=`<div class="stats-filters"><select id="externalSource108" aria-label="统计来源"><option value="merged"${externalSource108==='merged'?' selected':''}>混合</option><option value="support"${externalSource108==='support'?' selected':''}>ChuniSupport</option><option value="rec"${externalSource108==='rec'?' selected':''}>chunirec</option></select><select id="externalBand108" aria-label="分段"><option value="all"${externalBand108==='all'?' selected':''}>分段</option>${bands.map(b=>`<option value="${b}"${b===externalBand108?' selected':''}>${b==='17.7'?'17.7+':b}</option>`).join('')}</select><select id="externalDiff108" aria-label="难度"><option value="all"${externalDiff108==='all'?' selected':''}>难度</option>${['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA'].map((v,i)=>`<option value="${i}"${String(i)===externalDiff108?' selected':''}>${v}</option>`).join('')}</select><select id="externalLevel108" aria-label="等级"><option value="">等级</option></select><input id="externalSearch108" type="search" placeholder="搜索曲名、谱师" aria-label="搜索" autocomplete="off" value="${esc(externalSearch108)}"><select id="externalSort108" class="stats-sort" aria-label="排序">${[['players','玩家数'],['avg','平均分'],...EXTERNAL_RATE_SORTS154,['sssp','SSS+ 人数'],['sss','SSS 人数'],['ssp','SS+ 人数'],['ss','SS 人数'],['s','S 人数'],['fc','FC'],['aj','AJ'],['max','MAX 人数'],['level','难度等级'],['title','曲名']].map(([id,label])=>`<option value="${id}"${externalSort108===id?' selected':''}>${label.replace(' 达成率','率').replace('已游玩样本','游玩数')}</option>`).join('')}</select><button type="button" class="btn small stats-sort" id="externalDirection108" aria-label="切换排序方向">${dirLabel}</button></div><div id="externalTableWrap"><div class="empty">正在读取外部数据…</div></div>`;
  const bind=(id,fn)=>{const el=$('#'+id);if(el)el.onchange=fn;};
  bind('externalSource108',e=>{externalSource108=e.target.value;externalPage108=1;refreshExternalTable108();});
  bind('externalBand108',e=>{externalBand108=e.target.value;externalPage108=1;refreshExternalTable108();});
  bind('externalDiff108',e=>{externalDiff108=e.target.value;externalPage108=1;renderExternalTable108();});
  bind('externalLevel108',e=>{externalLevel108=e.target.value;externalPage108=1;renderExternalTable108();});
- bind('externalPageSize108',e=>{externalPageSize108=e.target.value==='all'?'all':Number(e.target.value);externalPage108=1;renderExternalTable108();});
  bind('externalSort108',e=>{externalSort108=e.target.value;externalPage108=1;renderExternalTable108();});
  const dir=$('#externalDirection108');if(dir)dir.onclick=()=>{externalSortDir108=-externalSortDir108;externalPage108=1;renderExternalTable108();};
  const search=$('#externalSearch108');let timer;if(search)search.oninput=e=>{clearTimeout(timer);$('#externalExport108').disabled=true;timer=setTimeout(()=>{externalSearch108=e.target.value.trim();externalPage108=1;renderExternalTable108();},150);};
+ choiceFilters(el.firstElementChild);
  refreshExternalTable108();
 }
 let externalRecData108=null,externalSupData108=null,externalRequest108=0;
@@ -298,7 +301,7 @@ function renderExternalTable108(){
  const levelSel=$('#externalLevel108');
  if(levelSel){
   const cur=externalLevel108;
-  levelSel.innerHTML='<option value="">全部等级</option>'+levels.map(l=>`<option value="${esc(l)}"${l===cur?' selected':''}>${esc(l)}</option>`).join('');
+  levelSel.innerHTML='<option value="">等级</option>'+levels.map(l=>`<option value="${esc(l)}"${l===cur?' selected':''}>${esc(l)}</option>`).join('');
   if(cur&&!levels.includes(cur)){externalLevel108='';levelSel.value='';}
  }
  const pageSize=externalPageSize108==='all'?Math.max(1,filtered.length):externalPageSize108;
@@ -326,7 +329,7 @@ function renderExternalTable108(){
    <td class="sample-lamp-desktop"><b>${fc!=null?Number(fc).toLocaleString():'—'}</b><small>${fcRate===null?'—':fixed(fcRate)+'%'}</small></td>
   </tr>`;
  };
- wrap.innerHTML=`<div class="table-scroll community-stat-scroll"><table class="record-table community-responsive-table community-local-table" aria-label="外部数据谱面统计"><thead><tr><th><button class="stat-col-btn" data-external-sort="title">曲目${arrow('title')}</button></th><th><button class="stat-col-btn" data-external-sort="level">难度等级${arrow('level')}</button></th><th><button class="stat-col-btn" data-external-sort="players">玩家数${arrow('players')}</button></th><th><button class="stat-col-btn" data-external-sort="avg">平均分${arrow('avg')}</button></th><th class="sample-third-kpi239"><span>中位数</span></th><th><span>评级分布</span><div class="sample-grade-sorts">${EXTERNAL_RATE_SORTS154.map(([id,label])=>`<button type="button" class="stat-col-btn" data-external-sort="${id}" aria-label="按 ${label} 排序">${label.split(' ')[0]}${arrow(id)}</button>`).join('')}</div></th><th><button class="stat-col-btn" data-external-sort="aj">AJ以上${arrow('aj')}</button></th><th><button class="stat-col-btn" data-external-sort="fc">FC以上${arrow('fc')}</button></th></tr></thead><tbody>${pageItems.map(rowMarkup).join('')||'<tr><td class="community-empty" colspan="8">没有符合筛选条件的谱面</td></tr>'}</tbody></table></div>${externalPageSize108!=='all'&&pages>1?`<div class="local-sample-pagination"><button id="externalPrev108" class="btn small" ${externalPage108===1?'disabled':''}>上一页</button><span>第 ${externalPage108} / ${pages} 页 · 共 ${filtered.length.toLocaleString()} 首</span><button id="externalNext108" class="btn small" ${externalPage108===pages?'disabled':''}>下一页</button></div>`:''}`;
+ wrap.innerHTML=`<div class="table-scroll community-stat-scroll"><table class="record-table community-responsive-table community-local-table" aria-label="外部数据谱面统计"><thead><tr><th><button class="stat-col-btn" data-external-sort="title">曲目${arrow('title')}</button></th><th><button class="stat-col-btn" data-external-sort="level">难度等级${arrow('level')}</button></th><th><button class="stat-col-btn" data-external-sort="players">玩家数${arrow('players')}</button></th><th><button class="stat-col-btn" data-external-sort="avg">平均分${arrow('avg')}</button></th><th class="sample-third-kpi239"><span>中位数</span></th><th><span>评级分布</span><div class="sample-grade-sorts">${EXTERNAL_RATE_SORTS154.map(([id,label])=>`<button type="button" class="stat-col-btn" data-external-sort="${id}" aria-label="按 ${label} 排序">${label.split(' ')[0]}${arrow(id)}</button>`).join('')}</div></th><th><button class="stat-col-btn" data-external-sort="aj">AJ以上${arrow('aj')}</button></th><th><button class="stat-col-btn" data-external-sort="fc">FC以上${arrow('fc')}</button></th></tr></thead><tbody>${pageItems.map(rowMarkup).join('')||'<tr><td class="community-empty" colspan="8">没有符合筛选条件的谱面</td></tr>'}</tbody></table></div>${statsPager('externalPageSize108',externalPageSize108,externalPage108,externalPageSize108==='all'?1:pages,filtered.length.toLocaleString()+' 张谱面','externalPrev108','externalNext108')}`;
  wrap.externalView=view;wrap.externalPage=externalPage108;wrap.externalSize=externalPageSize108;
  wrap.onclick=event=>{
   const button=event.target.closest('[data-view-chart]');
@@ -334,10 +337,12 @@ function renderExternalTable108(){
   if(chart)detail(rowsForCharts([chart],effectiveScores(),preferences(),externalCatalog.meta.version,externalCatalog)[0]);
  };
  if(externalPageSize108==='all')continueCommunityRows(wrap,filtered,pageItems.length,rowMarkup);
+ $('#externalPageSize108').onchange=e=>{externalPageSize108=pickedPageSize(e);externalPage108=1;renderExternalTable108();};
  if($('#externalPrev108'))$('#externalPrev108').onclick=()=>{externalPage108--;renderExternalTable108();};
  if($('#externalNext108'))$('#externalNext108').onclick=()=>{externalPage108++;renderExternalTable108();};
  const sortSel=$('#externalSort108');if(sortSel&&sortSel.value!==externalSort108)sortSel.value=externalSort108;
  const dirBtn=$('#externalDirection108');if(dirBtn)dirBtn.textContent=externalSortDir108===1?'↑ 升序':'↓ 降序';
+ choiceFilters($('#chunirecPanel .stats-filters'));
  $$('[data-external-sort]').forEach(b=>{b.onclick=()=>{const k=b.dataset.externalSort;if(externalSort108===k)externalSortDir108=-externalSortDir108;else{externalSort108=k;externalSortDir108=k==='title'?1:-1;}externalPage108=1;renderExternalTable108();};});
 }
 
@@ -403,24 +408,17 @@ function showCommunity(){
  if(filterBox&&!filterBox.dataset.ready){
   filterBox.dataset.ready='1';
   filterBox.innerHTML=`
-   <div class="external-frow108 local-frow">
-   <label>难度<select id="localSampleDiff"><option value="all">全部难度</option><option value="0">BASIC</option><option value="1">ADVANCED</option><option value="2">EXPERT</option><option value="3">MASTER</option><option value="4">ULTIMA</option></select></label>
-   <label>等级<select id="localSampleLevel"><option value="">全部等级</option>${availLevels.map(l=>`<option value="${esc(l)}">${esc(l)}</option>`).join('')}</select></label>
-   <label>分类<select id="localSampleGenre"><option value="">全部分类</option>${availGenres.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')}</select></label>
-   </div>
-   <div class="external-frow108 external-frow-tools108">
-   <label class="external-search108">搜索<input id="localSampleSearch" type="search" placeholder="关键词" title="曲名 / 曲师 / 谱师 / 别名 / 拼音" autocomplete="off" value="${esc(localSampleSearch)}"></label>
-   <label>每页条数<select id="localSamplePageSize"><option value="20">20/页</option><option value="25">25/页</option><option value="50">50/页</option><option value="100">100/页</option><option value="all">全部</option></select></label>
-   <label class="external-sort-field108">排序<select id="localSampleSort86">${[['b30_count','B30采用率'],['average','平均分'],['played','已游玩样本'],...LOCAL_SAMPLE_RATE_SORTS,['aj','AJ以上'],['fc','FC以上'],['high','最高分'],['low','最低分'],['level','难度等级'],['title','曲名']].map(([id,label])=>`<option value="${id}"${localSampleSort===id?' selected':''}>${label.replace(' 达成率','率').replace('已游玩样本','游玩数')}</option>`).join('')}</select></label><button type="button" class="btn small external-dir108" id="localSampleDirection86" aria-label="切换样本排序方向">${localSampleSortDir===1?'↑ 升序':'↓ 降序'}</button>
-   </div>`;
+   <select id="localSampleDiff" aria-label="难度"><option value="all">难度</option><option value="0">BASIC</option><option value="1">ADVANCED</option><option value="2">EXPERT</option><option value="3">MASTER</option><option value="4">ULTIMA</option></select>
+   <select id="localSampleLevel" aria-label="等级"><option value="">等级</option>${availLevels.map(l=>`<option value="${esc(l)}">${esc(l)}</option>`).join('')}</select>
+   <select id="localSampleGenre" aria-label="分类"><option value="">分类</option>${availGenres.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')}</select>
+   <input id="localSampleSearch" type="search" placeholder="搜索曲名、谱师" aria-label="搜索" autocomplete="off" value="${esc(localSampleSearch)}">
+   <select id="localSampleSort86" class="stats-sort" aria-label="排序">${[['b30_count','B30采用率'],['average','平均分'],['played','已游玩样本'],...LOCAL_SAMPLE_RATE_SORTS,['aj','AJ以上'],['fc','FC以上'],['high','最高分'],['low','最低分'],['level','难度等级'],['title','曲名']].map(([id,label])=>`<option value="${id}"${localSampleSort===id?' selected':''}>${label.replace(' 达成率','率').replace('已游玩样本','游玩数')}</option>`).join('')}</select><button type="button" class="btn small stats-sort" id="localSampleDirection86" aria-label="切换样本排序方向">${localSampleSortDir===1?'↑ 升序':'↓ 降序'}</button>`;
   $('#localSampleDiff').value=localSampleDiff;
   $('#localSampleLevel').value=localSampleLevel;
   $('#localSampleGenre').value=localSampleGenre;
-  $('#localSamplePageSize').value=String(localSamplePageSize);
   $('#localSampleDiff').onchange=e=>{localSampleDiff=e.target.value;localSamplePage=1;showCommunity();};
   $('#localSampleLevel').onchange=e=>{localSampleLevel=e.target.value;localSamplePage=1;showCommunity();};
   $('#localSampleGenre').onchange=e=>{localSampleGenre=e.target.value;localSamplePage=1;showCommunity();};
-  $('#localSamplePageSize').onchange=e=>{localSamplePageSize=e.target.value==='all'?'all':Number(e.target.value);localSamplePage=1;showCommunity();};
   let sTimer;
   $('#localSampleSearch').oninput=e=>{clearTimeout(sTimer);$('#localSampleExport').disabled=true;sTimer=setTimeout(()=>{localSampleSearch=e.target.value.trim().toLowerCase();localSamplePage=1;showCommunity();},150);};
   $('#localSampleExport').onclick=()=>exportLocalCommunity(communityView112.filtered);
@@ -509,7 +507,7 @@ function showCommunity(){
   <th><button class="stat-col-btn" data-sort-local="aj">AJ以上${sortArrow('aj')}</button></th>
   <th><button class="stat-col-btn" data-sort-local="fc">FC以上${sortArrow('fc')}</button></th>
  </tr></thead><tbody>${pageItems.map(rowMarkup).join('')||'<tr><td class="community-empty" colspan="9">没有符合筛选条件的样本谱面</td></tr>'}</tbody></table></div>
- ${localSamplePageSize!=='all'&&totalPages>1?`<div class="local-sample-pagination"><button id="localSamplePrev" class="btn small" ${localSamplePage===1?'disabled':''}>上一页</button><span>第 ${localSamplePage} / ${totalPages} 页 · 共 ${filtered.length.toLocaleString()} 张谱面</span><button id="localSampleNext" class="btn small" ${localSamplePage===totalPages?'disabled':''}>下一页</button></div>`:''}`;
+ ${statsPager('localSamplePageSize',localSamplePageSize,localSamplePage,localSamplePageSize==='all'?1:totalPages,filtered.length.toLocaleString()+' 张谱面','localSamplePrev','localSampleNext')}`;
  root.sampleRows=filtered;root.samplePage=localSamplePage;root.sampleSize=localSamplePageSize;
  root.onclick=event=>{
   const button=event.target.closest('[data-view-local-chart]');
@@ -518,9 +516,11 @@ function showCommunity(){
   if(row)detail(rowsForCharts([row],effectiveScores(),preferences(),localSampleCatalog.meta.version,localSampleCatalog)[0]);
  };
  if(localSamplePageSize==='all')continueCommunityRows(root,filtered,pageItems.length,rowMarkup);
+ $('#localSamplePageSize').onchange=e=>{localSamplePageSize=pickedPageSize(e);localSamplePage=1;showCommunity();};
  if($('#localSamplePrev'))$('#localSamplePrev').onclick=()=>{localSamplePage--;showCommunity();};
  if($('#localSampleNext'))$('#localSampleNext').onclick=()=>{localSamplePage++;showCommunity();};
  $('#localSampleSort86').onchange=e=>{localSampleSort=e.target.value;localSampleSortDir=localSampleSort==='title'?1:-1;localSamplePage=1;showCommunity();};
+ choiceFilters(filterBox);
  $('#localSampleDirection86').onclick=()=>{localSampleSortDir=-localSampleSortDir;localSamplePage=1;showCommunity();};
  $$('[data-sort-local]').forEach(b=>{
   b.onclick=()=>{

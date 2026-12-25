@@ -107,7 +107,6 @@ body .title-card,
 body .title-choices .trophy-card,
 body .selected-title,
 body .title-summary,
-body .title-song,
 body .feature-page:not(#profilePage):not(.calculator-page),
 body .feature-panel,
 body #versionPage,
@@ -120,7 +119,6 @@ body #communityPage .community-participate-card,
 body #communityParticipateFold .community-participate-card,
 body #communityPage .community-participate-fold,
 body #communityPage .community-help-fold,
-body #communityPage .local-community-filters,
 body #communityPage .local-sample-summary,
 body #communityPage .feature-controls,
 body #communityPage .table-scroll,
@@ -215,8 +213,7 @@ body.lowmotion .minigauge .gem-bar > i::before {
 .scorecard,
 .composite-folder,
 .categorycard,
-.title-card,
-.title-song {
+.title-card {
   contain: layout style paint;
 }
 .scorecard.has-badge-row .cardmain {

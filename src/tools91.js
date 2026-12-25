@@ -25,13 +25,13 @@ function syncCalculatorNotes91(){
  const known=Number.isSafeInteger(total)&&total>0&&total<=10000000,identity=row?calculatorScope91()+':'+key(row):'';
  if(input.dataset.chart!==identity){input.value=known?String(total):'';input.dataset.chart=identity;}
  input.readOnly=known;
- $('#targetNotesHelp').textContent=known?row.title+' · '+DIFF[row.level_index]+' · 已带入 '+total.toLocaleString()+' 物量':row?'该谱面暂缺物量，请手动填写总物量。':'未选择谱面，请填写总物量；也可在上方搜索并选择谱面。';
+ $('#targetNotesHelp').textContent=known?row.title+' · '+DIFF[row.level_index]+' · 已带入 '+total.toLocaleString()+' 物量':row?'该谱面暂缺物量，请手动填写总物量。':'在上面搜歌会自动填好，也可以自己填。';
  $('#targetClearChart').hidden=!row;
  const scoreMode=$('#targetType').value==='score';
  $('#targetNotes91').hidden=!scoreMode;
  $('#targetValue').step=scoreMode?'1':'0.01';
  $('#targetValue').max=scoreMode?'1010000':'';
- $('#targetCalculate').textContent=scoreMode?'计算容错':'计算所需成绩';
+ $('#targetCalculate').textContent='计算';
 }
 function targetToleranceMarkup91(notes,target){
  const plan=targetTolerance91(notes,target);
@@ -154,7 +154,6 @@ function installCalculator91(){
    btn.onclick=()=>{
     const sc=btn.dataset.calcPreset||'',lamp=btn.dataset.calcLamp||'';
     if($('#calcScore'))$('#calcScore').value=sc;
-    if($('#ratingScore'))$('#ratingScore').value=sc;
     if($('#calcCombo'))$('#calcCombo').value=lamp;
     $$('#calculatorPage [data-calc-preset]').forEach(x=>x.classList.toggle('is-active',x===btn));
     if(typeof calculator==='function')calculator();

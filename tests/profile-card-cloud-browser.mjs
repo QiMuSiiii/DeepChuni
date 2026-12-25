@@ -36,7 +36,7 @@ try{
    applyTo:{b50:true,level:true,op:true,versionTrophy:false,attendance:true},
    layers:[
     {kind:'text',value:'CHUNITHM XVX',font:'sans',color:'#ffffff',x:920,y:160,scale:1.1,angle:0,depth:'front'},
-    {kind:'character',value:'penguin-regeneration',variant:'full',x:1260,y:180,scale:0.9,angle:0,depth:'back'}
+    {kind:'character',value:'penguin-regeneration',variant:'full',x:1690,y:180,scale:3.2,angle:0,depth:'back'}
    ]
   };
   const putRes=await fetch('/api/account/profile-card',{
@@ -58,6 +58,7 @@ try{
  assert.equal(apiRes.getRes.profileCard?.applyTo?.versionTrophy,false);
  assert.equal(apiRes.getRes.profileCard?.layers?.length,2);
  assert.equal(apiRes.getRes.profileCard?.layers?.[1]?.depth,'back');
+ assert.deepEqual([apiRes.getRes.profileCard.layers[1].x,apiRes.getRes.profileCard.layers[1].scale],[1690,3.2],'a sticker over the edge of the card stays there');
  assert.equal(apiRes.sessCard?.name,'NeonPlayer236','/api/session should return profileCard');
  assert.equal(apiRes.afterDel?.profileCard,null,'DELETE should clear profileCard');
  report.api={ok:true,layers:apiRes.getRes.profileCard.layers.length,applyTo:apiRes.getRes.profileCard.applyTo};
