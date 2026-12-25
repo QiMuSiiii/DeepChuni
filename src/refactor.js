@@ -1826,7 +1826,7 @@ function speakPartner(text,duration=3400){const bubble=$('#partnerBubble');if(!b
 function setupRefactor(){
  $('#cards').after($('#dataHealth'));setupOPMode();applyOPModeUI();
  if(!siteUser&&!manualScores.length){try{const saved=JSON.parse(sessionStorage.getItem('chuni-guest-manual-scores')||'[]');if(Array.isArray(saved)&&saved.length)manualScores=saved;}catch{}}
- for(const id of ['ratingConstant','ratingScore'])$('#'+id).oninput=ratingCalculator;
+ for(const id of ['calcConstant','calcScore'])$('#'+id).addEventListener('input',ratingCalculator);
  $('#sortDirection').onclick=()=>{scoreSortDirection=scoreSortDirection==='asc'?'desc':'asc';localStorage.setItem('chuni-score-direction',JSON.stringify(scoreSortDirection));page=1;render()};
  $('#categorySortDirection').onclick=()=>{categorySortDirection=categorySortDirection==='asc'?'desc':'asc';groupPage=1;renderGroups()};
  const exportCatOpBtn=$('#exportCategoryOpBtn151');
@@ -1981,12 +1981,12 @@ document.addEventListener('error',event=>{
 },true);
 
 function ratingCalculator(){
- const constant=$('#ratingConstant').value.trim(),score=$('#ratingScore').value.trim(),c=Number(constant),s=Number(score),root=$('#ratingResult');
+ const constant=$('#calcConstant').value.trim(),score=$('#calcScore').value.trim(),c=Number(constant),s=Number(score),root=$('#ratingResult');
  if(!constant||!score||!Number.isFinite(c)||c<1||c>17||!Number.isInteger(s)||s<0||s>1010000){root.textContent='请输入有效定数和分数';return;}
  const isPL=typeof isParadiseLostRating120==='function'&&isParadiseLostRating120(constantVersion);
  const rawVal=isPL&&typeof ratingRawParadiseLost120==='function'?Math.max(0,ratingRawParadiseLost120(c,s)):rating(c,s,constantVersion);
  const floorVal=typeof ratingFloor==='function'?ratingFloor(rating(c,s,constantVersion)):Math.floor(Math.max(0,rawVal)*100+1e-7)/100;
- root.innerHTML=`计入 <strong>${fixed(floorVal,2)}</strong> <span class="calculator-result-detail">${isPL?'PL 规则，SSS 封顶 · ':''}精确值 ${fixed(rawVal,4)}</span>`;
+ root.innerHTML=`<strong>${fixed(floorVal,2)}</strong> <span class="calculator-result-detail">${isPL?'PARADISE LOST 规则，SSS 封顶 · ':''}精确到 ${fixed(rawVal,4)}</span>`;
 }
 
 function resetAllRecordsSort(){scoreSortDirection='desc';if($('#sortSelect'))$('#sortSelect').value='rating';}

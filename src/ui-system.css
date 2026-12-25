@@ -999,6 +999,31 @@
     text-align: right;
   }
 
+  /* One set of fields, two results. */
+  #calculatorPage #opTools {
+    grid-column: 1 / -1;
+  }
+
+  #calculatorPage .calc-results {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  #calculatorPage .calc-results .calcresult {
+    margin-top: 4px;
+    font-size: 24px;
+    line-height: 1.2;
+    text-align: left;
+  }
+
+  #calculatorPage .calc-results .calculator-result-detail {
+    display: block;
+    margin: 2px 0 0;
+    letter-spacing: 0;
+  }
+
   #calculatorPage #characterRankCalc112 .calc-sync-badge {
     background: transparent;
     border: 0;

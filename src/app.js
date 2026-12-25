@@ -582,9 +582,7 @@ function gotoCalculatorWithChart(r){
   if(typeof selectCalculatorChart91==='function')selectCalculatorChart91(r);
   const constant=Number.isFinite(r.constant)?r.constant.toFixed(1):'';
   if($('#calcConstant'))$('#calcConstant').value=constant;
-  if($('#ratingConstant'))$('#ratingConstant').value=constant;
   if($('#calcScore'))$('#calcScore').value=r.score??1007500;
-  if($('#ratingScore'))$('#ratingScore').value=r.score??1007500;
   if($('#calcCombo'))$('#calcCombo').value=r.full_combo==='fullcombo'?'fullcombo':['alljustice','alljusticecritical'].includes(r.full_combo)?'alljustice':'';
   if($('#calcSongSearch'))$('#calcSongSearch').value=r.title+' ['+DIFF[r.level_index]+']';
   if($('#calcSongSelectedInfo'))$('#calcSongSelectedInfo').textContent='已载入：'+r.title+' · '+DIFF[r.level_index]+' '+r.level+' (定数 '+(constant||'—')+')';
