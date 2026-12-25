@@ -61,6 +61,8 @@ try {
  assert.equal(await page.locator('#shareExportGrouped').isChecked(), true);
  await page.selectOption('#shareExportLevel', '14');
  await ready();
+ assert.equal(await page.locator('#shareExportGrouped').isVisible(), false, 'rarely used conditions are folded');
+ await page.locator('#shareExportMore > summary').click();
  await page.locator('#shareExportGrouped').uncheck();
  await ready();
 
