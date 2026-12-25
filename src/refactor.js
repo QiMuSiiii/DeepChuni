@@ -1390,7 +1390,6 @@ function profileEditor(){const initDevEq=siteUser&&!isDemo(current)&&typeof acti
    <div class="pe238-sec-head"><b>底板样式</b></div>
    <select id="boardSelect" class="sr-only" aria-label="底板样式">${allBoardKeys.map(b=>{const ok=unlockedList.includes(b);return `<option value="${b}" ${settingsDraft.board===b?'selected':''} ${!ok?'disabled':''}>${boardReqs[b]}</option>`;}).join('')}</select>
    <div class="pe238-board-chips" role="group" aria-label="选择底板">${allBoardKeys.map(b=>{const ok=unlockedList.includes(b);return `<button type="button" class="pe238-board-chip is-${b}${settingsDraft.board===b?' is-on':''}" data-board-chip238="${b}" ${ok?'':'disabled'} aria-pressed="${settingsDraft.board===b}">${boardReqs[b]}</button>`;}).join('')}</div>
-   ${unlockedList.length<allBoardKeys.length?`<p class="pe238-locked">未解锁：${allBoardKeys.filter(b=>!unlockedList.includes(b)).map(b=>boardReqs[b]).join('、')}</p>`:''}
    <div id="boardPreview" class="board-preview pe238-board-prev possession-${settingsDraft.board}">${boardPreviewMarkup(settingsDraft.board)}</div>
    <div class="pe238-sec-head pe238-subgap"><b>段位标识</b><div class="pe238-ce-inline" id="classEmblemPreview120">${cePreview120()}</div></div>
    <div class="pe238-two-col">
