@@ -183,12 +183,11 @@ function renderPlateProgressSection(host,regionBase='cn',opts={}){
      ${sortOptions.map(([v,n])=>`<option value="${v}" ${plateSortMode===v?'selected':''}>${n}</option>`).join('')}
     </select></label>
    </div>
-   <p class="title-list-summary">当前筛选 ${filtered.length} 谱 · 要求 ≥ ${esc(activeTier.needGrade)} (${activeTier.needScore.toLocaleString()}) · ${esc(regLabel)}全部可游玩紫/黑谱（不含删除曲，不受手动未解禁排除放宽）</p>
-   <div class="title-song-grid">
+   <p class="title-list-summary">要求 ${esc(activeTier.needGrade)}（${activeTier.needScore.toLocaleString()}），当前 ${filtered.length} 张。算上${esc(regLabel)}全部紫谱和黑谱，不含删除曲；标了未解禁的也算。</p>
+   <div class="course-rows title-rows">
     ${slice.map(r=>{
      const played=Boolean(r.played&&Number.isInteger(r.score));
-     const scoreInfo=played?(r.achieved?r.score.toLocaleString():`${r.score.toLocaleString()} · 差 ${r.gap.toLocaleString()}`):'未游玩';
-     return `<button type="button" class="title-song ${r.achieved?'song-achieved':'song-locked'}" data-plate-song="${chartKey(r)}" style="--d:${COLORS[r.level_index]}"><img class="jacket" src="/jacket/${r.jacket||r.id}?v=90" loading="lazy" decoding="async" width="54" height="54" alt=""><span><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b><small>${DIFF[r.level_index]} ${esc(r.level||'—')} · 定数 ${r.constant?.toFixed(1)??'未知'}</small><small>要求 ${esc(activeTier.needGrade)} · ${esc(scoreInfo)}</small></span><em>${r.achieved?'✦ 达成':played?'未达标':'未游玩'}</em></button>`;
+     return songGoalRow(r,'data-plate-song',r.achieved?'✓ 达成':played?'差 '+r.gap.toLocaleString():'没打过');
     }).join('')||(plateStatusFilter==='missing'&&activeTier.missingCount===0
      ?`<p class="note">当前难度下全部谱面均已达到 ${esc(activeTier.needGrade)}（${activeTier.needScore.toLocaleString()}）要求！</p>`
      :'<p class="note">当前筛选条件下没有匹配谱面。</p>')}

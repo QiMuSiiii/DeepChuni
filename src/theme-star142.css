@@ -1100,7 +1100,7 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard,
    7. VERSION PROGRESS, MY CHARACTERS (tier-normal), COURSES, MAPS & CALCULATOR
    ============================================================================ */
 
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage :is(.trophy-card, .selected-title, .title-card, .title-song) {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage :is(.trophy-card, .selected-title, .title-card) {
   background: var(--ds-l2-bg) !important;
   border-color: var(--ds-border-2) !important;
   color: #fff8ec !important;
@@ -1109,20 +1109,8 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .t
   border-color: rgba(251, 191, 36, 0.62) !important;
   box-shadow: 0 6px 20px -6px rgba(251, 191, 36, 0.36), inset 0 1px 0 rgba(254, 240, 138, 0.24) !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage :is(label, .title-list-summary, .selected-title-status > span, .trophy-card .tier-count, .title-help, .title-song small, .title-song em, .title-verdict, .trophy-card .title-verdict, .selected-title .title-verdict, p.note, .version-progress-source) {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage :is(label, .title-list-summary, .selected-title-status > span, .trophy-card .tier-count, .title-help, .title-verdict, .trophy-card .title-verdict, .selected-title .title-verdict, p.note, .version-progress-source) {
   color: #e0c9b2 !important;
-}
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .title-song b {
-  color: #f6e8d5 !important;
-}
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .title-song.is-done b {
-  color: #ffffff !important;
-}
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .title-song .title-state88 {
-  color: #c4a892 !important;
-}
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .title-song.is-done .title-state88 {
-  color: #fde047 !important;
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .selected-title.title-achieved .title-verdict,
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .trophy-card.title-achieved .title-verdict,
@@ -2183,7 +2171,6 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):is(.mobile-rend
   .progressgrid,
   .categorycard,
   .title-card,
-  .title-song,
   .footer,
   .social-post100,
   nav.tabs,
@@ -2204,7 +2191,6 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):is(.mobile-rend
   .stat,
   .categorycard,
   .title-card,
-  .title-song,
   #calculatorPage .calcpanel,
   #calculatorPage .calc-search-panel
 ) {
@@ -2295,7 +2281,6 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion :is(
   .stat,
   .categorycard,
   .title-card,
-  .title-song,
   #versionPage .trophy-card,
   #versionPage .selected-title,
   #calculatorPage .calcpanel,

@@ -1483,17 +1483,6 @@ body[data-ui-style="clean"] #versionPage :is(.tier-name, h2, h3, b) {
 body[data-ui-style="clean"] #versionPage :is(.tier-count, small, em, .title-list-summary) {
   color: var(--cu-ink-2) !important;
 }
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) #versionPage button.title-song {
-  background: var(--cu-surface) !important;
-  background-image: none !important;
-  color: var(--cu-ink) !important;
-  border: 1px solid var(--cu-border) !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) #versionPage button.title-song.song-achieved {
-  border-left: 3px solid var(--cu-green) !important;
-}
 body[data-ui-style="clean"] #versionPage :is(.tier-tab, .version-tier-btn) {
   background: var(--cu-surface) !important;
   background-image: none !important;

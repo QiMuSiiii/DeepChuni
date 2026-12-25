@@ -107,7 +107,6 @@ body .title-card,
 body .title-choices .trophy-card,
 body .selected-title,
 body .title-summary,
-body .title-song,
 body .feature-page:not(#profilePage):not(.calculator-page),
 body .feature-panel,
 body #versionPage,
@@ -215,8 +214,7 @@ body.lowmotion .minigauge .gem-bar > i::before {
 .scorecard,
 .composite-folder,
 .categorycard,
-.title-card,
-.title-song {
+.title-card {
   contain: layout style paint;
 }
 .scorecard.has-badge-row .cardmain {
