@@ -6970,10 +6970,92 @@
     margin: 0;
   }
 
-  #communityPage .stats-filters > select {
-    padding-inline: 8px 2px;
+  /* The value lives in the <select>; the player uses the button after it and the chips below. */
+  .choice-source {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .choice-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 10px;
+    overflow: hidden;
+    border: 1px solid var(--ds-border-2);
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-l1-bg);
+    color: var(--ds-ink);
+    font: inherit;
     font-size: 13px;
-    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .choice-btn::after {
+    content: "";
+    flex: none;
+    width: 5px;
+    height: 5px;
+    margin-bottom: 3px;
+    border: solid var(--ds-ink-2);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+
+  .choice-btn[aria-expanded="true"]::after {
+    margin-bottom: -3px;
+    transform: rotate(225deg);
+  }
+
+  .choice-btn:is(.is-set, [aria-expanded="true"]) {
+    border-color: var(--ds-accent);
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent-text);
+  }
+
+  .choice-panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .choice-panel > button {
+    min-width: 48px;
+    min-height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--ds-border-2);
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-l1-bg);
+    color: var(--ds-ink);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .choice-panel > [aria-pressed="true"] {
+    border-color: var(--ds-accent);
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent-text);
+  }
+
+  #communityPage .stats-filters > .choice-source {
+    flex: none;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+  }
+
+  #communityPage .stats-filters > .choice-panel {
+    flex: 1 0 100%;
+    height: auto;
   }
 
   #communityPage .stats-filters > input {
@@ -7003,13 +7085,12 @@
   }
 
   @media (min-width: 1024px) {
-    #communityPage .stats-filters:not([hidden]) {
-      flex-wrap: nowrap;
+    #communityPage .stats-filters > .choice-btn {
+      flex: 0 0 140px;
     }
 
-    #communityPage .stats-filters > select {
-      flex: 0 0 150px;
-      padding-inline: 10px 6px;
+    #communityPage .stats-filters > input {
+      flex: 1 1 200px;
     }
 
     /* The column heads sort the table here. */

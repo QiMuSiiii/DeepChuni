@@ -46,6 +46,7 @@ function setupExternalPanel108(){
  bind('externalSort108',e=>{externalSort108=e.target.value;externalPage108=1;renderExternalTable108();});
  const dir=$('#externalDirection108');if(dir)dir.onclick=()=>{externalSortDir108=-externalSortDir108;externalPage108=1;renderExternalTable108();};
  const search=$('#externalSearch108');let timer;if(search)search.oninput=e=>{clearTimeout(timer);$('#externalExport108').disabled=true;timer=setTimeout(()=>{externalSearch108=e.target.value.trim();externalPage108=1;renderExternalTable108();},150);};
+ choiceFilters(el.firstElementChild);
  refreshExternalTable108();
 }
 let externalRecData108=null,externalSupData108=null,externalRequest108=0;
@@ -341,6 +342,7 @@ function renderExternalTable108(){
  if($('#externalNext108'))$('#externalNext108').onclick=()=>{externalPage108++;renderExternalTable108();};
  const sortSel=$('#externalSort108');if(sortSel&&sortSel.value!==externalSort108)sortSel.value=externalSort108;
  const dirBtn=$('#externalDirection108');if(dirBtn)dirBtn.textContent=externalSortDir108===1?'↑ 升序':'↓ 降序';
+ choiceFilters($('#chunirecPanel .stats-filters'));
  $$('[data-external-sort]').forEach(b=>{b.onclick=()=>{const k=b.dataset.externalSort;if(externalSort108===k)externalSortDir108=-externalSortDir108;else{externalSort108=k;externalSortDir108=k==='title'?1:-1;}externalPage108=1;renderExternalTable108();};});
 }
 
@@ -518,6 +520,7 @@ function showCommunity(){
  if($('#localSamplePrev'))$('#localSamplePrev').onclick=()=>{localSamplePage--;showCommunity();};
  if($('#localSampleNext'))$('#localSampleNext').onclick=()=>{localSamplePage++;showCommunity();};
  $('#localSampleSort86').onchange=e=>{localSampleSort=e.target.value;localSampleSortDir=localSampleSort==='title'?1:-1;localSamplePage=1;showCommunity();};
+ choiceFilters(filterBox);
  $('#localSampleDirection86').onclick=()=>{localSampleSortDir=-localSampleSortDir;localSamplePage=1;showCommunity();};
  $$('[data-sort-local]').forEach(b=>{
   b.onclick=()=>{

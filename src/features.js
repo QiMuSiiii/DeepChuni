@@ -448,6 +448,33 @@ function updateCommunitySourceStatus(){
     if(leaveBtn)leaveBtn.hidden=false;
   }
 }
+// Filters that show every option at once: each <select> in `root` becomes a button with its value, and a tap lays the
+// options out as chips below. The <select> keeps the value and its onchange does the work. Call again after changing it.
+function choiceFilters(root){
+ for(const select of root?.querySelectorAll('select')||[]){
+  const name=select.getAttribute('aria-label');
+  let button=select.nextElementSibling;
+  if(!button?.matches('.choice-btn')){
+   button=document.createElement('button');button.type='button';button.className='choice-btn '+select.className;
+   button.setAttribute('aria-expanded','false');button.onclick=()=>toggleChoices(root,select,button);
+   select.classList.add('choice-source');select.tabIndex=-1;select.setAttribute('aria-hidden','true');select.after(button);
+  }
+  const label=select.selectedOptions[0]?.textContent||name;
+  button.textContent=label;button.setAttribute('aria-label',label===name?name:name+'：'+label);
+  button.classList.toggle('is-set',select.selectedIndex>0);
+ }
+}
+function toggleChoices(root,select,button){
+ const open=root.querySelector('.choice-panel'),close=()=>{root.querySelector('.choice-panel')?.remove();root.querySelectorAll('.choice-btn').forEach(b=>b.setAttribute('aria-expanded','false'));};
+ close();
+ if(open?.dataset.for===select.id)return;
+ const name=select.getAttribute('aria-label'),panel=document.createElement('div');
+ panel.className='choice-panel';panel.dataset.for=select.id;panel.setAttribute('role','group');panel.setAttribute('aria-label',name);
+ panel.innerHTML=[...select.options].map((o,i)=>`<button type="button" data-choice="${i}" aria-pressed="${o.selected}">${o.textContent===name?'全部':esc(o.textContent)}</button>`).join('');
+ panel.onclick=e=>{const chip=e.target.closest('[data-choice]');if(!chip)return;select.selectedIndex=Number(chip.dataset.choice);close();select.dispatchEvent(new Event('change',{bubbles:true}));choiceFilters(root);button.focus({preventScroll:true});};
+ root.onkeydown=e=>{if(e.key==='Escape'&&root.querySelector('.choice-panel')){e.preventDefault();e.stopPropagation();close();button.focus();}};
+ button.setAttribute('aria-expanded','true');root.append(panel);
+}
 function renderLocalCommunityPage(){const root=$('#localCommunityPanel')||$('#communityPage');if(!root.dataset.ready){root.dataset.ready='1';root.innerHTML=`<details class="community-participate-fold" id="communityParticipateFold"><summary><span class="fold-title">站内统计说明与样本管理</span><small id="communityFoldHint">查看说明 / 撤回样本</small></summary><div class="community-participate-card"><p class="note community-fold-note">自动汇总本站未撤回玩家的个人数据源（含全部私服卡号 RinNET / ShiroNet / MuNET 与 JSON 档案）的实得成绩（仅单谱 ≥ 950,000 分计入；所有玩家统一按国服 X-VERSE-X 曲库与定数计算B30 分段以保证跨服公平），至少 3 个样本展示分布。</p><div class="community-participate-top"><div class="community-participate-tag">匿名聚合管理</div><div class="community-sample-actions"><button class="textbtn community-leave-btn" id="leaveCommunity" title="撤回当前数据源在样本库中的记录并停用自动纳入">撤回我的样本</button><button class="btn small gold" id="restoreCommunity" hidden>重新纳入样本</button></div></div><div id="communityDataSourceNote" class="community-datasource-note"></div></div></details><div class="stats-range"><div class="community-b30-range"><strong>B30</strong><label class="community-band-label"><input id="sampleRatingMin" aria-label="B30 下界" type="number" min="0" max="30" step="0.01" value="16.5"></label><span class="rating-range-separator">～</span><label class="community-band-label"><input id="sampleRatingMax" aria-label="B30 上界" type="number" min="0" max="30" step="0.01" value="17.8"></label><button type="button" class="btn small" id="refreshCommunity">↻ 刷新</button></div></div><div id="communityFilterBox" class="stats-filters"></div><p id="communityLoadStatus" class="note" role="status" hidden></p><div id="communityResult" role="status">正在读取站内统计…</div>`;for(const id of ['sampleRatingMin','sampleRatingMax'])$('#'+id).onchange=queueCommunityRange;$('#refreshCommunity').onclick=()=>{localSamplePage=1;loadCommunity(true);};$('#restoreCommunity').onclick=async()=>{if(!siteUser||!current.sourceId){toast('请先登录并选择个人数据源');show('bindDialog');return;}try{await api('/api/sources/'+current.sourceId+'/sample',{method:'POST',body:'{}'});const meta=(cloudSources||[]).find(s=>String(s.id)===String(current.sourceId));if(meta)meta.sampleOptedOut=false;toast('已重新纳入站内样本，后续更新将自动同步');await loadCommunity(true);updateCommunitySourceStatus();if($('#siteAccountDialog')?.open)renderAccountCenter();}catch(err){toast(err.message)}};$('#leaveCommunity').onclick=async()=>{if(!siteUser||!current.sourceId){toast('请先选择账号内的数据源');return;}try{await api('/api/sources/'+current.sourceId+'/sample',{method:'DELETE'});const meta=(cloudSources||[]).find(s=>String(s.id)===String(current.sourceId));if(meta)meta.sampleOptedOut=true;toast('已撤回站内样本，后续更新成绩不再自动纳入');await loadCommunity(true);updateCommunitySourceStatus();if($('#siteAccountDialog')?.open)renderAccountCenter();}catch(err){toast(err.message)}};}
  updateCommunitySourceStatus();
  const scope=localCommunityScope();
