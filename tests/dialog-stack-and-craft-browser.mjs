@@ -150,6 +150,10 @@ try {
   assert.equal(craftChecks.sqStatBorder, 0, '.sidebar .sq-stat must be flattened without individual box borders');
   assert.equal(craftChecks.partnerChipBorder, 0, '#partnerMetaChip static hint must not look like a bordered button');
 
+  // The control that merges several sources is named, and says what the choice does.
+  assert.equal(await page.evaluate(() => document.querySelector('#mergeControlWrap105 > span')?.textContent), '多个数据源');
+  assert.match(await page.evaluate(() => document.querySelector('#mergeControlWrap105').title), /数据源/);
+
   // 5. Visual regression guards: single-source #mergeControlWrap105 hidden on desktop,
   // PARADISE LOST --glass-pill dark, and Clean Dark calculator zero mint-green bleed.
   await page.click('.tab[data-tab="profile"]');

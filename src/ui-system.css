@@ -864,10 +864,36 @@
     }
   }
 
+  #v105ScopeBar .merge-control105:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  /* Phones have room to say what the choice means; elsewhere it is the tooltip. */
+  #v105ScopeBar .merge-control105 > small {
+    display: none;
+  }
+
   @media (max-width: 760px) {
-    #recordsOptions88 #v105ScopeBar .merge-control105,
-    #recordsOptions88 #v105ScopeBar .merge-control105 select {
+    #recordsOptions88 #v105ScopeBar .merge-control105:not([hidden]) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-column: 1 / -1;
       width: 100%;
+      height: auto;
+    }
+
+    #recordsOptions88 #v105ScopeBar .merge-control105 > small {
+      display: block;
+      grid-column: 1 / -1;
+      color: var(--ds-ink-2);
+      font-size: 12px;
+      line-height: 1.35;
+      white-space: normal;
     }
   }
 

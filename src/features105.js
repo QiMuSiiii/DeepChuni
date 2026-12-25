@@ -393,12 +393,14 @@ if(typeof effectiveScores==='function'&&typeof mergeMultiSourceScores==='functio
 }
 
 const MERGE_HINT={single:'只算正在使用的数据源。',best:'每张谱面取各数据源里最高的分数和标记。',primary_fill:'以正在使用的为主，没打过的谱面用其他数据源补上。'};
+function mergeNote105(){const wrap=$('#mergeControlWrap105');if(wrap)wrap.title=wrap.querySelector('small').textContent=MERGE_HINT[mergeStrategy105];}
 function applyMergeStrategy105(nextVal){
  if(!['single','best','primary_fill'].includes(nextVal))return;
  mergeStrategy105=nextVal;
  try{localStorage.setItem(MERGE_KEY105,JSON.stringify(mergeStrategy105));}catch{}
  saveCloudPreferences105();
  const s1=$('#mergeStrategy105');if(s1&&s1.value!==mergeStrategy105)s1.value=mergeStrategy105;
+ mergeNote105();
  document.querySelectorAll('#accountMergeStrategy351 [data-merge-opt351]').forEach(btn=>{
   const on=btn.dataset.mergeOpt351===mergeStrategy105;
   btn.classList.toggle('is-active',on);
@@ -496,7 +498,7 @@ function renderConstantTools105(){
   mergeWrap=document.createElement('label');
   mergeWrap.id='mergeControlWrap105';
   mergeWrap.className='merge-control105';
-  mergeWrap.innerHTML='<select id="mergeStrategy105" aria-label="多数据源合并策略"><option value="single">单源</option><option value="best">最优</option><option value="primary_fill">补全</option></select>';
+  mergeWrap.innerHTML='<span>多个数据源</span><select id="mergeStrategy105" aria-label="多个数据源怎么合并"><option value="single">单源</option><option value="best">最优</option><option value="primary_fill">补全</option></select><small></small>';
   mergeWrap.querySelector('#mergeStrategy105').onchange=e=>applyMergeStrategy105(e.target.value);
  }
  // v351: 主页不再直接显示「单源/最优/补全」（统一收入「管理数据源」弹窗）；仅在乐曲成绩 / 分类 OP 等曲库面板保留快捷切换。
@@ -507,6 +509,7 @@ function renderConstantTools105(){
  mergeWrap.hidden=!showMerge||tab==='profile';
  if([...bar.children].every(el=>el.hidden))bar.hidden=true;
  $('#mergeStrategy105').value=mergeStrategy105;
+ mergeNote105();
 }
 
 // 5. To-Do Queue (/api/todos + guest fallback)
