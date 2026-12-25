@@ -2981,6 +2981,7 @@ async function shareExportRender(model,layout='hd',onProgress,signal){
  return canvas;
 }
 const SHARE_EXPORT_FAMILIES=[['b50','成绩分表'],['table','定数表'],['op-report','OP 图']];
+let exportMoreOpen=false;// kept while the player switches picture kinds
 async function openShareExport(kind='b50',preset={}){
  // 'table' 是定数表入口：有成绩档案时叠加我的成绩（level），否则为纯定数表（const-table）。
  if(kind==='table')kind=current&&!current.empty?'level':'const-table';
@@ -3127,7 +3128,7 @@ async function openShareExport(kind='b50',preset={}){
       '<div class="export-multi-grid316 is-ver316" id="shareExportVerList316"></div>'+
      '</div>'+
     '</div>'+
-    playedInline316+pageInline316+
+    playedInline316+
    '</div>'
   :'';
  const initConstMin183=preset.constMin!=null?String(preset.constMin):'';
@@ -3167,6 +3168,11 @@ async function openShareExport(kind='b50',preset={}){
  const hideCodeControl=(isConstTable||kind==='level')
   ?(current&&!current.empty?'<label class="export-toggle108 checkbox-row" title="关闭后导出不含个人成绩的纯定数表"><input id="shareExportShowScores" type="checkbox"'+(kind==='level'?' checked':'')+'><span>显示我的成绩</span></label>':'')
   :(kind==='level'||isOpReport||kind==='b50')?'':'<label class="export-toggle108 checkbox-row"><input id="shareExportHideCode" type="checkbox" checked><span>隐藏好友码</span></label>';
+ // The table itself needs a level and difficulties; the rest is folded so the preview starts on the first screen.
+ const moreInUse=initConstActive183||selectedGenres316.size||selectedSongVersions316.size||(kind==='level'&&initialPlayedOnly143)||initFittedMode209||preset.opContribOnly||preset.grouping==='none';
+ const moreControls=hasGenreVersionFilter316
+  ?'<details class="export-more" id="shareExportMore"'+(moreInUse||exportMoreOpen?' open':'')+'><summary>更多条件<small>定数范围、分类、版本、拟合定数</small></summary>'+constRangeControl183+multiFilterRow316+'<div class="export-footer-toggles209">'+groupedControl+fittedControl209+opContribControl213+'</div></details>'
+  :'';
  const headTitle=isOpReport?'导出 OP 图':(isConstTable||kind==='level')?(requestedLevel102&&preset.lockLevel?'LV '+requestedLevel102+' 定数表':'导出定数表'):kind==='profile'?'导出个人名片':'导出成绩分表';
  const headPill=kind==='profile'?'个人名片':'';
  const family=kind==='b50'?'b50':(kind==='level'||isConstTable)?'table':isOpReport?'op-report':'';
@@ -3210,11 +3216,10 @@ async function openShareExport(kind='b50',preset={}){
     '</div>'+
    '</div>'+
    '<div class="share-export-controls export-controls-grid108'+(kind==='profile'?' is-profile':'')+(isOpReport?' is-op-report151':'')+(isConstTable?' is-const-table187':'')+(kind==='level'?' is-level-export209':'')+(kind==='b50'?' is-b50-export':'')+'">'+
-    (isOpReport?(opReportControls151.split('</div>')[0]+'</div>'+regionControl+versionControl+opReportControls151.slice(opReportControls151.indexOf('</div>')+6)):(regionControl+versionControl+selectionControl+opReportControls151))+constRangeControl183+
-    multiFilterRow316+
-    diffFilterControl143+
+    (isOpReport?(opReportControls151.split('</div>')[0]+'</div>'+regionControl+versionControl+opReportControls151.slice(opReportControls151.indexOf('</div>')+6)):(regionControl+versionControl+selectionControl+(hasGenreVersionFilter316?'<div class="export-own">'+hideCodeControl+customCardPillHtml236+'</div>':'')+pageInline316+opReportControls151))+
+    diffFilterControl143+moreControls+
     ((isConstTable||kind==='level')
-     ?'<div class="export-const-footer187"><div class="export-footer-toggles209">'+groupedControl+fittedControl209+opContribControl213+hideCodeControl+customCardPillHtml236+'</div><div class="export-actions-row108"><button type="button" class="btn" id="shareExportGenerate">重新生成</button><button type="button" class="btn gold export-download-btn108" id="shareExportDownload" disabled>保存 PNG</button></div></div>'
+     ?'<div class="export-const-footer187"><div class="export-actions-row108"><button type="button" class="btn" id="shareExportGenerate">重新生成</button><button type="button" class="btn gold export-download-btn108" id="shareExportDownload" disabled>保存 PNG</button></div></div>'
      :(isOpReport
       ?'<div class="export-const-footer187"><div class="export-op-foot-left214">'+opSubControls214+customCardPillHtml236+'<span class="export-op-hint213" id="shareExportOpHint214"'+(initialOpMode151==='level-const'||initialOpMode151==='const-range'?' hidden':'')+'>计入 OP 仅统计单曲代表谱面</span></div><div class="export-actions-row108"><button type="button" class="btn" id="shareExportGenerate">重新生成</button><button type="button" class="btn gold export-download-btn108" id="shareExportDownload" disabled>保存 PNG</button></div></div>'
       :('<div class="export-const-footer187"><div class="export-footer-toggles209">'+hideCodeControl+customCardPillHtml236+comboMoreLink+'</div>'+'<div class="export-actions-row108"><button type="button" class="btn" id="shareExportGenerate">重新生成</button><button type="button" class="btn gold export-download-btn108" id="shareExportDownload" disabled>保存 PNG</button></div></div>')))+
@@ -3227,6 +3232,7 @@ async function openShareExport(kind='b50',preset={}){
   '</div>';
 
  if(typeof DialogStack!=='undefined')DialogStack.open(dialog);else if(!dialog.open)dialog.showModal();
+ dialog.querySelector('#shareExportMore > summary')?.addEventListener('click',e=>{exportMoreOpen=!e.currentTarget.parentElement.open;});
  const levelSel=dialog.querySelector('#shareExportLevel'),sheetPageSel=dialog.querySelector('#shareExportPage');
  if(levelSel&&chosenLevel)levelSel.value=chosenLevel;
  if(kind==='b50'&&!comboActive&&dialog.querySelector('#shareExportMode')){

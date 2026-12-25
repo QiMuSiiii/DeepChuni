@@ -58,6 +58,7 @@ try{
  const png=await fs.readFile(await download.path());
  assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);
  // 换筛选条件后回到第 1 页。
+ await page.locator('#shareExportMore').evaluate((d) => { d.open = true; });
  await page.selectOption('#shareExportPlayed143','played');
  await render();
  assert.equal(await pages.inputValue(),'1');
