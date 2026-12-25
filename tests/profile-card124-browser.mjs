@@ -215,7 +215,7 @@ try{
  }
  await page.locator('#homeClassEmblemBtn120').click();
  const course=page.locator('#versionCourseHost120');
- await course.locator('.course-card105').first().waitFor();
+ await course.locator('.course-item').first().waitFor();
  assert.equal(await page.locator('[data-tab=versions]').innerText(),'收藏品进度');
  assert.doesNotMatch(await course.innerText(),/稳过|可冲|扣血风险|短板明显|套段位/);
  assert.equal(await course.locator('[data-mastery-tier]').count(),6);

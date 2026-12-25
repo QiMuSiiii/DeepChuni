@@ -3363,6 +3363,8 @@ async function openCourseDialog105(){
  body.innerHTML='<section id="courseModePanel105"><p class="note">正在加载官方段位认定数据…</p></section>';
  await renderCourseSection105(body.querySelector('#courseModePanel105'));
 }
+// Courses the player has unfolded stay open while filtering, drawing songs and adding to 待打.
+const openCourses=new Set();
 const COURSE_TIERS_DESC=[[6,'∞'],[5,'Ⅴ'],[4,'Ⅳ'],[3,'Ⅲ'],[2,'Ⅱ'],[1,'Ⅰ']];
 
 async function renderCourseSection105(targetPanel=null,options={}){
@@ -3394,7 +3396,7 @@ async function renderCourseSection105(targetPanel=null,options={}){
    </div>
   </div>
   <div class="course-mastery-strip120" data-course-mastery></div>
-  <div class="course-grid105" data-course-grid ${inDialog?'id="courseGrid105"':''}></div>`;
+  <div class="map-grid107" data-course-grid ${inDialog?'id="courseGrid105"':''}></div>`;
   coursePanel.querySelectorAll('[data-c-ver]').forEach(b=>b.onclick=()=>{courseVersionKey105=b.dataset.cVer;renderCourseSection105(coursePanel);});
   coursePanel.querySelector('[data-course-tier]').onchange=e=>{courseTierFilter105=e.target.value;renderCourseSection105(coursePanel);};
   coursePanel.querySelector('[data-course-search]').oninput=e=>{courseSearch105=e.target.value;renderCourseCards105(coursePanel);};
@@ -3484,29 +3486,19 @@ function renderCourseCards105(targetPanel=null){
   const hasRandom=Array.isArray(c.tracks)&&c.tracks.some(t=>t.random);
   const hasAnyPick=hasRandom&&Object.keys(picks).length>0;
   const tierTxt=c.classTier||c.tier||'COURSE';
-  const tierCls=courseTierClass107(tierTxt);
-  const tierBadgeHTML=tierIdx>=1&&tierIdx<=6&&typeof classEmblemMarkup120==='function'?classEmblemMarkup120({base:tierIdx,medal:tierIdx},'course-card-emblem120'):`<span class="course-tier-badge107 ${tierCls}">${esc(tierTxt)}</span>`;
-  const avgTxt=ev.avgScore!=null?` · 均分 ${ev.avgScore.toLocaleString()}${ev.minScore!=null?' · 最低 '+ev.minScore.toLocaleString():''}`:'';
-  return `<article class="course-card105 ${tierCls}">
-   <div class="course-head105 course-head-grid">
-    ${tierBadgeHTML}
-    <div class="course-title-wrap107">
-     <div class="course-title-line107">
-      <h4${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(c.name):''}>${esc(c.name)}</h4>
-      ${c.hasWE?'<span class="we-badge105">WORLD\'S END</span>':''}
-      ${coursePassChip142(ev)}
-     </div>
-     <small class="course-rule-line107">LIFE ${c.ruleInfo?.life??'—'} (${esc(c.ruleInfo?.condition||'MISS')})${esc(avgTxt)}</small>
-    </div>
-    ${hasRandom?`<div class="course-head-right105"><button type="button" class="btn small gold course-roll-btn105" data-course-roll="${esc(c.id)}">${hasAnyPick?'换一批':'随机选曲'}</button></div>`:''}
-   </div>
+  const badge=tierIdx>=1&&tierIdx<=6&&typeof classEmblemMarkup120==='function'?classEmblemMarkup120({base:tierIdx,medal:tierIdx},'course-card-emblem120'):`<span class="course-tier-badge107 ${courseTierClass107(tierTxt)}">${esc(tierTxt)}</span>`;
+  const pictures=ev.resolved.map(({row,track})=>track.random&&!row?'<i>?</i>':`<img src="${esc(courseJacketSrc142(track,row,baseTitleMap))}" width="30" height="30" loading="lazy" decoding="async" alt="">`).join('');
+  return `<details class="map-item course-item" data-course-id="${esc(c.id)}"${openCourses.has(c.id)||(q&&evaluatedList.length<=3)?' open':''}>
+   <summary>${badge}<span><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(c.name):''}>${esc(c.name)}</b><small>LIFE ${c.ruleInfo?.life??'—'}（${esc(c.ruleInfo?.condition||'MISS')}）${c.hasWE?" · WORLD'S END":''}</small>${ev.avgScore!=null?`<small>均分 ${ev.avgScore.toLocaleString()}</small>`:''}${coursePassChip142(ev)}</span><span class="course-pictures">${pictures}</span></summary>
+   ${hasRandom?`<button type="button" class="btn small gold" data-course-roll="${esc(c.id)}">${hasAnyPick?'换一批':'随机选曲'}</button>`:''}
    <div class="course-rows">${ev.resolved.map((item,idx)=>{
     const tr=item.track,pool=tr.random&&!item.row?(Array.isArray(c.pools?.[idx])?c.pools[idx]:(typeof resolveCourseTrackPool==='function'?resolveCourseTrackPool(c,tr,allRows):[])):[];
     return courseRowHTML105(ev,item,idx,'c',baseTitleMap,pool.length);
    }).join('')}</div>
-  </article>`;
+  </details>`;
  }).join('')||'<p class="empty">没有匹配的段位。</p>';
 
+ grid.querySelectorAll('.course-item').forEach(el=>{el.ontoggle=()=>openCourses[el.open?'add':'delete'](el.dataset.courseId);});
  grid.querySelectorAll('[data-course-roll]').forEach(btn=>btn.onclick=()=>{
   const cid=btn.dataset.courseRoll,course=courses.find(x=>x.id===cid);
   if(!course||typeof drawCoursePoolTracks!=='function')return;

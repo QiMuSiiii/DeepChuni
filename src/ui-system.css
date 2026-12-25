@@ -196,6 +196,56 @@
     display: none;
   }
 
+  /* 段位认定 uses the same fold; its three songs stay beside the name. */
+  .course-item > summary {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  .course-item > summary small {
+    display: block;
+    font-weight: 400;
+  }
+
+  .course-item > summary > :is(.course-card-emblem120, .course-tier-badge107) {
+    flex: none;
+    margin: 0;
+  }
+
+  .course-item .course-score-meta107 {
+    color: var(--ds-ink-2);
+  }
+
+  .course-item > .btn {
+    margin: 0 0 8px;
+  }
+
+  .course-item > summary > .course-pictures {
+    display: flex;
+    flex: none;
+    gap: 4px;
+  }
+
+  .course-pictures > * {
+    width: 30px;
+    height: 30px;
+    border-radius: 5px;
+    background: var(--ds-l3-bg);
+    object-fit: cover;
+  }
+
+  .course-pictures > i {
+    display: grid;
+    place-items: center;
+    color: var(--ds-ink-2);
+    font-size: 13px;
+    font-style: normal;
+  }
+
+  .course-item[open] .course-pictures {
+    visibility: hidden;
+  }
+
   .map-item-songs {
     flex: none;
     text-align: right;

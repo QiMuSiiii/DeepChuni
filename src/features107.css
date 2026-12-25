@@ -468,11 +468,6 @@ body[data-art-theme="mate"] .course-track105 {
   border-color: rgba(196, 152, 54, 0.22);
 }
 /* Course tracks are plain rows: a tap anywhere opens the chart, 待打 sits at the end. */
-.course-head-grid {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-}
 .course-rows {
   min-width: 0;
 }
@@ -598,12 +593,6 @@ body .insight-result .course-diff-pill107.diff-4 { background: #1e293b !importan
   font-weight: 800;
   color: #059669;
 }
-.course-roll-btn105 {
-  min-height: 26px !important;
-  padding: 2px 8px !important;
-  font-size: 11px !important;
-  border-radius: 999px !important;
-}
 
 @media (max-width: 760px) {
   #courseModeDialog105,
@@ -652,10 +641,6 @@ body .insight-result .course-diff-pill107.diff-4 { background: #1e293b !importan
   }
   .course-summary-tip107 {
     display: none;
-  }
-  .course-head-right105 {
-    width: auto !important;
-    justify-content: flex-end !important;
   }
 }
 

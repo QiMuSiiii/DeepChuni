@@ -551,7 +551,7 @@ const coursesData = JSON.parse(coursesRaw);
   await f105Ctx.window.DeepChuni105.renderCourseSection(panelEl, { showMastery: false });
   assert.ok(f105Ctx.window.__coursesWeById142 instanceof f105Ctx.Map && f105Ctx.window.__coursesWeById142.get(8281)?.title === "Parad'ox", 'Course WE index populated');
   const html = gridEl.innerHTML;
-  const innovCard = (html.match(/<article class="course-card105[\s\S]*?<\/article>/g) || []).find(c => c.includes('INNOVATION Set'));
+  const innovCard = (html.match(/<details class="map-item course-item[\s\S]*?<\/details>/g) || []).find(c => c.includes('INNOVATION Set'));
   assert.ok(innovCard, 'CN INNOVATION Set card must render');
   assert.match(innovCard, /1,009,200/, 'Matched Parad\'ox WE score must render');
   assert.match(innovCard, /1,007,800/, 'Matched Trackless wilderness WE score must render');

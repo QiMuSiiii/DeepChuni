@@ -215,14 +215,11 @@ dialog .v105-list{max-height:54vh;overflow-y:auto}
 .v105-chip.bad{background:rgba(202,60,60,.15);color:#932424}
 
 #versionPage,#courseModePanel105{min-width:0;max-width:100%;overflow-x:clip;box-sizing:border-box}
-.course-grid105{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px;margin-top:12px;width:100%;min-width:0}
 .course-card105{border:1px solid var(--line);background:var(--glass-card);display:flex;flex-direction:column;min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box}
 .course-head105{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:6px 8px;min-width:0}
 .course-head105>div:first-child{min-width:0;flex:1 1 160px}
 .course-head105 h4{margin:0;font-size:.98rem;line-height:1.35;overflow-wrap:anywhere}
 .course-head105 small{display:block;overflow-wrap:anywhere}
-.course-head-right105{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;max-width:100%;min-width:0;flex:0 1 auto}
-.course-roll-btn105{white-space:nowrap;flex:0 0 auto}
 .course-tracks105{display:flex;flex-direction:column;gap:6px;min-width:0;max-width:100%}
 .course-track105{justify-content:space-between;font-size:.8rem;min-width:0;max-width:100%;box-sizing:border-box}
 body[data-art-theme=mate] .course-track105{background:rgba(255,250,232,.52)}
@@ -237,8 +234,6 @@ body[data-art-theme=mate] .course-track105{background:rgba(255,250,232,.52)}
 
 
 @media (max-width:760px){
- .course-grid105{grid-template-columns:minmax(0,1fr)}
- .course-head-right105{width:100%;justify-content:space-between}
  #courseModePanel105 .v105-toolbar>label{flex:1 1 100%}
  #courseModePanel105 .v105-toolbar>label select,#courseModePanel105 .v105-toolbar>label input{flex:1 1 auto;width:100%;min-width:0}
 }
@@ -246,6 +241,5 @@ body[data-art-theme=mate] .course-track105{background:rgba(255,250,232,.52)}
  .v105-row{grid-template-columns:40px minmax(0,1fr)}
  .v105-row img{width:40px;height:40px}
  .v105-row-actions{grid-column:1 / -1;justify-content:flex-start}
- .course-grid105{grid-template-columns:minmax(0,1fr)}
  .merge-control105{max-width:100%}
 }
