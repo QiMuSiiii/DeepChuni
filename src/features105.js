@@ -34,7 +34,7 @@ function setDefaultIncludeDeleted313(on,{notify=true,syncCloud=true}={}){
  if($('#comboIncludeDeletedToggle313'))$('#comboIncludeDeletedToggle313').checked=flag;
  if($('#accountDefaultIncludeDeleted313'))$('#accountDefaultIncludeDeleted313').checked=flag;
  if(syncCloud)saveCloudPreferences105({defaultIncludeDeleted:flag,libraryRegion:nextRegion});
- if(regionChanged&&typeof changeQueryCatalog==='function')changeQueryCatalog();
+ if(regionChanged&&typeof changeQueryCatalog==='function')changeQueryCatalog({persist:syncCloud});
  else if(typeof render==='function')render();
  if(notify&&typeof toast==='function'){
   toast(flag?'已默认包含删除曲（网页与 QQ 机器人同步生效）':'已恢复默认不含删除曲（网页与 QQ 机器人同步生效）');
@@ -251,8 +251,18 @@ function applyCloudPreferences105(prefs){
    localStorage.setItem('chuni-art-theme',prefs.artTheme);
    if(typeof applyVisualTheme==='function')applyVisualTheme();
   }
-  if(Number.isInteger(prefs.constantVersion)&&prefs.constantVersion>0){
-   localStorage.setItem('chuni-constant-version',String(prefs.constantVersion));
+  const hasActiveCloudSource=Boolean(typeof current==='object'&&current?.sourceId);
+  if(!hasActiveCloudSource){
+   const remoteReg=typeof normalizeSavedLibraryRegion==='function'?normalizeSavedLibraryRegion(prefs.libraryRegion):null;
+   const remoteVer=typeof normalizeSavedConstantVersion==='function'?normalizeSavedConstantVersion(prefs.constantVersion):null;
+   let catChanged=false;
+   if(remoteReg&&remoteReg!==libraryRegion){libraryRegion=remoteReg;catChanged=true;}
+   if(remoteVer&&remoteVer!==Number(constantVersion)){
+    constantVersion=remoteVer;
+    localStorage.setItem('chuni-constant-version',String(remoteVer));
+    catChanged=true;
+   }
+   if(catChanged&&typeof changeQueryCatalog==='function')changeQueryCatalog({persist:false});
   }
   if(['single','best','primary_fill'].includes(prefs.mergeStrategy)){
    mergeStrategy105=prefs.mergeStrategy;
@@ -269,12 +279,13 @@ function applyCloudPreferences105(prefs){
     :Boolean(parseLibraryRegion164(prefs.libraryRegion).includeDeleted);
    defaultIncludeDeleted313=remoteDel;
    localStorage.setItem(DEFAULT_INCLUDE_DELETED_KEY313,JSON.stringify(remoteDel));
-   if(typeof parseLibraryRegion164==='function'&&typeof composeLibraryRegion164==='function'){
+   const sourceHasExplicitCatalog=Boolean(hasActiveCloudSource&&(current?.preferences?.libraryRegion||(Array.isArray(cloudSources)&&cloudSources.find(s=>String(s.id)===String(current.sourceId))?.libraryRegion)));
+   if(!sourceHasExplicitCatalog&&typeof parseLibraryRegion164==='function'&&typeof composeLibraryRegion164==='function'){
     const baseReg=parseLibraryRegion164(libraryRegion).base;
     const nextReg=composeLibraryRegion164(baseReg,remoteDel);
     if(nextReg!==libraryRegion){
      libraryRegion=nextReg;
-     if(typeof changeQueryCatalog==='function')changeQueryCatalog();
+     if(typeof changeQueryCatalog==='function')changeQueryCatalog({persist:false});
     }
    }
   }
@@ -3787,7 +3798,7 @@ document.addEventListener('change',e=>{
   try{localStorage.setItem(PURE_CN_KEY105,'false');}catch{}
   renderConstantTools105();
  }
- if(['cardMetric','sortSelect','regionSelect','libraryRegion','constantVersion'].includes(el.id)||el.matches?.('[data-art-theme-control]')){
+ if(['cardMetric','sortSelect','regionSelect'].includes(el.id)||el.matches?.('[data-art-theme-control]')){
   saveCloudPreferences105();
  }
 });
