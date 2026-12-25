@@ -967,13 +967,20 @@
       padding-bottom: 9px;
     }
 
-    /* The chosen view already names the list, so its count is enough beside the buttons. */
+    /* The chosen view already names the list, so its count is enough beside the buttons. A list with a name of its own
+       keeps it, and the buttons move to the next row when the words need theirs. */
+    #listHeader:has(#exportLevelSheet99):not([hidden]) {
+      flex-wrap: wrap;
+    }
+
     #listHeader:has(#exportLevelSheet99) > #listTitle {
+      flex: 0 0 auto;
       font-size: 0;
     }
 
-    #listHeader:has(#exportLevelSheet99) > #listTitle > small {
-      font-size: 13px;
+    #listHeader:has(#exportLevelSheet99) > #listTitle > b {
+      margin-right: 4px;
+      font-size: 14px;
     }
 
     #listHeader:not([hidden]) .listtools {
@@ -992,7 +999,7 @@
 
     @media (max-width: 350px) {
       #listHeader:not([hidden]) .listtools > .btn:not([hidden]) {
-        padding: 0 5px;
+        padding: 0 4px;
       }
 
       #listHeader .op-inv-ico151 {

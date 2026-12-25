@@ -211,7 +211,7 @@ body[data-art-theme=mate] .compact-profile .profile-actions .btn:not(.gold){
 }
 .listheader:not([hidden]){
  display:flex!important;
- flex-wrap:nowrap!important;
+ flex-wrap:nowrap;
  align-items:center!important;
  justify-content:space-between!important;
  gap:8px!important;
@@ -406,7 +406,7 @@ input[type=checkbox]{accent-color:var(--art-accent)}
   opacity:.82;
  }
  .listheader{
-  flex-wrap:nowrap!important;
+  flex-wrap:nowrap;
   gap:6px!important;
   margin:4px 0 4px!important;
  }

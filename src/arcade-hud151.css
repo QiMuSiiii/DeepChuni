@@ -102,15 +102,6 @@ html:root body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-ar
  overflow:hidden;
  text-overflow:ellipsis;
 }
-.arcade-sub-tag152{
- font-size:10.5px;
- font-weight:800;
- padding:2px 7px;
- border-radius:999px;
- background:color-mix(in srgb,var(--art-accent,#0ea5e9) 14%,transparent);
- color:var(--ds-accent-text);
- white-space:nowrap;
-}
 .arcade-head-right151{
  display:flex;
  align-items:center;

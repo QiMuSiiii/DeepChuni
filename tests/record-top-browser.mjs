@@ -20,6 +20,20 @@ try {
     assert.equal(new Set(await page.locator('#searchRow > *:visible').evaluateAll((all) => all.map((e) => e.offsetHeight))).size, 1, `search and sort are equally high at ${width}px`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
   }
+  // A longer count and a list with a name of its own are readable, with the buttons on the next row.
+  const words = () => page.evaluate(() => {
+    const title = document.querySelector('#listTitle'), box = title.getBoundingClientRect(), tools = document.querySelector('.listtools').getBoundingClientRect();
+    return { clear: box.right <= tools.left || box.bottom <= tools.top, named: [...title.childNodes].filter((n) => n.nodeType === 1 && n.offsetWidth).map((n) => n.textContent), wide: document.documentElement.scrollWidth - innerWidth };
+  });
+  await page.locator('#listTitle').evaluate((e) => { e.dataset.was = e.innerHTML; e.innerHTML = '全部乐曲成绩 <small>6068 条（含 265 条删除曲）</small>'; });
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 812 });
+    assert.deepEqual(await words(), { clear: true, named: ['6068 条（含 265 条删除曲）'], wide: 0 }, `${width}px`);
+  }
+  await page.evaluate(() => { goalKeys = new Set(rows.slice(0, 5).map(chartKey)); goto('all'); });
+  await page.locator('#listTitle > b').waitFor();
+  assert.deepEqual(await words(), { clear: true, named: ['称号条件谱面', '5 张'], wide: 0 });
+  await page.evaluate(() => { goalKeys = null; goto('all'); });
   // Sorting still works from its new place.
   await page.locator('#sortSelect').selectOption('title');
   await page.waitForFunction(() => sortSelect.value === 'title' && document.querySelector('.scorecard'));
