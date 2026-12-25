@@ -2160,7 +2160,7 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):is(.mobile-rend
   .footer,
   .social-post100,
   nav.tabs,
-  #constantTools,
+  #constantTools:where(:not(.records-options-content88 > *)),
   #recordsOptions88,
   #recordsTools,
   #comboQueryPanel107,
@@ -2232,9 +2232,8 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion #moti
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion :is(
   nav.tabs,
-  #constantTools,
+  #constantTools:where(:not(.records-options-content88 > *)),
   #recordsOptions88,
-  #v105ScopeBar,
   #recordsTools,
   #comboQueryPanel107,
   #guestDemoTools,

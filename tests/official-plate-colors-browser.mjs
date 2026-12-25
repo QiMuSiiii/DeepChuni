@@ -203,6 +203,9 @@ try {
     [['none', false], ['silver', true], ['gold', true], ['platina', true], ['rainbow', true], ['kiwami', true]],
     'kiwami is locked when unlocked=none, just like silver..rainbow'
   );
+  // Locked boards stay in view under a grey film.
+  assert.equal(await page.locator('[data-board-chip238]:visible').count(), 6);
+  assert.equal(await page.locator('[data-board-chip238]:disabled').evaluateAll((all) => all.filter((b) => getComputedStyle(b).filter === 'grayscale(1)').length), 5);
   assert.match(await page.locator('#boardPreview').getAttribute('class'), /possession-none/);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('#profileEditor')?.open);

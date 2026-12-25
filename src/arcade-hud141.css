@@ -4670,7 +4670,7 @@ html:root body:not(#_):not(#__) #searchRow[hidden] {
   display: none !important;
 }
 html:root body:not(#_):not(#__) #searchRow #searchInput {
-  flex: 1 1 auto !important;
+  flex: 1 1 90px !important;
   min-width: 0 !important;
 }
 html:root body:not(#_):not(#__) #searchRow #quickOpInversionBtn146 {
@@ -4705,17 +4705,7 @@ html:root body:not(#_):not(#__) #filterPanel .op-inv-toggle146 small {
 }
 @media (max-width: 560px) {
   html:root body:not(#_):not(#__) #searchRow:not([hidden]) {
-    flex-wrap: wrap !important;
     gap: 6px !important;
-  }
-  html:root body:not(#_):not(#__) #searchRow #searchInput {
-    flex: 1 1 180px !important;
-  }
-  html:root body:not(#_):not(#__) #searchRow #quickOpInversionBtn146 {
-    flex: 0 0 auto;
-    min-height: 36px;
-    padding: 0 11px;
-    font-size: 12px;
   }
 }
 

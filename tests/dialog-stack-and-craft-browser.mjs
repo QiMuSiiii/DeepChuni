@@ -150,6 +150,34 @@ try {
   assert.equal(craftChecks.sqStatBorder, 0, '.sidebar .sq-stat must be flattened without individual box borders');
   assert.equal(craftChecks.partnerChipBorder, 0, '#partnerMetaChip static hint must not look like a bordered button');
 
+  // The control that merges several sources is named, and says what the choice does.
+  assert.equal(await page.evaluate(() => document.querySelector('#mergeControlWrap105 > span')?.textContent), '多个数据源');
+  assert.match(await page.evaluate(() => document.querySelector('#mergeControlWrap105').title), /数据源/);
+  // It looks like the library and version controls beside it, with no box of its own, in both skins and with motion off.
+  for (const [style, width] of [['classic', 1440], ['classic', 375], ['clean', 1440], ['clean', 375]]) {
+    await page.setViewportSize({ width, height: 900 });
+    const looks = await page.evaluate((name) => {
+      window.DeepChuniCleanUI174.setStyle(name);
+      document.body.classList.add('lowmotion');
+      goto('records');
+      const bar = document.querySelector('#v105ScopeBar'), wrap = document.querySelector('#mergeControlWrap105'), fold = document.querySelector('#recordsOptions88');
+      if (fold) fold.open = true;
+      bar.hidden = wrap.hidden = false;
+      bar.classList.remove('is-single-source114');
+      const height = (sel) => document.querySelector(sel).offsetHeight, size = (e) => getComputedStyle(e).fontSize;
+      const plain = (e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.backgroundImage, c.boxShadow, c.borderTopWidth].join(); };
+      const out = { height: height('#mergeStrategy105') - height('#libraryRegion'), size: [size(wrap), size(document.querySelector('#libraryRegion').closest('label'))], bar: plain(bar), wrap: plain(wrap) };
+      wrap.hidden = true;
+      bar.classList.add('is-single-source114');
+      return out;
+    }, style);
+    const none = 'rgba(0, 0, 0, 0),none,none,0px';
+    assert.deepEqual([looks.height, looks.bar, looks.wrap], [0, none, none], `${style} ${width}px`);
+    assert.equal(looks.size[0], looks.size[1], `${style} ${width}px: names in one size`);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => { window.DeepChuniCleanUI174.setStyle('classic'); document.body.classList.remove('lowmotion'); });
+
   // 5. Visual regression guards: single-source #mergeControlWrap105 hidden on desktop,
   // PARADISE LOST --glass-pill dark, and Clean Dark calculator zero mint-green bleed.
   await page.click('.tab[data-tab="profile"]');

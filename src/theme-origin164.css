@@ -2161,7 +2161,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___):is(.mobile-re
   .footer,
   .social-post100,
   nav.tabs,
-  #constantTools,
+  #constantTools:where(:not(.records-options-content88 > *)),
   #recordsOptions88,
   #recordsTools,
   #comboQueryPanel107,
@@ -2233,9 +2233,8 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___).lowmotion #mo
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___).lowmotion :is(
   nav.tabs,
-  #constantTools,
+  #constantTools:where(:not(.records-options-content88 > *)),
   #recordsOptions88,
-  #v105ScopeBar,
   #recordsTools,
   #comboQueryPanel107,
   #guestDemoTools,

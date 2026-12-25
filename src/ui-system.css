@@ -716,7 +716,7 @@
     border-radius: var(--ds-r-sm);
   }
 
-  #searchRow #quickOpInversionBtn146.quick-op-inv-btn146 {
+  #quickOpInversionBtn146.quick-op-inv-btn146 {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -738,14 +738,14 @@
   }
 
   @media (hover: hover) {
-    #searchRow #quickOpInversionBtn146.quick-op-inv-btn146:hover {
+    #quickOpInversionBtn146.quick-op-inv-btn146:hover {
       border-color: var(--ds-accent);
       background: var(--ds-l3-hover);
       color: var(--ds-ink);
     }
   }
 
-  #searchRow #quickOpInversionBtn146.quick-op-inv-btn146:is(.is-active146, [aria-pressed="true"]) {
+  #quickOpInversionBtn146.quick-op-inv-btn146:is(.is-active146, [aria-pressed="true"]) {
     background: var(--ds-accent-soft);
     border-color: var(--ds-accent);
     color: var(--ds-accent-text);
@@ -864,10 +864,53 @@
     }
   }
 
+  #constantTools > #v105ScopeBar .merge-control105:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  #constantTools > #v105ScopeBar .merge-control105 select {
+    height: 34px;
+    min-height: 34px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  /* Phones have room to say what the choice means; elsewhere it is the tooltip. */
+  #v105ScopeBar .merge-control105 > small {
+    display: none;
+  }
+
+  /* In the panel on a phone the name stands above the box, as with the library and the version beside it. */
   @media (max-width: 760px) {
-    #recordsOptions88 #v105ScopeBar .merge-control105,
-    #recordsOptions88 #v105ScopeBar .merge-control105 select {
+    #recordsOptions88 #constantTools > #v105ScopeBar .merge-control105:not([hidden]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-column: 1 / -1;
+      gap: 4px;
+      flex: 1 1 100%;
+      height: auto;
+      margin: 0;
+      font-size: 11.5px;
+    }
+
+    #recordsOptions88 #constantTools > #v105ScopeBar .merge-control105 select {
       width: 100%;
+      height: 36px;
+      min-height: 36px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    #recordsOptions88 #v105ScopeBar .merge-control105 > small {
+      display: block;
+      font-size: 12px;
+      line-height: 1.35;
+      font-weight: 400;
+      white-space: normal;
     }
   }
 
@@ -891,6 +934,78 @@
     min-height: var(--ds-h-md);
     height: var(--ds-h-md);
     border-radius: var(--ds-r-sm);
+  }
+
+  @media (max-width: 760px) {
+    #searchRow > #sortSelect {
+      flex: 0 1 104px;
+      width: 104px;
+      min-width: 0;
+      height: 36px;
+      min-height: 36px;
+      margin: 0;
+      font-size: 13px;
+    }
+
+    #searchRow > #sortDirection {
+      flex: none;
+      width: auto;
+      min-width: 0;
+      height: 36px;
+      min-height: 36px;
+      margin: 0;
+      padding: 0 8px;
+      font-size: 13px;
+    }
+
+    #recordsTools > .records-actions88:empty {
+      display: none;
+    }
+
+    #recordsTools:has(> .records-actions88:empty) {
+      gap: 0;
+      padding-bottom: 9px;
+    }
+
+    /* The chosen view already names the list, so its count is enough beside the buttons. A list with a name of its own
+       keeps it, and the buttons move to the next row when the words need theirs. */
+    #listHeader:has(#exportLevelSheet99):not([hidden]) {
+      flex-wrap: wrap;
+    }
+
+    #listHeader:has(#exportLevelSheet99) > #listTitle {
+      flex: 0 0 auto;
+      font-size: 0;
+    }
+
+    #listHeader:has(#exportLevelSheet99) > #listTitle > b {
+      margin-right: 4px;
+      font-size: 14px;
+    }
+
+    #listHeader:not([hidden]) .listtools {
+      flex: 0 1 auto;
+      gap: 6px;
+      min-width: 0;
+      flex-wrap: nowrap;
+    }
+
+    #listHeader:not([hidden]) .listtools > .btn:not([hidden]) {
+      height: 30px;
+      min-height: 30px;
+      padding: 0 8px;
+      font-size: 12px;
+    }
+
+    @media (max-width: 350px) {
+      #listHeader:not([hidden]) .listtools > .btn:not([hidden]) {
+        padding: 0 4px;
+      }
+
+      #listHeader .op-inv-ico151 {
+        display: none;
+      }
+    }
   }
 
   .sidebar .sidebar-quick-stats {
@@ -2794,34 +2909,22 @@
     display: none;
   }
 
-  /* 收起 sits inline after the OVER POWER title, clear of the big percentage on the right. */
-  body[data-view="records"] #overview .op-label:has(#opConsoleToggle) {
-    display: flex;
-    align-items: center;
-    gap: var(--ds-space-2);
-    white-space: nowrap;
+  /* 收起 takes the exact place 展开详情 has in the summary row; the title and the percentage leave room for it. */
+  body[data-view="records"] #achievementConsole {
+    --fold-top: 9px;
+    --fold-right: 12px;
+    --fold-room: 72px;
   }
 
-  @media (max-width: 760px) {
-    body[data-view="records"] #overview .op-label:has(#opConsoleToggle) {
-      gap: var(--ds-space-1);
-    }
-
-    body[data-view="records"] #achievementConsole #opConsoleToggle {
-      padding-inline: 7px;
-      min-height: 26px;
-    }
+  body[data-view="records"] #opConsoleToggle {
+    position: absolute;
+    z-index: 3;
+    top: var(--fold-top);
+    right: var(--fold-right);
   }
 
-  @media (max-width: 360px) {
-    body[data-view="records"] #achievementConsole #opConsoleToggle::after {
-      display: none;
-    }
-  }
-
-  body[data-view="records"] #achievementConsole #opConsoleToggle {
-    letter-spacing: normal;
-    text-transform: none;
+  body[data-view="records"] #achievementConsole .op-main-heading {
+    padding-right: var(--fold-room);
   }
 
   body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
@@ -2919,6 +3022,12 @@
   }
 
   @media (max-width: 760px) {
+    body[data-view="records"] #achievementConsole {
+      --fold-top: 6.5px;
+      --fold-right: 9.5px;
+      --fold-room: 56px;
+    }
+
     body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
       gap: 6px 6px;
       min-height: 0;
@@ -2945,7 +3054,7 @@
       text-overflow: ellipsis;
     }
 
-    #opSummaryRow .panel-collapse-toggle {
+    :is(#opSummaryRow, #achievementConsole) .panel-collapse-toggle {
       min-height: 26px;
       padding: 0 7px;
       font-size: 11.5px;
@@ -2962,6 +3071,12 @@
   }
 
   @media (max-width: 440px) {
+    body[data-view="records"] #achievementConsole {
+      --fold-top: 5.5px;
+      --fold-right: 7.5px;
+      --fold-room: 52px;
+    }
+
     body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
       gap: 5px 4px;
       padding: 6px 8px;
@@ -2989,13 +3104,13 @@
       margin-left: 1px;
     }
 
-    #opSummaryRow .panel-collapse-toggle {
+    :is(#opSummaryRow, #achievementConsole) .panel-collapse-toggle {
       min-height: 24px;
       padding: 0 6px;
       font-size: 11px;
     }
 
-    #opSummaryRow .panel-collapse-toggle::after {
+    :is(#opSummaryRow, #achievementConsole) .panel-collapse-toggle::after {
       margin-left: 3px;
       width: 4px;
       height: 4px;
@@ -3003,6 +3118,12 @@
   }
 
   @media (max-width: 370px) {
+    body[data-view="records"] #achievementConsole {
+      --fold-top: 5.5px;
+      --fold-right: 5.5px;
+      --fold-room: 30px;
+    }
+
     body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
       gap: 5px 3px;
       padding: 6px 6px;
@@ -3017,12 +3138,12 @@
       font-size: 10.5px;
     }
 
-    #opSummaryRow .panel-collapse-toggle {
+    :is(#opSummaryRow, #achievementConsole) .panel-collapse-toggle {
       padding: 0 5px;
       font-size: 10.5px;
     }
 
-    #opSummaryRow .panel-collapse-toggle::after {
+    :is(#opSummaryRow, #achievementConsole) .panel-collapse-toggle::after {
       display: none;
     }
   }
@@ -6975,6 +7096,83 @@
     }
   }
 
+  /* 编辑资料卡 */
+  #profileEditor :is(.pe238-board-chip, .pe238-muted, .pe238-crop label, .trophy-slot-tab297 :is(b, small), .source79-prov226) {
+    font-size: 12px;
+  }
+
+  #profileEditor .board-preview.possession-none {
+    display: none;
+  }
+
+  .pe238-ce {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .pe238-ce > b {
+    margin-right: auto;
+  }
+
+  .pe238-ce-icons {
+    display: grid;
+    flex: 1 0 100%;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .pe238-ce-choice {
+    min-width: 0;
+    min-height: 28px;
+    padding: 3px 9px;
+    border: 1px solid var(--ds-border-ctrl);
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-l3-bg);
+    color: var(--ds-ink);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .pe238-ce-icons > .pe238-ce-choice {
+    display: grid;
+    gap: 2px;
+    justify-items: center;
+    padding: 5px 2px 3px;
+  }
+
+  .pe238-ce-icons .class-emblem-badge120 {
+    width: min(100%, 62px);
+    height: auto;
+  }
+
+  .pe238-ce-choice[aria-pressed="true"] {
+    border-color: var(--ds-accent);
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent-text);
+    box-shadow: inset 0 0 0 1px var(--ds-accent);
+  }
+
+  .pe238-ce-choice:disabled {
+    background: rgb(148 163 184 / 0.3);
+    color: var(--ds-ink-2);
+    cursor: not-allowed;
+  }
+
+  .pe238-ce-choice:disabled > .class-emblem-badge120 {
+    filter: grayscale(1);
+    opacity: 0.45;
+  }
+
+  #profileEditor .pe238-pills-title {
+    flex: 1 0 100%;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
   /* 称号查询 */
   .trophy-tools {
     display: grid;
@@ -7167,6 +7365,36 @@
     #recordsTools,
     body[data-view="op"] #achievementConsole {
       margin-top: 0;
+    }
+  }
+
+  /* 谱面查看: everything about the chart in a few lines, the rest of the height is the chart. */
+  .cv151-myscore > small {
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .cv151-stage-status.is-ready {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  @media (max-width: 760px) {
+    /* One row that slides: difficulties first, then the tools. */
+    .cv151-toolbar {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .cv151-toolbar > * {
+      flex: none;
+      flex-wrap: nowrap;
     }
   }
 

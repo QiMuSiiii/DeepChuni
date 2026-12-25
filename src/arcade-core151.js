@@ -893,10 +893,9 @@ function openChartViewerDialog152(payload=null){
    <form method="dialog" class="dialoghead arcade-head151">
     <div class="arcade-head-title151">
      <h2>谱面查看</h2>
-     <span class="arcade-sub-tag152">EXP – WE</span>
     </div>
     <div class="arcade-head-right151">
-     <button type="button" class="btn small gold cv164-back-btn" id="chartViewerBackBtn164" hidden>← 返回来源</button>
+     <button type="button" class="btn small cv164-back-btn" id="chartViewerBackBtn164" hidden>← 返回来源</button>
      <button type="submit" class="btn small arcade-close-btn152" id="chartViewerCloseBtn152" aria-label="关闭谱面查看">关闭</button>
     </div>
    </form>
