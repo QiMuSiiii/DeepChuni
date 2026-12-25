@@ -27,6 +27,11 @@ try {
   assert.ok(await link.isVisible());
   assert.match(await link.getAttribute('href'), new RegExp(encodeURIComponent(id) + '.*download=1'));
   await dialog.locator('[data-close-obtain245]').click();
+  for (const theme of ['xvx', 'mate', 'paradiselost', 'star', 'origin']) {
+    await page.evaluate((t) => { document.body.dataset.artTheme = t; }, theme);
+    const head = await dialog.locator('.dialoghead').evaluate((e) => { const c = getComputedStyle(e); return c.backgroundColor + ' ' + c.backgroundImage; });
+    assert.equal(head, 'rgba(0, 0, 0, 0) none', 'no colour band behind the title: ' + theme);
+  }
   for (const width of [320, 375, 812, 1280]) {
     await page.setViewportSize({ width, height: 812 });
     assert.ok(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth) <= 1, 'no sideways scroll at ' + width);
