@@ -509,9 +509,11 @@ function renderDailyTasksView(){
 
 function render(){
  if(!state.host)return;
- const subtabs=[['challenges','挑战课题'],['shop','商店'],['vault','我的站内收藏品'],['daily','每日任务'],['teams','小队']]
+ const devTeamsOn=typeof isDevSite==='function'&&isDevSite();
+ if(state.tab==='teams'&&!devTeamsOn)state.tab='challenges';
+ const subtabs=[['challenges','挑战课题'],['shop','商店'],['vault','我的站内收藏品'],['daily','每日任务'],...(devTeamsOn?[['teams','小队']]:[])]
   .map(([k,lbl])=>`<button type="button" class="ah-subtab${state.tab===k?' is-active':''}" data-ah-tab="${k}" aria-pressed="${state.tab===k}">${lbl}</button>`).join('');
- const bodyHtml=state.tab==='teams'
+ const bodyHtml=state.tab==='teams'&&devTeamsOn
   ?'<div id="ahTeamsHost" class="ah-teams-host"><div class="ah-empty">正在加载小队模块…</div></div>'
   :state.loading&&!state.challenges.length&&!state.shopListings.length&&!state.dailyCheckin
   ?'<div class="ah-empty">正在读取活动与商店数据…</div>'

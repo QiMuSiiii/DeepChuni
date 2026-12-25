@@ -34,6 +34,7 @@ const TOOLBOX_META={
  penguinDressup:{cat:'archive',order:5,kw:'avatar 换装 衣服 配饰 造型'},
  share:{cat:'archive',order:6,kw:'资料卡 卡片 签名 立绘 分享'},
  lookup:{cat:'social',order:1,kw:'lxns 落雪 好友码 查别人 公开'},
+ teams:{cat:'social',order:1.5,kw:'team 小队 队伍 战队 队内课题 留言板 打卡 排行'},
  rivals199:{cat:'social',order:2,kw:'pk 1v1 踩头 对决 比较 散点 复仇 胜负'},
  showcase199:{cat:'social',order:3,kw:'主页 代表作 分享 个人页'},
  'qq-bot':{cat:'social',order:4,kw:'bot 大肥鹅 群 关联 绑定'},
@@ -67,6 +68,7 @@ const TOOLBOX_ICON_SHAPES={
  penguinDressup:'<path d="M12 6a2 2 0 1 1 2-2c0 1.3-2 1.7-2 3l8.5 5.5a1.5 1.5 0 0 1-.8 2.8H4.3a1.5 1.5 0 0 1-.8-2.8L12 7"/>',
  share:'<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5.5 16c.7-1.5 1.8-2.2 3-2.2s2.3.7 3 2.2M14 9.5h4.5M14 13h3.5"/>',
  lookup:'<circle cx="10" cy="8.5" r="3.5"/><path d="M4 19c1.2-3 3.4-4.5 6-4.5"/><circle cx="17.5" cy="16.5" r="2.5"/><path d="m19.5 18.5 2 2"/>',
+ teams:'<path d="M12 2.8 19 6v5.2c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3.2Z"/><path d="M12 7.5 15 11.2 12 15 9 11.2 12 7.5Z"/>',
  rivals199:'<path d="M4 19 19 4M14 4h5v5M4 5l6 6M14 14l6 6M15 20h5v-5"/>',
  showcase199:'<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="m12 8.2 1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4L12 8.2Z"/>',
  'qq-bot':'<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M12 3v3M9 11.5v1M15 11.5v1M9.5 15h5"/>',
@@ -76,7 +78,7 @@ const TOOLBOX_ICON_SHAPES={
 };
 // Tools that leave the toolbox for a page/route close it; every other tool opens its own dialog stacked
 // on top, so closing that dialog lands back in the toolbox instead of dropping the user to the page.
-const TOOLBOX_NAV_TOOLS=new Set(['mixed-b50','guess-hub','qq-bot','cmd-guide','challenges']);
+const TOOLBOX_NAV_TOOLS=new Set(['mixed-b50','guess-hub','qq-bot','cmd-guide','challenges','teams']);
 
 function toolboxIconSvg(id){
  return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(TOOLBOX_ICON_SHAPES[id]||TOOLBOX_ICON_SHAPES._default)+'</svg>';

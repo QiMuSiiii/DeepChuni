@@ -3393,7 +3393,8 @@ self.addEventListener('fetch',e=>{
   if(user)user.admin_access=isBoundAdmin222(user,env);
   const activityEconomy=typeof isActivityEconomyEnabled==='function'&&isActivityEconomyEnabled(env);
   const devEconomy=activityEconomy&&typeof getUserDevEconomy==='function'?await getUserDevEconomy(user?.id||null,env).catch(()=>null):null;
-  return json({user,sources,quickSyncSourceId,activeSourceId,manualScores,profileCard,activityEconomy,...(devEconomy?{devEconomy}:{}),oauthReady:lxns79Ready(env),lxnsLoginReady:lxns79Ready(env),lxnsLookupReady:!!env.LXNS_DEVELOPER_TOKEN,lxnsLinked:!!lxnsIdRow,passwordLoginEnabled:user?user.password_login_enabled!==0:false,fishOAuthReady:fishOAuthReady(env),qqReady:!!(env.QQ_CLIENT_ID&&env.QQ_CLIENT_SECRET),qqVerifiedLogin:!!(user?.qq_verified)});
+  const devTeam=user?.id&&typeof isTeamsEnabled==='function'&&isTeamsEnabled(env)&&typeof getUserDevTeamSummary==='function'?await getUserDevTeamSummary(user.id,env).catch(()=>null):null;
+  return json({user,sources,quickSyncSourceId,activeSourceId,manualScores,profileCard,activityEconomy,...(devEconomy?{devEconomy}:{}),...(devTeam?{devTeam}:{}),oauthReady:lxns79Ready(env),lxnsLoginReady:lxns79Ready(env),lxnsLookupReady:!!env.LXNS_DEVELOPER_TOKEN,lxnsLinked:!!lxnsIdRow,passwordLoginEnabled:user?user.password_login_enabled!==0:false,fishOAuthReady:fishOAuthReady(env),qqReady:!!(env.QQ_CLIENT_ID&&env.QQ_CLIENT_SECRET),qqVerifiedLogin:!!(user?.qq_verified)});
  }
  if(path==='/api/account/profile-card'){
   const user=await session(request,env);

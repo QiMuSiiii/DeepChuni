@@ -296,6 +296,7 @@ if(typeof window.openAnnualReportDialog!=='function'){
 globalThis.ensureCollectiblesFxCss198=()=>ensureCss198('collectibles-fx','collectiblesFxCss198');
 globalThis.ensureActivityHubChunk198=async()=>{if(typeof activityEconomyOn==='function'&&!activityEconomyOn())return;ensureCss198('collectibles-fx','collectiblesFxCss198');return ensureChunk198('activity-hub');};
 globalThis.ensureTeamsChunk=async()=>{if(!isDevSite?.())return;return ensureChunk198('teams');};
+globalThis.openTeamPage=async(subTab='my',{skipGoto=false}={})=>{if(!isDevSite?.())return;if(!skipGoto&&typeof goto==='function'&&tab!=='team')goto('team');await globalThis.ensureTeamsChunk();let h=document.getElementById('teamPage');if(!h){const act=document.getElementById('activityPage');if(act?.parentNode){h=document.createElement('section');h.id='teamPage';h.className='feature-page team-page';act.after(h);}}if(h)h.hidden=false;return h&&globalThis.DeepChuniTeams?.mountHubView(h,{initialTab:subTab,standalone:true});};
 globalThis.openActivityHub=async(s='challenges')=>{if(typeof activityEconomyOn==='function'&&!activityEconomyOn())return;await globalThis.ensureActivityHubChunk198();const h=document.getElementById('activityPage');return h&&globalThis.DeepChuniActivityHub?.mount(h,s);};
 if(!globalThis.openChallengesDialog)globalThis.openChallengesDialog=()=>{if(typeof activityEconomyOn==='function'&&!activityEconomyOn())return;goto?.('activity');return globalThis.openActivityHub('challenges');};
 if(typeof window.openVersionImpact!=='function'){

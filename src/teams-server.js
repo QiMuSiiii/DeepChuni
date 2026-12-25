@@ -1,13 +1,15 @@
-// DeepChuni Dev-Only Team & Team Activity Leaderboard Backend (小队系统 + 活跃度排行榜)
+// DeepChuni Dev-Only Team & Team Activity Leaderboard Backend (小队系统 + 活跃度排行榜 + 队内课题 + 留言板)
 // - Hard-gated behind DEV_SITE === '1' (never exposed in production; returns 404 when disabled)
-// - Zero drizzle migration conflict: creates isolated dev_team* tables idempotently on first access
+// - Zero drizzle migration conflict: creates & evolves isolated dev_team* tables idempotently on first access
 // - Enforces 1 team per user atomically via PRIMARY KEY(user_id) on dev_team_members
 // - Respects all existing user leaderboard privacy preferences (anonymous, off, hideName/Avatar/Level/Board/Trophy)
-// - Delegates all activity scoring and ranking to src/team-activity-rules.js (TEAM_ACTIVITY_RULES)
+// - Delegates activity scoring, ranking & official 8-tier Team Emblem resolution to src/team-activity-rules.js
 
 const DEV_TEAMS_READY = new WeakSet();
 const TEAM_INVITE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TEAM_DEFAULT_MAX_MEMBERS = 30;
+const TEAM_MAX_MEMBERS_LIMIT = 50;
+const TEAM_COURSE_DIFF_NAMES = ['BASIC', 'ADVANCED', 'EXPERT', 'MASTER', 'ULTIMA', "WORLD'S END"];
 const TEAM_THEME_COLORS = [
   '#0ea5e9', '#6366f1', '#10b981', '#f59e0b',
   '#ec4899', '#ef4444', '#8b5cf6', '#14b8a6'
@@ -24,8 +26,9 @@ function teamDayKey(now = Date.now()) {
 }
 
 function teamCleanText(raw, maxLen, allowNewlines = false) {
+  const normalized = allowNewlines ? String(raw ?? '').replace(/\r\n?/g, '\n') : String(raw ?? '');
   const re = allowNewlines ? /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g : /[\x00-\x1F\x7F]/g;
-  const cleaned = String(raw ?? '').replace(re, '').trim();
+  const cleaned = normalized.replace(re, '').trim();
   const chars = [...cleaned];
   return chars.length > maxLen ? chars.slice(0, maxLen).join('') : cleaned;
 }
@@ -53,11 +56,122 @@ function validateTeamBio(raw) {
   return bio;
 }
 
+function validateTeamNotice(raw) {
+  const notice = teamCleanText(raw ?? '', 340, true);
+  if ([...notice].length > 300) throw new AppError('队内公告不能超过 300 个字符', 400, 'INVALID_TEAM_NOTICE');
+  return notice;
+}
+
+function validateTeamMaxMembers(raw, currentMemberCount = 1) {
+  if (raw == null || raw === '') return TEAM_DEFAULT_MAX_MEMBERS;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 2 || n > TEAM_MAX_MEMBERS_LIMIT) {
+    throw new AppError(`小队人数上限须为 2–${TEAM_MAX_MEMBERS_LIMIT} 的整数`, 400, 'INVALID_MAX_MEMBERS');
+  }
+  if (n < currentMemberCount) {
+    throw new AppError(`人数上限不能低于当前成员数（${currentMemberCount} 人）`, 400, 'MAX_MEMBERS_TOO_LOW');
+  }
+  return n;
+}
+
 function validateTeamColor(raw) {
   if (raw == null || raw === '') return TEAM_THEME_COLORS[0];
   const color = String(raw).trim().toLowerCase();
   if (!/^#[0-9a-f]{6}$/.test(color)) throw new AppError('主题色格式无效，请使用 #RRGGBB 十六进制色值', 400, 'INVALID_TEAM_COLOR');
   return color;
+}
+
+function validateTeamPostContent(raw) {
+  const content = teamCleanText(raw ?? '', 280, true);
+  const len = [...content].length;
+  if (len < 1 || len > 240) throw new AppError('留言内容须为 1–240 个字符', 400, 'INVALID_POST_CONTENT');
+  return content;
+}
+
+function teamSongCatalogMap() {
+  const map = new Map();
+  const add = list => {
+    if (!Array.isArray(list)) return;
+    for (const s of list) {
+      const id = Number(s?.id);
+      if (!Number.isInteger(id) || id < 0 || map.has(id)) continue;
+      map.set(id, s);
+    }
+  };
+  if (typeof CATALOG === 'object') add(CATALOG?.songs);
+  if (typeof DELETED_SONGS_JP === 'object') add(DELETED_SONGS_JP?.songs);
+  return map;
+}
+
+function validateTeamCourse(raw) {
+  const title = teamCleanText(raw?.title ?? '', 40, false);
+  if ([...title].length < 2 || [...title].length > 32) {
+    throw new AppError('队内课题名称须为 2–32 个字符', 400, 'INVALID_COURSE_TITLE');
+  }
+  const note = teamCleanText(raw?.note ?? '', 180, true);
+  if ([...note].length > 160) {
+    throw new AppError('队内课题说明不能超过 160 个字符', 400, 'INVALID_COURSE_NOTE');
+  }
+  const rawSongs = Array.isArray(raw?.songs) ? raw.songs : [];
+  if (rawSongs.length < 1 || rawSongs.length > 3) {
+    throw new AppError('队内课题须选择 1–3 首曲目', 400, 'INVALID_COURSE_SONGS');
+  }
+  const catMap = teamSongCatalogMap();
+  const seen = new Set();
+  const songs = rawSongs.map(item => {
+    const id = Number(item?.id ?? item?.songId);
+    const difficulty = Number(item?.difficulty ?? item?.level_index);
+    if (!Number.isSafeInteger(id) || id < 0 || id > 99999999) throw new AppError('课题曲目 ID 无效', 400, 'INVALID_COURSE_SONGS');
+    if (!Number.isInteger(difficulty) || difficulty < 0 || difficulty > 4) {
+      throw new AppError('队内课题难度须为 BASIC–ULTIMA', 400, 'INVALID_COURSE_SONGS');
+    }
+    const key = id + ':' + difficulty;
+    if (seen.has(key)) throw new AppError('队内课题不能重复添加同一张谱面', 400, 'DUPLICATE_COURSE_SONG');
+    seen.add(key);
+    const cat = catMap.get(id) || null;
+    const diffMeta = (cat?.difficulties || []).find(d => Number(d.difficulty) === difficulty) || null;
+    const songTitle = teamCleanText(item?.title || cat?.title || ('曲目 #' + id), 120) || ('曲目 #' + id);
+    const artist = teamCleanText(item?.artist || cat?.artist || '', 80);
+    const level = teamCleanText(item?.level || diffMeta?.level || '', 16);
+    const rawConst = item?.constant ?? diffMeta?.level_value ?? diffMeta?.constant;
+    const constant = rawConst != null && Number.isFinite(Number(rawConst)) ? Number(Number(rawConst).toFixed(1)) : null;
+    return {
+      id,
+      difficulty,
+      diffName: TEAM_COURSE_DIFF_NAMES[difficulty] || 'MASTER',
+      title: songTitle,
+      artist,
+      level,
+      constant,
+      jacket: '/jacket/' + id + '?v=90'
+    };
+  });
+  return { title, note, songs, updatedAt: Date.now() };
+}
+
+function parseTeamCourseJson(rawJson) {
+  if (!rawJson) return null;
+  try {
+    const parsed = JSON.parse(rawJson);
+    if (!parsed || !Array.isArray(parsed.songs) || !parsed.songs.length) return null;
+    return {
+      title: String(parsed.title || '队内课题'),
+      note: String(parsed.note || ''),
+      songs: parsed.songs.slice(0, 3).map(s => ({
+        id: Number(s.id),
+        difficulty: Number(s.difficulty),
+        diffName: s.diffName || TEAM_COURSE_DIFF_NAMES[Number(s.difficulty)] || 'MASTER',
+        title: String(s.title || ('曲目 #' + s.id)),
+        artist: String(s.artist || ''),
+        level: String(s.level || ''),
+        constant: s.constant != null && Number.isFinite(Number(s.constant)) ? Number(s.constant) : null,
+        jacket: s.jacket || ('/jacket/' + Number(s.id) + '?v=90')
+      })),
+      updatedAt: Number(parsed.updatedAt) || 0
+    };
+  } catch {
+    return null;
+  }
 }
 
 function generateTeamInviteCode(length = 8) {
@@ -82,6 +196,8 @@ async function ensureTeamsSchema(env) {
       tag TEXT NOT NULL,
       tag_lower TEXT NOT NULL UNIQUE,
       bio TEXT NOT NULL DEFAULT '',
+      notice TEXT NOT NULL DEFAULT '',
+      course_json TEXT NOT NULL DEFAULT '',
       theme_color TEXT NOT NULL DEFAULT '#0ea5e9',
       invite_code TEXT NOT NULL UNIQUE,
       is_public INTEGER NOT NULL DEFAULT 1,
@@ -109,9 +225,29 @@ async function ensureTeamsSchema(env) {
     )`,
     `CREATE INDEX IF NOT EXISTS idx_dev_team_logs_team_time ON dev_team_activity_logs(team_id, created_at DESC)`,
     `CREATE INDEX IF NOT EXISTS idx_dev_team_logs_action_time ON dev_team_activity_logs(action, created_at DESC)`,
-    `CREATE UNIQUE INDEX IF NOT EXISTS idx_dev_team_daily_checkin ON dev_team_activity_logs(team_id, user_id, day_key) WHERE action='checkin' AND day_key IS NOT NULL`
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_dev_team_daily_checkin ON dev_team_activity_logs(team_id, user_id, day_key) WHERE action='checkin' AND day_key IS NOT NULL`,
+    `CREATE TABLE IF NOT EXISTS dev_team_posts (
+      id TEXT PRIMARY KEY,
+      team_id TEXT NOT NULL REFERENCES dev_teams(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      content TEXT NOT NULL,
+      is_pinned INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_dev_team_posts_team ON dev_team_posts(team_id, is_pinned DESC, created_at DESC)`
   ];
   await db.batch(statements.map(sql => db.prepare(sql)));
+  // Idempotent column evolution for pre-existing dev DBs
+  const existingCols = (await db.prepare('PRAGMA table_info(dev_teams)').all()).results || [];
+  for (const colDef of [
+    "notice TEXT NOT NULL DEFAULT ''",
+    "course_json TEXT NOT NULL DEFAULT ''"
+  ]) {
+    const colName = colDef.split(' ')[0];
+    if (existingCols.some(c => c.name === colName)) continue;
+    try { await db.prepare('ALTER TABLE dev_teams ADD COLUMN ' + colDef).run(); }
+    catch (err) { if (!/duplicate column name/i.test(String(err?.message || ''))) throw err; }
+  }
   DEV_TEAMS_READY.add(db);
 }
 
@@ -209,12 +345,21 @@ function buildPublicMemberProfile(userRow, bestSource, viewerUserId, includeUser
   };
 }
 
+function normalizeTeamLamp(score, rawLamp) {
+  if (Number(score) === 1010000) return 'alljusticecritical';
+  const s = String(rawLamp || '').trim().toLowerCase();
+  if (s === 'alljusticecritical' || s === 'ajc') return 'alljusticecritical';
+  if (s === 'alljustice' || s === 'aj') return 'alljustice';
+  if (s === 'fullcombo' || s === 'fc') return 'fullcombo';
+  return '';
+}
+
 /**
- * 批量加载指定小队集合的成员档案、活跃信号，并通过 TEAM_ACTIVITY_RULES 计算活跃度与明细。
+ * 批量加载指定小队集合的成员档案、活跃信号，并通过 TEAM_ACTIVITY_RULES 计算活跃度、实力汇总与明细。
  */
 async function hydrateTeamsWithActivity(env, teamRows, viewerUserId = null, options = {}) {
-  const { includeMembers = false, now = Date.now() } = options;
-  if (!teamRows.length) return [];
+  const { includeMembers = false, returnContext = false, now = Date.now() } = options;
+  if (!teamRows.length) return returnContext ? { teams: [], userById: new Map(), bestSourceByUser: new Map() } : [];
 
   const db = env.DB;
   const teamIds = teamRows.map(t => t.id);
@@ -322,7 +467,7 @@ async function hydrateTeamsWithActivity(env, teamRows, viewerUserId = null, opti
     membersByTeam.get(m.team_id).push(m);
   }
 
-  return teamRows.map(team => {
+  const teams = teamRows.map(team => {
     const tMembers = membersByTeam.get(team.id) || [];
     const viewerMember = viewerUserId ? tMembers.find(m => m.user_id === viewerUserId) : null;
     const viewerRole = viewerMember ? viewerMember.role : null;
@@ -346,18 +491,59 @@ async function hydrateTeamsWithActivity(env, teamRows, viewerUserId = null, opti
       ? buildPublicMemberProfile(leaderUser, bestSourceByUser.get(leaderUser.id) || null, viewerUserId, false)
       : { displayName: '队长', avatar: '/theme/avatar-blue-whale-reference?head=1', isAnonymous: false };
 
+    const includeIds = viewerRole === 'leader';
+    let ratingSum = 0, ratedCount = 0, topRating = null;
+    const hydratedMembers = tMembers.map(m => {
+      const u = userById.get(m.user_id);
+      const profile = u
+        ? buildPublicMemberProfile(u, bestSourceByUser.get(m.user_id) || null, viewerUserId, includeIds)
+        : { ...(includeIds ? { userId: m.user_id } : {}), isMe: false, displayName: '玩家', avatar: '/theme/avatar-blue-whale-reference?head=1', isAnonymous: false, statsHidden: true, board: 'none', level: null, rating: null, op: null, opPct: null };
+      if (profile.rating != null && Number.isFinite(profile.rating)) {
+        ratingSum += profile.rating;
+        ratedCount++;
+        if (topRating == null || profile.rating > topRating) topRating = profile.rating;
+      }
+      const contrib = activity.memberContributions[m.user_id] || { score: 0, isActive: false, breakdown: {} };
+      return {
+        ...profile,
+        _internalUid: m.user_id,
+        role: m.role,
+        joinedAt: Number(m.joined_at) || 0,
+        lastVisitAt: u?.last_visit_at ? Number(u.last_visit_at) : null,
+        activityScore: contrib.score,
+        isActive: contrib.isActive,
+        activityDetail: {
+          syncCount: contrib.breakdown?.syncCount || 0,
+          challengeCount: contrib.breakdown?.challengeCount || 0,
+          dailyCount: contrib.breakdown?.dailyCount || 0,
+          checkinCount: contrib.breakdown?.checkinCount || 0
+        }
+      };
+    }).sort((a, b) => {
+      if (a.role !== b.role) return a.role === 'leader' ? -1 : 1;
+      return (b.activityScore - a.activityScore) || (a.joinedAt - b.joinedAt);
+    });
+
+    const parsedCourse = parseTeamCourseJson(team.course_json);
     const out = {
       id: team.id,
       name: team.name,
       tag: team.tag,
       bio: team.bio || '',
+      notice: viewerRole ? (team.notice || '') : '',
       themeColor: team.theme_color || TEAM_THEME_COLORS[0],
       isPublic: Boolean(team.is_public),
       maxMembers: Number(team.max_members) || TEAM_DEFAULT_MAX_MEMBERS,
       memberCount: tMembers.length,
       activeMemberCount: activity.activeMemberCount,
       activityScore: activity.totalScore,
+      cohesionBonus: activity.cohesionBonus,
       activityBreakdown: activity.breakdown,
+      avgRating: ratedCount > 0 ? Number((ratingSum / ratedCount).toFixed(2)) : null,
+      topRating: topRating != null ? Number(topRating.toFixed(2)) : null,
+      ratedMemberCount: ratedCount,
+      hasCourse: Boolean(parsedCourse),
+      courseTitle: parsedCourse?.title || '',
       leader: {
         name: leaderProfile.displayName,
         avatar: leaderProfile.avatar,
@@ -371,33 +557,165 @@ async function hydrateTeamsWithActivity(env, teamRows, viewerUserId = null, opti
     };
 
     if (includeMembers) {
-      const includeIds = viewerRole === 'leader';
-      out.members = tMembers.map(m => {
-        const u = userById.get(m.user_id);
-        const profile = u
-          ? buildPublicMemberProfile(u, bestSourceByUser.get(m.user_id) || null, viewerUserId, includeIds)
-          : { ...(includeIds ? { userId: m.user_id } : {}), isMe: false, displayName: '玩家', avatar: '/theme/avatar-blue-whale-reference?head=1', isAnonymous: false, statsHidden: true, board: 'none', level: null, rating: null, op: null, opPct: null };
-        const contrib = activity.memberContributions[m.user_id] || { score: 0, isActive: false, breakdown: {} };
-        return {
-          ...profile,
-          role: m.role,
-          joinedAt: Number(m.joined_at) || 0,
-          activityScore: contrib.score,
-          isActive: contrib.isActive,
-          activityDetail: {
-            syncCount: contrib.breakdown?.syncCount || 0,
-            challengeCount: contrib.breakdown?.challengeCount || 0,
-            dailyCount: contrib.breakdown?.dailyCount || 0,
-            checkinCount: contrib.breakdown?.checkinCount || 0
-          }
-        };
-      }).sort((a, b) => {
-        if (a.role !== b.role) return a.role === 'leader' ? -1 : 1;
-        return (b.activityScore - a.activityScore) || (a.joinedAt - b.joinedAt);
-      });
+      out.members = hydratedMembers.map(({ _internalUid, ...pub }) => pub);
+      out._memberUidList = hydratedMembers.map(m => ({ uid: m._internalUid, member: m }));
+      out.course = parsedCourse;
     }
 
     return out;
+  });
+
+  return returnContext ? { teams, userById, bestSourceByUser } : teams;
+}
+
+async function computeTeamCourseBoard(env, course, memberEntries, bestSourceByUser) {
+  if (!course || !Array.isArray(course.songs) || !course.songs.length || !memberEntries.length) return [];
+  const sourceIds = [];
+  const sourceIdByUser = new Map();
+  for (const { uid, member } of memberEntries) {
+    if (member.statsHidden) continue;
+    const src = bestSourceByUser.get(uid);
+    if (src?.id) {
+      sourceIds.push(src.id);
+      sourceIdByUser.set(uid, src.id);
+    }
+  }
+  const scoresBySource = new Map();
+  if (sourceIds.length) {
+    const res = await env.DB.prepare(
+      `SELECT id, json_extract(payload, '$.scores') AS scores_json
+       FROM sources
+       WHERE id IN (SELECT value FROM json_each(?))`
+    ).bind(JSON.stringify(sourceIds)).all().catch(() => ({ results: [] }));
+    for (const row of (res.results || [])) {
+      try {
+        const arr = JSON.parse(row.scores_json || '[]');
+        if (Array.isArray(arr)) {
+          const map = new Map();
+          for (const sc of arr) {
+            const sid = Number(sc?.id ?? sc?.song_id);
+            const diff = Number(sc?.level_index ?? sc?.difficulty);
+            const val = Number(sc?.score);
+            if (!Number.isInteger(sid) || !Number.isInteger(diff) || !Number.isFinite(val)) continue;
+            const k = sid + ':' + diff;
+            const prev = map.get(k);
+            if (!prev || val > prev.score) {
+              map.set(k, { score: Math.round(val), lamp: normalizeTeamLamp(val, sc?.full_combo ?? sc?.lamp) });
+            }
+          }
+          scoresBySource.set(row.id, map);
+        }
+      } catch {}
+    }
+  }
+
+  const totalSongs = course.songs.length;
+  const rows = memberEntries.map(({ uid, member }) => {
+    if (member.statsHidden) {
+      return {
+        isMe: member.isMe,
+        displayName: member.displayName,
+        avatar: member.avatar,
+        role: member.role,
+        board: member.board,
+        statsHidden: true,
+        songs: course.songs.map(() => ({ score: null, lamp: '' })),
+        playedCount: 0,
+        complete: false,
+        totalScore: null
+      };
+    }
+    const srcId = sourceIdByUser.get(uid);
+    const scoreMap = srcId ? scoresBySource.get(srcId) : null;
+    let total = 0, played = 0;
+    const songScores = course.songs.map(s => {
+      const hit = scoreMap?.get(s.id + ':' + s.difficulty) || null;
+      if (hit) {
+        total += hit.score;
+        played++;
+        return { score: hit.score, lamp: hit.lamp };
+      }
+      return { score: null, lamp: '' };
+    });
+    return {
+      isMe: member.isMe,
+      displayName: member.displayName,
+      avatar: member.avatar,
+      role: member.role,
+      board: member.board,
+      statsHidden: false,
+      songs: songScores,
+      playedCount: played,
+      complete: played === totalSongs,
+      totalScore: played > 0 ? total : null
+    };
+  });
+
+  rows.sort((a, b) => {
+    if (a.complete !== b.complete) return a.complete ? -1 : 1;
+    if (a.playedCount !== b.playedCount) return b.playedCount - a.playedCount;
+    const sa = a.totalScore ?? -1;
+    const sb = b.totalScore ?? -1;
+    if (sa !== sb) return sb - sa;
+    return a.displayName.localeCompare(b.displayName);
+  });
+
+  let rank = 0;
+  return rows.map((row, idx) => {
+    if (row.totalScore != null) {
+      const prev = idx > 0 ? rows[idx - 1] : null;
+      if (!prev || prev.complete !== row.complete || prev.playedCount !== row.playedCount || prev.totalScore !== row.totalScore) {
+        rank = idx + 1;
+      }
+      return { ...row, rank };
+    }
+    return { ...row, rank: null };
+  });
+}
+
+async function fetchTeamPosts(env, teamId, viewerUserId, viewerRole, userById = null, bestSourceByUser = null) {
+  const rows = (await env.DB.prepare(
+    `SELECT id, team_id, user_id, content, is_pinned, created_at
+     FROM dev_team_posts
+     WHERE team_id = ?
+     ORDER BY is_pinned DESC, created_at DESC
+     LIMIT 30`
+  ).bind(teamId).all().catch(() => ({ results: [] }))).results || [];
+  if (!rows.length) return [];
+
+  const uMap = userById || new Map();
+  const sMap = bestSourceByUser || new Map();
+  const missingIds = [...new Set(rows.map(r => r.user_id).filter(id => id && !uMap.has(id)))];
+  if (missingIds.length) {
+    const uRes = await env.DB.prepare(
+      `SELECT id, display_name, active_source_id, preferences_json, last_visit_at
+       FROM users WHERE id IN (SELECT value FROM json_each(?))`
+    ).bind(JSON.stringify(missingIds)).all().catch(() => ({ results: [] }));
+    for (const u of (uRes.results || [])) uMap.set(u.id, u);
+  }
+  const roleRes = await env.DB.prepare(
+    `SELECT user_id, role FROM dev_team_members WHERE team_id = ?`
+  ).bind(teamId).all().catch(() => ({ results: [] }));
+  const roleMap = new Map((roleRes.results || []).map(r => [r.user_id, r.role]));
+
+  return rows.map(p => {
+    const u = uMap.get(p.user_id);
+    const prof = u
+      ? buildPublicMemberProfile(u, sMap.get(p.user_id) || null, viewerUserId, false)
+      : { displayName: '队员', avatar: '/theme/avatar-blue-whale-reference?head=1', isMe: false };
+    const isAuthor = Boolean(viewerUserId && p.user_id === viewerUserId);
+    return {
+      id: p.id,
+      content: p.content,
+      isPinned: Boolean(p.is_pinned),
+      createdAt: Number(p.created_at) || 0,
+      authorName: prof.displayName,
+      authorAvatar: prof.avatar,
+      authorRole: roleMap.get(p.user_id) || 'member',
+      isMine: isAuthor,
+      canDelete: isAuthor || viewerRole === 'leader',
+      canPin: viewerRole === 'leader'
+    };
   });
 }
 
@@ -412,14 +730,21 @@ async function getTeamDetailPayload(env, teamId, viewerUserId = null) {
   const rankedAll = rankTeamsByActivity(hydratedAll);
   const rankEntry = rankedAll.find(t => t.id === teamId);
 
-  const [detailed] = await hydrateTeamsWithActivity(env, [target], viewerUserId, { includeMembers: true });
-  const logsRes = await db.prepare(
-    `SELECT id, action, created_at, detail_json
-     FROM dev_team_activity_logs
-     WHERE team_id = ?
-     ORDER BY created_at DESC, id DESC
-     LIMIT 12`
-  ).bind(teamId).all().catch(() => ({ results: [] }));
+  const { teams: [detailed], userById, bestSourceByUser } = await hydrateTeamsWithActivity(env, [target], viewerUserId, { includeMembers: true, returnContext: true });
+  const memberEntries = detailed._memberUidList || [];
+  delete detailed._memberUidList;
+
+  const [logsRes, courseBoard, posts] = await Promise.all([
+    db.prepare(
+      `SELECT id, user_id, action, created_at, detail_json
+       FROM dev_team_activity_logs
+       WHERE team_id = ?
+       ORDER BY created_at DESC, id DESC
+       LIMIT 16`
+    ).bind(teamId).all().catch(() => ({ results: [] })),
+    detailed.course ? computeTeamCourseBoard(env, detailed.course, memberEntries, bestSourceByUser) : Promise.resolve([]),
+    detailed.viewerRole ? fetchTeamPosts(env, teamId, viewerUserId, detailed.viewerRole, userById, bestSourceByUser) : Promise.resolve([])
+  ]);
 
   const today = teamDayKey();
   let checkedInToday = false;
@@ -430,17 +755,85 @@ async function getTeamDetailPayload(env, teamId, viewerUserId = null) {
     checkedInToday = Boolean(ck);
   }
 
+  const logRows = logsRes.results || [];
+  const missingActorIds = [...new Set(logRows.map(l => l.user_id).filter(id => id && !userById.has(id)))];
+  if (missingActorIds.length) {
+    const extraUsers = await db.prepare(
+      `SELECT id, display_name, active_source_id, preferences_json, last_visit_at
+       FROM users WHERE id IN (SELECT value FROM json_each(?))`
+    ).bind(JSON.stringify(missingActorIds)).all().catch(() => ({ results: [] }));
+    for (const u of (extraUsers.results || [])) userById.set(u.id, u);
+  }
+
+  const recentLogs = logRows.map(l => {
+    const u = l.user_id ? userById.get(l.user_id) : null;
+    const actor = u ? buildPublicMemberProfile(u, bestSourceByUser.get(u.id) || null, viewerUserId, false) : null;
+    let detail = {};
+    try { detail = JSON.parse(l.detail_json || '{}') || {}; } catch {}
+    return {
+      id: l.id,
+      action: l.action,
+      actorName: actor?.displayName || '成员',
+      actorAvatar: actor?.avatar || '/theme/avatar-blue-whale-reference?head=1',
+      detail,
+      createdAt: Number(l.created_at) || 0
+    };
+  });
+
+  const emblem = rankEntry?.emblem || resolveTeamEmblemTier(rankEntry?.rank ?? null, detailed.activityScore, rankedAll.length);
   return {
     ...detailed,
     rank: rankEntry?.rank ?? null,
     tied: Boolean(rankEntry?.tied),
     totalTeams: rankedAll.length,
+    emblem,
     checkedInToday,
-    recentLogs: (logsRes.results || []).map(l => ({
-      id: l.id,
-      action: l.action,
-      createdAt: Number(l.created_at) || 0
-    }))
+    courseBoard,
+    posts,
+    recentLogs
+  };
+}
+
+/**
+ * 轻量获取当前登录用户的所属小队摘要，供 /api/session 首屏渲染 CHUNITHM-NET 同款主名片 Team 横幅。
+ */
+export async function getUserDevTeamSummary(userId, env) {
+  if (!userId || !isTeamsEnabled(env)) return null;
+  await ensureTeamsSchema(env);
+  const membership = await env.DB.prepare(
+    'SELECT team_id, role FROM dev_team_members WHERE user_id = ?'
+  ).bind(userId).first().catch(() => null);
+  if (!membership) return null;
+
+  const allTeamsRes = await env.DB.prepare('SELECT * FROM dev_teams ORDER BY created_at ASC').all().catch(() => ({ results: [] }));
+  const allRows = allTeamsRes.results || [];
+  if (!allRows.some(r => r.id === membership.team_id)) return null;
+
+  const hydratedAll = await hydrateTeamsWithActivity(env, allRows, userId, { includeMembers: false });
+  const rankedAll = rankTeamsByActivity(hydratedAll);
+  const mine = rankedAll.find(t => t.id === membership.team_id);
+  if (!mine) return null;
+
+  const ck = await env.DB.prepare(
+    `SELECT 1 FROM dev_team_activity_logs WHERE team_id = ? AND user_id = ? AND action = 'checkin' AND day_key = ? LIMIT 1`
+  ).bind(mine.id, userId, teamDayKey()).first().catch(() => null);
+
+  return {
+    id: mine.id,
+    name: mine.name,
+    tag: mine.tag,
+    themeColor: mine.themeColor,
+    role: membership.role,
+    rank: mine.rank,
+    totalTeams: rankedAll.length,
+    activityScore: mine.activityScore,
+    memberCount: mine.memberCount,
+    maxMembers: mine.maxMembers,
+    activeMemberCount: mine.activeMemberCount,
+    checkedInToday: Boolean(ck),
+    hasCourse: mine.hasCourse,
+    courseTitle: mine.courseTitle,
+    emblem: mine.emblem
   };
 }
 
@@ -455,6 +848,18 @@ async function requireTeamLeader(env, teamId, userId) {
   if (row.leader_user_id !== userId || row.member_role !== 'leader') {
     throw new AppError('仅小队队长可执行此操作', 403, 'NOT_LEADER');
   }
+  return row;
+}
+
+async function requireTeamMember(env, teamId, userId) {
+  const row = await env.DB.prepare(
+    `SELECT t.id, m.role AS member_role
+     FROM dev_teams t
+     LEFT JOIN dev_team_members m ON m.team_id = t.id AND m.user_id = ?
+     WHERE t.id = ?`
+  ).bind(userId, teamId).first();
+  if (!row) throw new AppError('该小队不存在或已解散', 404, 'TEAM_NOT_FOUND');
+  if (!row.member_role) throw new AppError('仅本小队成员可访问队内留言板', 403, 'NOT_TEAM_MEMBER');
   return row;
 }
 
@@ -497,16 +902,16 @@ async function teamsAPI(request, env, url) {
       : 'SELECT * FROM dev_teams ORDER BY created_at DESC';
     const rowsRes = await env.DB.prepare(sql).all();
     let list = await hydrateTeamsWithActivity(env, rowsRes.results || [], viewer?.id || null, { includeMembers: false });
-    if (q) {
-      list = list.filter(t => t.name.toLowerCase().includes(q) || t.tag.toLowerCase().includes(q) || (t.bio || '').toLowerCase().includes(q));
-    }
-    const ranked = rankTeamsByActivity(list);
+    const rankedAll = rankTeamsByActivity(list);
+    const filtered = q
+      ? rankedAll.filter(t => t.name.toLowerCase().includes(q) || t.tag.toLowerCase().includes(q) || (t.bio || '').toLowerCase().includes(q))
+      : rankedAll;
     const myMembership = viewer
       ? await env.DB.prepare('SELECT team_id, role FROM dev_team_members WHERE user_id = ?').bind(viewer.id).first()
       : null;
     return json({
       ok: true,
-      teams: ranked,
+      teams: filtered,
       myTeamId: myMembership?.team_id || null,
       myRole: myMembership?.role || null,
       rules: rulesSummary,
@@ -542,8 +947,10 @@ async function teamsAPI(request, env, url) {
     const name = validateTeamName(b.name);
     const tag = validateTeamTag(b.tag);
     const bio = validateTeamBio(b.bio);
+    const notice = validateTeamNotice(b.notice);
     const themeColor = validateTeamColor(b.themeColor);
     const isPublic = b.isPublic === undefined ? true : Boolean(b.isPublic);
+    const maxMembers = validateTeamMaxMembers(b.maxMembers, 1);
     const now = Date.now();
     const id = 'team_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
 
@@ -554,9 +961,9 @@ async function teamsAPI(request, env, url) {
       try {
         await env.DB.batch([
           env.DB.prepare(
-            `INSERT INTO dev_teams(id, name, name_lower, tag, tag_lower, bio, theme_color, invite_code, is_public, leader_user_id, max_members, created_at, updated_at)
-             VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-          ).bind(id, name, name.toLowerCase(), tag, tag.toLowerCase(), bio, themeColor, inviteCode, isPublic ? 1 : 0, user.id, TEAM_DEFAULT_MAX_MEMBERS, now, now),
+            `INSERT INTO dev_teams(id, name, name_lower, tag, tag_lower, bio, notice, course_json, theme_color, invite_code, is_public, leader_user_id, max_members, created_at, updated_at)
+             VALUES(?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?)`
+          ).bind(id, name, name.toLowerCase(), tag, tag.toLowerCase(), bio, notice, themeColor, inviteCode, isPublic ? 1 : 0, user.id, maxMembers, now, now),
           env.DB.prepare(
             `INSERT INTO dev_team_members(user_id, team_id, role, joined_at) VALUES(?, ?, 'leader', ?)`
           ).bind(user.id, id, now),
@@ -637,6 +1044,7 @@ async function teamsAPI(request, env, url) {
         throw new AppError('队长退出前请先转让队长给其他成员，或直接解散小队', 409, 'LEADER_MUST_TRANSFER');
       }
       await env.DB.batch([
+        env.DB.prepare('DELETE FROM dev_team_posts WHERE team_id = ?').bind(membership.team_id),
         env.DB.prepare('DELETE FROM dev_team_activity_logs WHERE team_id = ?').bind(membership.team_id),
         env.DB.prepare('DELETE FROM dev_team_members WHERE team_id = ?').bind(membership.team_id),
         env.DB.prepare('DELETE FROM dev_teams WHERE id = ? AND leader_user_id = ?').bind(membership.team_id, user.id)
@@ -669,6 +1077,101 @@ async function teamsAPI(request, env, url) {
     const alreadyCheckedIn = !res.meta.changes;
     const team = await getTeamDetailPayload(env, membership.team_id, user.id);
     return json({ ok: true, alreadyCheckedIn, dayKey, team });
+  }
+
+  // PUT / DELETE /api/teams/:id/course — Leader manages Team Original Course (1–3 charts)
+  const courseMatch = /^\/api\/teams\/([a-zA-Z0-9_-]{4,64})\/course$/.exec(path);
+  if (courseMatch) {
+    const teamId = courseMatch[1];
+    if (method === 'PUT') {
+      const user = await session(request, env);
+      if (typeof wishRate === 'function') await wishRate(request, env, 'team_course', user.id, 20);
+      await requireTeamLeader(env, teamId, user.id);
+      const b = await body(request, 8192);
+      const course = validateTeamCourse(b);
+      const now = Date.now();
+      await env.DB.batch([
+        env.DB.prepare('UPDATE dev_teams SET course_json = ?, updated_at = ? WHERE id = ? AND leader_user_id = ?')
+          .bind(JSON.stringify(course), now, teamId, user.id),
+        env.DB.prepare(
+          `INSERT INTO dev_team_activity_logs(team_id, user_id, action, detail_json, created_at) VALUES(?, ?, 'course_update', ?, ?)`
+        ).bind(teamId, user.id, JSON.stringify({ title: course.title, songCount: course.songs.length }), now)
+      ]);
+      const team = await getTeamDetailPayload(env, teamId, user.id);
+      return json({ ok: true, team });
+    }
+    if (method === 'DELETE') {
+      const user = await session(request, env);
+      if (typeof wishRate === 'function') await wishRate(request, env, 'team_course', user.id, 20);
+      await requireTeamLeader(env, teamId, user.id);
+      const now = Date.now();
+      await env.DB.batch([
+        env.DB.prepare("UPDATE dev_teams SET course_json = '', updated_at = ? WHERE id = ? AND leader_user_id = ?")
+          .bind(now, teamId, user.id),
+        env.DB.prepare(
+          `INSERT INTO dev_team_activity_logs(team_id, user_id, action, detail_json, created_at) VALUES(?, ?, 'course_clear', '{}', ?)`
+        ).bind(teamId, user.id, now)
+      ]);
+      const team = await getTeamDetailPayload(env, teamId, user.id);
+      return json({ ok: true, team });
+    }
+    return json({ error: '方法不支持' }, 405);
+  }
+
+  // GET / POST /api/teams/:id/posts — Team Bulletin Board (members only)
+  const postsMatch = /^\/api\/teams\/([a-zA-Z0-9_-]{4,64})\/posts$/.exec(path);
+  if (postsMatch) {
+    const teamId = postsMatch[1];
+    if (method === 'GET') {
+      const user = await session(request, env);
+      const membership = await requireTeamMember(env, teamId, user.id);
+      const posts = await fetchTeamPosts(env, teamId, user.id, membership.member_role);
+      return json({ ok: true, posts }, 200, { 'Cache-Control': 'no-store' });
+    }
+    if (method === 'POST') {
+      const user = await session(request, env);
+      if (typeof wishRate === 'function') await wishRate(request, env, 'team_post', user.id, 30);
+      const membership = await requireTeamMember(env, teamId, user.id);
+      const b = await body(request, 4096);
+      const content = validateTeamPostContent(b.content);
+      const postId = 'tpost_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+      const now = Date.now();
+      await env.DB.prepare(
+        `INSERT INTO dev_team_posts(id, team_id, user_id, content, is_pinned, created_at) VALUES(?, ?, ?, ?, 0, ?)`
+      ).bind(postId, teamId, user.id, content, now).run();
+      const posts = await fetchTeamPosts(env, teamId, user.id, membership.member_role);
+      return json({ ok: true, id: postId, posts }, 201);
+    }
+    return json({ error: '方法不支持' }, 405);
+  }
+
+  // PATCH / DELETE /api/teams/:id/posts/:postId — Pin (leader) or Delete (author/leader)
+  const postItemMatch = /^\/api\/teams\/([a-zA-Z0-9_-]{4,64})\/posts\/([a-zA-Z0-9_-]{4,64})$/.exec(path);
+  if (postItemMatch) {
+    const [, teamId, postId] = postItemMatch;
+    if (method === 'PATCH') {
+      const user = await session(request, env);
+      await requireTeamLeader(env, teamId, user.id);
+      const b = await body(request, 2048);
+      const isPinned = b.isPinned ? 1 : 0;
+      const upd = await env.DB.prepare(
+        'UPDATE dev_team_posts SET is_pinned = ? WHERE id = ? AND team_id = ?'
+      ).bind(isPinned, postId, teamId).run();
+      if (!upd.meta.changes) throw new AppError('该留言不存在或已删除', 404, 'POST_NOT_FOUND');
+      const posts = await fetchTeamPosts(env, teamId, user.id, 'leader');
+      return json({ ok: true, posts });
+    }
+    if (method === 'DELETE') {
+      const user = await session(request, env);
+      const membership = await requireTeamMember(env, teamId, user.id);
+      const del = membership.member_role === 'leader'
+        ? await env.DB.prepare('DELETE FROM dev_team_posts WHERE id = ? AND team_id = ?').bind(postId, teamId).run()
+        : await env.DB.prepare('DELETE FROM dev_team_posts WHERE id = ? AND team_id = ? AND user_id = ?').bind(postId, teamId, user.id).run();
+      if (!del.meta.changes) throw new AppError('该留言不存在或无权删除', 404, 'POST_NOT_FOUND');
+      const posts = await fetchTeamPosts(env, teamId, user.id, membership.member_role);
+      return json({ ok: true, posts });
+    }
+    return json({ error: '方法不支持' }, 405);
   }
 
   // POST /api/teams/:id/invite-code/regenerate — Leader regenerates invite code
@@ -781,19 +1284,24 @@ async function teamsAPI(request, env, url) {
       const cur = await requireTeamLeader(env, teamId, user.id);
       const b = await body(request, 8192);
 
+      const curCntRow = await env.DB.prepare('SELECT COUNT(*) AS n FROM dev_team_members WHERE team_id = ?').bind(teamId).first();
+      const curCnt = Number(curCntRow?.n || 1);
+
       const nextName = Object.hasOwn(b, 'name') ? validateTeamName(b.name) : cur.name;
       const nextTag = Object.hasOwn(b, 'tag') ? validateTeamTag(b.tag) : cur.tag;
       const nextBio = Object.hasOwn(b, 'bio') ? validateTeamBio(b.bio) : cur.bio;
+      const nextNotice = Object.hasOwn(b, 'notice') ? validateTeamNotice(b.notice) : (cur.notice || '');
       const nextColor = Object.hasOwn(b, 'themeColor') ? validateTeamColor(b.themeColor) : cur.theme_color;
       const nextPublic = Object.hasOwn(b, 'isPublic') ? (b.isPublic ? 1 : 0) : cur.is_public;
+      const nextMaxMembers = Object.hasOwn(b, 'maxMembers') ? validateTeamMaxMembers(b.maxMembers, curCnt) : (Number(cur.max_members) || TEAM_DEFAULT_MAX_MEMBERS);
       const now = Date.now();
 
       await env.DB.batch([
         env.DB.prepare(
           `UPDATE dev_teams
-           SET name = ?, name_lower = ?, tag = ?, tag_lower = ?, bio = ?, theme_color = ?, is_public = ?, updated_at = ?
+           SET name = ?, name_lower = ?, tag = ?, tag_lower = ?, bio = ?, notice = ?, theme_color = ?, is_public = ?, max_members = ?, updated_at = ?
            WHERE id = ? AND leader_user_id = ?`
-        ).bind(nextName, nextName.toLowerCase(), nextTag, nextTag.toLowerCase(), nextBio, nextColor, nextPublic, now, teamId, user.id),
+        ).bind(nextName, nextName.toLowerCase(), nextTag, nextTag.toLowerCase(), nextBio, nextNotice, nextColor, nextPublic, nextMaxMembers, now, teamId, user.id),
         env.DB.prepare(
           `INSERT INTO dev_team_activity_logs(team_id, user_id, action, detail_json, created_at) VALUES(?, ?, 'team_update', '{}', ?)`
         ).bind(teamId, user.id, now)
@@ -809,6 +1317,7 @@ async function teamsAPI(request, env, url) {
       await requireTeamLeader(env, teamId, user.id);
 
       await env.DB.batch([
+        env.DB.prepare('DELETE FROM dev_team_posts WHERE team_id = ?').bind(teamId),
         env.DB.prepare('DELETE FROM dev_team_activity_logs WHERE team_id = ?').bind(teamId),
         env.DB.prepare('DELETE FROM dev_team_members WHERE team_id = ?').bind(teamId),
         env.DB.prepare('DELETE FROM dev_teams WHERE id = ? AND leader_user_id = ?').bind(teamId, user.id)

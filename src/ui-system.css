@@ -7871,6 +7871,214 @@
       font-size: 10px;
     }
   }
+
+  /* Dev-only CHUNITHM-NET Official Home Passport Team Plate & Sidebar Badge */
+  #leaderboardPage .lb-header107 .lb-tabs107.has-team-tab {
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
+
+  #leaderboardPage .lb-header107 .lb-tabs107.has-team-tab::-webkit-scrollbar {
+    display: none;
+  }
+
+  .home-team-plate {
+    --htp-bg: linear-gradient(96deg, rgba(248, 250, 252, 0.94) 0%, rgba(226, 232, 240, 0.9) 100%);
+    --htp-bd: rgba(100, 116, 139, 0.42);
+    --htp-ink: #1e293b;
+    --htp-em: #475569;
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 34px;
+    margin: 2px 0 6px;
+    padding: 4px 10px;
+    border-radius: 9px;
+    border: 1.5px solid var(--htp-bd);
+    background: var(--htp-bg);
+    color: var(--htp-ink);
+    font: 700 13px/1.2 var(--ja-font, var(--ui-font, sans-serif));
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 2px 6px rgba(15, 23, 42, 0.08);
+    transition: transform 120ms ease, filter 140ms ease;
+  }
+
+  .home-team-plate:hover {
+    filter: brightness(1.03);
+  }
+
+  .home-team-plate:active {
+    transform: translateY(1px);
+  }
+
+  @media (min-width: 961px) {
+    #profilePage .player-home.compact-profile > .home-team-plate {
+      width: min(460px, calc(100% - 220px));
+      margin: 0 auto 8px;
+    }
+  }
+
+  .home-team-plate.is-emblem-rainbow,
+  .sidebar-team-badge.is-emblem-rainbow {
+    --htp-bg: linear-gradient(108deg, #f5b8ff 0%, #ffd6a5 24%, #fff3b0 48%, #a8f5d2 74%, #9ed8ff 100%);
+    --htp-bd: #a855f7;
+    --htp-ink: #271242;
+    --htp-em: #7e22ce;
+  }
+
+  .home-team-plate.is-emblem-gold,
+  .sidebar-team-badge.is-emblem-gold {
+    --htp-bg: linear-gradient(108deg, #f7d046 0%, #fff1a8 46%, #eab308 100%);
+    --htp-bd: #b45309;
+    --htp-ink: #3b1d00;
+    --htp-em: #92400e;
+  }
+
+  .home-team-plate.is-emblem-silver,
+  .sidebar-team-badge.is-emblem-silver {
+    --htp-bg: linear-gradient(108deg, #7dd3fc 0%, #e0f2fe 48%, #38bdf8 100%);
+    --htp-bd: #0284c7;
+    --htp-ink: #082f49;
+    --htp-em: #0369a1;
+  }
+
+  .home-team-plate.is-emblem-purple,
+  .sidebar-team-badge.is-emblem-purple {
+    --htp-bg: linear-gradient(108deg, #e9d5ff 0%, #f5f3ff 50%, #c4b5fd 100%);
+    --htp-bd: #7c3aed;
+    --htp-ink: #2e1065;
+    --htp-em: #6d28d9;
+  }
+
+  .home-team-plate.is-emblem-red,
+  .sidebar-team-badge.is-emblem-red {
+    --htp-bg: linear-gradient(108deg, #fecdd3 0%, #fff1f2 50%, #fda4af 100%);
+    --htp-bd: #e11d48;
+    --htp-ink: #4c0519;
+    --htp-em: #be123c;
+  }
+
+  .home-team-plate.is-emblem-yellow,
+  .sidebar-team-badge.is-emblem-yellow {
+    --htp-bg: linear-gradient(108deg, #fef08a 0%, #fefce8 50%, #fde047 100%);
+    --htp-bd: #ca8a04;
+    --htp-ink: #422006;
+    --htp-em: #a16207;
+  }
+
+  .home-team-plate.is-emblem-green,
+  .sidebar-team-badge.is-emblem-green {
+    --htp-bg: linear-gradient(108deg, #bbf7d0 0%, #f0fdf4 50%, #86efac 100%);
+    --htp-bd: #16a34a;
+    --htp-ink: #052e16;
+    --htp-em: #15803d;
+  }
+
+  .htp-emblem {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--htp-em);
+    flex: none;
+  }
+
+  .htp-tag,
+  .stb-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--tm-accent, #0ea5e9);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    flex: none;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.18);
+  }
+
+  .htp-name,
+  .stb-name {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 800;
+  }
+
+  .htp-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+  }
+
+  .htp-rank,
+  .stb-rank {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--htp-ink);
+    font-size: 11px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .htp-ck {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .htp-ck.is-done {
+    background: rgba(16, 185, 129, 0.18);
+    color: #065f46;
+    border: 1px solid rgba(16, 185, 129, 0.42);
+  }
+
+  .htp-ck.is-todo {
+    background: rgba(245, 158, 11, 0.22);
+    color: #78350f;
+    border: 1px solid rgba(217, 119, 6, 0.46);
+  }
+
+  .htp-arrow {
+    font-size: 12px;
+    opacity: 0.7;
+  }
+
+  .sidebar-team-badge {
+    --htp-bg: linear-gradient(96deg, rgba(248, 250, 252, 0.94) 0%, rgba(226, 232, 240, 0.9) 100%);
+    --htp-bd: rgba(100, 116, 139, 0.36);
+    --htp-ink: #1e293b;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    margin: 8px 0 4px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--htp-bd);
+    background: var(--htp-bg);
+    color: var(--htp-ink);
+    font: 700 12px/1.2 var(--ja-font, var(--ui-font, sans-serif));
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+  }
 }
 
 @layer utilities {

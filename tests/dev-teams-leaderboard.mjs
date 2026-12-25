@@ -6,6 +6,7 @@ import cfApp from '../deploy/cloudflare/app.mjs';
 import { localDB } from '../scripts/local-db.mjs';
 import {
   TEAM_ACTIVITY_RULES,
+  resolveTeamEmblemTier,
   computeMemberActivityContribution,
   computeTeamActivityScore,
   rankTeamsByActivity,
@@ -484,6 +485,87 @@ try {
     assert.equal(rows[3].rank, 4);
     assert.equal(rows[3].tied, false);
     assert.equal(rows[3].activityScore, 0);
+
+    // Official 8-tier Team Emblem resolution check
+    assert.equal(rows[0].emblem?.id, 'rainbow', '#1 team with >=100 score earns Rainbow emblem');
+    assert.equal(rows[3].emblem?.id, 'normal', '0-point team starts at Normal emblem');
+    assert.equal(resolveTeamEmblemTier(12, 520, 80).id, 'gold');
+    assert.equal(resolveTeamEmblemTier(80, 520, 100).id, 'purple');
+    assert.equal(resolveTeamEmblemTier(80, 320, 100).id, 'red');
+    assert.equal(resolveTeamEmblemTier(80, 180, 100).id, 'yellow');
+    assert.equal(resolveTeamEmblemTier(80, 80, 100).id, 'green');
+    assert.equal(resolveTeamEmblemTier(80, 10, 100).id, 'normal');
+
+    // Session carries lightweight devTeam summary for Home Passport banner on dev
+    const daveSession = await req(env, 'GET', '/api/session', { cookie: dave.cookie });
+    assert.equal(daveSession.status, 200);
+    assert.equal(daveSession.json.devTeam?.id, teamPriv.id);
+    assert.equal(daveSession.json.devTeam?.emblem?.id, 'rainbow');
+    assert.equal(daveSession.json.devTeam?.checkedInToday, true);
+
+    // Notice & maxMembers update
+    const patchMeta = await req(env, 'PATCH', `/api/teams/${teamPriv.id}`, {
+      cookie: dave.cookie,
+      body: { notice: '本周队内课题冲分！\n记得每日打卡', maxMembers: 20 }
+    });
+    assert.equal(patchMeta.status, 200);
+    assert.equal(patchMeta.json.team.notice, '本周队内课题冲分！\n记得每日打卡');
+    assert.equal(patchMeta.json.team.maxMembers, 20);
+    // Outsider cannot see internal team notice
+    const outsiderDetail = await req(env, 'GET', `/api/teams/${teamPriv.id}`, { cookie: charlie.cookie });
+    assert.equal(outsiderDetail.json.team.notice, '');
+
+    // Team Original Course (PUT -> live member scoreboard respecting privacy -> DELETE)
+    const nonLeaderCourse = await req(env, 'PUT', `/api/teams/${teamPriv.id}/course`, {
+      cookie: frank.cookie,
+      body: { title: '非法修改', songs: [{ id: 2652, difficulty: 3 }] }
+    });
+    assert.equal(nonLeaderCourse.status, 403);
+    const setCourse = await req(env, 'PUT', `/api/teams/${teamPriv.id}/course`, {
+      cookie: dave.cookie,
+      body: {
+        title: '每周三连热身课题',
+        note: '全员冲 SSS+',
+        songs: [{ id: 2652, difficulty: 3 }]
+      }
+    });
+    assert.equal(setCourse.status, 200, setCourse.text);
+    assert.equal(setCourse.json.team.course?.title, '每周三连热身课题');
+    assert.equal(setCourse.json.team.course?.songs?.length, 1);
+    assert.ok(Array.isArray(setCourse.json.team.courseBoard) && setCourse.json.team.courseBoard.length === 3);
+    // Eve is privacy='off' -> course score must stay hidden
+    const eveCourseRow = setCourse.json.team.courseBoard.find(r => r.statsHidden);
+    assert.ok(eveCourseRow && eveCourseRow.totalScore === null, 'privacy=off member score hidden on Team Course board');
+
+    // Team Bulletin Board (members-only: outsider 403, member post 201, leader pin 200, author/leader delete 200)
+    const outsiderPosts = await req(env, 'GET', `/api/teams/${teamPriv.id}/posts`, { cookie: charlie.cookie });
+    assert.equal(outsiderPosts.status, 403);
+    const frankPost = await req(env, 'POST', `/api/teams/${teamPriv.id}/posts`, {
+      cookie: frank.cookie,
+      body: { content: '今晚 8 点一起推课题！' }
+    });
+    assert.equal(frankPost.status, 201, frankPost.text);
+    const postId = frankPost.json.id;
+    assert.equal(frankPost.json.posts.length, 1);
+    const frankPinTry = await req(env, 'PATCH', `/api/teams/${teamPriv.id}/posts/${postId}`, {
+      cookie: frank.cookie,
+      body: { isPinned: true }
+    });
+    assert.equal(frankPinTry.status, 403, 'only leader can pin team posts');
+    const leaderPin = await req(env, 'PATCH', `/api/teams/${teamPriv.id}/posts/${postId}`, {
+      cookie: dave.cookie,
+      body: { isPinned: true }
+    });
+    assert.equal(leaderPin.status, 200);
+    assert.equal(leaderPin.json.posts[0].isPinned, true);
+    const delPost = await req(env, 'DELETE', `/api/teams/${teamPriv.id}/posts/${postId}`, { cookie: frank.cookie });
+    assert.equal(delPost.status, 200);
+    assert.equal(delPost.json.posts.length, 0);
+
+    // Clear Team Course
+    const clearCourse = await req(env, 'DELETE', `/api/teams/${teamPriv.id}/course`, { cookie: dave.cookie });
+    assert.equal(clearCourse.status, 200);
+    assert.equal(clearCourse.json.team.course, null);
 
     // Solo leader Bob leaves Team A -> auto-disbands Team A
     const bobSoloLeave = await req(env, 'POST', '/api/teams/leave', { cookie: bob.cookie, body: {} });

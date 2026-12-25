@@ -77,6 +77,7 @@ const HOME_DEFAULT_SHORTCUTS=['rating','op','random'];
 const HOME_TOOL_LIST=[
  {id:'annual-report',homeId:'homeAnnualReport',shortLabel:'年度报告',label:'年度报告',icon:'',desc:'把这一年的成绩和想说的话做成一张图片',run:()=>typeof window.openAnnualReportDialog==='function'&&window.openAnnualReportDialog()},
  {id:'challenges',homeId:'homeChallenges',shortLabel:'挑战课题',label:'挑战课题',icon:'',desc:'查看进行中的课题，同步成绩或上传截图即可完成',run:()=>typeof window.openChallengesDialog==='function'&&window.openChallengesDialog()},
+ {id:'teams',homeId:'homeTeams',shortLabel:'Team 小队',label:'Team 小队',icon:'',desc:'创建或加入小队，查看队内 3 曲课题、留言板与活跃排行',run:()=>typeof window.openTeamPage==='function'&&window.openTeamPage('my')},
  {id:'rating',homeId:'homeRatingAdvice',shortLabel:'推 Rating',label:'推 Rating',icon:'',desc:'按当前曲库与定数推荐高收益曲目',run:()=>openRecommendations('rating')},
  {id:'op',homeId:'homeOPAdvice',shortLabel:'补 OP',label:'补 OP',icon:'',desc:'排查低达成率与可冲 SSS+ / AJ 谱面',run:()=>openRecommendations('op')},
  {id:'random',homeId:'homeRandomTool',shortLabel:'随机抽曲',label:'随机抽曲',icon:'',desc:'按难度、等级和自己的成绩随机抽几首',run:()=>openRandomSet(3)},
@@ -95,7 +96,7 @@ function isDevSite(){return document.documentElement.dataset.deepchuniDev==='1'|
 function activityEconomyOn(){return session79?.activityEconomy!==false;}
 function isAnnualReportVisible(){return true;}
 if($('#annualReportTopBtn'))$('#annualReportTopBtn').onclick=()=>window.openAnnualReportDialog();
-function visibleHomeTools(){return HOME_TOOL_LIST.filter(t=>(t.id!=='annual-report'||isAnnualReportVisible())&&(t.id!=='challenges'||activityEconomyOn()));}
+function visibleHomeTools(){return HOME_TOOL_LIST.filter(t=>(t.id!=='annual-report'||isAnnualReportVisible())&&(t.id!=='challenges'||activityEconomyOn())&&(t.id!=='teams'||isDevSite()));}
 function homeShortcuts(ids){
  const valid=new Set(visibleHomeTools().map(t=>t.id));
  // const-table 已并入 scores
@@ -635,7 +636,63 @@ function applyEvolution(){
  if(tab==='calculator'&&!$('#toleranceToolButton'))$('#calculatorPage').insertAdjacentHTML('beforeend','<div class="insight-actions"><button class="btn" id="toleranceToolButton">谱面物量与容错</button><button class="btn" id="calculatorAdvice">补 OP</button><button class="btn" id="calculatorImpact">定数变化</button></div>');
  if($('#toleranceToolButton')){$('#toleranceToolButton').onclick=openTolerancePicker;$('#calculatorAdvice').onclick=()=>openRecommendations('op');$('#calculatorImpact').onclick=()=>openVersionImpact().catch(toastToolError);}
  const actOn=activityEconomyOn();
+ const devOn=isDevSite();
  const tabsNav=document.querySelector('nav.tabs');
+ if(devOn&&tabsNav&&!$('#teamTabBtn')){
+  const tb=document.createElement('button');tb.type='button';tb.className='tab';tb.dataset.tab='team';tb.id='teamTabBtn';tb.textContent='Team';tb.onclick=()=>goto('team');
+  const lbBtn=tabsNav.querySelector('[data-tab="leaderboard"]');
+  if(lbBtn)lbBtn.after(tb);else tabsNav.append(tb);
+ }else if(!devOn){$('#teamTabBtn')?.remove();}
+ if(devOn&&!$('#teamPage')){
+  const actPage=$('#activityPage');
+  if(actPage?.parentNode){
+   const sec=document.createElement('section');sec.id='teamPage';sec.className='feature-page team-page';sec.hidden=tab!=='team';
+   actPage.after(sec);
+  }
+ }else if(!devOn){$('#teamPage')?.remove();}
+ const syncSidebarTeamBadge=()=>{
+  const prof=$('#sidebar .profile');
+  if(!prof)return;
+  const info=devOn&&session79?.devTeam?session79.devTeam:null;
+  let el=$('#sidebarTeamBadge');
+  if(!info){el?.remove();return;}
+  const emId=/^(?:rainbow|gold|silver|purple|red|yellow|green|normal)$/.test(String(info.emblem?.id||''))?info.emblem.id:'normal';
+  const accent=/^#[0-9a-f]{6}$/i.test(String(info.themeColor||''))?info.themeColor:'#0ea5e9';
+  if(!el){
+   el=document.createElement('button');el.type='button';el.id='sidebarTeamBadge';
+   el.onclick=()=>window.openTeamPage?.('my');
+   const rr=prof.querySelector('.ratingrow');
+   if(rr)prof.insertBefore(el,rr);else prof.append(el);
+  }
+  el.className='sidebar-team-badge is-emblem-'+emId;
+  el.style.setProperty('--tm-accent',accent);
+  el.title=`所属 Team · ${info.name}（点击进入 Team 主页）`;
+  el.innerHTML=`<span class="stb-tag">${esc(info.tag)}</span><strong class="stb-name">${esc(info.name)}</strong>${info.rank?`<span class="stb-rank">#${Number(info.rank)}</span>`:''}`;
+ };
+ syncSidebarTeamBadge();
+ if(typeof globalThis.DeepChuniRefreshTeam!=='function'){
+  globalThis.DeepChuniRefreshTeam=team=>{
+   if(!session79)return;
+   session79.devTeam=team?{
+    id:team.id,name:team.name,tag:team.tag,themeColor:team.themeColor,role:team.viewerRole||team.role||'member',
+    rank:team.rank??null,totalTeams:team.totalTeams??0,activityScore:team.activityScore??0,
+    memberCount:team.memberCount??0,maxMembers:team.maxMembers??30,activeMemberCount:team.activeMemberCount??0,
+    checkedInToday:Boolean(team.checkedInToday),hasCourse:Boolean(team.hasCourse||team.course),
+    courseTitle:team.courseTitle||team.course?.title||'',emblem:team.emblem||null
+   }:null;
+   syncSidebarTeamBadge();
+   if(tab==='profile')renderHome?.();
+  };
+ }
+ if(devOn&&!globalThis.__dcTeamJoinHandled){
+  const joinCode=new URLSearchParams(location.search).get('teamJoin');
+  if(joinCode&&/^[a-zA-Z0-9]{4,16}$/.test(joinCode.trim())){
+   globalThis.__dcTeamJoinHandled=true;
+   globalThis.__dcPendingTeamJoinCode=joinCode.trim().toUpperCase();
+   try{const u=new URL(location.href);u.searchParams.delete('teamJoin');history.replaceState(null,'',u.pathname+u.search+u.hash);}catch{}
+   queueMicrotask(()=>window.openTeamPage?.('my'));
+  }
+ }
  if(actOn&&tabsNav&&!$('#activityTabBtn')){
   const b=document.createElement('button');b.type='button';b.className='tab';b.dataset.tab='activity';b.id='activityTabBtn';b.textContent='活动与商店';b.onclick=()=>goto('activity');tabsNav.append(b);
  }else if(!actOn){$('#activityTabBtn')?.remove();}
