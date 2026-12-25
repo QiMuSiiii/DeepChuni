@@ -1382,21 +1382,22 @@ const MAP_VERSIONS107=[
  ['origin','ORIGIN / PLUS']
 ];
 
+// One list render looks up hundreds of task songs, so the charts are indexed once and the index is dropped when that render ends.
+let taskSongIndex=null;
+function indexTaskSongs(){
+ if(taskSongIndex)return taskSongIndex;
+ const all=[...(typeof rows!=='undefined'?rows:[]),...getDeletedRows107()],group=key=>{const m=new Map();for(const r of all){const k=key(r);if(m.has(k))m.get(k).push(r);else m.set(k,[r]);}return m;};
+ let titles;
+ taskSongIndex={byId:group(r=>Number(r.id)),get byTitle(){return titles??=group(r=>normalizedAliasText(r.title));}};
+ queueMicrotask(()=>{taskSongIndex=null;});
+ return taskSongIndex;
+}
 function findRowForTaskSong107(taskSong){
  if(!taskSong)return null;
- const allActive=[...(typeof rows!=='undefined'?rows:[]),...getDeletedRows107()];
- if(taskSong.id!=null){
-  const byId=allActive.filter(r=>Number(r.id)===Number(taskSong.id));
-  if(byId.length){
-   return byId.find(r=>r.level_index===3)||byId[byId.length-1];
-  }
- }
- if(taskSong.title){
-  const q=normalizedAliasText(taskSong.title);
-  const byTitle=allActive.filter(r=>normalizedAliasText(r.title)===q);
-  if(byTitle.length)return byTitle.find(r=>r.level_index===3)||byTitle[0];
- }
- return null;
+ const index=indexTaskSongs(),byId=taskSong.id!=null&&index.byId.get(Number(taskSong.id));
+ if(byId)return byId.find(r=>r.level_index===3)||byId[byId.length-1];
+ const byTitle=taskSong.title&&index.byTitle.get(normalizedAliasText(taskSong.title));
+ return byTitle?byTitle.find(r=>r.level_index===3)||byTitle[0]:null;
 }
 
 // Maps the player has unfolded stay open while filtering, paging and adding to 待打.

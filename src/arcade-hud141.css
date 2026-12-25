@@ -3461,7 +3461,9 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .stat-diff-neg108
   color: #fda4af !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .radar-badge108.is-strong,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .stat-diff-pos108,
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .stat-diff-pos108 {
+  color: #34f5b5 !important;
+}
 
 /* 10D. Calculator, Leaderboard & Collection Progress Residual Fixes */
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .target-tolerance91 .is-target91 {
