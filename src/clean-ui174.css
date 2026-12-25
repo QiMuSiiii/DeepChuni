@@ -1160,8 +1160,6 @@ body[data-ui-style="clean"] :is(
   .map-card,
   .guest-demo-tools,
   .footer,
-  .local-community-filters,
-  .external-filters108,
   .table-scroll.community-stat-scroll,
   .local-sample-pagination,
   .lb-my-banner107
@@ -2178,7 +2176,7 @@ html[data-ui-style="clean"] body:not(#_):not(#__):not(#___):not(#____):not(#____
 }
 
 /* v239/v240: LXNS / Mantine Crisp Cards, De-cluttered Utility Strips & Visual Hierarchy */
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____):not(#_____) :is(.panel, #versionPage, #communityPage, #calculatorPage, #gamesPage, #constantTools, #recordsTools, #recordsOptions88, #v105ScopeBar, #filterPanel, #achievementConsole, #categoryExplorer, #comboQueryPanel107, .community-participate-fold, .leaderboard-banner107, .leaderboard-card107, .version-card, .map-card, .guest-demo-tools, .footer, .local-community-filters, .external-filters108, .local-sample-pagination, #homeNextGoals) {
+html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____):not(#_____) :is(.panel, #versionPage, #communityPage, #calculatorPage, #gamesPage, #constantTools, #recordsTools, #recordsOptions88, #v105ScopeBar, #filterPanel, #achievementConsole, #categoryExplorer, #comboQueryPanel107, .community-participate-fold, .leaderboard-banner107, .leaderboard-card107, .version-card, .map-card, .guest-demo-tools, .footer, .local-sample-pagination, #homeNextGoals) {
   background: var(--cu-surface) !important;
   background-image: none !important;
   border: 1px solid var(--cu-border) !important;

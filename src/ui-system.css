@@ -6953,6 +6953,71 @@
     }
   }
 
+  /* 统计数据: what to count on the first line, search and order on the second. The options name themselves, so no captions. */
+  #communityPage .stats-filters:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 6px;
+    margin: 12px 0;
+  }
+
+  #communityPage .stats-filters > * {
+    flex: 1 1 20%;
+    width: auto;
+    min-width: 0;
+    height: 36px;
+    min-height: 36px;
+    margin: 0;
+  }
+
+  #communityPage .stats-filters > select {
+    padding-inline: 8px 2px;
+    font-size: 13px;
+    text-overflow: ellipsis;
+  }
+
+  #communityPage .stats-filters > input {
+    flex-basis: 32%;
+    font-size: 13px;
+  }
+
+  #communityPage .stats-filters > .stats-sort {
+    flex: 0 1 28%;
+  }
+
+  #communityPage .stats-filters > .btn.stats-sort {
+    flex: none;
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+
+  #communityPage .stats-range {
+    margin-top: 12px;
+  }
+
+  #communityPage .local-sample-pagination select {
+    width: auto;
+    min-height: 32px;
+    margin: 0;
+    font-size: 13px;
+  }
+
+  @media (min-width: 1024px) {
+    #communityPage .stats-filters:not([hidden]) {
+      flex-wrap: nowrap;
+    }
+
+    #communityPage .stats-filters > select {
+      flex: 0 0 150px;
+      padding-inline: 10px 6px;
+    }
+
+    /* The column heads sort the table here. */
+    #communityPage .stats-filters > .stats-sort {
+      display: none;
+    }
+  }
+
   /* B-Group: pages without library/constant query row */
   :is(#versionPage, #communityPage, #calculatorPage, #leaderboardPage, #gamesPage, #activityPage) {
     margin: var(--ds-page-gap) 0 0;

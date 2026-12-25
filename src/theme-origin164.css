@@ -1296,11 +1296,8 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPag
   .community-participate-card,
   .community-participate-fold,
   .community-help-fold,
-  .local-community-filters,
   .local-sample-summary,
-  .feature-controls,
-  .external-filters108
-) {
+  .feature-controls) {
   background: linear-gradient(150deg, rgba(33, 11, 17, 0.92) 0%, rgba(22, 8, 12, 0.92) 100%) !important;
   border: 1px solid rgba(250, 204, 21, 0.28) !important;
   color: #ebd8c2 !important;
@@ -2382,8 +2379,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .scorecard[st
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .scorecard .chart-constant,
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .scorecard .cardindex,
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPage label,
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPage label.external-search108 {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPage label {
   color: #ebd8c2 !important;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #trophyProgress .trophy-card.title-locked .title-state88 {

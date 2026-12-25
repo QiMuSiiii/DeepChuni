@@ -2671,7 +2671,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(
   #calculatorPage .calcinputs > label,
   #calculatorPage .calculator-result-detail,
   #calculatorPage .target-tools .feature-controls > label,
-  #communityPage :is(.feature-controls, .community-query-bar, .local-community-filters) label,
+  #communityPage :is(.feature-controls, .community-query-bar) label,
   .detail-score-editor small,
   .score-delete-area p,
   .community-leave-btn
@@ -2704,7 +2704,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(.insight-body
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(
   .insight-scope,
   .insight-controls,
-  #communityPage :is(.feature-controls, .community-query-bar, .local-community-filters),
+  #communityPage :is(.feature-controls, .community-query-bar),
   #communityPage .community-tabs
 ) {
   background: linear-gradient(150deg, rgba(16, 24, 38, 0.92) 0%, rgba(12, 19, 30, 0.92) 100%) !important;
@@ -3714,9 +3714,6 @@ html:root body:not(#_):not(#__) #comboQueryPanel107 :is(.combo-cmd-row107, .comb
     min-width: max-content;
     padding: 0 14px;
     white-space: nowrap;
-  }
-  html:root body:not(#_):not(#__) #communityPage .external-search108 {
-    flex: 2.2 1 150px !important;
   }
   html:root body:not(#_):not(#__) #communityPage .community-b30-range {
     justify-content: flex-start !important;

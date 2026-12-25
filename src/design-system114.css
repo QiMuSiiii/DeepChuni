@@ -577,8 +577,6 @@ body #calculatorPage .calcinputs select {
   font-weight: 700;
 }
 
-/* --- 10. Community / Statistics Page (#communityPage) — Clean Table & Mobile Select Fix --- */
-body #communityPage .local-community-filters,
 body #communityPage .table-scroll {
   background: var(--ds-l2-bg) !important;
   border: 1px solid var(--ds-border-2) !important;
@@ -587,30 +585,6 @@ body #communityPage .table-scroll {
 }
 /* Mobile External Stats dropdowns: custom sleek chevron + balanced 4-column grid so "全分段" / "全部难度" / "全部等级" / "玩家数" NEVER clip */
 @media (max-width: 760px) {
-  body #communityPage .external-frow108 {
-    grid-template-columns: var(--sample-columns, minmax(0, 1.46fr) minmax(0, .87fr) minmax(0, 1.22fr) minmax(0, 1.05fr)) !important;
-    gap: 4px !important;
-  }
-  body #communityPage .external-frow108.external-frow-tools108 {
-    grid-template-columns: minmax(0, 1.32fr) minmax(55px, 0.88fr) minmax(79px, 1.02fr) auto !important;
-    gap: 4px !important;
-  }
-  body #communityPage .external-frow108 select {
-    appearance: none !important;
-    -webkit-appearance: none !important;
-    background-image: var(--ds-chevron), var(--ds-l3-grad) !important;
-    background-repeat: no-repeat, no-repeat !important;
-    background-position: right 3px center, 0 0 !important;
-    background-size: 7px 4px, 100% 100% !important;
-    padding: 0 11px 0 3px !important;
-    font-size: clamp(10px, 3.15vw, 11px) !important;
-    font-weight: 700 !important;
-    letter-spacing: -0.02em;
-  }
-  body #communityPage .external-frow108 label {
-    font-size: 10.5px !important;
-    color: var(--ds-ink-2) !important;
-  }
 }
 body[data-art-theme="mate"] #profilePage .insight-home h2,
 body[data-art-theme="mate"] #profilePage .insight-home h3 {
@@ -1696,11 +1670,8 @@ body[data-art-theme="paradiselost"] #communityPage :is(
   .community-participate-card,
   .community-participate-fold,
   .community-help-fold,
-  .local-community-filters,
   .local-sample-summary,
-  .feature-controls,
-  .external-filters108
-) {
+  .feature-controls) {
   background: rgba(24, 31, 44, 0.86) !important;
   border: 1px solid rgba(84, 198, 172, 0.26) !important;
   color: #d4e8ec !important;
@@ -3699,8 +3670,6 @@ html:root body #communityPage .community-tabs .btn.gold {
 
 /* 17.4 Frosted Tinted Filter Workbenches & Toolbars */
 html:root body #communityPage :is(
-  .external-filters108,
-  .local-community-filters,
   .community-query-bar,
   .community-participate-fold,
   .radar-toolbar105,
@@ -3711,11 +3680,6 @@ html:root body #communityPage :is(
   border: 1px solid rgba(114, 128, 224, 0.30) !important;
   border-radius: 15px !important;
   box-shadow: 0 8px 24px -12px rgba(42, 34, 96, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
-}
-html:root body #communityPage .external-filters108,
-html:root body #communityPage .local-community-filters {
-  padding: 11px 12px !important;
-  margin-bottom: 12px !important;
 }
 html:root body #communityPage .community-participate-fold {
   margin-bottom: 10px !important;
@@ -3957,8 +3921,6 @@ html:root body #gapRadarPanel105 .radar-metric108 {
 /* 17.9 MATE Theme Overrides for #communityPage (Sunburst Warm Amber Glass — Zero Cool-Purple) */
 html:root body[data-art-theme="mate"] #communityPage .community-tabs,
 html:root body[data-art-theme="mate"] #communityPage :is(
-  .external-filters108,
-  .local-community-filters,
   .community-query-bar,
   .community-participate-fold,
   .radar-toolbar105,
@@ -4028,8 +3990,6 @@ html:root body[data-art-theme="mate"] #gapRadarPanel105 .radar-metric108 {
 /* 17.10 PARADISE LOST Dark Smoked Obsidian Neon Overrides for #communityPage */
 html:root body[data-art-theme="paradiselost"] #communityPage .community-tabs,
 html:root body[data-art-theme="paradiselost"] #communityPage :is(
-  .external-filters108,
-  .local-community-filters,
   .community-query-bar,
   .community-participate-fold,
   .radar-toolbar105,
@@ -4514,7 +4474,7 @@ html:root body #communityPage .external-more {
   }
 }
 @media (max-width: 1023px) {
-  html:root body[data-art-theme] #communityPage :is(.section-title, .community-tabs, .local-community-filters,
+  html:root body[data-art-theme] #communityPage :is(.section-title, .community-tabs,
     .radar-toolbar105, .radar-table105, .local-sample-summary, .local-sample-pagination,
     .community-responsive-table tbody tr) {
     backdrop-filter: none !important;

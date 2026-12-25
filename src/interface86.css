@@ -81,12 +81,6 @@
  
  
  body #communityPage :is(#communityResult,#externalTableWrap) .community-responsive-table .community-empty{grid-column:span 12}
- body #communityPage .local-community-filters{
-  grid-template-columns:repeat(3,minmax(0,1fr))!important;
- }
- #communityPage .local-community-filters label{min-width:0!important;width:100%}
- #communityPage .local-community-filters label:nth-child(4){grid-column:span 2}
- #communityPage .local-community-filters :is(select,input){width:100%;min-width:0!important;max-width:100%;box-sizing:border-box}
 }
 @media(max-width:350px){
  
