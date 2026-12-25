@@ -689,6 +689,7 @@ function openProfileCardMaker(options={}){
   if(handle)chooseLayer(Number(handle.dataset.cardIndex),true);
   drag={index:selected,turn:grip==='turn'};track(e);
  };
+ stage.ondragstart=e=>e.preventDefault();// the browser's own drag and drop would cut the movement short
  stage.onpointermove=e=>{
   if(!drag||!pointers.has(e.pointerId))return;
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});

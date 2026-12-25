@@ -212,6 +212,8 @@ html:root body #profileCardMaker {
   position: relative;
   isolation: isolate;
   border-radius: 11px;
+  -webkit-user-select: none;
+  user-select: none;
   background:
     repeating-conic-gradient(rgba(128, 138, 168, 0.10) 0% 25%, transparent 0% 50%) 50% / 14px 14px,
     transparent;

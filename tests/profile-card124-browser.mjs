@@ -88,6 +88,7 @@ try{
  assert.match(await chosen.evaluate(el=>el.style.transform),/rotate\(5deg\)/);
  await dragTo(chosen,[card.x+card.width/2,card.y+card.height/2]);
  await dialog.locator('.cm-exact > summary').click();
+ await dialog.locator('[data-card-layer-select]').selectOption('0');
  const configure=async(selector,value)=>dialog.locator(selector).evaluate((input,value)=>{
   input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));
   input.dispatchEvent(new Event('change',{bubbles:true}));
@@ -217,7 +218,7 @@ try{
   });
   await open();await waitReady();
   assert.equal(await dialog.locator('[data-card-count]').textContent(),'2 个图层');
-  assert.equal(await layer('signature').first().getAttribute('aria-label'),'移动 旧版草稿');
+  assert.match(await layer('signature').first().getAttribute('aria-label'),/^旧版草稿，方向键移动/);
   await close();
  }else await close();
  await page.setViewportSize({width:390,height:844});
