@@ -196,8 +196,11 @@ html:root body #profileCardMaker {
 }
 
 /* Gallery Mat Framing around Live Canvas */
+/* The frame leaves room around the card, so the outline and grips of a sticker over its edge stay visible. */
 .cm-stage-frame {
-  padding: 6px;
+  overflow: hidden;
+  overflow: clip;
+  padding: 24px 16px;
   border-radius: 13px;
   border: 1px solid var(--ds-border-2);
   background:
@@ -208,7 +211,6 @@ html:root body #profileCardMaker {
 .card-maker-stage {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
   border-radius: 11px;
   background:
     repeating-conic-gradient(rgba(128, 138, 168, 0.10) 0% 25%, transparent 0% 50%) 50% / 14px 14px,
@@ -219,6 +221,47 @@ html:root body #profileCardMaker {
   display: block;
   width: 100%;
   height: auto;
+  border-radius: 11px;
+}
+/* The corner grips of the chosen sticker, as in the annual report. */
+#profileCardMaker .card-maker-grip {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: -11px 0 0 -11px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--ds-accent);
+  box-shadow: 0 1px 5px #0f172a80;
+  color: #fff;
+  font: 700 15px/1 var(--ui-font);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: nwse-resize;
+}
+#profileCardMaker .card-maker-grip[hidden] {
+  display: none;
+}
+.card-maker-grip::before {
+  content: "";
+  position: absolute;
+  inset: -11px;
+  border-radius: 50%;
+}
+#profileCardMaker .card-maker-grip[data-card-grip="remove"] {
+  background: #dc2626;
+  cursor: pointer;
+}
+.cm-exact > summary {
+  min-height: 32px;
+  color: var(--ds-accent-text);
+  font-size: 13px;
+  line-height: 32px;
+  cursor: pointer;
 }
 .card-maker-layers {
   position: absolute;
@@ -1096,7 +1139,6 @@ body.lowmotion #profileCardMaker :is(.cm-swatch, .cm-layout-btn, .cm-apply-chip)
     display: none;
   }
   .cm-stage-frame {
-    padding: 3px;
     border-radius: 10px;
   }
   /* Mobile Theme Ribbon: single sleek scrollable strip (saves ~175px of vertical stack!) */

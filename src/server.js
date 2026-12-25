@@ -2917,9 +2917,9 @@ function sanitizeProfileCard236(raw){
    variant,
    font:item.font==='serif'?'serif':'sans',
    color:PROFILE_CARD_COLORS236.has(item.color)?item.color:'',
-   x:Math.round(clamp(item.x,maxW/2,0,maxW)*10)/10,
-   y:Math.round(clamp(item.y,maxH/2,0,maxH)*10)/10,
-   scale:Math.round(clamp(item.scale,1,0.25,2.5)*100)/100,
+   x:Math.round(clamp(item.x,maxW/2,-maxW,2*maxW)*10)/10,
+   y:Math.round(clamp(item.y,maxH/2,-maxH,2*maxH)*10)/10,
+   scale:Math.round(clamp(item.scale,1,0.25,4)*100)/100,
    angle:Math.round(clamp(item.angle,0,-180,180)),
    depth:item.depth==='back'?'back':'front'
   });

@@ -863,20 +863,11 @@ function addLayer(spec){
  draft.layers.push({...layerDefault(),x:.38+offset,y:.4+offset,...spec});
  selected=draft.layers.length-1;changed();editor();dialog.querySelector('.ar-editor-body').scrollTop=0;
 }
-// A sticker may hang over the edge or be larger than the picture. Some of it always stays inside, whatever its angle, so it can be taken hold of again.
 function layerGeometry(l,layout){
  const [W,H]=SIZES[layout],{scale}=l;
  const [w,h]=l.kind==='image'?[256*Math.min(1,l.aspect),256*Math.min(1,1/l.aspect)]:cardLayerSize(l);
- const a=l.angle*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a),hw=w*scale/2,hh=h*scale/2,keep=Math.min(Math.min(W,H)*.08,hw,hh);
- const x=l.x*W,y=l.y*H,corners=[[-1,-1],[1,-1],[1,1],[-1,1]],turn=(u,v)=>[u*cos-v*sin,u*sin+v*cos],back=(dx,dy)=>[dx*cos+dy*sin,dy*cos-dx*sin];
- // Corners of the sticker on the picture, and corners of the area well inside the picture as seen from the sticker.
- const own=corners.map(([i,j])=>{const [dx,dy]=turn(i*hw,j*hh);return [x+dx,y+dy];}),area=corners.map(([i,j])=>back((i<0?keep:W-keep)-x,(j<0?keep:H-keep)-y));
- const beside=(list,k,min,max)=>list.every(p=>p[k]<min)||list.every(p=>p[k]>max);
- let shift=[0,0];
- // When the two do not touch, the shortest way back starts at one of these corners.
- if(beside(own,0,keep,W-keep)||beside(own,1,keep,H-keep)||beside(area,0,-hw,hw)||beside(area,1,-hh,hh))
-  shift=[...own.map(([px,py])=>[clamp(px,keep,W-keep)-px,clamp(py,keep,H-keep)-py]),...area.map(([u,v])=>turn(u-clamp(u,-hw,hw),v-clamp(v,-hh,hh)))].sort((a,b)=>Math.hypot(...a)-Math.hypot(...b))[0];
- return {x:(x+shift[0])/W,y:(y+shift[1])/H,w,h,scale,W,H};
+ const [x,y]=stickerWithin(l.x*W,l.y*H,w*scale,h*scale,l.angle,W,H);
+ return {x:x/W,y:y/H,w,h,scale,W,H};
 }
 function validLayer(l){
  return l.kind!=='part'||(Object.hasOwn(PROFILE_CARD_PARTS,l.variant)&&PROFILE_CARD_PARTS[l.variant].values.includes(l.value));
@@ -886,14 +877,10 @@ function positionHandle(b,l){
  Object.assign(b.style,{left:x*100+'%',top:y*100+'%',width:w*scale/W*100+'%',height:h*scale/H*100+'%',transform:`translate(-50%,-50%) rotate(${l.angle}deg)`});
  if(draft.layers[selected]===l)positionGrips(l);
 }
-// The two grips sit just outside the right corners of the sticker. They never leave the picture or cover each other.
 function positionGrips(l){
  const root=dialog.querySelector('.ar-layers'),{x,y,w,h,scale,W,H}=layerGeometry(l,draft.layout);
- const rw=root.clientWidth,rh=root.clientHeight,a=l.angle*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a);
- const hw=Math.max(18,w*scale/W*rw/2)+8,hh=Math.max(18,h*scale/H*rh/2)+8;
- const at=v=>[clamp(x*rw+hw*cos-v*sin,14,rw-14),clamp(y*rh+hw*sin+v*cos,14,rh-14)],turn=at(hh),remove=at(-hh);
- if(Math.hypot(turn[0]-remove[0],turn[1]-remove[1])<30)remove[1]=turn[1]+(turn[1]>rh/2?-30:30);
- for(const [name,[left,top]] of Object.entries({turn,remove})){const grip=root.querySelector(`[data-ar-grip="${name}"]`);if(grip)Object.assign(grip.style,{left:left+'px',top:top+'px'});}
+ const rw=root.clientWidth,rh=root.clientHeight;
+ for(const [name,[left,top]] of Object.entries(stickerGrips(x*rw,y*rh,w*scale/W*rw,h*scale/H*rh,l.angle,rw,rh,14))){const grip=root.querySelector(`[data-ar-grip="${name}"]`);if(grip)Object.assign(grip.style,{left:left+'px',top:top+'px'});}
 }
 // What the player moves on the picture: a sticker, or what is inside the frame of the open entry.
 const layerTarget=(l,place)=>({l,place,
@@ -932,11 +919,7 @@ function layerHandles(root,focused){
 }
 function selectLayer(index){selected=index;if(activeTab==='decor')editor();handles();}
 function moveLayer(l,x,y){l.x=x;l.y=y;const g=layerGeometry(l,draft.layout);l.x=g.x;l.y=g.y;}
-// Angles snap to a quarter turn when they come close to one.
-function turnLayer(l,scale,angle,range=LAYER_SCALE){
- const quarter=Math.round(angle/90)*90;if(Math.abs(angle-quarter)<4)angle=quarter;
- l.angle=Math.round(((angle+180)%360+360)%360-180);l.scale=clamp(scale,...range);
-}
+function turnLayer(l,scale,angle,range=LAYER_SCALE){l.angle=stickerAngle(angle);l.scale=clamp(scale,...range);}
 // One finger moves a sticker. Its corner grip, or a second finger anywhere, scales and rotates it.
 function bindDrag(root,area){
  const points=new Map(),begin=()=>{drag.from={points:[...points.values()],g:drag.to.where(),angle:drag.to.l.angle};};
@@ -956,13 +939,9 @@ function bindDrag(root,area){
   points.set(e.pointerId,{x:e.clientX,y:e.clientY});
   const {to,rect,turn,from:{points:was,g,angle}}=drag,now=[...points.values()];
   const centre={x:rect.left+g.x*rect.width,y:rect.top+g.y*rect.height};
-  const pair=turn?[[centre,was[0]],[centre,now[0]]]:now.length>1?[was,now]:null;
-  if(pair){
-   const [a,c]=pair.map(([p,q])=>({size:Math.hypot(q.x-p.x,q.y-p.y)||1,angle:Math.atan2(q.y-p.y,q.x-p.x)}));
-   to.turn(g.scale*c.size/a.size,angle+(c.angle-a.angle)*180/Math.PI);
-  }
-  const shift=k=>turn?0:now.reduce((sum,p,i)=>sum+p[k]-was[i][k],0)/now.length;
-  to.move(g.x+shift('x')/rect.width,g.y+shift('y')/rect.height);
+  const by=stickerGesture(was,now,turn?centre:null);
+  if(by.turned)to.turn(g.scale*by.scale,angle+by.angle);
+  to.move(g.x+by.dx/rect.width,g.y+by.dy/rect.height);
   to.place();drag.moved=true;
   if(!drag.frame)drag.frame=requestAnimationFrame(()=>{if(!drag)return;drag.frame=0;drag.to.repaint();});
  };
