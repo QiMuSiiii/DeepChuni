@@ -15,6 +15,8 @@ const storyState139={
  selectedCharKey:'',
  selectedStoryId:'',
  episodeIdx:0,
+ rosterOpen:false, // phones: the list of characters under the picked one
+ factsOpen:null, // null: open where there is room
  reqSeq:0,
  paintSeq:0
 };
@@ -499,6 +501,8 @@ async function paintStoryArchive139(dlg,idx){
   </button>`;
  }).join('');
 
+ const factsOpen=storyState139.factsOpen??matchMedia('(min-width:861px)').matches;
+ const factsHTML=(items,note,avatarId)=>`<div class="story-facts-row">${items.length?`<details class="story-facts"${factsOpen?' open':''}><summary>资料</summary><div class="story-profile-grid139">${items.map(([k,v])=>`<div class="story-profile-cell139"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>${note?`<p class="story-dossier-note139">${esc(note)}</p>`:''}</details>`:''}${avatarId?`<button type="button" class="btn small" data-select-mychara-from-story="${esc(avatarId)}">设为我的角色</button>`:''}</div>`;
  let detailPaneHTML='';
  if(storyState139.tabMode==='worldview'||(!activeSiteOrig&&!activeChar)){
   const wvExtraChars=wv.id===specialWvId?siteOrigList.length:0;
@@ -507,21 +511,17 @@ async function paintStoryArchive139(dlg,idx){
    <div class="story-worldview-pane139">
     <div class="story-wv-hero139">
      <div class="story-wv-hero-meta139">
-      <span class="story-wv-tag139">${esc(wv.tag)} · ${esc(wv.nameJp)}</span>
+      <span class="story-wv-tag139">${esc(wv.nameJp)} · ${wv.characterCount+wvExtraChars} 名角色 · ${(wv.storyCount||0)+wvExtraStories} 篇故事</span>
       <h3>${esc(wv.nameCn)}</h3>
       <p class="story-wv-summary139">${esc(wv.summary)}</p>
-      ${wv.musicStyle?`<p class="story-wv-music139"><b>曲风与创作背景：</b>${esc(wv.musicStyle)}</p>`:''}
-     </div>
-     <div class="story-wv-kpis139">
-      <div class="story-wv-kpi139"><small>${wvExtraChars?'收录角色':'收录官方角色'}</small><b>${wv.characterCount+wvExtraChars}</b></div>
-      <div class="story-wv-kpi139"><small>${wvExtraStories?'收录故事篇章':'完整汉化篇章'}</small><b>${(wv.storyCount||0)+wvExtraStories}</b></div>
+      ${wv.musicStyle?`<p class="story-wv-music139"><b>曲风：</b>${esc(wv.musicStyle)}</p>`:''}
      </div>
     </div>
-    ${wv.chapters?.length?`<div class="story-sec139"><h4>收录章节脉络</h4><div class="story-chip-Cloud139">${wv.chapters.map(ch=>`<span class="story-chapter-chip139">${esc(ch)}</span>`).join('')}</div></div>`:''}
-    ${wv.timeline?.length?`<div class="story-sec139"><h4>世界观纪年与历史年表</h4><div class="story-timeline139">${wv.timeline.map(([era,phase,desc])=>`<article class="story-era-card139"><div class="story-era-head139"><b>${esc(era)}</b><span>${esc(phase)}</span></div><p>${esc(desc)}</p></article>`).join('')}</div></div>`:''}
-    ${wv.glossary?.length?`<div class="story-sec139"><h4>核心设定与专有名词</h4><div class="story-glossary-grid139">${wv.glossary.map(([term,desc])=>`<article class="story-glossary-card139"><b>${esc(term)}</b><p>${esc(desc)}</p></article>`).join('')}</div></div>`:''}
-    ${specialStories.length?`<div class="story-sec139"><h4>特别收录纪事与幕后特辑</h4><div class="story-related-row139">${specialStories.map(sp=>`<button type="button" class="btn small gold" data-open-special-story="${esc(sp.id)}">${esc(sp.titleCn)}（${sp.epCount} 节）</button>`).join('')}</div></div>`:''}
-    ${wv.id===specialWvId&&siteOrigList.length?`<div class="story-sec139"><h4>DeepChuni 原创特别收录</h4><div class="story-related-row139">${siteOrigList.map(so=>`<button type="button" class="btn small gold" data-story-site-orig="${esc(so.id)}">${esc(so.titleCn)}（${so.storyMeta?.epCount||6} 章 · ${esc(so.author||'DeepChuni')} 原创）</button>`).join('')}</div></div>`:''}
+    ${wv.chapters?.length?`<div class="story-sec139"><h4>章节</h4><div class="story-chip-Cloud139">${wv.chapters.map(ch=>`<span class="story-chapter-chip139">${esc(ch)}</span>`).join('')}</div></div>`:''}
+    ${wv.timeline?.length?`<div class="story-sec139"><h4>年表</h4><div class="story-timeline139">${wv.timeline.map(([era,phase,desc])=>`<article class="story-era-card139"><div class="story-era-head139"><b>${esc(era)}</b><span>${esc(phase)}</span></div><p>${esc(desc)}</p></article>`).join('')}</div></div>`:''}
+    ${wv.glossary?.length?`<div class="story-sec139"><h4>名词</h4><div class="story-glossary-grid139">${wv.glossary.map(([term,desc])=>`<article class="story-glossary-card139"><b>${esc(term)}</b><p>${esc(desc)}</p></article>`).join('')}</div></div>`:''}
+    ${specialStories.length?`<div class="story-sec139"><h4>特别篇</h4><div class="story-related-row139">${specialStories.map(sp=>`<button type="button" class="btn small gold" data-open-special-story="${esc(sp.id)}">${esc(sp.titleCn)}（${sp.epCount} 节）</button>`).join('')}</div></div>`:''}
+    ${wv.id===specialWvId&&siteOrigList.length?`<div class="story-sec139"><h4>DeepChuni 原创</h4><div class="story-related-row139">${siteOrigList.map(so=>`<button type="button" class="btn small gold" data-story-site-orig="${esc(so.id)}">${esc(so.titleCn)}（${so.storyMeta?.epCount||6} 章 · ${esc(so.author||'DeepChuni')} 原创）</button>`).join('')}</div></div>`:''}
    </div>
   `;
  }else if(activeSiteOrig){
@@ -546,13 +546,7 @@ async function paintStoryArchive139(dlg,idx){
       <h3 class="story-chara-title139">${esc(activeSiteOrig.titleCn)}</h3>
       ${activeSiteOrig.nameEn?`<p class="story-chara-jp139">${esc(activeSiteOrig.nameEn)} · ${esc(activeSiteOrig.chapter||'DeepChuni 原创外传')} · 作者：${esc(activeSiteOrig.author||'DeepChuni')}</p>`:''}
       ${activeSiteOrig.quotes?.length?`<blockquote class="story-chara-quote139">「${esc(activeSiteOrig.quotes[0])}」</blockquote>`:''}
-      <div class="story-profile-grid139">
-       ${profileItems.map(([k,v])=>`<div class="story-profile-cell139"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}
-      </div>
-      <div class="story-chara-actions139">
-       <button type="button" class="btn small" data-jump-wv-info="${esc(specialWvId)}">查看特别收录总览</button>
-       <button type="button" class="btn small gold" data-select-mychara-from-story="${esc(aid)}">在我的角色中展示</button>
-      </div>
+      ${factsHTML(profileItems,'',aid)}
      </div>
     </div>
     ${episodes.length?`
@@ -616,14 +610,7 @@ async function paintStoryArchive139(dlg,idx){
       <h3 class="story-chara-title139">${esc(activeChar.nameCn||activeChar.nameJp||fullStory?.titleCn||'')}</h3>
       ${(activeChar.nameCn&&activeChar.nameJp&&activeChar.nameCn!==activeChar.nameJp)?`<p class="story-chara-jp139">${esc(activeChar.nameJp)}</p>`:''}
       ${activeQuotes.length?`<blockquote class="story-chara-quote139">「${esc(activeQuotes.join(' '))}」</blockquote>`:''}
-      <div class="story-profile-grid139">
-       ${profileItems.map(([k,v])=>`<div class="story-profile-cell139"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}
-      </div>
-      ${fullStory?.note?`<p class="story-dossier-note139">${esc(fullStory.note)}</p>`:''}
-      <div class="story-chara-actions139">
-       <button type="button" class="btn small" data-jump-wv-info="${esc(charWv.id)}">查看所属世界观年表</button>
-       ${activeChar.avatarId?`<button type="button" class="btn small gold" data-select-mychara-from-story="${esc(activeChar.avatarId)}">在我的角色中展示</button>`:''}
-      </div>
+      ${factsHTML(profileItems,fullStory?.note,activeChar.avatarId)}
      </div>
     </div>
     ${relatedStories.length>1?`
@@ -660,7 +647,7 @@ async function paintStoryArchive139(dlg,idx){
      </div>
     `:`
      <div class="story-no-ep139">
-      <p>该角色为官方公开立绘与台词档案，当前暂未公开长篇文字章节。可点击上方「查看所属世界观年表」了解其所在世界背景，或在左侧切换带章节标记的同世界观角色阅读剧情。</p>
+      <p>这个角色只有立绘和台词，还没有收录故事。</p>
      </div>
     `)}
    </div>
@@ -673,19 +660,20 @@ async function paintStoryArchive139(dlg,idx){
   <div class="story-wv-rail139" role="tablist" aria-label="CHUNITHM 世界观选择">${wvTabsHTML}</div>
   <div class="story-toolbar139">
    <div class="story-mode-switch139" role="group" aria-label="视图模式">
-    <button type="button" class="btn small ${storyState139.tabMode==='worldview'?'gold':''}" data-story-mode="worldview">世界观设定与年表</button>
-    <button type="button" class="btn small ${storyState139.tabMode==='characters'?'gold':''}" data-story-mode="characters">角色立绘与故事 (${totalRosterCount})</button>
+    <button type="button" class="btn small ${storyState139.tabMode==='worldview'?'gold':''}" data-story-mode="worldview">世界观</button>
+    <button type="button" class="btn small ${storyState139.tabMode==='characters'?'gold':''}" data-story-mode="characters">角色 ${totalRosterCount}</button>
    </div>
    <div class="story-filter-controls139">
-    <input type="search" id="storySearchInput139" value="${esc(storyState139.search)}" placeholder="搜索角色中/日文名、关联曲目、章节或画师…" aria-label="搜索角色故事" autocomplete="off">
+    <input type="search" id="storySearchInput139" value="${esc(storyState139.search)}" placeholder="搜索角色、曲名、画师" aria-label="搜索角色故事" autocomplete="off">
     <select id="storyFilterSel139" aria-label="剧情筛选">
      <option value="all" ${storyState139.filterMode==='all'?'selected':''}>全部角色</option>
-     <option value="translated" ${storyState139.filterMode==='translated'?'selected':''}>仅看含完整剧情章节</option>
+     <option value="translated" ${storyState139.filterMode==='translated'?'selected':''}>只看有故事的</option>
     </select>
    </div>
   </div>
   <div class="story-main-grid139">
-   <aside class="story-roster-rail139" aria-label="角色列表">
+   <aside class="story-roster-rail139${storyState139.rosterOpen?' is-open':''}" aria-label="角色列表"${storyState139.tabMode==='worldview'?' data-aside':''}>
+    <button type="button" class="story-roster-pick" id="storyRosterPick" aria-expanded="${storyState139.rosterOpen}"><b>${esc(activeSiteOrig?.titleCn||activeChar?.nameCn||activeChar?.nameJp||'选择角色')}</b><span>${storyState139.rosterOpen?'收起':'换角色'}</span></button>
     <button type="button" class="story-wv-overview-btn139${storyState139.tabMode==='worldview'?' is-active':''}" data-story-mode="worldview">
      <span>世界观总览 · ${esc(wv.nameCn.split('·')[0].trim())}</span>
      <small>背景 · 年表 · 用语</small>
@@ -713,6 +701,7 @@ async function paintStoryArchive139(dlg,idx){
  body.querySelectorAll('[data-story-wv]').forEach(btn=>{
   btn.onclick=()=>{
    storyState139.worldviewId=btn.dataset.storyWv;
+   storyState139.rosterOpen=true;
    storyState139.search='';
    storyState139.selectedCharKey='';
    storyState139.selectedStoryId='';
@@ -725,6 +714,7 @@ async function paintStoryArchive139(dlg,idx){
    const so=idx._siteOrigByKey?.get(btn.dataset.storySiteOrig);
    if(!so)return;
    storyState139.worldviewId=specialWvId;
+   storyState139.rosterOpen=false;
    storyState139.tabMode='characters';
    storyState139.selectedCharKey=so.id;
    storyState139.selectedStoryId=so.storyMeta?.id||so.id;
@@ -750,6 +740,7 @@ async function paintStoryArchive139(dlg,idx){
    const ch=idx._charByKey.get(btn.dataset.storyChar);
    if(!ch)return;
    const resolvedCh=!ch.storyId?resolveCharacterLoreSync139(ch,idx):null;
+   storyState139.rosterOpen=false;
    storyState139.selectedCharKey=ch.key;
    storyState139.selectedStoryId=ch.storyId||ch.relatedStoryIds?.[0]||resolvedCh?.storyMeta?.id||'';
    storyState139.episodeIdx=0;
@@ -806,6 +797,12 @@ async function paintStoryArchive139(dlg,idx){
    }
   };
  });
+ $('#storyRosterPick').onclick=()=>{
+  storyState139.rosterOpen=!storyState139.rosterOpen;
+  paintStoryArchive139(dlg,idx).then(()=>$('#storyRosterPick')?.focus({preventScroll:true}));
+ };
+ const facts=body.querySelector('.story-facts > summary');
+ if(facts)facts.onclick=()=>{storyState139.factsOpen=!facts.parentElement.open;};
  const searchInp=$('#storySearchInput139'),filterSel=$('#storyFilterSel139');
  if(searchInp){
   let timer=0;
@@ -814,6 +811,8 @@ async function paintStoryArchive139(dlg,idx){
    timer=setTimeout(()=>{
     const caret=searchInp.selectionStart;
     storyState139.search=searchInp.value;
+    storyState139.rosterOpen=Boolean(searchInp.value.trim());
+    if(storyState139.rosterOpen)storyState139.tabMode='characters';
     paintStoryArchive139(dlg,idx).then(()=>{
      const nextInp=$('#storySearchInput139');
      if(nextInp){nextInp.focus();try{nextInp.setSelectionRange(caret,caret);}catch{}}
@@ -823,7 +822,7 @@ async function paintStoryArchive139(dlg,idx){
  }
  if(filterSel){
   filterSel.onchange=()=>{
-   storyState139.filterMode=filterSel.value;
+   storyState139.filterMode=filterSel.value;storyState139.rosterOpen=true;
    paintStoryArchive139(dlg,idx);
   };
  }
