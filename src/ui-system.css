@@ -6646,6 +6646,38 @@
     text-decoration: underline;
   }
 
+  /* 单曲详情: the bar takes no room of its own, it lies over the content once the title is gone. */
+  .dt223-name-bar {
+    position: sticky;
+    z-index: 4;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 46px;
+    margin-bottom: -46px;
+    padding: 0 76px 0 14px;
+    background: var(--dt-bg);
+    color: var(--dt-ink);
+    visibility: hidden;
+  }
+
+  .is-scrolled .dt223-name-bar {
+    visibility: visible;
+  }
+
+  .dt223-name-bar > b {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dt223-name-bar > span {
+    flex: none;
+  }
+
   /* 待打清单 */
   .todo-actions {
     display: flex;
