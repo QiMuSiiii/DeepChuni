@@ -25,6 +25,14 @@ try {
     await scroll(0);
     await bar.waitFor({ state: 'hidden' });
   }
+  // Another tab picked while the tabs are stuck shows its first words below them.
+  await page.setViewportSize({ width: 375, height: 480 });
+  for (const tab of await page.locator('.dt223-tab').all()) {
+    await scroll(9999);
+    await tab.click();
+    const [tabs, first] = await Promise.all(['.dt223-tabs-dock', '.dt223-panel:not([hidden]) .dt223-panel-inner > *'].map((sel) => page.locator(sel).first().boundingBox()));
+    assert.ok(first.y >= tabs.y + tabs.height, `${await tab.innerText()}: starts at ${first.y}, tabs end at ${tabs.y + tabs.height}`);
+  }
   assert.deepEqual(errors, []);
   console.log('PASS detail-name-bar-browser');
 } finally { await browser.close(); await server.close(); }

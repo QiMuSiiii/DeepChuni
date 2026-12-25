@@ -747,7 +747,7 @@ function organizeDetailDialog223(box,r){
    else p.hidden='until-found';
   });
   // Keep the tab bar where it is: if it is stuck at the top, show the new panel from its start.
-  bodyArea.scrollTop=Math.min(bodyArea.scrollTop,hero.offsetHeight);
+  bodyArea.scrollTop=Math.min(bodyArea.scrollTop,hero.offsetHeight-nameBar.offsetHeight);
   if(nextId==='history'){
    const chSec=bodyArea.querySelector('#constantHistory143');
    if(chSec&&typeof window.alignConstantHistoryScroll143==='function'){

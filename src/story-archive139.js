@@ -323,6 +323,7 @@ async function openStoryArchive139(initialTarget=null){
  }
  if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
  const seq=++storyState139.reqSeq;
+ storyState139.rosterOpen=false;
  try{
   const idx=await ensureStoryIndex139();
   if(seq!==storyState139.reqSeq||!dlg.open)return;
@@ -764,6 +765,7 @@ async function paintStoryArchive139(dlg,idx){
    storyState139.selectedStoryId=sid;
    storyState139.episodeIdx=0;
    storyState139.tabMode='characters';
+   storyState139.rosterOpen=false;
    paintStoryArchive139(dlg,idx);
   };
  });
