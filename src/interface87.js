@@ -60,7 +60,6 @@ function recordControls87(){
       if(!Number.isFinite(nextVer)||nextVer===Number(constantVersion))return;
       constantVersion=nextVer;
       if($('#constantVersion'))$('#constantVersion').value=String(nextVer);
-      if(typeof saveCloudPreferences105==='function')saveCloudPreferences105();
       changeQueryCatalog();
      };
     }

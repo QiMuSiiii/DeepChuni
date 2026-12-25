@@ -1,3 +1,16 @@
+# v407 · 每个数据源独立记忆曲库与定数版本，并基于真实玩家统计重制演示数据
+
+2026-12-25，基于 v406。
+
+- 变更：
+  - **每个数据源独立绑定与持久化曲库和定数版本**：为每个已绑定数据源在服务端 `sources.preferences` 中独立记忆其曲库（`libraryRegion`）与定数版本（`constantVersion`）。首次绑定时按来源自动赋予默认口径：国服直连、落雪、水鱼默认国服曲库 + 国服定数（`cn` / `24527`），私服卡号（RinNET / ShiroNet / MuNET）与 JSON/CSV 导入等其余数据源默认日服曲库 + 日服定数（`jp` / `25500`），海外直连保持对应区服；用户在成绩页、B50 定数、收藏品进度或含删除曲开关切换后立即保存到该数据源，切源、刷新或换设备重新登录均自动恢复（个人资料编辑不覆盖已存曲库/定数）。
+  - **基于真实玩家实证统计重制演示数据**：参考站内 1,600 名真实玩家各分段群体统计、ChuniSupport/Chunirec 与混合拟合定数，为 3,462 张谱面构建去标识化的游玩热度、B30 推分权重、实测难度偏移与 AJ 友好度向量表（`scripts/build-demo-real-model.mjs`），重构全部演示档案的游玩覆盖率、分档分数/灯级分布、谱面物量物理约束（杜绝物理不可达分数与不合理 FC/AJ/AJC 倒挂）以及最近 50 场游玩记录（不再全为 WORLD'S END），使 15.8 / 16.0 / 17.1 及银/金/白金/虹/虹极底演示档案的 B50、OP%、高难魔王曲与低难度成绩均贴近真实玩家水平。
+- 验证：
+  - 新增端到端浏览器测试 `tests/source-catalog-preferences-browser.mjs` 验证全来源默认口径、逐源切换持久化、资料保存不覆写及跨设备零缓存重登恢复；扩充 `tests/demo46.mjs` 校验真实游玩分布、基础难度均分、魔王曲单调性与最近游玩构成。
+  - 通过三端构建、`verify-release`、`dx:doctor`、`debt-check` 及 `demo-records-browser`、`official-plate-colors-browser`、`regional-catalog-courses-browser`、`account-preferences-browser`、`shironet/munet/rinnet`、`annual-report-values-browser`、`plate-progress-browser` 等全套单测与浏览器回归。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站。无数据库迁移，NoneBot 插件无需更新。
+- 已知限制：无新增。
+
 # v406 · 课题通关墙统一显示最高达成档位称号并展示玩家底板
 
 2026-12-25，基于 v405。

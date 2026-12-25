@@ -69,7 +69,78 @@ function requireScores(){
 }
 function emptyAccount(){return {key:'empty-'+siteUser.id,ownerId:siteUser.id,empty:true,player:{name:siteUser.display_name,rating:null,rating_possession:'normal'},scores:[],recents:[],time:Date.now(),meta:{provider:'尚未绑定数据源',version:baseCatalog?.meta.version||catalog?.meta.version||24000,warnings:[]}};}
 function applyAccessUI(){$('#demoBtn').hidden=!!siteUser;$('#bindBtn').textContent='绑定数据源';if(typeof renderDemoControls==='function')renderDemoControls();if($('#bindDialog').open&&!siteUser)$('#bindDialog').close();}
-function handleSignedOut(){if(typeof lastFileImport!=='undefined')lastFileImport=null;$('#fileImportReceipt')?.remove();if(window.idbCache105?.clearAllSources)window.idbCache105.clearAllSources().catch(()=>{});manualScores=[];siteUser=null;window.__dcCloudProfileCard236=null;cloudSources=[];quickSyncSourceId=null;accounts=accounts.filter(a=>!a.sourceId);setAccountBtnLabel('登录 / 注册');$('#tokenInput').value='';syncMessage='';if(catalog)activate(demoAccount());applyAccessUI();renderAccountCenter();}
+const SOURCE_CATALOG_PREFS_KEY='chuni-source-catalog-prefs';
+function readLocalSourceCatalogPref(k){
+ if(!k)return null;
+ const e=read(SOURCE_CATALOG_PREFS_KEY,{})?.[String(k)];
+ if(!e||typeof e!=='object')return null;
+ const r=normalizeSavedLibraryRegion(e.libraryRegion),v=normalizeSavedConstantVersion(e.constantVersion);
+ return r||v?{libraryRegion:r,constantVersion:v}:null;
+}
+function writeLocalSourceCatalogPref(k,reg,ver){
+ const r=normalizeSavedLibraryRegion(reg),v=normalizeSavedConstantVersion(ver);
+ if(!k||(!r&&!v))return;
+ try{const p=read(SOURCE_CATALOG_PREFS_KEY,{});localStorage.setItem(SOURCE_CATALOG_PREFS_KEY,JSON.stringify({...(p&&typeof p==='object'?p:{}),[String(k)]:{...(r?{libraryRegion:r}:{}),...(v?{constantVersion:v}:{})}}));}catch{}
+}
+function resolveSourceCatalogPreference(a){
+ if(!a)return null;
+ const wantDel=Boolean(typeof window!=='undefined'&&window.readDefaultIncludeDeleted313?.());
+ if(a.sourceId){
+  const cs=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(a.sourceId)):null;
+  const def=defaultCatalogForSourceProvider(a.provider||cs?.provider||'',a,wantDel);
+  const pR=normalizeSavedLibraryRegion(a.preferences?.libraryRegion),pV=normalizeSavedConstantVersion(a.preferences?.constantVersion);
+  const cR=normalizeSavedLibraryRegion(cs?.libraryRegion),cV=normalizeSavedConstantVersion(cs?.constantVersion);
+  const lP=!pR&&!cR&&!pV&&!cV?readLocalSourceCatalogPref(a.key):null;
+  const reg=pR||cR||lP?.libraryRegion||def.libraryRegion,base=parseLibraryRegion164(reg).base;
+  return {libraryRegion:reg,constantVersion:pV||cV||lP?.constantVersion||defaultConstantVersion(base),saved:Boolean(pR||cR||pV||cV||lP)};
+ }
+ if(a.empty&&siteUser){
+  const pR=normalizeSavedLibraryRegion(siteUser.preferences?.libraryRegion),pV=normalizeSavedConstantVersion(siteUser.preferences?.constantVersion);
+  const reg=pR||composeLibraryRegion164('cn',wantDel);
+  return {libraryRegion:reg,constantVersion:pV||defaultConstantVersion(parseLibraryRegion164(reg).base),saved:Boolean(pR||pV)};
+ }
+ const nextJc=a.jsonCatalog||a.meta?.jsonCatalog||null,prevJc=current?.jsonCatalog||current?.meta?.jsonCatalog||null;
+ if(nextJc||prevJc){
+  const lP=nextJc?readLocalSourceCatalogPref(a.key):null;
+  if(lP?.libraryRegion){
+   const base=parseLibraryRegion164(lP.libraryRegion).base;
+   return {libraryRegion:lP.libraryRegion,constantVersion:lP.constantVersion||defaultConstantVersion(base),saved:true};
+  }
+  const p=parseLibraryRegion164(nextJc||'cn');
+  return {libraryRegion:composeLibraryRegion164(p.base,Boolean(p.includeDeleted||wantDel)),constantVersion:defaultConstantVersion(p.base),saved:false};
+ }
+ return null;
+}
+let sourceCatalogSaveChain=Promise.resolve();
+function persistActiveSourceCatalogPref(){
+ const reg=normalizeSavedLibraryRegion(libraryRegion),ver=normalizeSavedConstantVersion(constantVersion);
+ if(!reg||!ver)return;
+ if(current?.sourceId){
+  const sid=current.sourceId,acctRef=current;
+  writeLocalSourceCatalogPref(acctRef.key,reg,ver);
+  acctRef.preferences={...(acctRef.preferences||{}),libraryRegion:reg,constantVersion:ver};
+  const cs=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(sid)):null;
+  if(cs){cs.libraryRegion=reg;cs.constantVersion=ver;}
+  const body=JSON.stringify({libraryRegion:reg,constantVersion:ver});
+  sourceCatalogSaveChain=sourceCatalogSaveChain.then(async()=>{
+   try{
+    const res=await fetch('/api/sources/'+encodeURIComponent(sid)+'/preferences',{method:'PATCH',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body});
+    if(res?.ok){
+     const d=await res.json().catch(()=>null);
+     if(d?.prefSig){if(acctRef.sourceId===sid)acctRef.prefSig=d.prefSig;const c=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(sid)):null;if(c)c.prefSig=d.prefSig;}
+     if(window.idbCache105?.invalidateSource)await window.idbCache105.invalidateSource(sid).catch(()=>{});
+    }
+   }catch{}
+  });
+  if(typeof saveCloudPreferences105==='function')saveCloudPreferences105({libraryRegion:reg,constantVersion:ver,defaultIncludeDeleted:parseLibraryRegion164(reg).includeDeleted});
+ }else if(siteUser&&current?.empty){
+  siteUser.preferences={...(siteUser.preferences||{}),libraryRegion:reg,constantVersion:ver};
+  if(typeof saveCloudPreferences105==='function')saveCloudPreferences105({libraryRegion:reg,constantVersion:ver});
+ }else if(current?.key&&!isDemo(current)&&!previewIdentity197(current)){
+  writeLocalSourceCatalogPref(current.key,reg,ver);
+ }
+}
+function handleSignedOut(){if(typeof lastFileImport!=='undefined')lastFileImport=null;$('#fileImportReceipt')?.remove();if(window.idbCache105?.clearAllSources)window.idbCache105.clearAllSources().catch(()=>{});manualScores=[];siteUser=null;window.__dcCloudProfileCard236=null;cloudSources=[];quickSyncSourceId=null;accounts=accounts.filter(a=>!a.sourceId);libraryRegion=composeLibraryRegion164('cn',Boolean(typeof window!=='undefined'&&window.readDefaultIncludeDeleted313?.()));constantVersion=defaultConstantVersion('cn');try{localStorage.setItem('chuni-constant-version',String(constantVersion));}catch{}queryCatalog=queryCatalogCache.get(libraryRegion+':'+constantVersion)||null;activeQueryKey='';queryBusy=false;queryError='';queryRequestId++;setAccountBtnLabel('登录 / 注册');$('#tokenInput').value='';syncMessage='';if(catalog)activate(demoAccount());applyAccessUI();renderAccountCenter();}
 // `linked`: the source was just bound, which also makes it the chosen one.
 // Why the saved scores did not open, in the player's terms: what went wrong, then what to do. They are read from this site, not from LXNS or Diving-Fish.
 function sourceLoadHelp(e){
@@ -176,16 +247,19 @@ function activate(a,chosen=true){
  if(!baseCatalog)baseCatalog=catalog;if(catalog!==baseCatalog){catalog=baseCatalog;makeCharts();setupFilters();}
  const wantQKey139=libraryRegion+':'+constantVersion;
  if(queryCatalog?.meta?.queryKey!==wantQKey139)queryCatalog=queryCatalogCache.get(wantQKey139)||null;
- const nextJsonCat=a.jsonCatalog||a.meta?.jsonCatalog||null;
- const prevJsonCat=current?.jsonCatalog||current?.meta?.jsonCatalog||null;
- if(nextJsonCat||prevJsonCat){
-  const jc=nextJsonCat||'cn';
-  const parsedJc=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(jc):{base:jc==='jp'||jc==='jp_all'?'jp':'cn',includeDeleted:jc==='jp_all'||jc==='cn_all'||jc==='intl_all'};
-  const wantDel=Boolean(parsedJc.includeDeleted||(typeof window!=='undefined'&&window.readDefaultIncludeDeleted313?.()));
-  libraryRegion=typeof composeLibraryRegion164==='function'?composeLibraryRegion164(parsedJc.base,wantDel):(wantDel?parsedJc.base+'_all':parsedJc.base);
-  constantVersion=defaultConstantVersion(parsedJc.base);
-  queryCatalog=queryCatalogCache.get(libraryRegion+':'+constantVersion)||null;
-  activeQueryKey='';queryBusy=false;queryError='';queryRequestId++;
+ const sourceCat=resolveSourceCatalogPreference(a);
+ if(sourceCat){
+  if(sourceCat.libraryRegion!==libraryRegion||sourceCat.constantVersion!==constantVersion){
+   libraryRegion=sourceCat.libraryRegion;constantVersion=sourceCat.constantVersion;
+   try{localStorage.setItem('chuni-constant-version',String(constantVersion));}catch{}
+   if(typeof applyVisualTheme==='function')applyVisualTheme();
+   queryCatalog=queryCatalogCache.get(libraryRegion+':'+constantVersion)||null;
+   activeQueryKey='';queryBusy=false;queryError='';queryRequestId++;
+  }
+  const srcDel=parseLibraryRegion164(libraryRegion).includeDeleted;
+  if($('#includeDeletedToggle164'))$('#includeDeletedToggle164').checked=srcDel;
+  if($('#comboIncludeDeletedToggle313'))$('#comboIncludeDeletedToggle313').checked=srcDel;
+  if(a.sourceId&&sourceCat.saved)writeLocalSourceCatalogPref(a.key,libraryRegion,constantVersion);
  }
  if(chosen&&a.sourceId)rememberSource(a.sourceId);
  const prior=current?.key;current=a;demo=isDemo(a);full=!a.partial;setRows();
@@ -1372,15 +1446,23 @@ function profileEditor(){const initDevEq=siteUser&&!isDemo(current)&&typeof acti
   btn.onclick=()=>{if(btn.disabled)return;boardSelect.value=btn.dataset.boardChip238;syncBoardDraft();};
  });
  if($('#avatarUploadTrigger238'))$('#avatarUploadTrigger238').onclick=()=>$('#avatarUpload')?.click();
- let trophyPickerCtrl297=null;
+ let trophyPickerCtrl297=null,trophyPickerLoading=false,pendingTrophySlot=0;
+ if(typeof setupTrophyPicker109!=='function'&&typeof window.ensureChunk198==='function')window.ensureChunk198('trophy-picker').catch(()=>{});
  const toggleTrophyBtn238=$('#toggleTrophyPicker238'),trophyDrawer238=$('#trophyPickerDrawer238');
- const openTrophyDrawer297=slotIdx=>{
+ const openTrophyDrawer297=async slotIdx=>{
+  if(typeof slotIdx==='number')pendingTrophySlot=slotIdx;
   if(trophyDrawer238&&trophyDrawer238.hidden){
    trophyDrawer238.hidden=false;
    if(toggleTrophyBtn238){toggleTrophyBtn238.setAttribute('aria-expanded','true');toggleTrophyBtn238.textContent='收起称号列表 ▴';}
   }
   if(!trophyPickerCtrl297){
-   trophyPickerCtrl297=setupTrophyPicker109(available,current,slotIdx);
+   if(typeof setupTrophyPicker109!=='function'&&typeof window.ensureChunk198==='function'){
+    if(trophyPickerLoading)return;
+    trophyPickerLoading=true;
+    try{await window.ensureChunk198('trophy-picker');}finally{trophyPickerLoading=false;}
+    if(!$('#profileEditorBody')||trophyDrawer238?.hidden)return;
+   }
+   if(typeof setupTrophyPicker109==='function')trophyPickerCtrl297=setupTrophyPicker109(available,current,pendingTrophySlot);
   }else if(typeof slotIdx==='number'&&typeof trophyPickerCtrl297.setSlot==='function'){
    trophyPickerCtrl297.setSlot(slotIdx);
   }
@@ -1541,7 +1623,7 @@ function renderVersionPage(){
   const regBase=plateRegionBase();
   $('#versionPage').innerHTML=`<div class="section-title version-heading"><h2>收藏品进度</h2>${subTabsHTML}<div class="version-trophy-controls120"><label>曲库 <select id="plateRegion" aria-label="底板进度曲库"><option value="cn" ${regBase==='cn'?'selected':''}>国服</option><option value="intl" ${regBase==='intl'?'selected':''}>国际服</option><option value="jp" ${regBase==='jp'?'selected':''}>日服</option></select></label></div></div><section id="versionPlateHost" class="version-plate-host"></section>`;
   $$('#versionPage [data-ver-subtab]').forEach(b=>b.onclick=()=>{versionSubTab120=b.dataset.verSubtab;renderVersionPage();});
-  $('#plateRegion').onchange=e=>{libraryRegion=e.target.value;constantVersion=defaultConstantVersion(libraryRegion);changeQueryCatalog();};
+  $('#plateRegion').onchange=e=>{const nextBase=e.target.value,curDel=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion).includeDeleted:false;libraryRegion=typeof composeLibraryRegion164==='function'?composeLibraryRegion164(nextBase,curDel):nextBase;constantVersion=defaultConstantVersion(nextBase);changeQueryCatalog();};
   mountPlateProgress($('#versionPlateHost'),regBase);
   return;
  }
@@ -1554,7 +1636,7 @@ function renderVersionPage(){
  const regBase=plateRegionBase();ensureVersionProgressSource();const names=[...new Set(activeVersionTrophies().map(t=>t.name.replace(/^(Spirit|Tribute|Legend) of /,'')))];if(!names.includes(trophyVersionName))trophyVersionName=names[names.length-1]||'';
  $('#versionPage').innerHTML=`<div class="section-title version-heading"><h2>收藏品进度</h2>${subTabsHTML}<div class="version-trophy-controls120"><label>曲库 <select id="versionRegion" aria-label="收藏品进度曲库">${[['cn','国服'],['intl','国际服'],['jp','日服']].map(([v,n])=>`<option value="${v}" ${v===regBase?'selected':''}>${n}</option>`).join('')}</select></label><label>版本 <select id="trophyVersion" aria-label="称号版本">${names.map(n=>`<option ${n===trophyVersionName?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div></div><div id="trophyProgress" class="trophy-grid title-choices" role="group" aria-label="选择称号档位"></div><section id="trophySongProgress"></section>`;
  $$('#versionPage [data-ver-subtab]').forEach(b=>b.onclick=()=>{versionSubTab120=b.dataset.verSubtab;renderVersionPage();});
- $('#versionRegion').onchange=e=>{libraryRegion=e.target.value;constantVersion=defaultConstantVersion(libraryRegion);trophyDetailId=null;trophyDifficulty='3';trophyPage=1;changeQueryCatalog();};
+ $('#versionRegion').onchange=e=>{const nextBase=e.target.value,curDel=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion).includeDeleted:false;libraryRegion=typeof composeLibraryRegion164==='function'?composeLibraryRegion164(nextBase,curDel):nextBase;constantVersion=defaultConstantVersion(nextBase);trophyDetailId=null;trophyDifficulty='3';trophyPage=1;changeQueryCatalog();};
  if(!versionProgressSource()){$('#trophyProgress').innerHTML=versionCatalogError?`<p role="status">${esc(versionCatalogError)} <button id="retryVersionCatalog" class="btn">重试</button></p>`:`<p role="status">正在读取${regBase==='intl'?'国际服':'日服'}收藏品进度…</p>`;if($('#retryVersionCatalog'))$('#retryVersionCatalog').onclick=()=>{versionCatalogError='';renderVersionPage();};return;}
  if(!names.length){$('#trophyProgress').textContent='称号条件正在读取，暂不判定达成';return}$('#trophyVersion').onchange=e=>{trophyVersionName=e.target.value;trophyDetailId=null;trophyDifficulty='3';trophyPage=1;renderTrophies()};renderTrophies();
 }
@@ -2008,7 +2090,7 @@ function syncQueryCatalogEpoch180(){
  if(typeof boardVerifyCache108==='object'&&boardVerifyCache108){boardVerifyCache108={key:'',value:'none'};}
  return cur;
 }
-function changeQueryCatalog(){versionCatalogError='';try{localStorage.setItem('chuni-constant-version',String(constantVersion));}catch{}if(typeof applyVisualTheme==='function')applyVisualTheme();queryCatalog=null;queryBusy=false;queryError='';activeQueryKey='';queryRequestId++;goalKeys=null;page=1;render();}
+function changeQueryCatalog(opts={}){versionCatalogError='';try{localStorage.setItem('chuni-constant-version',String(constantVersion));}catch{}if(opts?.persist!==false&&typeof persistActiveSourceCatalogPref==='function')persistActiveSourceCatalogPref();if(typeof applyVisualTheme==='function')applyVisualTheme();queryCatalog=null;queryBusy=false;queryError='';activeQueryKey='';queryRequestId++;goalKeys=null;page=1;render();}
 async function catalogQuery(region,version,extra=''){return unpackCatalog(await api('/api/catalog/query?region='+region+'&constantVersion='+version+extra+'&cols=1'));}
 async function chunirecQuery(rev=''){const data=await api('/api/community/chunirec?'+(rev?'v='+encodeURIComponent(rev)+'&':'')+'cols=1');return Array.isArray(data.charts)?data:{...data,charts:unpackRows(data.charts)};}
 async function fetchQueryCatalog(region,version){
@@ -2062,7 +2144,7 @@ async function manualScoreEditor(initial=null){
      else{const item={id,level_index,score,full_combo:combo,manual:true};if(idx>=0)manualScores[idx]=item;else manualScores.push(item);}
      try{sessionStorage.setItem('chuni-guest-manual-scores',JSON.stringify(manualScores));}catch{}
     }
-    if(!remove&&!cnIds.has(id)&&libraryRegion==='cn'){libraryRegion='jp';constantVersion=jpVer;queryCatalog=data;queryError='';queryBusy=false;queryRequestId++;}
+    if(!remove&&!cnIds.has(id)&&libraryRegion==='cn'){libraryRegion='jp';constantVersion=jpVer;queryCatalog=data;queryError='';queryBusy=false;queryRequestId++;if(typeof persistActiveSourceCatalogPref==='function')persistActiveSourceCatalogPref();}
     setRows();render();dialog.close();toast(remove?'已移除手动成绩':'成绩已保存');
    }catch(e){$('#manualScoreStatus').textContent=e.message;}finally{button.disabled=false;}
   };
