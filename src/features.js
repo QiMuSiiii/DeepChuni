@@ -461,7 +461,7 @@ function choiceFilters(root){
   }
   const label=select.selectedOptions[0]?.textContent||name;
   button.textContent=label;button.setAttribute('aria-label',label===name?name:name+'：'+label);
-  button.classList.toggle('is-set',select.selectedIndex>0);
+  button.classList.toggle('is-set',select.selectedIndex>0);button.hidden=select.hidden;
  }
 }
 function toggleChoices(root,select,button){

@@ -139,7 +139,7 @@ async function openRecommendations(kind='op'){
    cache=sortMode==='random'?(kind==='rating'?randomizeRatingAdvice(base,randomFor):weightedAdviceOrder(base,opRecommendationWeight99,randomFor)):sortAdvice91(base,kind,sortMode,sortDirection);
    cacheKey=stamp;
   }
-  paintFilters(base);
+  paintFilters(base);choiceFilters(d.querySelector('.advice-filters'));
   $('#adviceDirection91').disabled=sortMode==='random';$('#adviceDirection91').textContent=sortDirection===1?'↑ 升序':'↓ 降序';$('#adviceReroll').hidden=sortMode!=='random';
   $('#adviceSettingsHint93').textContent=[sortMode==='random'?'':sortChoices.find(([id])=>id===sortMode)[1]+(sortDirection===1?'升序':'降序'),!rating&&(minC!==opAdviceMinConst(all)||maxC!==16)?`定数 ${minC.toFixed(1)}–${maxC.toFixed(1)}`:'',search?'搜索中':'',useFilters?'乐曲成绩页筛选':''].filter(Boolean).join(' · ');
   const hasFilter=diff||level||pool||search||useFilters;

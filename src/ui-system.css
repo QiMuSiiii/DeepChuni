@@ -1240,12 +1240,8 @@
     margin: 14px 0 8px;
   }
 
-  .rival-views select {
-    width: auto;
-    min-height: 36px;
+  .rival-views > .choice-btn {
     height: 36px;
-    padding-block: 0;
-    font-size: 13px;
   }
 
   .rival-scores em {
@@ -6223,14 +6219,28 @@
     padding-right: 62px;
   }
 
-  .advice-filters > select {
-    width: 100%;
+  .advice-filters > .choice-btn {
     min-width: 0;
     height: 32px;
-    min-height: 32px;
-    margin: 0;
-    padding: 0 4px 0 8px;
+    padding: 0 8px;
     font-size: 12px;
+  }
+
+  /* The options take the whole width below the row. */
+  .advice-filters > .choice-panel {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-right: -62px;
+  }
+
+  .rival-views > .choice-panel,
+  .radar-filter-row105 > .choice-panel {
+    grid-column: 1 / -1;
+  }
+
+  .radar-filter-row105 > .choice-btn {
+    min-width: 0;
+    height: 36px;
   }
 
   .advice-more > summary {
@@ -6997,6 +7007,10 @@
     font-size: 13px;
     white-space: nowrap;
     cursor: pointer;
+  }
+
+  .choice-btn[hidden] {
+    display: none;
   }
 
   .choice-btn::after {

@@ -952,7 +952,7 @@ async function openRivalCompare199(opts={}){
     ${line('Rating',me.rating,rival.rating,n=>fixed198(n,2))}
     ${line('玩家 OP',me.op,rival.op,n=>opFixed198(n,2))}
    </section>
-   <div class="rival-views"><div class="ui-seg" role="group" aria-label="查看">${[['behind','能反超'],['ahead','我领先'],['all','分布图']].map(([v,label])=>`<button type="button" data-rival-view="${v}" aria-pressed="${v===view}">${label}</button>`).join('')}</div><select id="rivalLevel" aria-label="等级"><option value="">全部等级</option>${RIVAL_LEVELS.map(v=>`<option${v===level?' selected':''}>${v}</option>`).join('')}</select></div>
+   <div class="rival-views"><div class="ui-seg" role="group" aria-label="查看">${[['behind','能反超'],['ahead','我领先'],['all','分布图']].map(([v,label])=>`<button type="button" data-rival-view="${v}" aria-pressed="${v===view}">${label}</button>`).join('')}</div><select id="rivalLevel" aria-label="等级"><option value="">等级</option>${RIVAL_LEVELS.map(v=>`<option${v===level?' selected':''}>${v}</option>`).join('')}</select></div>
    ${view==='all'?(summary.total?`${rivalScatterSvg(compare)}<div class="course-rows" id="rivalDot"><p class="note">点一个圆点，看是哪首歌。${summary.total>compare.pairs.length?`只画出分数最高的 ${compare.pairs.length} 张。`:''}</p></div>`:'<p class="insight198-empty">没有共同打过的谱面。</p>')
     :list.length?`<div class="course-rows">${list.map(it=>rowHTML(it,rows)).join('')}</div>${view==='behind'&&list.length>1?`<button type="button" class="btn small" id="rivalTodoAll">前 ${Math.min(5,list.length)} 首加入待打</button>`:''}`
     :`<p class="insight198-empty">${!summary.total?'没有共同打过的谱面。':view==='behind'?'这里没有输给对方的谱面。':'这里还没有赢过对方的谱面。'}</p>`}`;
@@ -984,6 +984,7 @@ async function openRivalCompare199(opts={}){
    catch(error){toast(error.message);}
   };
   if(!compare)return;
+  choiceFilters(body.querySelector('.rival-views'));
   body.querySelector('#rivalLevel').onchange=event=>{level=event.target.value;loadCompare();};
   body.querySelectorAll('[data-rival-view]').forEach(b=>b.onclick=()=>{view=b.dataset.rivalView;paint();body.querySelector(`[data-rival-view="${view}"]`).focus();});
   const wireRows=root=>{

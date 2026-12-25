@@ -3073,7 +3073,7 @@ async function loadGapRadarLocal106(){
 function radarLevelOptions106(sourceRows=rows){
  const order=lv=>{const s=String(lv||'');const m=/^(\d+)(\+)?$/.exec(s);return m?Number(m[1])*2+(m[2]?1:0):-1;};
  const uniq=[...new Set((sourceRows||[]).filter(r=>r.level_index!==5).map(r=>r.level).filter(Boolean))].sort((a,b)=>order(b)-order(a));
- return '<option value="all">LV: 全部</option>'+uniq.map(lv=>`<option value="${esc(lv)}">LV ${esc(lv)}</option>`).join('');
+ return '<option value="all">等级</option>'+uniq.map(lv=>`<option value="${esc(lv)}">${esc(lv)}</option>`).join('');
 }
 async function renderGapRadarPanel105(){
  const root=$('#communityPage');if(!root)return;
@@ -3176,9 +3176,9 @@ async function renderGapRadarPanel105(){
    <button type="button" class="btn small ${radarMode105==='strong'?'gold':''}" data-radar-mode="strong" aria-pressed="${radarMode105==='strong'}">我的优势曲目</button>
   </div>
   <div class="radar-filter-row105" role="group" aria-label="难度、等级与排序筛选">
-   <select id="radarDiffSel105" aria-label="谱面难度筛选"><option value="all">难度: 全部</option><option value="3">MASTER</option><option value="4">ULTIMA</option><option value="2">EXPERT</option><option value="1">ADVANCED</option><option value="0">BASIC</option></select>
-   <select id="radarLevelSel106" aria-label="LV 难度筛选">${radarLevelOptions106(radarRows)}</select>
-   <select id="radarSortSel106" aria-label="雷达排序方式"><option value="constant_desc">按定数降序</option><option value="gap_desc">按差距程度</option><option value="constant_asc">按定数升序</option></select>
+   <select id="radarDiffSel105" aria-label="难度"><option value="all">难度</option><option value="3">MASTER</option><option value="4">ULTIMA</option><option value="2">EXPERT</option><option value="1">ADVANCED</option><option value="0">BASIC</option></select>
+   <select id="radarLevelSel106" aria-label="等级">${radarLevelOptions106(radarRows)}</select>
+   <select id="radarSortSel106" aria-label="排序"><option value="constant_desc">按定数降序</option><option value="gap_desc">按差距程度</option><option value="constant_asc">按定数升序</option></select>
   </div>
  </div>
  <div class="v105-list radar-list105">${items.map(renderRadarCard108).join('')||'<p class="empty">'+emptyTip+'</p>'}</div>`;
@@ -3186,6 +3186,7 @@ async function renderGapRadarPanel105(){
  if($('#radarDiffSel105')){$('#radarDiffSel105').value=radarDiff105;$('#radarDiffSel105').onchange=e=>{radarDiff105=e.target.value;renderGapRadarPanel105();};}
  if($('#radarLevelSel106')){$('#radarLevelSel106').value=radarLevel106;if($('#radarLevelSel106').value!==radarLevel106){radarLevel106='all';$('#radarLevelSel106').value='all';}$('#radarLevelSel106').onchange=e=>{radarLevel106=e.target.value;renderGapRadarPanel105();};}
  if($('#radarSortSel106')){$('#radarSortSel106').value=radarSort106;$('#radarSortSel106').onchange=e=>{radarSort106=e.target.value;renderGapRadarPanel105();};}
+ choiceFilters(panel.querySelector('.radar-filter-row105'));
  panel.querySelectorAll('[data-radar-src]').forEach(b=>b.onclick=()=>{if(!b.disabled){radarTabView105=b.dataset.radarSrc;renderGapRadarPanel105();}});
  panel.querySelectorAll('[data-radar-mode]').forEach(b=>b.onclick=()=>{radarMode105=b.dataset.radarMode;renderGapRadarPanel105();});
  panel.querySelectorAll('[data-radar-detail]').forEach(b=>b.onclick=()=>{const [sid,di]=b.dataset.radarDetail.split(':').map(Number),r=itemMap.get(b.dataset.radarDetail)||rowByKey105(sid,di);if(r)detail(r);});

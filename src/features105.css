@@ -199,13 +199,6 @@ dialog .todo-btn105,.todo-btn105{width:auto;margin-top:0;flex:0 0 auto;font-size
 .radar-src-row105,.radar-mode-row106{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0!important;width:100%}
 .radar-src-row105>.btn,.radar-mode-row106>.btn{width:100%!important;min-width:0!important;justify-content:center!important;padding:6px 8px!important;font-size:12px!important;min-height:36px!important}
 .radar-filter-row105{display:grid!important;grid-template-columns:minmax(0,.95fr) minmax(0,.82fr) minmax(0,1.23fr);gap:6px;align-items:stretch;width:100%;margin:0}
-.radar-filter-row105>.btn,.radar-filter-row105>select{
- width:100%!important;min-width:0!important;max-width:100%!important;
- min-height:36px!important;height:36px!important;padding:0 6px!important;
- font-size:12px!important;font-weight:700!important;border-radius:10px!important;
- white-space:nowrap!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
- box-sizing:border-box!important;margin:0!important;text-overflow:ellipsis;
-}
 .v105-list{display:flex;flex-direction:column;gap:8px;padding-right:2px}
 dialog .v105-list{max-height:54vh;overflow-y:auto}
 #gapRadarPanel105 .v105-list,.radar-list105{max-height:none!important;overflow-y:visible!important}
