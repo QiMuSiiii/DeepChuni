@@ -1534,7 +1534,7 @@ function renderVersionPage(){
  if(isCourses){
   $('#versionPage').innerHTML=`<div class="section-title version-heading"><h2>收藏品进度</h2>${subTabsHTML}</div><section id="versionCourseHost120" class="version-course-host120"><p class="note">正在加载官方段位进度…</p></section>`;
   $$('#versionPage [data-ver-subtab]').forEach(b=>b.onclick=()=>{versionSubTab120=b.dataset.verSubtab;renderVersionPage();});
-  if(window.DeepChuni105?.renderCourseSection)window.DeepChuni105.renderCourseSection($('#versionCourseHost120'),{showMastery:true});
+  if(window.DeepChuni105?.renderCourseSection)window.DeepChuni105.renderCourseSection($('#versionCourseHost120'));
   return;
  }
  if(isPlates){

@@ -3367,11 +3367,10 @@ async function openCourseDialog105(){
 const openCourses=new Set();
 const COURSE_TIERS_DESC=[[6,'∞'],[5,'Ⅴ'],[4,'Ⅳ'],[3,'Ⅲ'],[2,'Ⅱ'],[1,'Ⅰ']];
 
-async function renderCourseSection105(targetPanel=null,options={}){
+async function renderCourseSection105(targetPanel=null){
  let coursePanel=targetPanel||$('#courseModePanel105');
  if(!coursePanel)return;
  coursePanel.hidden=false;
- if(options.showMastery!==undefined)coursePanel.dataset.showMastery=options.showMastery?'1':'0';
  if(!coursesCache105?.versions?.mate){
   coursePanel.innerHTML='<p class="note">正在加载官方段位认定数据…</p>';
   await loadCourses105();
@@ -3384,26 +3383,20 @@ async function renderCourseSection105(targetPanel=null,options={}){
   fetchQueryCatalog(libraryRegion==='jp_all'?'jp_all':'jp',jpDefVerS).then(()=>{if(coursePanel.isConnected)renderCourseCards105(coursePanel);}).catch(()=>{});
  }
  const verList=[['cn','国服现行'],['mate','MATE'],['xverse','X-VERSE-X'],['verse','VERSE'],['luminous','LUMINOUS']];
- const tiers=[['all','全部段位'],...COURSE_TIERS_DESC.map(([,symbol])=>[symbol,'CLASS '+symbol]),['EXTRA','EXTRA'],['RANDOM','含随机池']];
  const inDialog=coursePanel.id==='courseModePanel105';
  if(!coursePanel.querySelector('[data-course-toolbar]')){
-  coursePanel.innerHTML=`<div class="v105-toolbar course-toolbar107" data-course-toolbar ${inDialog?'id="courseToolbar105"':''}>
+  coursePanel.innerHTML=`<div class="course-head" data-course-toolbar>
    <div class="v105-subtabs course-ver-tabs107" role="group" aria-label="段位版本">${verList.map(([k,n])=>`<button type="button" class="btn small ${courseVersionKey105===k?'gold':''}" data-c-ver="${k}" aria-pressed="${courseVersionKey105===k}">${esc(n)}</button>`).join('')}</div>
-   <div class="course-filter-row107">
-    <select data-course-tier ${inDialog?'id="courseTierSel105"':''} aria-label="段位档位筛选">${tiers.map(([t,l])=>`<option value="${t}" ${courseTierFilter105===t?'selected':''}>${esc(l)}</option>`).join('')}</select>
-    <input data-course-search ${inDialog?'id="courseSearch105"':''} type="search" value="${esc(courseSearch105)}" placeholder="段位、曲名" aria-label="搜索段位或曲目名">
-    <button type="button" class="btn small" data-course-custom ${inDialog?'id="customCourseBtn105"':''}>3曲模拟</button>
-   </div>
+   <div class="course-tiers" data-course-mastery role="group" aria-label="段位"></div>
+   <div class="course-find"><span data-course-kinds role="group" aria-label="其他分类"></span><input data-course-search type="search" value="${esc(courseSearch105)}" placeholder="段位、曲名" aria-label="搜索段位或曲目名"></div>
+   <p class="course-count"><span data-course-count></span><button type="button" class="btn small" data-course-custom>3曲模拟</button></p>
   </div>
-  <div class="course-mastery-strip120" data-course-mastery></div>
-  <div class="map-grid107" data-course-grid ${inDialog?'id="courseGrid105"':''}></div>`;
+  <div class="map-grid107" data-course-grid></div>`;
   coursePanel.querySelectorAll('[data-c-ver]').forEach(b=>b.onclick=()=>{courseVersionKey105=b.dataset.cVer;renderCourseSection105(coursePanel);});
-  coursePanel.querySelector('[data-course-tier]').onchange=e=>{courseTierFilter105=e.target.value;renderCourseSection105(coursePanel);};
   coursePanel.querySelector('[data-course-search]').oninput=e=>{courseSearch105=e.target.value;renderCourseCards105(coursePanel);};
   coursePanel.querySelector('[data-course-custom]').onclick=openCustomCourse105;
  }else{
   coursePanel.querySelectorAll('[data-c-ver]').forEach(b=>{const on=b.dataset.cVer===courseVersionKey105;b.classList.toggle('gold',on);b.setAttribute('aria-pressed',String(on));});
-  const tierSel=coursePanel.querySelector('[data-course-tier]');if(tierSel)tierSel.value=courseTierFilter105;
   const searchInp=coursePanel.querySelector('[data-course-search]');if(searchInp&&document.activeElement!==searchInp)searchInp.value=courseSearch105;
  }
  renderCourseCards105(coursePanel);
@@ -3446,50 +3439,41 @@ function renderCourseCards105(targetPanel=null){
   const ev=courseResults(c,rowMap,picks,allRows);
   return {c,picks,ev,tierIdx:courseTierIndex120(c.classTier||c.tier||c.name)};
  }).sort((a,b)=>b.tierIdx-a.tierIdx);
- if(masteryEl){
-  if(coursePanel.dataset.showMastery!=='1'){
-   masteryEl.hidden=true;
-   masteryEl.innerHTML='';
-  }else{
-   masteryEl.hidden=false;
-   const equippedEmblem=typeof playerClassEmblem120==='function'&&current?.player?playerClassEmblem120(current.player,typeof preferences==='function'?preferences():{}):{base:0,medal:0};
-   const cardsHTML=COURSE_TIERS_DESC.map(([idx,sym])=>{
-    const label='CLASS '+sym;
-    const isSelected=courseTierFilter105===sym;
-    const isCurrent=equippedEmblem.medal===idx;
-    const iconHTML=typeof classEmblemMarkup120==='function'?classEmblemMarkup120({base:idx,medal:idx},'mastery-emblem120'):'';
-    return `<button type="button" class="course-mastery-card120${isSelected?' is-selected':''}${isCurrent?' is-current':''}" data-mastery-tier="${sym}" aria-pressed="${isSelected}" title="${esc(label)}">
-     ${iconHTML}
-     <strong class="mastery-tier-name120">${esc(label)}</strong>
-    </button>`;
-   }).join('');
-   masteryEl.innerHTML=`<div class="course-mastery-grid120" role="group" aria-label="段位进度总览">${cardsHTML}</div>`;
-   masteryEl.querySelectorAll('[data-mastery-tier]').forEach(btn=>btn.onclick=()=>{
-    const sym=btn.dataset.masteryTier;
-    courseTierFilter105=courseTierFilter105===sym?'all':sym;
-    const tierSel=coursePanel.querySelector('[data-course-tier]');
-    if(tierSel)tierSel.value=courseTierFilter105;
-    renderCourseCards105(coursePanel);
-   });
-  }
- }
+ // The classes are the categories: their emblems choose one, and the list below is grouped by them.
+ const inTier=({c},tier)=>tier==='all'||(tier==='RANDOM'?c.tracks.some(t=>t.random):String(c.classTier||c.tier||c.name||'').toUpperCase().includes(tier));
+ const offered=[['all','全部'],['EXTRA','EXTRA'],['RANDOM','随机']].filter(([tier])=>evaluatedAll.some(e=>inTier(e,tier)));
+ if(![...COURSE_TIERS_DESC.map(([,sym])=>sym),...offered.map(([tier])=>tier)].includes(courseTierFilter105))courseTierFilter105='all';
+ const tierButton=(tier,label,name)=>`<button type="button" class="choice" data-course-tier="${tier}" aria-pressed="${courseTierFilter105===tier}"${name?` aria-label="${name}"`:''}>${label}</button>`;
+ const kindsEl=coursePanel.querySelector('[data-course-kinds]');
+ if(masteryEl)masteryEl.innerHTML=COURSE_TIERS_DESC.map(([idx,sym])=>tierButton(sym,(typeof classEmblemMarkup120==='function'?classEmblemMarkup120({base:idx,medal:idx},'course-card-emblem120'):'')+`<span>${sym}</span>`,'CLASS '+sym)).join('');
+ if(kindsEl)kindsEl.innerHTML=offered.map(([tier,label])=>tierButton(tier,label)).join('');
+ coursePanel.querySelectorAll('[data-course-tier]').forEach(btn=>btn.onclick=()=>{
+  const tier=btn.dataset.courseTier;
+  courseTierFilter105=courseTierFilter105===tier?'all':tier;
+  renderCourseCards105(coursePanel);
+  coursePanel.querySelector(`[data-course-tier="${tier}"]`)?.focus({preventScroll:true});
+ });
  const q=courseSearch105.trim().toLowerCase();
  const evaluatedList=evaluatedAll.filter(({c})=>{
-  if(courseTierFilter105==='RANDOM'&&!c.tracks.some(t=>t.random))return false;
-  const tierVal=String(c.classTier||c.tier||c.name||'').toUpperCase();
-  if(courseTierFilter105!=='all'&&courseTierFilter105!=='RANDOM'&&!tierVal.includes(courseTierFilter105))return false;
+  if(!inTier({c},courseTierFilter105))return false;
   if(q){const blob=(c.name+' '+c.tracks.map(t=>t.title||'').join(' ')).toLowerCase();if(!blob.includes(q))return false;}
   return true;
  });
  const baseTitleMap=courseBaseTitleMap142(allRows);
- grid.innerHTML=evaluatedList.map(({c,picks,ev,tierIdx})=>{
+ const played=list=>list.filter(({ev})=>ev.allPlayed).length,tally=list=>`${list.length} 个${played(list)?`，三首都打过的 ${played(list)} 个`:''}`;
+ const countEl=coursePanel.querySelector('[data-course-count]');
+ if(countEl)countEl.textContent='共 '+tally(evaluatedList);
+ const own=typeof playerClassEmblem120==='function'&&current?.player?playerClassEmblem120(current.player,typeof preferences==='function'?preferences():{}).medal:0;
+ const groupHead=tierIdx=>{
+  const sym=COURSE_TIERS_DESC.find(([idx])=>idx===tierIdx)?.[1],list=evaluatedList.filter(e=>e.tierIdx===tierIdx);
+  return `<h3 class="course-group">${sym&&typeof classEmblemMarkup120==='function'?classEmblemMarkup120({base:tierIdx,medal:tierIdx},'course-card-emblem120'):''}<span>${sym?'CLASS '+sym:'EXTRA'}</span><small>${tally(list)}${own&&own===tierIdx?' · 你现在的段位':''}</small></h3>`;
+ };
+ grid.innerHTML=evaluatedList.map(({c,picks,ev,tierIdx},at)=>{
   const hasRandom=Array.isArray(c.tracks)&&c.tracks.some(t=>t.random);
   const hasAnyPick=hasRandom&&Object.keys(picks).length>0;
-  const tierTxt=c.classTier||c.tier||'COURSE';
-  const badge=tierIdx>=1&&tierIdx<=6&&typeof classEmblemMarkup120==='function'?classEmblemMarkup120({base:tierIdx,medal:tierIdx},'course-card-emblem120'):`<span class="course-tier-badge107 ${courseTierClass107(tierTxt)}">${esc(tierTxt)}</span>`;
   const pictures=ev.resolved.map(({row,track})=>track.random&&!row?'<i>?</i>':`<img src="${esc(courseJacketSrc142(track,row,baseTitleMap))}" width="30" height="30" loading="lazy" decoding="async" alt="">`).join('');
-  return `<details class="map-item course-item" data-course-id="${esc(c.id)}"${openCourses.has(c.id)||(q&&evaluatedList.length<=3)?' open':''}>
-   <summary>${badge}<span><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(c.name):''}>${esc(c.name)}</b><small>LIFE ${c.ruleInfo?.life??'—'}（${esc(c.ruleInfo?.condition||'MISS')}）${c.hasWE?" · WORLD'S END":''}</small>${ev.avgScore!=null?`<small>均分 ${ev.avgScore.toLocaleString()}</small>`:''}${coursePassChip142(ev)}</span><span class="course-pictures">${pictures}</span></summary>
+  return `${tierIdx!==evaluatedList[at-1]?.tierIdx?groupHead(tierIdx):''}<details class="map-item course-item" data-course-id="${esc(c.id)}"${openCourses.has(c.id)||(q&&evaluatedList.length<=3)?' open':''}>
+   <summary><span><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(c.name):''}>${esc(c.name)}</b><small>LIFE ${c.ruleInfo?.life??'—'}（${esc(c.ruleInfo?.condition||'MISS')}）${c.hasWE?" · WORLD'S END":''}</small>${ev.avgScore!=null?`<small>均分 ${ev.avgScore.toLocaleString()}</small>`:''}${coursePassChip142(ev)}</span><span class="course-pictures">${pictures}</span></summary>
    ${hasRandom?`<button type="button" class="btn small gold" data-course-roll="${esc(c.id)}">${hasAnyPick?'换一批':'随机选曲'}</button>`:''}
    <div class="course-rows">${ev.resolved.map((item,idx)=>{
     const tr=item.track,pool=tr.random&&!item.row?(Array.isArray(c.pools?.[idx])?c.pools[idx]:(typeof resolveCourseTrackPool==='function'?resolveCourseTrackPool(c,tr,allRows):[])):[];

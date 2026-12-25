@@ -3038,7 +3038,6 @@ html:root body:not(#_):not(#__) #versionPage #trophySongProgress .title-song-hea
 
 /* 9F. Unified Collection Sub-Toolbars: My Characters, Course Mode & Map Rewards */
 html:root body:not(#_):not(#__) #versionCharacterHost137 :is(.net-chara-console137, .net-chara-toolbar137),
-html:root body:not(#_):not(#__) #versionCourseHost120 .course-toolbar107,
 html:root body:not(#_):not(#__) #versionMapHost125 .map-toolbar107 {
   border-radius: 14px !important;
   padding: 11px 15px !important;
@@ -3101,11 +3100,8 @@ html:root body:not(#_):not(#__) #versionCharacterHost137 .net-chara-filter-row13
   padding: 0 12px !important;
 }
 
-/* Course Mode (#versionCourseHost120 .course-toolbar107) Unified Controls */
-html:root body:not(#_):not(#__) #versionCourseHost120 .course-toolbar107 {
-  gap: 10px !important;
-  margin: 0 0 12px !important;
-}
+
+
 html:root body:not(#_):not(#__) #versionCourseHost120 .course-ver-tabs107 {
   padding: 4px !important;
   border-radius: 12px !important;
@@ -3120,43 +3116,6 @@ html:root body:not(#_):not(#__) #versionCourseHost120 .course-ver-tabs107 > .btn
   border-radius: 10px !important;
   line-height: 1 !important;
   margin: 0 !important;
-  box-sizing: border-box !important;
-}
-html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 {
-  display: grid !important;
-  grid-template-columns: 148px minmax(0, 1fr) auto !important;
-  gap: 8px !important;
-  align-items: center !important;
-  width: 100% !important;
-  min-width: 0 !important;
-}
-html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 :is(select, input[type="search"]) {
-  min-height: 36px !important;
-  height: 36px !important;
-  border-radius: 10px !important;
-  margin: 0 !important;
-  font-size: 12.5px !important;
-  box-sizing: border-box !important;
-}
-html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 select {
-  padding: 0 28px 0 10px !important;
-}
-html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 input[type="search"] {
-  padding: 0 12px !important;
-}
-html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 :is([data-course-custom], #customCourseBtn105, .btn) {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-height: 36px !important;
-  height: 36px !important;
-  padding: 0 14px !important;
-  border-radius: 10px !important;
-  margin: 0 !important;
-  font-size: 12.5px !important;
-  font-weight: 750 !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
   box-sizing: border-box !important;
 }
 
@@ -3273,7 +3232,6 @@ html:root body:not(#_):not(#__) #versionMapHost125 .map-toolbar107 input[type="s
     font-size: 12px !important;
   }
   html:root body:not(#_):not(#__) #versionCharacterHost137 :is(.net-chara-console137, .net-chara-toolbar137),
-  html:root body:not(#_):not(#__) #versionCourseHost120 .course-toolbar107,
   html:root body:not(#_):not(#__) #versionMapHost125 .map-toolbar107 {
     padding: 10px 11px !important;
     border-radius: 13px !important;
@@ -3300,18 +3258,6 @@ html:root body:not(#_):not(#__) #versionMapHost125 .map-toolbar107 input[type="s
     padding: 0 3px !important;
     font-size: clamp(9px, 2.8vw, 10.5px) !important;
     border-radius: 8px !important;
-  }
-  html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto !important;
-    gap: 6px !important;
-  }
-  html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 :is(select, input[type="search"], [data-course-custom], #customCourseBtn105, .btn) {
-    min-height: 34px !important;
-    height: 34px !important;
-    font-size: 12px !important;
-  }
-  html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 :is([data-course-custom], #customCourseBtn105, .btn) {
-    padding: 0 10px !important;
   }
   html:root body:not(#_):not(#__) #versionMapHost125 .map-toolbar107 {
     display: flex !important;

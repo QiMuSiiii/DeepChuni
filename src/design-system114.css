@@ -2968,85 +2968,16 @@ body[data-art-theme="paradiselost"] .statue-tile120 span {
 .version-course-host120 {
   margin-top: 12px;
 }
-.course-mastery-strip120 {
-  margin: 10px 0 12px;
-}
-.course-mastery-grid120 {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px;
-}
-.course-mastery-card120 {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  padding: 10px 8px 9px;
-  border-radius: 13px;
-  border: 1px solid var(--ds-border-2, rgba(138, 128, 198, 0.30));
-  background: var(--ds-l2-bg, rgba(255, 255, 255, 0.88));
-  color: var(--ds-ink);
-  cursor: pointer;
-  text-align: center;
-  box-shadow: var(--ds-shadow-2);
-  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
-}
-.course-mastery-card120:hover {
-  transform: translateY(-1px);
-  border-color: var(--ds-accent);
-}
-.course-mastery-card120.is-selected {
-  border-color: var(--ds-accent) !important;
-  box-shadow: 0 0 0 2px var(--ds-accent-ring, rgba(124, 58, 237, 0.28)), var(--ds-shadow-2) !important;
-}
-.course-mastery-card120.is-cleared {
-  border-color: rgba(16, 185, 129, 0.56);
-}
-.course-mastery-card120.is-locked .mastery-emblem120 {
-  opacity: 0.72;
-  filter: grayscale(0.28);
-}
-.mastery-emblem120 {
-  height: 32px;
-  width: calc(32px * 94 / 46);
-}
 .course-card-emblem120 {
   height: 24px;
   width: calc(24px * 94 / 46);
   margin-right: 4px;
 }
-.mastery-tier-name120 {
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.3px;
-  color: var(--ds-ink);
-}
-body[data-art-theme="paradiselost"] .course-mastery-card120 {
-  background: linear-gradient(155deg, rgba(26, 35, 50, 0.94) 0%, rgba(18, 24, 36, 0.92) 100%) !important;
-  border-color: rgba(84, 198, 172, 0.30) !important;
-  color: #eef7f6 !important;
-}
-body[data-art-theme="paradiselost"] .course-mastery-card120.is-cleared {
-  border-color: rgba(52, 245, 181, 0.62) !important;
-}
-body[data-art-theme="paradiselost"] .mastery-tier-name120,
-body[data-art-theme="paradiselost"] .mastery-count120 b {
-  color: #f4fbfa !important;
-}
-body.lowmotion :is(.home-class-emblem-btn120, .course-mastery-card120) {
+body.lowmotion :is(.home-class-emblem-btn120) {
   transition: none !important;
   transform: none !important;
 }
 @media (max-width: 760px) {
-  .course-mastery-grid120 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .mastery-emblem120 {
-    height: 28px;
-    width: calc(28px * 94 / 46);
-  }
   .home-level-cluster120,
   .home-level-cluster120 .home-level-row,
   .home-level-cluster120 #homeLevelValue {
@@ -3156,9 +3087,6 @@ html:root body[data-art-theme="paradiselost"] .course-summary-bar107 .course-sum
   }
 }
 @media (max-width: 360px) {
-  .course-mastery-grid120 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .home-level-cluster120 {
     gap: 3px !important;
   }
@@ -4352,43 +4280,6 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .account-danger-card127 :i
 /* PARADISE LOST Dark Obsidian Theme overrides for #recommendDialog */
 
 /* Mobile Responsive Layout for #recommendDialog */
-@media (max-width: 640px) {
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-}
 
 /* Shared page hierarchy. The game artwork, achievement colours and board materials
    belong to their respective components. Chrome around them follows the active theme. */

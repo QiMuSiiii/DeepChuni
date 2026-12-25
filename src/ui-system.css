@@ -207,9 +207,105 @@
     font-weight: 400;
   }
 
-  .course-item > summary > :is(.course-card-emblem120, .course-tier-badge107) {
+  /* The classes: six emblems on one line, then the other kinds beside the search. */
+  .course-head {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .course-tiers {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .course-head .choice {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px 6px;
+    min-width: 48px;
+    min-height: 36px;
+    padding: 0 8px;
+    border: 1px solid var(--ds-border-2);
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-l1-bg);
+    color: var(--ds-ink);
+    font: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .course-head .choice[aria-pressed="true"] {
+    border-color: var(--ds-accent);
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent-text);
+  }
+
+  .course-tiers > .choice {
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 2px;
+  }
+
+  .course-head .course-card-emblem120,
+  .course-group > .course-card-emblem120 {
     flex: none;
     margin: 0;
+  }
+
+  .course-find {
+    display: flex;
+    gap: 6px;
+  }
+
+  .course-find > span {
+    display: contents;
+  }
+
+  .course-find > input {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 36px;
+    min-height: 36px;
+    margin: 0;
+    font-size: 13px;
+  }
+
+  .course-count {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    color: var(--ds-ink-2);
+    font-size: 13px;
+  }
+
+  .course-group {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 0 8px;
+    color: var(--ds-ink);
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .course-group > small {
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  @media (max-width: 760px) {
+    .course-tiers > .choice {
+      flex-direction: column;
+      min-height: 50px;
+    }
   }
 
   .course-item .course-score-meta107 {

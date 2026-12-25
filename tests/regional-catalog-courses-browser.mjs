@@ -183,6 +183,19 @@ try {
   await page.locator('#courseModeDialog105[open] .course-item').first().waitFor();
   assert.equal(await page.locator('#courseModeDialog105 .course-item').count(), 40, 'Must default to 40 CN courses when libraryRegion is cn');
 
+  // The list is grouped by class, and one tap on an emblem leaves that class only.
+  const panel = page.locator('#courseModePanel105'), groups = () => panel.locator('.course-group > span:not([role])').allInnerTexts();
+  assert.deepEqual(await groups(), ['CLASS ∞', 'CLASS Ⅴ', 'CLASS Ⅳ', 'CLASS Ⅲ', 'CLASS Ⅱ', 'CLASS Ⅰ', 'EXTRA']);
+  assert.equal(await panel.locator('.course-tiers [data-course-tier]').count(), 6);
+  await panel.locator('[data-course-tier="Ⅳ"]').click();
+  assert.deepEqual(await groups(), ['CLASS Ⅳ']);
+  assert.equal(await panel.locator('.course-item').count(), 7);
+  assert.match(await panel.locator('[data-course-count]').innerText(), /^共 7 个/);
+  assert.equal(await panel.locator('[data-course-tier="Ⅳ"]').getAttribute('aria-pressed'), 'true');
+  await panel.locator('[data-course-tier="EXTRA"]').click();
+  assert.deepEqual([await groups(), await panel.locator('.course-item').count()], [['EXTRA'], 4]);
+  await panel.locator('[data-course-tier="EXTRA"]').click();
+  assert.equal(await panel.locator('.course-item').count(), 40, 'a second tap shows every class again');
   await page.locator('#courseModePanel105 [data-c-ver="xverse"]').click();
   const courseState = await page.evaluate(() => {
     const panel = document.querySelector('#courseModePanel105');
@@ -201,7 +214,7 @@ try {
   await random.evaluate(c => { c.open = true; });
   await page.locator('#courseModePanel105 [data-course-roll]').first().click();
   await page.waitForFunction(() => document.querySelector('#courseModePanel105 [data-course-roll]')?.textContent.includes('换一批'));
-  assert.equal(await page.locator('#courseModePanel105 select:not([data-course-tier])').count(), 0, 'random tracks are drawn, not picked from a list');
+  assert.equal(await page.locator('#courseModePanel105 select').count(), 0, 'random tracks are drawn, not picked from a list');
   // A tap anywhere on a track opens the chart; 待打 stays its own button.
   const row = page.locator('#courseModePanel105 .course-row:has(.course-row-open)').first();
   const title = await row.locator('.course-row-open').innerText();

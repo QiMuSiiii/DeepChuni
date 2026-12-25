@@ -345,33 +345,6 @@ body[data-art-theme="mate"] #mapExplorerDialog107 > .dialoghead {
   text-align: center;
   justify-content: center;
 }
-.course-filter-row107 {
-  display: grid !important;
-  grid-template-columns: 110px minmax(0, 1fr) auto !important;
-  gap: 6px !important;
-  align-items: center !important;
-  width: 100% !important;
-}
-.course-filter-row107 select,
-.course-filter-row107 input[type="search"] {
-  width: 100% !important;
-  min-width: 0 !important;
-  min-height: 34px !important;
-  height: 34px !important;
-  padding: 4px 9px !important;
-  font-size: 12.5px !important;
-  border-radius: 9px !important;
-  margin: 0 !important;
-  box-sizing: border-box !important;
-}
-.course-filter-row107 #customCourseBtn105 {
-  min-height: 34px !important;
-  height: 34px !important;
-  padding: 4px 10px !important;
-  font-size: 12px !important;
-  border-radius: 9px !important;
-  white-space: nowrap !important;
-}
 .course-summary-bar107 {
   display: flex;
   flex-wrap: wrap;
@@ -624,20 +597,8 @@ body .insight-result .course-diff-pill107.diff-4 { background: #1e293b !importan
   .course-ver-tabs107 > .btn {
     min-height: 30px !important;
   }
-  .course-filter-row107 {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto !important;
-    gap: 5px !important;
-  }
   .course-track105-title b {
     white-space: normal;
-  }
-  .course-filter-row107 select,
-  .course-filter-row107 input[type="search"],
-  .course-filter-row107 #customCourseBtn105 {
-    font-size: 11.5px !important;
-    min-height: 32px !important;
-    height: 32px !important;
-    padding: 3px 7px !important;
   }
   .course-summary-tip107 {
     display: none;
@@ -1867,13 +1828,6 @@ body .workspace-heading #globalSync {
     padding: 0 12px;
     font-size: 12px;
   }
-}
-
-
-
-@media (max-width: 760px) {
-  
-  
 }
 
 /* ============================================================================
