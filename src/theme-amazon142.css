@@ -620,12 +620,6 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) #opLocksDialo
   color: #713f12 !important;
 }
 
-html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) #shareExportDialog[data-export-theme108="amazon"] .export-download-btn108:not(:disabled) {
-  background: linear-gradient(135deg, #10b981 0%, #059669 55%, #0d9488 100%) !important;
-  border-color: rgba(4, 120, 87, 0.85) !important;
-  color: #ffffff !important;
-}
-
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) #shareExportDialog[data-export-theme108="amazon"] .export-progress108 > i {
   background: linear-gradient(90deg, #10b981 0%, #14b8a6 50%, #facc15 100%) !important;
 }

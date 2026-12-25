@@ -75,7 +75,7 @@
     transition: border-color 0.15s ease, background-color 0.15s ease;
   }
   .story-wv-tab139 small {
-    font-size: 11px;
+    font-size: 12px;
     padding: 1px 6px;
     border-radius: var(--ds-r-pill, 999px);
     background: var(--ds-accent-soft);
@@ -91,7 +91,7 @@
     color: inherit;
   }
 
-  #storyArchiveDialog139 :is(.story-mode-switch139, .story-chara-actions139, .story-ep-pager139, .story-related-row139) .btn {
+  #storyArchiveDialog139 :is(.story-mode-switch139, .story-ep-pager139, .story-related-row139) .btn {
     width: auto;
     min-width: 0;
     margin: 0;
@@ -103,10 +103,6 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 10px 12px;
-    border-radius: var(--ds-r-md, 12px);
-    background: var(--ds-l2-bg);
-    border: 1px solid var(--ds-border-2);
     flex-wrap: wrap;
   }
   .story-mode-switch139 {
@@ -187,7 +183,7 @@
   }
   .story-wv-overview-btn139 small {
     flex: 0 0 auto;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--ds-accent-text);
     font-weight: 700;
     white-space: nowrap;
@@ -195,6 +191,10 @@
   .story-wv-overview-btn139.is-active {
     background: var(--ds-accent-soft);
     border-color: var(--ds-accent);
+  }
+  /* Phones only: who is being read, and the way to the others. */
+  .story-roster-pick {
+    display: none;
   }
   .story-roster-list139 {
     display: grid;
@@ -263,7 +263,7 @@
     text-overflow: ellipsis;
   }
   .story-roster-meta139 small {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--ds-ink-muted);
     white-space: nowrap;
     overflow: hidden;
@@ -271,7 +271,7 @@
   }
   .story-ep-badge139 {
     font-style: normal;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     padding: 2px 6px;
     border-radius: var(--ds-r-pill, 999px);
@@ -298,10 +298,6 @@
     display: grid;
     grid-template-columns: 236px minmax(0, 1fr);
     gap: 16px;
-    padding: 14px;
-    border-radius: var(--ds-r-md, 12px);
-    background: var(--ds-l2-bg);
-    border: 1px solid var(--ds-border-2);
     align-items: start;
   }
   .story-chara-artbox139 {
@@ -345,7 +341,7 @@
   .story-crumb-wv139 {
     appearance: none;
     font: inherit;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     padding: 2px 10px;
     border-radius: var(--ds-r-pill, 999px);
@@ -385,19 +381,15 @@
   .story-profile-grid139 {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 6px;
+    gap: 10px 12px;
   }
   .story-profile-cell139 {
-    padding: 6px 8px;
-    border-radius: var(--ds-r-sm, 8px);
-    background: var(--ds-l3-bg);
-    border: 1px solid var(--ds-border-2);
     display: grid;
     gap: 2px;
     min-width: 0;
   }
   .story-profile-cell139 small {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--ds-ink-muted);
   }
   .story-profile-cell139 b {
@@ -410,10 +402,29 @@
     font-size: 12px;
     color: var(--ds-ink-muted);
   }
-  .story-chara-actions139 {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
+  .story-facts > summary {
+    padding: 4px 0;
+    color: var(--ds-ink);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .story-facts > .story-profile-grid139 {
+    padding: 4px 0 8px;
+  }
+  .story-facts-row {
+    position: relative;
+    min-height: 32px;
+  }
+  .story-facts-row > .btn {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: auto;
+    min-height: 32px;
+    margin: 0;
+    padding: 0 12px;
+    font-size: 13px;
   }
 
   .story-related-bar139 {
@@ -450,10 +461,8 @@
   }
 
   .story-episodes-box139 {
-    padding: 16px 18px;
-    border-radius: var(--ds-r-md, 12px);
-    background: var(--ds-l2-bg);
-    border: 1px solid var(--ds-border-2);
+    padding: 14px 0 0;
+    border-top: 1px solid var(--ds-border-2);
     display: grid;
     gap: 12px;
   }
@@ -524,6 +533,8 @@
   }
   .story-ep-body139 p {
     margin: 0 0 11px;
+    color: var(--ds-ink);
+    font-size: inherit;
   }
   .story-ep-body139 ruby rt {
     font-size: 0.65em;
@@ -567,10 +578,6 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 14px;
-    padding: 16px;
-    border-radius: var(--ds-r-md, 12px);
-    background: var(--ds-l2-bg);
-    border: 1px solid var(--ds-border-1);
     flex-wrap: wrap;
   }
   .story-wv-hero-meta139 {
@@ -580,7 +587,7 @@
     gap: 6px;
   }
   .story-wv-tag139 {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--ds-accent-text);
@@ -598,34 +605,9 @@
     line-height: 1.65;
     color: var(--ds-ink-2);
   }
-  .story-wv-kpis139 {
-    display: flex;
-    gap: 8px;
-  }
-  .story-wv-kpi139 {
-    padding: 10px 14px;
-    border-radius: var(--ds-r-md, 12px);
-    background: var(--ds-l3-bg);
-    border: 1px solid var(--ds-border-2);
-    text-align: center;
-    min-width: 96px;
-  }
-  .story-wv-kpi139 small {
-    display: block;
-    font-size: 11px;
-    color: var(--ds-ink-muted);
-  }
-  .story-wv-kpi139 b {
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--ds-accent-text);
-    font-variant-numeric: tabular-nums;
-  }
   .story-sec139 {
-    padding: 14px 16px;
-    border-radius: var(--ds-r-md, 12px);
-    background: var(--ds-l2-bg);
-    border: 1px solid var(--ds-border-2);
+    padding: 14px 0 0;
+    border-top: 1px solid var(--ds-border-2);
     display: grid;
     gap: 10px;
   }
@@ -727,7 +709,6 @@
       gap: 8px;
     }
     .story-toolbar139 {
-      padding: 8px 10px;
       gap: 8px;
     }
     .story-mode-switch139 {
@@ -761,24 +742,46 @@
       gap: 10px;
     }
     .story-roster-rail139 {
-      padding: 8px;
       gap: 6px;
+      padding: 0;
+      border: 0;
+      background: none;
     }
-    .story-roster-list139 {
+
+    .story-roster-rail139[data-aside]:not(.is-open),
+    .story-roster-rail139:not(.is-open) > .story-roster-list139 {
+      display: none;
+    }
+
+    .story-roster-pick {
       display: flex;
-      overflow-x: auto;
-      overflow-y: hidden;
-      max-height: none;
-      gap: 6px;
-      padding-bottom: 4px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 40px;
+      padding: 0 12px;
+      border: 1px solid var(--ds-border-ctrl);
+      border-radius: var(--ds-r-sm, 8px);
+      background: var(--ds-l3-bg);
+      color: var(--ds-ink);
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
     }
-    .story-roster-item139 {
-      flex: 0 0 184px;
-      width: 184px;
+
+    .story-roster-pick > span {
+      flex: none;
+      color: var(--ds-accent-text);
+      font-size: 13px;
     }
+
+    .story-roster-list139 {
+      max-height: 46dvh;
+      overscroll-behavior: contain;
+    }
+
     .story-chara-showcase139 {
       grid-template-columns: 104px minmax(0, 1fr);
-      padding: 12px;
       gap: 10px 12px;
     }
     /* The dossier's own children join the grid: name beside the portrait, the rest below it. */
@@ -806,9 +809,6 @@
       grid-template-columns: 92px minmax(0, 1fr);
       gap: 8px;
       align-items: baseline;
-      padding: 0;
-      border: 0;
-      background: none;
     }
     .story-profile-cell139 b {
       font-weight: 600;
@@ -825,11 +825,10 @@
       min-height: 34px;
     }
     .story-episodes-box139 {
-      padding: 12px;
       gap: 10px;
     }
     .story-ep-body139 {
-      font-size: 14px;
+      font-size: 15px;
       line-height: 1.75;
     }
   }

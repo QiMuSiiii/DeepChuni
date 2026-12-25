@@ -301,9 +301,9 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) .lb-refresh-tag108 {
 html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.v105-subtabs, .lb-tabs107, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
 html:root body[data-art-theme="mate"]:not(#_):not(#__) #pureCnToggle105:is(.is-active, [aria-pressed="true"]),
 html:root body[data-art-theme="mate"]:not(#_):not(#__) #communityPage .community-tabs .btn.gold {
-  background: linear-gradient(135deg, #00b8cc 0%, #008ca8 100%) !important;
+  background: var(--ds-accent) !important;
   border-color: rgba(0, 130, 152, 0.85) !important;
-  color: #ffffff !important;
+  color: var(--ds-on-accent) !important;
   box-shadow: 0 4px 12px -3px rgba(0, 148, 168, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(#profilePage .insight-home h2, #profilePage .insight-home h3, #calculatorPage h2, #calculatorPage h3, #calculatorPage .fieldtitle) {
