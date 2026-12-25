@@ -854,7 +854,7 @@ html[data-ui-style="clean"] .lxns-backdrop240 {
   z-index: 90;
   background: rgba(0, 0, 0, 0.45);
 }
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) #v105ScopeBar :is(label, button, .scope-btn105, .scope-seg105, .scope-pill105, .scope-toggle105) {
+html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) #v105ScopeBar :is(button, .scope-btn105, .scope-seg105, .scope-pill105, .scope-toggle105) {
   background: var(--cu-raised) !important;
   background-image: none !important;
   color: var(--cu-ink) !important;
@@ -867,11 +867,11 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
 }
 
 /* Native Studio Workbench (#studioPage200), Demo/Query Controls & Home Quick Bar in Clean Skin */
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) :is(.studio-head200, .studio-group200, #homeQuickBar, .guest-demo-tools, .demo-controls, #demoControls, .query-controls, #constantTools, #recordsOptions88, #v105ScopeBar, #studioPage200) {
+html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) :is(.studio-head200, .studio-group200, #homeQuickBar, .guest-demo-tools, .demo-controls, #demoControls, .query-controls, #constantTools, #recordsOptions88, #studioPage200) {
   border-color: var(--cu-border) !important;
   box-shadow: var(--cu-shadow-sm) !important;
 }
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) :is(.studio-head200, .studio-group200, #homeQuickBar, .guest-demo-tools, .demo-controls, #demoControls, .query-controls, #constantTools, #recordsOptions88, #v105ScopeBar) {
+html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) :is(.studio-head200, .studio-group200, #homeQuickBar, .guest-demo-tools, .demo-controls, #demoControls, .query-controls, #constantTools, #recordsOptions88) {
   background: var(--cu-surface) !important;
   background-image: none !important;
   border: 1px solid var(--cu-border) !important;
@@ -1140,7 +1140,6 @@ body[data-ui-style="clean"] :is(
   #constantTools,
   #recordsTools,
   #recordsOptions88,
-  #v105ScopeBar,
   #filterPanel,
   #achievementConsole,
   #categoryExplorer,
@@ -2176,7 +2175,7 @@ html[data-ui-style="clean"] body:not(#_):not(#__):not(#___):not(#____):not(#____
 }
 
 /* v239/v240: LXNS / Mantine Crisp Cards, De-cluttered Utility Strips & Visual Hierarchy */
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____):not(#_____) :is(.panel, #versionPage, #communityPage, #calculatorPage, #gamesPage, #constantTools, #recordsTools, #recordsOptions88, #v105ScopeBar, #filterPanel, #achievementConsole, #categoryExplorer, #comboQueryPanel107, .community-participate-fold, .leaderboard-banner107, .leaderboard-card107, .version-card, .map-card, .guest-demo-tools, .footer, .local-sample-pagination, #homeNextGoals) {
+html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____):not(#_____) :is(.panel, #versionPage, #communityPage, #calculatorPage, #gamesPage, #constantTools, #recordsTools, #recordsOptions88, #filterPanel, #achievementConsole, #categoryExplorer, #comboQueryPanel107, .community-participate-fold, .leaderboard-banner107, .leaderboard-card107, .version-card, .map-card, .guest-demo-tools, .footer, .local-sample-pagination, #homeNextGoals) {
   background: var(--cu-surface) !important;
   background-image: none !important;
   border: 1px solid var(--cu-border) !important;
@@ -2223,28 +2222,12 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
   min-width: 0 !important;
 }
 /* Compact, unified inline utility strips so the Player Card & Data stay the focal point */
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) :is(#constantTools, #v105ScopeBar) {
+html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) #constantTools {
   padding: 7px 12px !important;
   margin-bottom: 10px;
   border-radius: 8px !important;
   background: var(--cu-surface) !important;
   border: 1px solid var(--cu-border) !important;
-}
-@media (min-width: 1024px) {
-  html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) #constantTools:has(+ #v105ScopeBar:not([hidden])) {
-    margin-bottom: 0 !important;
-    border-bottom-left-radius: 0 !important;
-    border-bottom-right-radius: 0 !important;
-    border-bottom: 0 !important;
-  }
-  html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) #constantTools:not([hidden]) + #v105ScopeBar:not([hidden]) {
-    border-top-left-radius: 0 !important;
-    border-top-right-radius: 0 !important;
-    border-top: 1px dashed var(--cu-border) !important;
-    background: var(--cu-raised) !important;
-    margin-top: 0 !important;
-    margin-bottom: 10px !important;
-  }
 }
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) #recordsOptions88 {
   padding: 0 !important;

@@ -264,7 +264,7 @@ body[data-art-theme=mate] .b50-stat-summary{
   border-radius:12px!important;
  }
  body:not([data-view=records]) .query-controls{flex-wrap:nowrap!important}
- .query-controls label{
+ .query-controls label:where(:not(.merge-control105)){
   font-size:11px!important;
   gap:3px!important;
   justify-content:flex-start!important;
@@ -275,7 +275,7 @@ body[data-art-theme=mate] .b50-stat-summary{
  .query-controls>label:nth-child(2){flex:0 0 calc(46.5% - 3px)!important;box-sizing:border-box}
  body:not([data-view=records]) .query-controls>label:first-child{flex:0.74 1 0!important}
  body:not([data-view=records]) .query-controls>label:nth-child(2){flex:1.42 1 0!important}
- .query-controls select,.art-theme-control select{
+ .query-controls select:where(:not(.merge-control105 > *)),.art-theme-control select{
   width:100%!important;
   max-width:100%!important;
   min-width:0!important;
@@ -301,5 +301,5 @@ body[data-art-theme=mate] .b50-stat-summary{
  .headright .btn{padding:0 6px!important;font-size:10.5px!important}
  #siteAccountBtn{max-width:64px!important}
  .query-controls{padding:5px 6px!important;gap:4px 3px!important}
- .query-controls label,.query-controls select,.art-theme-control select{font-size:10.5px!important}
+ .query-controls label:where(:not(.merge-control105)),.query-controls select:where(:not(.merge-control105 > *)),.art-theme-control select{font-size:10.5px!important}
 }

@@ -864,13 +864,19 @@
     }
   }
 
-  #v105ScopeBar .merge-control105:not([hidden]) {
+  #constantTools > #v105ScopeBar .merge-control105:not([hidden]) {
     display: flex;
     align-items: center;
     gap: 6px;
-    color: var(--ds-ink-2);
-    font-size: 12px;
+    font-size: 12.5px;
     white-space: nowrap;
+  }
+
+  #constantTools > #v105ScopeBar .merge-control105 select {
+    height: 34px;
+    min-height: 34px;
+    font-size: 13px;
+    font-weight: 700;
   }
 
   /* Phones have room to say what the choice means; elsewhere it is the tooltip. */
@@ -878,21 +884,32 @@
     display: none;
   }
 
+  /* In the panel on a phone the name stands above the box, as with the library and the version beside it. */
   @media (max-width: 760px) {
-    #recordsOptions88 #v105ScopeBar .merge-control105:not([hidden]) {
+    #recordsOptions88 #constantTools > #v105ScopeBar .merge-control105:not([hidden]) {
       display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
       grid-column: 1 / -1;
-      width: 100%;
+      gap: 4px;
+      flex: 1 1 100%;
       height: auto;
+      margin: 0;
+      font-size: 11.5px;
+    }
+
+    #recordsOptions88 #constantTools > #v105ScopeBar .merge-control105 select {
+      width: 100%;
+      height: 36px;
+      min-height: 36px;
+      border-radius: 10px;
+      font-size: 12px;
     }
 
     #recordsOptions88 #v105ScopeBar .merge-control105 > small {
       display: block;
-      grid-column: 1 / -1;
-      color: var(--ds-ink-2);
       font-size: 12px;
       line-height: 1.35;
+      font-weight: 400;
       white-space: normal;
     }
   }

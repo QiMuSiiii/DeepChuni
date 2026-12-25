@@ -681,9 +681,8 @@ html:root body.lowmotion > header {
 /* L1 Panels & Floating Controls (zero blur, high-clarity crystal ceramic) */
 html:root body.lowmotion :is(
   nav.tabs,
-  #constantTools,
+  #constantTools:where(:not(.records-options-content88 > *)),
   #recordsOptions88,
-  #v105ScopeBar,
   #recordsTools,
   #comboQueryPanel107,
   #guestDemoTools,
@@ -701,9 +700,8 @@ html:root body.lowmotion :is(
 ),
 html:root body[data-art-theme="mate"].lowmotion :is(
   nav.tabs,
-  #constantTools,
+  #constantTools:where(:not(.records-options-content88 > *)),
   #recordsOptions88,
-  #v105ScopeBar,
   #recordsTools,
   #comboQueryPanel107,
   #guestDemoTools,
@@ -1069,9 +1067,8 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
   }
   html:root body :is(
     nav.tabs,
-    #constantTools,
+    #constantTools:where(:not(.records-options-content88 > *)),
     #recordsOptions88,
-    #v105ScopeBar,
     #recordsTools,
     #comboQueryPanel107,
     #guestDemoTools,
@@ -1089,9 +1086,8 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
   ),
   html:root body[data-art-theme="mate"] :is(
     nav.tabs,
-    #constantTools,
+    #constantTools:where(:not(.records-options-content88 > *)),
     #recordsOptions88,
-    #v105ScopeBar,
     #recordsTools,
     #comboQueryPanel107,
     #guestDemoTools,
@@ -2462,7 +2458,7 @@ body[data-art-theme="paradiselost"]:is(.mobile-render104, .webview-render101) :i
   .footer,
   .social-post100,
   nav.tabs,
-  #constantTools,
+  #constantTools:where(:not(.records-options-content88 > *)),
   #recordsOptions88,
   #recordsTools,
   #comboQueryPanel107,
@@ -2519,9 +2515,8 @@ html:root body[data-art-theme="paradiselost"].lowmotion #motionBtn {
 }
 html:root body[data-art-theme="paradiselost"].lowmotion :is(
   nav.tabs,
-  #constantTools,
+  #constantTools:where(:not(.records-options-content88 > *)),
   #recordsOptions88,
-  #v105ScopeBar,
   #recordsTools,
   #comboQueryPanel107,
   #guestDemoTools,
