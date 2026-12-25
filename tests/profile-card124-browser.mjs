@@ -105,13 +105,13 @@ try{
  await page.waitForFunction(left=>document.querySelector('[data-card-layer=character]').style.left!==left,startCharacter.left);
  const moved=await positions('character');
  report.touchDrag=moved;
- await dialog.locator('[data-card-crop]').selectOption('portrait');
+ await dialog.locator('[data-card-crop-card=portrait]').click();
  await dialog.locator('[data-card-choose]').click();
  await page.locator('#avatarLibrarySearch').fill('avatar-blue-whale-reference');
  await page.locator('#mascotGallery [data-choose-avatar=avatar-blue-whale-reference]').click();
  await waitReady();
  assert.equal(await layer('character').count(),2);
- assert.equal(await dialog.locator('[data-card-count]').innerText(),'8 项');
+ assert.equal(await dialog.locator('[data-card-count]').textContent(),'8 个图层');
 
  await tab('background');
  const themes=['xvx','mate','paradiselost'];
@@ -149,13 +149,13 @@ try{
 
  await dialog.locator('[data-card-reset]').click();
  await waitReady();
- assert.equal(await dialog.locator('[data-card-count]').innerText(),'0 项');
+ assert.equal(await dialog.locator('[data-card-count]').textContent(),'0 个图层');
  await dialog.locator('[data-card-undo]').click();
  await waitReady();
- assert.equal(await dialog.locator('[data-card-count]').innerText(),'8 项');
+ assert.equal(await dialog.locator('[data-card-count]').textContent(),'8 个图层');
  await dialog.locator('[data-card-redo]').click();
  await waitReady();
- assert.equal(await dialog.locator('[data-card-count]').innerText(),'0 项');
+ assert.equal(await dialog.locator('[data-card-count]').textContent(),'0 个图层');
  await dialog.locator('[data-card-undo]').click();
  await waitReady();
  await dialog.locator('[data-card-draft]').click();
@@ -183,7 +183,7 @@ try{
   await tab('text');
   await signature.fill('无限图层校验');
   await dialog.locator('[data-card-add-text]').evaluate(button=>{for(let i=0;i<51;i++)button.click();});
-  assert.equal(await dialog.locator('[data-card-count]').innerText(),'58 项');
+  assert.equal(await dialog.locator('[data-card-count]').textContent(),'58 个图层');
   assert.equal(await dialog.locator('[data-card-add-text]').isDisabled(),false);
   await dialog.locator('[data-card-standard]').click();
   await page.waitForFunction(()=>document.querySelector('#shareExportDialog[open] #shareExportDownload')?.disabled===false);
@@ -198,7 +198,7 @@ try{
    }));
   });
   await open();await waitReady();
-  assert.equal(await dialog.locator('[data-card-count]').innerText(),'2 项');
+  assert.equal(await dialog.locator('[data-card-count]').textContent(),'2 个图层');
   assert.equal(await layer('signature').first().getAttribute('aria-label'),'移动 旧版草稿');
   await close();
  }else await close();

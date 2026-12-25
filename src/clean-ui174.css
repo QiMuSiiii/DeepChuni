@@ -1827,11 +1827,11 @@ html[data-ui-style="clean"] body[data-ui-style="clean"] dialog#accountsDialog .b
 html[data-ui-style="clean"] body[data-ui-style="clean"] dialog .btn.gold small {
   color: var(--cu-accent-ink);
 }
-html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #profileCardMaker :is(.card-maker-controls, .card-maker-apply-panel, .cm-stage-frame) {
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #profileCardMaker .cm-stage-frame {
   background: var(--cu-surface);
   border-color: var(--cu-border);
 }
-html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #profileCardMaker :is(.card-maker-panel, .card-maker-selected, .card-maker-share, .cm-apply-chip, .cm-layout-switch, .cm-crop-card, .cm-part-chip, .card-maker-check, .cm-swatch.is-auto, .cm-depth-btn) {
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #profileCardMaker :is(.card-maker-share, .cm-apply-chip, .cm-layout-switch, .cm-crop-card, .cm-part-chip, .card-maker-check, .cm-swatch.is-auto, .cm-depth-btn) {
   background: var(--cu-raised);
   border-color: var(--cu-border);
   color: var(--cu-ink);

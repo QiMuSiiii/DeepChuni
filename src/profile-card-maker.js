@@ -58,7 +58,7 @@ function openProfileCardMaker(options={}){
      '</div>'+
      '<div class="cm-stage-right">'+
       '<span class="cm-sync-pill" data-card-sync-badge></span>'+
-      '<span class="cm-count-pill" data-card-count>0 项</span>'+
+      '<span class="cm-count-pill" data-card-count hidden></span>'+
      '</div>'+
     '</div>'+
     '<div class="cm-stage-frame">'+
@@ -88,7 +88,7 @@ function openProfileCardMaker(options={}){
       '<fieldset class="card-maker-themes"><legend>主题原画</legend><div>'+
        PROFILE_CARD_THEME_IDS.map(id=>'<button type="button" class="btn card-maker-theme" data-card-theme="'+id+'" aria-pressed="false"><strong>'+shareExportThemeSpec108(id).name+'</strong></button>').join('')+
       '</div></fieldset>'+
-      '<label class="card-maker-check"><input type="checkbox" data-card-setting="details"><span><b>显示完整档案</b><small>关闭后为自由画布</small></span></label>'+
+      '<label class="card-maker-check"><input type="checkbox" data-card-setting="details"><span><b>显示完整档案</b><small>关掉就是空白画布</small></span></label>'+
      '</section>'+
      '<section class="card-maker-panel" data-card-panel="name" hidden>'+
       '<div class="cm-subhead"><span>自定义昵称</span><button type="button" class="cm-link-btn" data-card-clear-name>恢复档案昵称</button></div>'+
@@ -108,10 +108,10 @@ function openProfileCardMaker(options={}){
       '<div class="card-maker-actions"><button type="button" class="btn gold" data-card-add-text>＋ 添加文字</button><button type="button" class="btn" data-card-edit-text disabled>更新选中文字</button></div>'+
      '</section>'+
      '<section class="card-maker-panel" data-card-panel="character" hidden>'+
-      '<div class="cm-subhead"><span>角色构图方式</span><label class="cm-inline-select"><span class="sr-only">角色构图</span><select data-card-crop><option value="full">全身 / 完整立绘</option><option value="portrait">半身头像</option></select></label></div>'+
+      '<div class="cm-subhead"><span>怎么截取角色</span><select data-card-crop hidden><option value="full"></option><option value="portrait"></option></select></div>'+
       '<div class="cm-crop-cards" role="group" aria-label="快捷选择角色构图">'+
-       '<button type="button" class="cm-crop-card" data-card-crop-card="full" aria-pressed="true"><b>全身 / 完整立绘</b><small>保留完整比例透明立绘</small></button>'+
-       '<button type="button" class="cm-crop-card" data-card-crop-card="portrait" aria-pressed="false"><b>半身头像</b><small>透明背景上身裁切</small></button>'+
+       '<button type="button" class="cm-crop-card" data-card-crop-card="full" aria-pressed="true"><b>全身</b><small>完整立绘</small></button>'+
+       '<button type="button" class="cm-crop-card" data-card-crop-card="portrait" aria-pressed="false"><b>半身</b><small>只留上半身</small></button>'+
       '</div>'+
       '<button type="button" class="btn gold cm-full-btn" data-card-choose>＋ 从角色库选择并添加</button>'+
      '</section>'+
@@ -127,10 +127,10 @@ function openProfileCardMaker(options={}){
        '<button type="button" class="btn small cm-icon-btn" data-card-deselect title="取消选中" aria-label="取消选中">完成</button>'+
       '</div>'+
       '<div class="cm-depth-row" role="group" aria-label="图层前后位置">'+
-       '<span class="cm-depth-label">叠放层级</span>'+
+       '<span class="cm-depth-label">放在</span>'+
        '<div class="cm-depth-seg">'+
-        '<button type="button" class="cm-depth-btn" data-card-depth="front" aria-pressed="true">前景 · 卡片上方</button>'+
-        '<button type="button" class="cm-depth-btn" data-card-depth="back" aria-pressed="false">底纹 · 信息下方</button>'+
+        '<button type="button" class="cm-depth-btn" data-card-depth="front" aria-pressed="true">卡片上面</button>'+
+        '<button type="button" class="cm-depth-btn" data-card-depth="back" aria-pressed="false">文字下面</button>'+
        '</div>'+
       '</div>'+
       '<div class="cm-transform-row">'+
@@ -161,7 +161,7 @@ function openProfileCardMaker(options={}){
    '<aside class="card-maker-apply-col" aria-label="应用到成绩导图与导出">'+
     '<section class="card-maker-apply-panel">'+
      '<div class="cm-apply-head">'+
-      '<div class="cm-apply-title"><b>套用到导图</b><small>'+(siteUser?'网页 & QQ 同步':'本地导图生效')+'</small></div>'+
+      '<div class="cm-apply-title"><b>套用到导图</b><small>'+(siteUser?'网页和 QQ 出图都会用':'只在这台设备生效')+'</small></div>'+
       '<div class="cm-apply-quick"><button type="button" class="cm-link-btn" data-card-apply-all>全选</button><span aria-hidden="true">·</span><button type="button" class="cm-link-btn" data-card-apply-none>清空</button></div>'+
      '</div>'+
      '<div class="cm-apply-grid">'+applyTargetsHTML+'</div>'+
@@ -409,9 +409,9 @@ function openProfileCardMaker(options={}){
  }
  function refreshLayers(index=selected){
   const select=get('[data-card-layer-select]');
-  select.innerHTML=draft.layers.map((layer,i)=>'<option value="'+i+'">'+(i+1)+' · '+(layer.depth==='back'?'[底纹] ':'')+esc(label(layer))+'</option>').join('');
+  select.innerHTML=draft.layers.map((layer,i)=>'<option value="'+i+'">'+(i+1)+' · '+(layer.depth==='back'?'[文字下面] ':'')+esc(label(layer))+'</option>').join('');
   handleHost.innerHTML=draft.layers.map((layer,i)=>'<button type="button" class="card-maker-layer" data-card-index="'+i+'" data-card-layer="'+(layer.kind==='text'?'signature':layer.kind)+'" aria-label="移动 '+esc(label(layer))+'"></button>').join('');
-  get('[data-card-count]').textContent=draft.layers.length+' 项';
+  const count=get('[data-card-count]');count.textContent=draft.layers.length+' 个图层';count.hidden=!draft.layers.length;
   chooseLayer(index);
   ensureLayers();
  }
