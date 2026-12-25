@@ -1779,7 +1779,6 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) dialog 
   .export-diff-quick-btn143,
   .export-preview-stage108,
   .cv151-diff-btn,
-  .encyc-chip158,
   .trophy-tag158,
   .intel-item158,
   .intel-src-tag158,
@@ -1817,7 +1816,6 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) dialog 
 /* Dialog active pills & buttons — crisp accent fill with white text */
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) dialog :is(
   .export-diff-quick-btn143.is-active,
-  .encyc-chip158.is-active,
   .todo-diff-btn164.is-active,
   .cv151-diff-btn.is-active
 ) {
@@ -2372,7 +2370,7 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
 
 /* Dark: the arcade PARADISE LOST theme supplies the base, so panels, tables and fields take this style's own greys. */
 html[data-ui-style="clean"][data-clean-scheme="dark"] body:not(#_):not(#__):not(#___):not(#____):not(#_____) :is(
-  #filterPanel .filterheading, #siteAccountBody .account-quick-sync95, #siteAccountBody .account-pref-del313, #siteAccountBody .account-openapi-card228,
+  #filterPanel .filterheading, #siteAccountBody .account-quick-sync95, #siteAccountBody .account-pref-del313,
   #siteAccountBody .account-password-card, #siteAccountBody .source79-card, #calculatorPage .calcpanel, #versionPage :is(.selected-title, .trophy-card),
   #categoryExplorer .composite-folder, #achievementConsole :is(.op-next-goal, .op-scope-comparison), #recordsTools .record-segments, .community-tabs,
   .games-mode-switch189, .daily197-strip, .lb-refresh-tag108, .empty,

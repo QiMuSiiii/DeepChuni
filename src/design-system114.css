@@ -2357,8 +2357,6 @@ html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #tool
   .course-track105,
   .course-summary-bar107,
   .course-toolbar107,
-  .map-card107,
-  .map-area-row107,
   .social-post100,
   .social-highlights105,
   .social-highlight-chip105,
@@ -3491,22 +3489,10 @@ html:root body .player-home.compact-profile .profile-actions .btn:hover {
   width: auto !important;
   margin-top: 0 !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.map-card107, .map-area-row107, .map-toolbar107) {
+html:root body[data-art-theme="paradiselost"] :is(.map-toolbar107) {
   background: rgba(22, 30, 44, 0.92) !important;
   border-color: rgba(84, 198, 172, 0.28) !important;
   color: #e8f4f3 !important;
-}
-html:root body[data-art-theme="paradiselost"] .map-area-row107 {
-  background: rgba(15, 22, 34, 0.86) !important;
-}
-html:root body[data-art-theme="paradiselost"] :is(.map-card-head107 h4, .map-reward-meta107 b) {
-  color: #f4fbfa !important;
-}
-html:root body[data-art-theme="paradiselost"] :is(.map-card-head107 small, .map-area-top107, .map-reward-meta107 small) {
-  color: #9cb8c4 !important;
-}
-html:root body[data-art-theme="paradiselost"] .map-card-head107 {
-  border-bottom-color: rgba(84, 198, 172, 0.22) !important;
 }
 
 @media (max-width: 760px) {

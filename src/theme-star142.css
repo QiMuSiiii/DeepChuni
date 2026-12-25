@@ -1153,7 +1153,7 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .mastery-tier-n
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .mastery-count120 b {
   color: #fff8ec !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.course-card105, .course-track105, .course-summary-bar107, .course-toolbar107, .map-card107, .map-area-row107) {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.course-card105, .course-track105, .course-summary-bar107, .course-toolbar107) {
   background: rgba(36, 12, 19, 0.92) !important;
   border-color: rgba(251, 191, 36, 0.28) !important;
   color: #fff8ec !important;

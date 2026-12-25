@@ -3461,12 +3461,8 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .stat-diff-neg108
   color: #fda4af !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .radar-badge108.is-strong,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .stat-diff-pos108,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .source105-sample-flag.is-ok {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .stat-diff-pos108 {
   color: #34f5b5 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .source105-sample-flag.is-off {
-  color: #fde68a !important;
 }
 
 /* 10D. Calculator, Leaderboard & Collection Progress Residual Fixes */
@@ -3503,8 +3499,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .trophy-art-fallb
   color: #e2f2f4 !important;
   border-color: rgba(84, 198, 172, 0.30) !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .course-track-jacket107,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .map-reward-item107 img {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .course-track-jacket107 {
   background: #162032 !important;
 }
 

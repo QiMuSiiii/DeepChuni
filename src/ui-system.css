@@ -93,6 +93,137 @@
     min-width: 0;
   }
 
+  /* 地图与课题曲: one line per map, its areas unfold in the page itself. */
+  .map-grid107 {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
+    grid-auto-flow: dense;
+    align-items: start;
+    gap: 0 24px;
+  }
+
+  .map-item {
+    min-width: 0;
+    border-top: 1px solid var(--ds-border-2);
+  }
+
+  .map-item[open] {
+    grid-column: 1 / -1;
+    padding-bottom: 6px;
+  }
+
+  .map-item > .course-rows {
+    padding-bottom: 8px;
+  }
+
+  .map-item > summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 10px 2px;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .map-item > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .map-item > summary::after {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin: 0 4px 3px 0;
+    border: solid var(--ds-ink-2);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+
+  .map-item[open] > summary::after {
+    margin-bottom: -3px;
+    transform: rotate(225deg);
+  }
+
+  .map-item > summary > span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .map-item > summary b {
+    display: block;
+    color: var(--ds-ink);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .map-item > summary small {
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .map-item > summary > .map-pictures {
+    display: grid;
+    flex: 1 0 100%;
+    order: 1;
+    grid-template-columns: repeat(10, minmax(0, 36px));
+    gap: 4px;
+  }
+
+  .map-pictures > img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 5px;
+    background: var(--ds-l3-bg);
+    object-fit: cover;
+  }
+
+  .map-pictures > small {
+    align-self: center;
+    text-align: center;
+  }
+
+  /* Open, the same pictures stand beside their names below. */
+  .map-item[open] .map-pictures {
+    display: none;
+  }
+
+  .map-item-songs {
+    flex: none;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .map-item > h5 {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: var(--ds-l3-bg);
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .map-item > h5 > small {
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .map-reward {
+    margin: 0;
+    padding: 8px 2px;
+    color: var(--ds-ink-2);
+    font-size: 12px;
+  }
+
   /* One choice out of 2-4. Shared by the tool dialogs. */
   .ui-seg {
     display: flex;
@@ -2124,23 +2255,64 @@
     }
   }
 
-  /* 使用说明: each paragraph opens with <b>小标题</b><br>; give that lead-in its
-     own line and weight so sections scan, and tighten the body leading. */
-  #helpDialog > p {
-    margin: 0 0 var(--ds-space-4);
-    color: inherit;
+  /* 使用说明: one question a line, its answer unfolds below. */
+  #helpDialog > details {
+    border-top: 1px solid var(--ds-border-2);
+    font-size: 14px;
     line-height: 1.7;
   }
 
-  #helpDialog > p > b:first-child {
-    display: block;
-    margin-bottom: var(--ds-space-1);
-    font-size: 15px;
-    font-weight: 700;
+  #helpDialog summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 2px;
+    color: var(--ds-ink);
+    font-size: 15px !important;
+    font-weight: 600;
+    line-height: 1.4;
+    list-style: none;
+    cursor: pointer;
   }
 
-  #helpDialog > p > b:first-child + br {
+  #helpDialog summary::-webkit-details-marker {
     display: none;
+  }
+
+  #helpDialog summary::after {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin: 0 4px 3px 0;
+    border: solid var(--ds-ink-2);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+
+  #helpDialog details[open] > summary::after {
+    margin-bottom: -3px;
+    transform: rotate(225deg);
+  }
+
+  #helpDialog details > :is(p, ul) {
+    font-size: 14px;
+    margin: 0 2px 10px;
+    color: var(--ds-ink-2);
+  }
+
+  #helpDialog ul {
+    padding-left: 18px;
+  }
+
+  #helpDialog li + li {
+    margin-top: 4px;
+  }
+
+  #helpDialog b {
+    color: var(--ds-ink);
+    font-weight: 600;
   }
 
   /* Native range/checkbox controls follow the theme accent instead of the
@@ -3697,6 +3869,12 @@
     }
   }
 
+  #siteAccountBody .source79-card-acts226 .source-export-toggle {
+    height: 33px;
+    border-radius: 9px;
+    font-size: 13px;
+  }
+
   .source-export-menu[open] > .source-export-toggle {
     border-color: var(--ds-accent);
     background: var(--ds-accent-soft);
@@ -3739,7 +3917,10 @@
     border-radius: var(--ds-r-xs);
     background: transparent;
     color: var(--ds-ink);
-    font: 600 12px/1.25 inherit;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
     white-space: nowrap;
     text-align: left;
     cursor: pointer;

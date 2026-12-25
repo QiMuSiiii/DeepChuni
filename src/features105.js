@@ -381,6 +381,7 @@ if(typeof effectiveScores==='function'&&typeof mergeMultiSourceScores==='functio
  };
 }
 
+const MERGE_HINT={single:'只算正在使用的数据源。',best:'每张谱面取各数据源里最高的分数和标记。',primary_fill:'以正在使用的为主，没打过的谱面用其他数据源补上。'};
 function applyMergeStrategy105(nextVal){
  if(!['single','best','primary_fill'].includes(nextVal))return;
  mergeStrategy105=nextVal;
@@ -392,6 +393,7 @@ function applyMergeStrategy105(nextVal){
   btn.classList.toggle('is-active',on);
   btn.setAttribute('aria-checked',String(on));
  });
+ const hint=$('#accountMergeSection351 .account-merge-hint351');if(hint)hint.textContent=MERGE_HINT[mergeStrategy105];
  if(typeof setRows==='function')setRows();
  if(typeof render==='function')render();
 }
@@ -3719,14 +3721,14 @@ if(typeof renderAccountCenter==='function'){
    mergeCard.className='account-merge-row351';
    mergeCard.innerHTML=`
     <div class="account-merge-head351">
-     <span class="account-merge-label351">多源合并策略</span>
+     <span class="account-merge-label351">几个数据源怎么算</span>
      <div class="score-scope-switch164 account-merge-switch351" id="accountMergeStrategy351" role="radiogroup" aria-label="多数据源合并策略">
       <button type="button" class="score-scope-btn164${mergeStrategy105==='single'?' is-active':''}" data-merge-opt351="single" role="radio" aria-checked="${mergeStrategy105==='single'}" title="仅统计当前选中的单个数据源">单源</button>
       <button type="button" class="score-scope-btn164${mergeStrategy105==='best'?' is-active':''}" data-merge-opt351="best" role="radio" aria-checked="${mergeStrategy105==='best'}" title="跨已绑定数据源按每张谱面取最高分与最高达成灯">最优</button>
       <button type="button" class="score-scope-btn164${mergeStrategy105==='primary_fill'?' is-active':''}" data-merge-opt351="primary_fill" role="radio" aria-checked="${mergeStrategy105==='primary_fill'}" title="以当前数据源为主，仅用其他数据源补全主源未游玩的谱面">补全</button>
      </div>
     </div>
-    <small class="account-merge-hint351">单源仅统计当前档案；最优跨源取最高分与灯；补全仅填充当前源未游玩的谱面。</small>`;
+    <small class="account-merge-hint351">${MERGE_HINT[mergeStrategy105]}</small>`;
    if(qsCard)qsCard.append(mergeCard);
    else hub.prepend(mergeCard);
    mergeCard.querySelectorAll('[data-merge-opt351]').forEach(btn=>{
@@ -3737,7 +3739,7 @@ if(typeof renderAccountCenter==='function'){
   hub.querySelectorAll('.source79-card').forEach(card=>{
    const sid=card.querySelector('[data-cloud-view]')?.dataset.cloudView;
    const s=cloudSources.find(x=>String(x.id)===String(sid));
-   if(!sid||!s||card.querySelector('.source105-tag-row'))return;
+   if(!sid||!s||card.querySelector('.source105-sample-flag'))return;
    const tag=s.sourceTag||'cn_arcade';
    const eligible=s.sampleEligible!==false&&!['csv','manual'].includes(s.provider)&&s.mode!=='csv'&&s.mode!=='manual';
    const optedOut=Boolean(s.sampleOptedOut);
@@ -3750,13 +3752,14 @@ if(typeof renderAccountCenter==='function'){
      flagCls='is-ok';
      flagText='已纳入站内统计';
     }else{
-     flagText='备用源（切换后计入）';
+     flagText='使用后计入站内统计';
     }
    }
+   card.querySelector('.source79-meta226').insertAdjacentHTML('beforeend',` · <span class="source105-sample-flag ${flagCls}">${flagText}</span>`);
+   if(!['json','csv'].includes(s.provider))return;
    const row=document.createElement('div');
    row.className='source105-tag-row';
-   const tagEditor=['json','csv'].includes(s.provider)?`<label>档案归属 <select data-source-tag105="${esc(sid)}"><option value="cn_arcade" ${tag==='cn_arcade'?'selected':''}>国服 / 默认</option><option value="hand" ${tag==='hand'?'selected':''}>手台 / 跨区来源</option><option value="other" ${tag==='other'?'selected':''}>其他归档</option></select></label>`:'';
-   row.innerHTML=`${tagEditor}<span class="source105-sample-flag ${flagCls}">${flagText}</span>`;
+   row.innerHTML=`<label>档案归属 <select data-source-tag105="${esc(sid)}"><option value="cn_arcade" ${tag==='cn_arcade'?'selected':''}>国服 / 默认</option><option value="hand" ${tag==='hand'?'selected':''}>手台 / 跨区来源</option><option value="other" ${tag==='other'?'selected':''}>其他归档</option></select></label>`;
    const acts=card.querySelector('.source79-actions');
    if(acts)acts.before(row);else card.append(row);
    const tagSelect=row.querySelector('select');

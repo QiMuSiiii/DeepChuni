@@ -129,7 +129,7 @@ body :is(#siteAccountBody,#lxnsRegisterForm) .err:empty,body #siteAccountBody #s
   border-top: 1px solid var(--ds-border-2);
 }
 
-#siteAccountBody .account-col :is(#accountBind, .account-password-card, .account-danger-card127, .account-openapi-card228, label.account-pref-del313) {
+#siteAccountBody .account-col :is(#accountBind, .account-password-card, .account-danger-card127, label.account-pref-del313) {
   margin: 0;
 }
 
@@ -138,7 +138,7 @@ body :is(#siteAccountBody,#lxnsRegisterForm) .err:empty,body #siteAccountBody #s
   padding: 0;
 }
 
-#siteAccountBody details.account-danger-card127 > :not(summary) {
+#siteAccountBody :is(details.account-danger-card127, details#openApiCard228) > :not(summary) {
   margin: 0 var(--ds-space-4) var(--ds-space-3);
 }
 

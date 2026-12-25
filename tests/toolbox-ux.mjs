@@ -57,6 +57,7 @@ try {
     assert.equal(count, expected, `Unexpected tool count for ${catId}: ${count}`);
   }
   assert.ok(initial.items.some(i => i.id === 'b50-export' && i.cat === 'export'), '导出分表 should be in 分表与导图');
+  assert.equal(initial.items.find(i => i.id === 'cmd-guide').nav, true, '指令速查 opens another page, so it carries the arrow');
   assert.deepEqual(
     initial.items.filter(i => i.cat === 'export' && i.id !== 'tierlist').map(i => [i.id, i.title]),
     [['mixed-b50', '自定义分表'], ['b50-export', '导出成绩分表'], ['scores', '导出定数表'], ['op-report', '导出 OP 图'], ['annual-report', '年度报告']],

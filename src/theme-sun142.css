@@ -496,7 +496,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(238, 250, 255, 0.94) 100%) !important;
   border-color: rgba(56, 189, 248, 0.38) !important;
 }
-html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.map-card107, .course-track105, .todo-card107, .growth-chart107) {
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.course-track105, .todo-card107, .growth-chart107) {
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.97) 0%, rgba(242, 250, 255, 0.94) 100%) !important;
   border-color: rgba(56, 189, 248, 0.34) !important;
 }
