@@ -1322,9 +1322,19 @@
     line-height: 1.5;
   }
 
+  #bindDialog .direct-local-fold226 > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
   #bindDialog .bind-method93 > summary::after {
-    content: "";
     grid-area: 1 / 2 / 3;
+  }
+
+  #bindDialog :is(.bind-method93, .direct-local-fold226) > summary::after {
+    content: "";
+    flex: none;
     width: 6px;
     height: 6px;
     margin: 0 4px 3px 12px;
@@ -1333,7 +1343,7 @@
     transform: rotate(45deg);
   }
 
-  #bindDialog .bind-method93[open] > summary::after {
+  #bindDialog :is(.bind-method93, .direct-local-fold226)[open] > summary::after {
     margin-bottom: -3px;
     transform: rotate(225deg);
   }
@@ -1377,6 +1387,7 @@
 
   #bindDialog .direct-proxy dd {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     min-height: 32px;
@@ -1386,6 +1397,10 @@
     width: auto;
     min-height: 32px;
     margin: 0;
+  }
+
+  #bindDialog .direct-steps b {
+    font-weight: 700;
   }
 
   #bindDialog #directViaBtns {
