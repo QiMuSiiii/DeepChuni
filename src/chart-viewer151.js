@@ -547,18 +547,7 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
  const urls=sid?buildChartUrls152(folder,sid,diffKey,viewerState151.mirror):null;
  const cropMeta=sid&&cropsIndex?.charts?cropsIndex.charts[`${folder}/${sid}_${diffKey}`]:null;
 
- let notesBarHtml='';
- if(notesObj){
-  const total=typeof notesObj==='number'?notesObj:notesObj.total;
-  const parts=[];
-  if(Number.isFinite(Number(total)))parts.push(`<span>物量 <b>${Number(total).toLocaleString()}</b></span>`);
-  if(typeof notesObj==='object'){
-   for(const [k,lb] of [['tap','TAP'],['hold','HOLD'],['slide','SLIDE'],['air','AIR'],['flick','FLICK']]){
-    if(Number.isFinite(notesObj[k]))parts.push(`<span>${lb} <b>${notesObj[k]}</b></span>`);
-   }
-  }
-  notesBarHtml=parts.join('');
- }
+ const notes=Number(typeof notesObj==='object'?notesObj?.total:notesObj);
 
  let scoreStripHtml='';
  if(personalRow&&personalRow.played&&Number.isInteger(personalRow.score)){
@@ -595,11 +584,11 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
      <div class="cv151-sub-line">
       <span>${esc(constTxt)}</span>
       <span>BPM <b>${esc(bpm||'—')}</b></span>
+      ${notes?`<span>物量 <b>${notes.toLocaleString()}</b></span>`:''}
       <span>谱师 <b>${esc(designer||'—')}</b></span>
      </div>
      ${scoreStripHtml}
     </div>
-    ${notesBarHtml?`<div class="cv151-notes-line">${notesBarHtml}</div>`:''}
    </div>
    <div class="cv151-toolbar">
     <div class="cv151-diff-tabs" role="group" aria-label="切换谱面难度（仅 EXP / MAS / ULT / WE）">

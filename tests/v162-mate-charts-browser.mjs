@@ -51,6 +51,7 @@ try {
   await dialog.locator('img.cv151-sheet-media[src$="11077/mst.webp"]').waitFor();
   assert.match(await dialog.locator('.cv151-meta').innerText(), /定数 13\.0[\s\S]*エンディング/);
   assert.match(await stage.innerText(), /谱面已载入/);
+  assert.doesNotMatch(await dialog.locator('.cv151-header-card').innerText(), /TAP|HOLD|SLIDE|FLICK/, 'only the total note count');
   await dialog.locator('[data-cv-diff="2"]').click();
   await dialog.locator('img.cv151-sheet-media[src$="11077/exp.webp"]').waitFor();
   assert.match(await dialog.locator('.cv151-meta').innerText(), /定数未知[\s\S]*ミストルティン/);

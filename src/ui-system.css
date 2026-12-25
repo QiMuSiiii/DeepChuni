@@ -7325,16 +7325,6 @@
     font-weight: 400;
   }
 
-  .cv151-notes-line {
-    flex: 1 1 100%;
-  }
-
-  @media (min-width: 761px) {
-    .cv151-notes-line {
-      flex: none;
-    }
-  }
-
   .cv151-stage-status.is-ready {
     position: absolute;
     width: 1px;

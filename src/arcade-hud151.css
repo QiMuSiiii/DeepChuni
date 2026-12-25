@@ -368,7 +368,7 @@ dialog.cmd-guide-dialog151 .cmd-guide-body151{
 .cv151-title-line{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0;}
 .cv151-title-line h3{margin:0;font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
 .cv151-diff-badge{flex:0 0 auto;padding:1.5px 7px;border-radius:999px;background:var(--dc,#a855f7);color:#fff;font-size:12px;font-weight:900;white-space:nowrap;}
-.cv151-sub-line,.cv151-notes-line{display:flex;gap:6px 10px;flex-wrap:wrap;font-size:12px;color:var(--art-muted,#52637d);margin-top:2px;line-height:1.3;}
+.cv151-sub-line{display:flex;gap:6px 10px;flex-wrap:wrap;font-size:12px;color:var(--art-muted,#52637d);margin-top:2px;line-height:1.3;}
 .cv151-myscore{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:3px;font-size:13px;font-weight:700;}
 .cv151-myscore em{font-style:normal;padding:1px 5px;border-radius:5px;background:#f59e0b;color:#2e1602;font-size:12px;font-weight:900;}
 .cv151-toolbar{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px;}
