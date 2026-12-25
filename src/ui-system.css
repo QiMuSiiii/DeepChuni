@@ -3435,6 +3435,17 @@
     white-space: nowrap;
   }
 
+  #shareExportDialog .export-diff-quick-btn143.is-active {
+    border-color: transparent;
+    background: var(--ds-accent);
+    color: var(--ds-on-accent);
+  }
+
+  /* The words on the chosen tab take its ink, also where a dark theme greys the words of a dialog. */
+  .dt223-tab[aria-selected="true"] > span {
+    color: inherit;
+  }
+
   .ui-switch-row {
     display: flex;
     align-items: center;

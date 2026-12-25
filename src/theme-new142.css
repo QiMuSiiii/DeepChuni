@@ -476,11 +476,6 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) #shareExportDial
   background: rgba(244, 253, 255, 0.86) !important;
   border-color: rgba(0, 174, 212, 0.34) !important;
 }
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) #shareExportDialog[data-export-theme108="new"] .export-download-btn108:not(:disabled) {
-  background: linear-gradient(135deg, #00b4d8 0%, #0077b6 100%) !important;
-  border-color: rgba(0, 110, 160, 0.88) !important;
-  color: #ffffff !important;
-}
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) #shareExportDialog[data-export-theme108="new"] .export-progress108 > i {
   background: linear-gradient(90deg, #00b4d8 0%, #b7e600 56%, #facc15 100%) !important;
 }

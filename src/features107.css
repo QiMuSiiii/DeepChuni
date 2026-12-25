@@ -2764,72 +2764,6 @@ body #shareExportDialog .export-actions-row108 .btn {
   margin: 0 !important;
   justify-content: center;
 }
-body #shareExportDialog .export-download-btn108:not(:disabled) {
-  background: linear-gradient(125deg, #6d28d9 0%, #8b5cf6 52%, #06b6d4 100%) !important;
-  color: #ffffff !important;
-  border-color: rgba(109, 40, 217, 0.65) !important;
-  box-shadow: 0 6px 18px rgba(109, 40, 217, 0.26) !important;
-}
-body #shareExportDialog[data-export-theme108="mate"] .export-download-btn108:not(:disabled),
-body[data-art-theme="mate"] #shareExportDialog .export-download-btn108:not(:disabled) {
-  background: linear-gradient(125deg, #ea580c 0%, #f59e0b 58%, #fbbf24 100%) !important;
-  color: #ffffff !important;
-  border-color: rgba(217, 119, 6, 0.72) !important;
-  box-shadow: 0 6px 18px rgba(217, 119, 6, 0.28) !important;
-}
-body #shareExportDialog[data-export-theme108="xvx"] .export-download-btn108:not(:disabled) {
-  background: linear-gradient(125deg, #6d28d9 0%, #8b5cf6 52%, #06b6d4 100%) !important;
-  border-color: rgba(109, 40, 217, 0.65) !important;
-  box-shadow: 0 6px 18px rgba(109, 40, 217, 0.26) !important;
-}
-body #shareExportDialog[data-export-theme108="luminous"] .export-download-btn108:not(:disabled),
-body[data-art-theme="luminous"] #shareExportDialog .export-download-btn108:not(:disabled) {
-  background: linear-gradient(125deg, #db2777 0%, #ec4899 48%, #06b6d4 100%) !important;
-  color: #ffffff !important;
-  border-color: rgba(190, 24, 93, 0.72) !important;
-  box-shadow: 0 6px 18px rgba(219, 39, 119, 0.28) !important;
-}
-body #shareExportDialog[data-export-theme108="sun"] .export-download-btn108:not(:disabled),
-body[data-art-theme="sun"] #shareExportDialog .export-download-btn108:not(:disabled) {
-  background: linear-gradient(125deg, #f97316 0%, #fbbf24 52%, #0ea5e9 100%) !important;
-  color: #ffffff !important;
-  border-color: rgba(234, 88, 12, 0.72) !important;
-  box-shadow: 0 6px 18px rgba(234, 88, 12, 0.28) !important;
-}
-body #shareExportDialog[data-export-theme108="new"] .export-download-btn108:not(:disabled),
-body[data-art-theme="new"] #shareExportDialog .export-download-btn108:not(:disabled) {
-  background: linear-gradient(125deg, #0284c7 0%, #00b4d8 52%, #84cc16 100%) !important;
-  color: #ffffff !important;
-  border-color: rgba(0, 146, 179, 0.76) !important;
-  box-shadow: 0 6px 18px rgba(0, 146, 179, 0.26) !important;
-}
-body #shareExportDialog[data-export-theme108="paradiselost"] .export-download-btn108:not(:disabled) {
-  background: linear-gradient(125deg, #0d9488 0%, #10b981 48%, #7c3aed 100%) !important;
-  color: #ffffff !important;
-  border-color: rgba(52, 245, 181, 0.72) !important;
-  box-shadow: 0 6px 18px rgba(13, 148, 136, 0.30) !important;
-}
-body #shareExportDialog[data-export-theme108="crystal"] .export-download-btn108:not(:disabled),
-body[data-art-theme="crystal"] #shareExportDialog .export-download-btn108:not(:disabled) {
-  background: linear-gradient(135deg, #0ea5e9 0%, #14b8a6 58%, #6366f1 100%) !important;
-  color: #ffffff !important;
-  border-color: rgba(2, 132, 199, 0.85) !important;
-  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.28) !important;
-}
-body #shareExportDialog[data-export-theme108="amazon"] .export-download-btn108:not(:disabled),
-body[data-art-theme="amazon"] #shareExportDialog .export-download-btn108:not(:disabled) {
-  background: linear-gradient(125deg, #059669 0%, #10b981 52%, #ca8a04 100%) !important;
-  color: #ffffff !important;
-  border-color: rgba(5, 150, 105, 0.76) !important;
-  box-shadow: 0 6px 18px rgba(5, 150, 105, 0.28) !important;
-}
-body #shareExportDialog[data-export-theme108="star"] .export-download-btn108:not(:disabled),
-body[data-art-theme="star"] #shareExportDialog .export-download-btn108:not(:disabled) {
-  background: linear-gradient(125deg, #b91c1c 0%, #d97706 52%, #fbbf24 100%) !important;
-  color: #fff8ec !important;
-  border-color: rgba(251, 191, 36, 0.76) !important;
-  box-shadow: 0 6px 18px rgba(185, 28, 28, 0.32) !important;
-}
 
 /* Status & Animated Progress Bar */
 .export-status-bar108 {
@@ -3116,22 +3050,10 @@ body #shareExportDialog .export-diff-quick-btn143:hover {
   border-color: rgba(124, 58, 237, 0.56);
   color: #5b21b6;
 }
-body #shareExportDialog .export-diff-quick-btn143.is-active {
-  background: linear-gradient(135deg, #7c3aed, #6366f1);
-  border-color: rgba(109, 40, 217, 0.78);
-  color: #ffffff;
-  box-shadow: 0 2px 8px rgba(109, 40, 217, 0.24);
-}
 body[data-art-theme="mate"] #shareExportDialog .export-diff-quick-btn143 {
   border-color: rgba(226, 162, 46, 0.44);
   background: rgba(255, 253, 240, 0.88);
   color: #784710;
-}
-body[data-art-theme="mate"] #shareExportDialog .export-diff-quick-btn143.is-active {
-  background: linear-gradient(135deg, #ea580c, #f59e0b);
-  border-color: rgba(217, 119, 6, 0.78);
-  color: #ffffff;
-  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.28);
 }
 body #shareExportDialog .export-diff-chips143 {
   display: grid;
@@ -3265,12 +3187,6 @@ html:root body[data-art-theme="paradiselost"] #shareExportDialog .export-diff-qu
   border-color: #34f5b5;
   color: #6efcd0;
 }
-html:root body[data-art-theme="paradiselost"] #shareExportDialog .export-diff-quick-btn143.is-active {
-  background: linear-gradient(135deg, #0d9488, #10b981);
-  border-color: #34f5b5;
-  color: #071916;
-  box-shadow: 0 2px 10px rgba(52, 245, 181, 0.30);
-}
 html:root body[data-art-theme="paradiselost"] #shareExportDialog .export-diff-chip143:not(.is-checked) {
   background: rgba(255, 255, 255, 0.08) !important;
   border-color: rgba(140, 198, 194, 0.30) !important;
@@ -3301,12 +3217,6 @@ html:root body[data-art-theme="star"] #shareExportDialog .export-diff-quick-btn1
   background: rgba(54, 22, 42, 0.96);
   border-color: #fbbf24;
   color: #fef3c7;
-}
-html:root body[data-art-theme="star"] #shareExportDialog .export-diff-quick-btn143.is-active {
-  background: linear-gradient(135deg, #b91c1c, #d97706, #fbbf24);
-  border-color: #fde047;
-  color: #fff8ec;
-  box-shadow: 0 2px 10px rgba(251, 191, 36, 0.32);
 }
 html:root body[data-art-theme="star"] #shareExportDialog .export-diff-chip143:not(.is-checked) {
   background: rgba(255, 245, 225, 0.08) !important;

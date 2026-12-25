@@ -1327,7 +1327,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDi
   --dt-dock-bg:rgba(255,255,255,.78);
   --dt-tab-idle-bg:rgba(255,255,255,.55);
   --dt-tab-idle-ink:var(--ds-ink-2,#334968);
-  --dt-tab-active-bg:linear-gradient(135deg,var(--ds-accent,#0284c7) 0%,var(--ds-accent-2,#06b6d4) 100%);
+  --dt-tab-active-bg:var(--ds-accent,#0284c7);
   --dt-tab-active-shadow:0 4px 12px color-mix(in srgb,var(--ds-accent,#0284c7) 36%,transparent),inset 0 1px 0 rgba(255,255,255,.32);
   --dt-scene-opacity:.13;
   --dt-jacket-opacity:.32;
@@ -1355,7 +1355,6 @@ html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDi
 html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223[open]{
   --dt-bg:#eef8ff;
   --dt-stage-scrim:#f5fbff;
-  --dt-tab-active-bg:linear-gradient(135deg,#0ea5e9 0%,#ec4899 100%);
   --dt-tab-active-shadow:0 4px 12px rgba(14,165,233,.34),inset 0 1px 0 rgba(255,255,255,.34);
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223[open]{
@@ -1365,33 +1364,27 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__):not(#___):not(#____):not(
   --dt-card-bd:rgba(180,83,9,.2);
   --dt-dock-bg:rgba(255,250,238,.82);
   --dt-tab-idle-ink:#5c3d0e;
-  --dt-tab-active-bg:linear-gradient(135deg,#d97706 0%,#b45309 100%);
   --dt-tab-active-shadow:0 4px 12px rgba(180,83,9,.32),inset 0 1px 0 rgba(255,255,255,.3);
 }
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223[open]{
   --dt-bg:#f9f2fc;
   --dt-stage-scrim:#fdf7ff;
-  --dt-tab-active-bg:linear-gradient(135deg,#ec4899 0%,#06b6d4 100%);
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223[open]{
   --dt-bg:#fff8ec;
   --dt-stage-scrim:#fffcf5;
-  --dt-tab-active-bg:linear-gradient(135deg,#f97316 0%,#0ea5e9 100%);
 }
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223[open]{
   --dt-bg:#ecf9f2;
   --dt-stage-scrim:#f4fcf7;
-  --dt-tab-active-bg:linear-gradient(135deg,#059669 0%,#ca8a04 100%);
 }
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223[open]{
   --dt-bg:#ebfafd;
   --dt-stage-scrim:#f4fdff;
-  --dt-tab-active-bg:linear-gradient(135deg,#0092b3 0%,#65a30d 100%);
 }
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223[open]{
   --dt-bg:#ecf8ff;
   --dt-stage-scrim:#f4fbff;
-  --dt-tab-active-bg:linear-gradient(135deg,#0d9488 0%,#0284c7 100%);
 }
 html:root body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223[open]{
   --dt-bg:#0d1424;
@@ -1407,7 +1400,6 @@ html:root body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-
   --dt-dock-bg:rgba(15,23,42,.82);
   --dt-tab-idle-bg:rgba(255,255,255,.05);
   --dt-tab-idle-ink:#cbd5e1;
-  --dt-tab-active-bg:linear-gradient(135deg,var(--ds-accent,#0ea58a) 0%,var(--ds-accent-2,#7c3aed) 100%);
   --dt-tab-active-shadow:0 4px 14px rgba(14,165,138,.36),inset 0 1px 0 rgba(255,255,255,.22);
   --dt-scene-opacity:.16;
   --dt-jacket-opacity:.38;
@@ -1873,11 +1865,10 @@ html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDi
 .dt223-tab:active{transform:scale(.98);}
 .dt223-tab[aria-selected="true"]{
   background:var(--dt-tab-active-bg)!important;
-  color:#ffffff!important;
+  color:var(--ds-on-accent,#ffffff)!important;
   border-color:transparent!important;
   font-weight:900!important;
   box-shadow:var(--dt-tab-active-shadow)!important;
-  text-shadow:0 1px 2px rgba(15,23,42,.24);
 }
 .dt223-tab[aria-selected="true"] svg{opacity:1;}
 .dt223-tab[aria-selected="true"]::after{content:none!important;}
