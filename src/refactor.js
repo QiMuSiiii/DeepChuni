@@ -70,89 +70,77 @@ function requireScores(){
 function emptyAccount(){return {key:'empty-'+siteUser.id,ownerId:siteUser.id,empty:true,player:{name:siteUser.display_name,rating:null,rating_possession:'normal'},scores:[],recents:[],time:Date.now(),meta:{provider:'尚未绑定数据源',version:baseCatalog?.meta.version||catalog?.meta.version||24000,warnings:[]}};}
 function applyAccessUI(){$('#demoBtn').hidden=!!siteUser;$('#bindBtn').textContent='绑定数据源';if(typeof renderDemoControls==='function')renderDemoControls();if($('#bindDialog').open&&!siteUser)$('#bindDialog').close();}
 const SOURCE_CATALOG_PREFS_KEY='chuni-source-catalog-prefs';
-function readLocalSourceCatalogPref(accountKey){
- if(!accountKey)return null;
- const all=read(SOURCE_CATALOG_PREFS_KEY,{});
- const entry=all&&typeof all==='object'?all[String(accountKey)]:null;
- if(!entry||typeof entry!=='object')return null;
- const reg=typeof normalizeSavedLibraryRegion==='function'?normalizeSavedLibraryRegion(entry.libraryRegion):null;
- const ver=typeof normalizeSavedConstantVersion==='function'?normalizeSavedConstantVersion(entry.constantVersion):null;
- return (reg||ver)?{libraryRegion:reg,constantVersion:ver}:null;
+function readLocalSourceCatalogPref(k){
+ if(!k)return null;
+ const e=read(SOURCE_CATALOG_PREFS_KEY,{})?.[String(k)];
+ if(!e||typeof e!=='object')return null;
+ const r=normalizeSavedLibraryRegion(e.libraryRegion),v=normalizeSavedConstantVersion(e.constantVersion);
+ return r||v?{libraryRegion:r,constantVersion:v}:null;
 }
-function writeLocalSourceCatalogPref(accountKey,region,version){
- if(!accountKey)return;
- const reg=typeof normalizeSavedLibraryRegion==='function'?normalizeSavedLibraryRegion(region):null;
- const ver=typeof normalizeSavedConstantVersion==='function'?normalizeSavedConstantVersion(version):null;
- if(!reg&&!ver)return;
- try{
-  const prev=read(SOURCE_CATALOG_PREFS_KEY,{});
-  const next={...(prev&&typeof prev==='object'?prev:{}),[String(accountKey)]:{...(reg?{libraryRegion:reg}:{}),...(ver?{constantVersion:ver}:{})}};
-  localStorage.setItem(SOURCE_CATALOG_PREFS_KEY,JSON.stringify(next));
- }catch{}
+function writeLocalSourceCatalogPref(k,reg,ver){
+ const r=normalizeSavedLibraryRegion(reg),v=normalizeSavedConstantVersion(ver);
+ if(!k||(!r&&!v))return;
+ try{const p=read(SOURCE_CATALOG_PREFS_KEY,{});localStorage.setItem(SOURCE_CATALOG_PREFS_KEY,JSON.stringify({...(p&&typeof p==='object'?p:{}),[String(k)]:{...(r?{libraryRegion:r}:{}),...(v?{constantVersion:v}:{})}}));}catch{}
 }
-function resolveSourceCatalogPreference(account){
- if(!account)return null;
+function resolveSourceCatalogPreference(a){
+ if(!a)return null;
  const wantDel=Boolean(typeof window!=='undefined'&&window.readDefaultIncludeDeleted313?.());
- if(account.sourceId){
-  const cs=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(account.sourceId)):null;
-  const prov=account.provider||cs?.provider||'';
-  const def=typeof defaultCatalogForSourceProvider==='function'?defaultCatalogForSourceProvider(prov,account,wantDel):{libraryRegion:wantDel?'cn_all':'cn',constantVersion:defaultConstantVersion('cn')};
-  const prefReg=typeof normalizeSavedLibraryRegion==='function'?normalizeSavedLibraryRegion(account.preferences?.libraryRegion):null;
-  const prefVer=typeof normalizeSavedConstantVersion==='function'?normalizeSavedConstantVersion(account.preferences?.constantVersion):null;
-  const csReg=typeof normalizeSavedLibraryRegion==='function'?normalizeSavedLibraryRegion(cs?.libraryRegion):null;
-  const csVer=typeof normalizeSavedConstantVersion==='function'?normalizeSavedConstantVersion(cs?.constantVersion):null;
-  const localPref=(!prefReg&&!csReg&&!prefVer&&!csVer)?readLocalSourceCatalogPref(account.key):null;
-  const reg=prefReg||csReg||localPref?.libraryRegion||def.libraryRegion;
-  const base=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(reg).base:'cn';
-  const ver=prefVer||csVer||localPref?.constantVersion||defaultConstantVersion(base);
-  return {libraryRegion:reg,constantVersion:ver,saved:Boolean(prefReg||csReg||prefVer||csVer||localPref)};
+ if(a.sourceId){
+  const cs=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(a.sourceId)):null;
+  const def=defaultCatalogForSourceProvider(a.provider||cs?.provider||'',a,wantDel);
+  const pR=normalizeSavedLibraryRegion(a.preferences?.libraryRegion),pV=normalizeSavedConstantVersion(a.preferences?.constantVersion);
+  const cR=normalizeSavedLibraryRegion(cs?.libraryRegion),cV=normalizeSavedConstantVersion(cs?.constantVersion);
+  const lP=!pR&&!cR&&!pV&&!cV?readLocalSourceCatalogPref(a.key):null;
+  const reg=pR||cR||lP?.libraryRegion||def.libraryRegion,base=parseLibraryRegion164(reg).base;
+  return {libraryRegion:reg,constantVersion:pV||cV||lP?.constantVersion||defaultConstantVersion(base),saved:Boolean(pR||cR||pV||cV||lP)};
  }
- if(account.empty&&siteUser){
-  const prefReg=typeof normalizeSavedLibraryRegion==='function'?normalizeSavedLibraryRegion(siteUser.preferences?.libraryRegion):null;
-  const prefVer=typeof normalizeSavedConstantVersion==='function'?normalizeSavedConstantVersion(siteUser.preferences?.constantVersion):null;
-  const reg=prefReg||(typeof composeLibraryRegion164==='function'?composeLibraryRegion164('cn',wantDel):(wantDel?'cn_all':'cn'));
-  const base=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(reg).base:'cn';
-  const ver=prefVer||defaultConstantVersion(base);
-  return {libraryRegion:reg,constantVersion:ver,saved:Boolean(prefReg||prefVer)};
+ if(a.empty&&siteUser){
+  const pR=normalizeSavedLibraryRegion(siteUser.preferences?.libraryRegion),pV=normalizeSavedConstantVersion(siteUser.preferences?.constantVersion);
+  const reg=pR||composeLibraryRegion164('cn',wantDel);
+  return {libraryRegion:reg,constantVersion:pV||defaultConstantVersion(parseLibraryRegion164(reg).base),saved:Boolean(pR||pV)};
+ }
+ const nextJc=a.jsonCatalog||a.meta?.jsonCatalog||null,prevJc=current?.jsonCatalog||current?.meta?.jsonCatalog||null;
+ if(nextJc||prevJc){
+  const lP=nextJc?readLocalSourceCatalogPref(a.key):null;
+  if(lP?.libraryRegion){
+   const base=parseLibraryRegion164(lP.libraryRegion).base;
+   return {libraryRegion:lP.libraryRegion,constantVersion:lP.constantVersion||defaultConstantVersion(base),saved:true};
+  }
+  const p=parseLibraryRegion164(nextJc||'cn');
+  return {libraryRegion:composeLibraryRegion164(p.base,Boolean(p.includeDeleted||wantDel)),constantVersion:defaultConstantVersion(p.base),saved:false};
  }
  return null;
 }
 let sourceCatalogSaveChain=Promise.resolve();
 function persistActiveSourceCatalogPref(){
- const reg=typeof normalizeSavedLibraryRegion==='function'?normalizeSavedLibraryRegion(libraryRegion):null;
- const ver=typeof normalizeSavedConstantVersion==='function'?normalizeSavedConstantVersion(constantVersion):null;
+ const reg=normalizeSavedLibraryRegion(libraryRegion),ver=normalizeSavedConstantVersion(constantVersion);
  if(!reg||!ver)return;
  if(current?.sourceId){
-  const sid=current.sourceId,accountKey=current.key,acctRef=current;
-  writeLocalSourceCatalogPref(accountKey,reg,ver);
+  const sid=current.sourceId,acctRef=current;
+  writeLocalSourceCatalogPref(acctRef.key,reg,ver);
   acctRef.preferences={...(acctRef.preferences||{}),libraryRegion:reg,constantVersion:ver};
   const cs=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(sid)):null;
   if(cs){cs.libraryRegion=reg;cs.constantVersion=ver;}
-  const bodyStr=JSON.stringify({libraryRegion:reg,constantVersion:ver});
+  const body=JSON.stringify({libraryRegion:reg,constantVersion:ver});
   sourceCatalogSaveChain=sourceCatalogSaveChain.then(async()=>{
    try{
-    const res=await fetch('/api/sources/'+encodeURIComponent(sid)+'/preferences',{method:'PATCH',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body:bodyStr});
-    if(res&&res.ok){
-     const data=await res.json().catch(()=>null);
-     if(data?.prefSig){
-      if(acctRef.sourceId===sid)acctRef.prefSig=data.prefSig;
-      const curCs=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(sid)):null;
-      if(curCs)curCs.prefSig=data.prefSig;
-     }
+    const res=await fetch('/api/sources/'+encodeURIComponent(sid)+'/preferences',{method:'PATCH',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body});
+    if(res?.ok){
+     const d=await res.json().catch(()=>null);
+     if(d?.prefSig){if(acctRef.sourceId===sid)acctRef.prefSig=d.prefSig;const c=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(sid)):null;if(c)c.prefSig=d.prefSig;}
      if(window.idbCache105?.invalidateSource)await window.idbCache105.invalidateSource(sid).catch(()=>{});
     }
    }catch{}
   });
-  if(typeof saveCloudPreferences105==='function'){
-   const delFlag=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(reg).includeDeleted:false;
-   saveCloudPreferences105({libraryRegion:reg,constantVersion:ver,defaultIncludeDeleted:delFlag});
-  }
+  if(typeof saveCloudPreferences105==='function')saveCloudPreferences105({libraryRegion:reg,constantVersion:ver,defaultIncludeDeleted:parseLibraryRegion164(reg).includeDeleted});
  }else if(siteUser&&current?.empty){
   siteUser.preferences={...(siteUser.preferences||{}),libraryRegion:reg,constantVersion:ver};
   if(typeof saveCloudPreferences105==='function')saveCloudPreferences105({libraryRegion:reg,constantVersion:ver});
+ }else if(current?.key&&!isDemo(current)&&!previewIdentity197(current)){
+  writeLocalSourceCatalogPref(current.key,reg,ver);
  }
 }
-function handleSignedOut(){if(typeof lastFileImport!=='undefined')lastFileImport=null;$('#fileImportReceipt')?.remove();if(window.idbCache105?.clearAllSources)window.idbCache105.clearAllSources().catch(()=>{});manualScores=[];siteUser=null;window.__dcCloudProfileCard236=null;cloudSources=[];quickSyncSourceId=null;accounts=accounts.filter(a=>!a.sourceId);const wantDel=Boolean(typeof window!=='undefined'&&window.readDefaultIncludeDeleted313?.());libraryRegion=typeof composeLibraryRegion164==='function'?composeLibraryRegion164('cn',wantDel):(wantDel?'cn_all':'cn');constantVersion=defaultConstantVersion('cn');try{localStorage.setItem('chuni-constant-version',String(constantVersion));}catch{}queryCatalog=queryCatalogCache.get(libraryRegion+':'+constantVersion)||null;activeQueryKey='';queryBusy=false;queryError='';queryRequestId++;setAccountBtnLabel('登录 / 注册');$('#tokenInput').value='';syncMessage='';if(catalog)activate(demoAccount());applyAccessUI();renderAccountCenter();}
+function handleSignedOut(){if(typeof lastFileImport!=='undefined')lastFileImport=null;$('#fileImportReceipt')?.remove();if(window.idbCache105?.clearAllSources)window.idbCache105.clearAllSources().catch(()=>{});manualScores=[];siteUser=null;window.__dcCloudProfileCard236=null;cloudSources=[];quickSyncSourceId=null;accounts=accounts.filter(a=>!a.sourceId);libraryRegion=composeLibraryRegion164('cn',Boolean(typeof window!=='undefined'&&window.readDefaultIncludeDeleted313?.()));constantVersion=defaultConstantVersion('cn');try{localStorage.setItem('chuni-constant-version',String(constantVersion));}catch{}queryCatalog=queryCatalogCache.get(libraryRegion+':'+constantVersion)||null;activeQueryKey='';queryBusy=false;queryError='';queryRequestId++;setAccountBtnLabel('登录 / 注册');$('#tokenInput').value='';syncMessage='';if(catalog)activate(demoAccount());applyAccessUI();renderAccountCenter();}
 // `linked`: the source was just bound, which also makes it the chosen one.
 // Why the saved scores did not open, in the player's terms: what went wrong, then what to do. They are read from this site, not from LXNS or Diving-Fish.
 function sourceLoadHelp(e){
@@ -259,17 +247,16 @@ function activate(a,chosen=true){
  if(!baseCatalog)baseCatalog=catalog;if(catalog!==baseCatalog){catalog=baseCatalog;makeCharts();setupFilters();}
  const wantQKey139=libraryRegion+':'+constantVersion;
  if(queryCatalog?.meta?.queryKey!==wantQKey139)queryCatalog=queryCatalogCache.get(wantQKey139)||null;
- const sourceCat=typeof resolveSourceCatalogPreference==='function'?resolveSourceCatalogPreference(a):null;
+ const sourceCat=resolveSourceCatalogPreference(a);
  if(sourceCat){
   if(sourceCat.libraryRegion!==libraryRegion||sourceCat.constantVersion!==constantVersion){
-   libraryRegion=sourceCat.libraryRegion;
-   constantVersion=sourceCat.constantVersion;
+   libraryRegion=sourceCat.libraryRegion;constantVersion=sourceCat.constantVersion;
    try{localStorage.setItem('chuni-constant-version',String(constantVersion));}catch{}
    if(typeof applyVisualTheme==='function')applyVisualTheme();
    queryCatalog=queryCatalogCache.get(libraryRegion+':'+constantVersion)||null;
    activeQueryKey='';queryBusy=false;queryError='';queryRequestId++;
   }
-  const srcDel=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion).includeDeleted:false;
+  const srcDel=parseLibraryRegion164(libraryRegion).includeDeleted;
   if($('#includeDeletedToggle164'))$('#includeDeletedToggle164').checked=srcDel;
   if($('#comboIncludeDeletedToggle313'))$('#comboIncludeDeletedToggle313').checked=srcDel;
   if(a.sourceId&&sourceCat.saved)writeLocalSourceCatalogPref(a.key,libraryRegion,constantVersion);
@@ -1459,15 +1446,23 @@ function profileEditor(){const initDevEq=siteUser&&!isDemo(current)&&typeof acti
   btn.onclick=()=>{if(btn.disabled)return;boardSelect.value=btn.dataset.boardChip238;syncBoardDraft();};
  });
  if($('#avatarUploadTrigger238'))$('#avatarUploadTrigger238').onclick=()=>$('#avatarUpload')?.click();
- let trophyPickerCtrl297=null;
+ let trophyPickerCtrl297=null,trophyPickerLoading=false,pendingTrophySlot=0;
+ if(typeof setupTrophyPicker109!=='function'&&typeof window.ensureChunk198==='function')window.ensureChunk198('trophy-picker').catch(()=>{});
  const toggleTrophyBtn238=$('#toggleTrophyPicker238'),trophyDrawer238=$('#trophyPickerDrawer238');
- const openTrophyDrawer297=slotIdx=>{
+ const openTrophyDrawer297=async slotIdx=>{
+  if(typeof slotIdx==='number')pendingTrophySlot=slotIdx;
   if(trophyDrawer238&&trophyDrawer238.hidden){
    trophyDrawer238.hidden=false;
    if(toggleTrophyBtn238){toggleTrophyBtn238.setAttribute('aria-expanded','true');toggleTrophyBtn238.textContent='收起称号列表 ▴';}
   }
   if(!trophyPickerCtrl297){
-   trophyPickerCtrl297=setupTrophyPicker109(available,current,slotIdx);
+   if(typeof setupTrophyPicker109!=='function'&&typeof window.ensureChunk198==='function'){
+    if(trophyPickerLoading)return;
+    trophyPickerLoading=true;
+    try{await window.ensureChunk198('trophy-picker');}finally{trophyPickerLoading=false;}
+    if(!$('#profileEditorBody')||trophyDrawer238?.hidden)return;
+   }
+   if(typeof setupTrophyPicker109==='function')trophyPickerCtrl297=setupTrophyPicker109(available,current,pendingTrophySlot);
   }else if(typeof slotIdx==='number'&&typeof trophyPickerCtrl297.setSlot==='function'){
    trophyPickerCtrl297.setSlot(slotIdx);
   }

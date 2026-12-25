@@ -122,7 +122,7 @@ if(importReviewBodyStart<=0)throw new Error('Missing compactFileImportPlayer anc
 const importReviewHead=importReviewSrc.slice(0,importReviewBodyStart);
 const importReviewChunk=importReviewSrc.slice(importReviewBodyStart);
 const fittedConstantsRaw188=(await readSrc('fitted-constants188.json')).trim();
-let app=fittedTableSource(JSON.parse(fittedConstantsRaw188))+'\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+await readSrc('dialog-stack.js')+'\n'+await readSrc('drag-scroll.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+csvStatusSel+'\n'+importReviewHead+'\n'+(await readSrc('catalog-columns.js'))+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+tools67Domain+'\n'+random68Domain+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
+let app=fittedTableSource(JSON.parse(fittedConstantsRaw188))+'\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+await readSrc('dialog-stack.js')+'\n'+await readSrc('drag-scroll.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+csvStatusSel+'\n'+importReviewHead+'\n'+(await readSrc('catalog-columns.js'))+'\n'+(await readSrc('refactor.js'))+'\n'+(await readSrc('theme-controller.js'))+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+tools67Domain+'\n'+random68Domain+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
 // A changed calculation bundle must never reuse an old script URL.
 app+='\n'+await readSrc('migration73.js');
 app+='\n'+await readSrc('wishes96.js');
@@ -165,6 +165,7 @@ const chunkJsDefs198={
  insights198:['insights198.js'],
  'lb-settings':['leaderboard-settings.js','privacy-settings.js'],
  toolbox:['toolbox-dialog.js'],
+ 'trophy-picker':['trophy-picker109.js'],
  'rich-text-editor':['rich-text-editor.js']
 };
 const chunkJsBuilt198={};

@@ -20,7 +20,8 @@ function syncDemoForScope(){
  const baseCharts=chartsForCatalog(queryCatalog);
  const regInfo164=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion):{base:libraryRegion==='cn'?'cn':'jp',includeDeleted:libraryRegion==='jp_all'};
  const extraDelCharts=(!regInfo164.includeDeleted&&Array.isArray(queryCatalog.deletedSongs)&&queryCatalog.deletedSongs.length)?chartsForCatalog({songs:queryCatalog.deletedSongs}):[];
- const a=buildDemo(DEMO_PRESETS.find(p=>p.id===current.demoId)||resolvePersonalDemoPreset(),[...baseCharts,...extraDelCharts],constantVersion,{region:regInfo164.base==='cn'?'cn':'jp',nationalRating,source:queryCatalog});
+ const excludeDeletedIds=extraDelCharts.length?new Set(queryCatalog.deletedSongs.map(s=>s.id)):null;
+ const a=buildDemo(DEMO_PRESETS.find(p=>p.id===current.demoId)||resolvePersonalDemoPreset(),[...baseCharts,...extraDelCharts],constantVersion,{region:regInfo164.base==='cn'?'cn':'jp',nationalRating,source:queryCatalog,excludeDeletedIds});
  current={...a,demoScope:stamp,demoNationalScores:national,preferences:demoBoardPreferences(a,p)};
  demo=true;setRows();
 }

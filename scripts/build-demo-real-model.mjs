@@ -134,57 +134,27 @@ for (const [k, ch] of charts) {
   if (cr?.players) maxCrByGroup.set(g, Math.max(maxCrByGroup.get(g) || 1, cr.players));
 }
 
-const packed = {};
+const rows = [];
 for (const [k, ch] of charts) {
-  if (ch.diff < 2 || ch.diff > 4) continue;
+  if (ch.diff !== 3 && ch.diff !== 4) continue;
   const stAll = comm.all.map.get(k);
   const cr = crCharts.get(k);
-  const fit = fittedCharts[k];
-  const fSrc = fittedSrc[k] || 0;
-  if (ch.diff === 2 && !stAll && !(cr && cr.players >= 80) && !(ch.c >= 12.0)) continue;
 
   const g = popGroup(ch.diff, ch.c);
   const pSite = stAll ? Math.pow(stAll.played / (maxPlayByGroup.get(g) || 1), 0.55) : null;
   const pCr = cr?.players ? Math.pow(cr.players / (maxCrByGroup.get(g) || 1), 0.55) : null;
-  const popF = pSite != null && pCr != null ? 0.72 * pSite + 0.28 * pCr : (pSite ?? pCr ?? 0.26);
-  const pop = Math.max(0, Math.min(63, Math.round(popF * 63)));
+  const pop = pSite != null && pCr != null ? 0.72 * pSite + 0.28 * pCr : (pSite ?? pCr ?? 0.26);
 
-  let b30Raw = 0;
+  let b30 = 0;
   if (stAll && stAll.played >= 3) {
     const bRate = (stAll.b30 * 1.4 + stAll.best * 0.6) / Math.max(20, stAll.played);
-    b30Raw = Math.min(1, Math.pow(bRate * 2.2, 0.7));
+    b30 = Math.min(1, Math.pow(bRate * 2.2, 0.7));
   }
   const crB = crB30Count.get(k) || 0;
   if (crB > 0) {
     const crNorm = Math.min(1, Math.pow(crB / 220, 0.65));
-    b30Raw = Math.max(b30Raw, b30Raw > 0 ? 0.65 * b30Raw + 0.35 * crNorm : crNorm);
+    b30 = Math.max(b30, b30 > 0 ? 0.65 * b30 + 0.35 * crNorm : crNorm);
   }
-  const b30 = Math.max(0, Math.min(31, Math.round(b30Raw * 31)));
-
-  let fitDelta = null;
-  if (Array.isArray(fit) && (fSrc & 3) && Number.isFinite(ch.c)) {
-    const hyb = Number(fit[2]) / 100;
-    if (Number.isFinite(hyb) && hyb > 5 && hyb < 18) fitDelta = hyb - ch.c;
-  }
-  let resNum = 0, resDen = 0;
-  if (Number.isFinite(ch.c)) {
-    for (const [cname, scalePtsPerConst] of [['158', 5600], ['160', 5000], ['169', 4200], ['171', 3600], ['172', 3200], ['173', 2800], ['174', 2400]]) {
-      const st = comm[cname].map.get(k);
-      const base = lookupBase(cname, ch.diff, ch.c);
-      if (!st || !base || st.played < 4) continue;
-      const deltaC = (base.avg - st.avg) / scalePtsPerConst;
-      const w = st.played / (st.played + 14);
-      resNum += deltaC * w;
-      resDen += w;
-    }
-  }
-  const empDelta = resDen > 0 ? resNum / resDen : null;
-  let hardVal = 0;
-  if (fitDelta != null && empDelta != null) hardVal = 0.72 * fitDelta + 0.28 * empDelta;
-  else if (fitDelta != null) hardVal = fitDelta;
-  else if (empDelta != null) hardVal = empDelta;
-  hardVal = Math.max(-0.85, Math.min(0.95, hardVal));
-  const hardInt = Math.max(-128, Math.min(127, Math.round(hardVal * 100)));
 
   let ajNum = 0, ajDen = 0;
   if (Number.isFinite(ch.c)) {
@@ -199,24 +169,35 @@ for (const [k, ch] of charts) {
       ajDen += w;
     }
   }
-  const ajDiff = ajDen > 0 ? ajNum / ajDen : 0;
-  const ajBias = Math.max(-16, Math.min(15, Math.round(ajDiff * 34)));
-
-  packed[ch.id * 8 + ch.diff] = (pop & 63) | ((b30 & 31) << 6) | (((hardInt + 128) & 255) << 11) | (((ajBias + 16) & 31) << 19);
+  const ajBias = Math.max(-1, Math.min(1, (ajDen > 0 ? ajNum / ajDen : 0) * 2.125));
+  rows.push({ nk: ch.id * 2 + (ch.diff === 4 ? 1 : 0), pop, b30, ajBias });
 }
+rows.sort((a, b) => a.nk - b.nk);
 
-const sortedKeys = Object.keys(packed).map(Number).sort((a, b) => a - b);
-let prevK = 0;
-const parts = [];
-for (const nk of sortedKeys) {
-  parts.push(`${(nk - prevK).toString(36)}:${packed[nk].toString(36)}`);
-  prevK = nk;
-}
-const compactStr = parts.join(',');
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_$';
+const enc = (arr) => {
+  let prev = 0, out = '';
+  for (const x of arr) {
+    const d = x - prev; prev = x;
+    if (d < 62) out += B64[d];
+    else if (d < 4096) out += '~' + B64[d >> 6] + B64[d & 63];
+    else out += '!' + B64[d >> 12] + B64[(d >> 6) & 63] + B64[d & 63];
+  }
+  return out;
+};
+const tiers = [
+  rows.filter((p) => p.pop >= 0.72).map((p) => p.nk),
+  rows.filter((p) => p.pop <= 0.22).map((p) => p.nk),
+  rows.filter((p) => p.b30 >= 0.52).map((p) => p.nk),
+  rows.filter((p) => p.b30 >= 0.28 && p.b30 < 0.52).map((p) => p.nk),
+  rows.filter((p) => p.ajBias <= -0.22).map((p) => p.nk),
+  rows.filter((p) => p.ajBias >= 0.28).map((p) => p.nk),
+];
+const compactStr = tiers.map(enc).join('|');
 const targetPath = path.join(ROOT, 'src/refactor-domain.js');
 const src = await fs.readFile(targetPath, 'utf8');
 const re = /const DEMO_REAL_CHART_PACKED='[^']*';/;
 if (!re.test(src)) throw new Error('Marker const DEMO_REAL_CHART_PACKED not found in src/refactor-domain.js');
 const updated = src.replace(re, `const DEMO_REAL_CHART_PACKED='${compactStr}';`);
 await fs.writeFile(targetPath, updated, 'utf8');
-console.log(`Updated src/refactor-domain.js with ${sortedKeys.length} charts (${compactStr.length} B raw, ${zlib.gzipSync(Buffer.from(compactStr)).length} B gzip)`);
+console.log(`Updated src/refactor-domain.js with ${rows.length} MAS/ULT charts (${compactStr.length} B raw, ${zlib.brotliCompressSync(Buffer.from(compactStr)).length} B br, tiers=${JSON.stringify(tiers.map((t) => t.length))})`);

@@ -469,34 +469,12 @@ function regionDisplayLabel164(region){
  return parseLibraryRegion164(region).label;
 }
 const VALID_LIBRARY_REGIONS=['cn','cn_all','jp','jp_all','intl','intl_all'];
-function normalizeSavedLibraryRegion(raw){
- if(raw==null||raw==='')return null;
- const s=String(raw).trim().toLowerCase();
- return VALID_LIBRARY_REGIONS.includes(s)?s:null;
-}
-function normalizeSavedConstantVersion(raw){
- if(raw==null||raw==='')return null;
- const n=Number(raw);
- return Number.isInteger(n)&&CONSTANT_VERSIONS.some(v=>v.version===n)?n:null;
-}
-function defaultCatalogForSourceProvider(provider,sourceMeta=null,includeDeleted=false){
- const prov=String(provider||'').trim().toLowerCase();
- const rawMetaRegion=String(sourceMeta?.jsonCatalog||sourceMeta?.meta?.jsonCatalog||sourceMeta?.meta?.region||'').trim().toLowerCase();
- let base='jp';
- if(prov==='lxns'||prov==='fish'){
-  base='cn';
- }else if(prov==='direct'){
-  if(rawMetaRegion==='jp'||rawMetaRegion==='jp_all')base='jp';
-  else if(rawMetaRegion==='intl'||rawMetaRegion==='intl_all')base='intl';
-  else base='cn';
- }else if(!prov||prov==='demo'){
-  base='cn';
- }
- const wantDel=Boolean(includeDeleted||rawMetaRegion.endsWith('_all'));
- return {
-  libraryRegion:composeLibraryRegion164(base,wantDel),
-  constantVersion:defaultConstantVersion(base)
- };
+function normalizeSavedLibraryRegion(raw){const s=raw==null?'':String(raw).trim().toLowerCase();return VALID_LIBRARY_REGIONS.includes(s)?s:null;}
+function normalizeSavedConstantVersion(raw){const n=raw==null||raw===''?NaN:Number(raw);return Number.isInteger(n)&&CONSTANT_VERSIONS.some(v=>v.version===n)?n:null;}
+function defaultCatalogForSourceProvider(provider,meta=null,includeDeleted=false){
+ const p=String(provider||'').trim().toLowerCase(),r=String(meta?.jsonCatalog||meta?.meta?.jsonCatalog||meta?.meta?.region||'').trim().toLowerCase();
+ const base=p==='lxns'||p==='fish'||!p||p==='demo'?'cn':p==='direct'?(r==='jp'||r==='jp_all'?'jp':r==='intl'||r==='intl_all'?'intl':'cn'):'jp';
+ return {libraryRegion:composeLibraryRegion164(base,Boolean(includeDeleted||r.endsWith('_all'))),constantVersion:defaultConstantVersion(base)};
 }
 function genreDisplayLabel108(rawOrKey,region){
  const k=normalizeGenreKey108(rawOrKey);
