@@ -21,8 +21,9 @@ try {
 
   for (const width of [1440, 375]) {
     await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
-    const heads = await page.evaluate(() => ['bindDialog', 'accountsDialog', 'siteAccountDialog', 'appearanceDialog', 'helpDialog', 'rivalDialog', 'recommendDialog', 'feedbackDialog', 'penguinDressDialog244'].map(id => {
+    const heads = await page.evaluate(() => ['bindDialog', 'accountsDialog', 'siteAccountDialog', 'appearanceDialog', 'helpDialog', 'rivalDialog', 'recommendDialog', 'feedbackDialog', 'penguinDressDialog244', 'socialConfirmDialog100'].map(id => {
       const dialog = document.getElementById(id) || insightDialog(id, id);
+      if (id === 'socialConfirmDialog100') dialog.classList.add('social-dialog100');
       if (!dialog.open) dialog.showModal();
       // A tall last child makes every dialog scroll, whatever its real content is.
       const tall = document.createElement('div');

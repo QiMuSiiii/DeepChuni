@@ -20,6 +20,8 @@ try {
   await dialog.evaluate((d) => { d.scrollTop = 600; });
   const stage = await dialog.locator('.pg244-stage-box').boundingBox(), box = await dialog.boundingBox();
   assert.ok(stage.y >= box.y - 1 && stage.y < box.y + 80, 'the penguin stays at the top: ' + JSON.stringify([stage, box]));
+  const head = await dialog.locator('.pg244-dialoghead').boundingBox();
+  assert.ok(stage.y >= head.y + head.height - 1, 'the title does not cover the penguin: ' + JSON.stringify([head, stage]));
   await dialog.locator('#pg244Next').click();
   assert.equal(await dialog.evaluate((d) => d.scrollTop), 0, 'the next page starts at its first row');
   assert.equal(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth), 0);

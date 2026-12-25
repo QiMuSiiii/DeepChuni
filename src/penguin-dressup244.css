@@ -75,7 +75,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .pg244-stage-box{backgroun
  .pg244-dialog{width:calc(100% - 14px);padding:10px 10px 12px}
  .pg244-layout{grid-template-columns:minmax(0,1fr);gap:8px}
  /* The penguin stays in view while the parts scroll below it. */
- .pg244-preview-col{top:22px;z-index:150;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding-bottom:6px;background:var(--ds-l1-bg,#fff)}
+ .pg244-preview-col{top:33px;z-index:150;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding-bottom:6px;background:var(--ds-l1-bg,#fff)}
  .pg244-preview-col .pg244-stage-box{width:158px;height:186px;padding:0;align-items:flex-start}
  .pg244-preview-col .pg244-stage{transform:scale(.56);transform-origin:top center}
  .pg244-actions{grid-template-columns:minmax(0,1fr);align-content:space-between}
