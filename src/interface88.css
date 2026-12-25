@@ -36,7 +36,7 @@ body[data-view=records] #constantTools{flex-wrap:wrap!important}
  #recordsOptions88 #evolutionRecordTools :is(select,summary){min-height:34px!important;padding:5px 8px!important}
  #recordsOptions88 .insight-tool-menu>div{z-index:25;right:0;left:auto;max-width:calc(100vw - 48px)}
  body[data-view=records] #listHeader{gap:6px;margin:7px 0 4px!important}
- body[data-view=records] #listTitle{font-size:18px!important;margin:0!important}
+ body[data-view=records] #listTitle{margin:0!important}
  body[data-view=records] #viewNote{margin:4px 0 9px!important}
  body[data-view=records] .b50-stat-summary{font-size:12px;line-height:1.45;padding:6px 10px}
 }
