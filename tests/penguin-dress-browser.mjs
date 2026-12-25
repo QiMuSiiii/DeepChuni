@@ -23,6 +23,14 @@ try {
   await dialog.locator('#pg244Next').click();
   assert.equal(await dialog.evaluate((d) => d.scrollTop), 0, 'the next page starts at its first row');
   assert.equal(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth), 0);
+  // The small preview belongs to this dialog only: 我的企鹅 in 收藏品进度 keeps its full-width, centred stage.
+  await dialog.evaluate((d) => d.close());
+  await page.evaluate(() => { const host = document.createElement('div'); host.id = 'overviewProbe'; document.querySelector('main').prepend(host); return renderMyPenguinStage245(host); });
+  const overview = await page.locator('#overviewProbe').evaluate((host) => {
+    const mid = (e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; }, box = host.querySelector('.pg245-stage-box');
+    return { off: Math.abs(mid(box) - mid(host.querySelector('.pg244-stage'))), box: box.getBoundingClientRect().width, panel: host.querySelector('.pg245-stage-panel').clientWidth };
+  });
+  assert.ok(overview.off < 2 && overview.box > overview.panel - 40, 'the overview is centred: ' + JSON.stringify(overview));
   assert.deepEqual(errors, []);
   console.log('PASS penguin-dress-browser');
 } finally { await browser.close(); await server.close(); }

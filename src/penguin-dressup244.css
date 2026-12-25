@@ -76,8 +76,8 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .pg244-stage-box{backgroun
  .pg244-layout{grid-template-columns:minmax(0,1fr);gap:8px}
  /* The penguin stays in view while the parts scroll below it. */
  .pg244-preview-col{top:22px;z-index:150;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding-bottom:6px;background:var(--ds-l1-bg,#fff)}
- .pg244-stage-box{width:158px;height:186px;padding:0;align-items:flex-start}
- .pg244-stage{transform:scale(.56);transform-origin:top center}
+ .pg244-preview-col .pg244-stage-box{width:158px;height:186px;padding:0;align-items:flex-start}
+ .pg244-preview-col .pg244-stage{transform:scale(.56);transform-origin:top center}
  .pg244-actions{grid-template-columns:minmax(0,1fr);align-content:space-between}
  .pg244-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
  .pg244-item-icon{width:100%;height:auto;aspect-ratio:1}
@@ -134,6 +134,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .pg245-parts-head b{color:
  .my-chara-mode-btn245{min-height:36px;padding:6px 8px;font-size:13px}
  .pg245-showcase{grid-template-columns:1fr;gap:10px;margin-top:10px}
  .pg245-stage-box{min-height:296px}
+ .pg245-stage-box .pg244-stage{transform:scale(.86);transform-origin:top center;margin-bottom:-44px}
  .pg245-parts-grid{grid-template-columns:1fr;gap:6px}
  .pg245-part-card{padding:7px 9px}
  .pg245-part-icon{width:46px;height:46px;flex:0 0 46px}
