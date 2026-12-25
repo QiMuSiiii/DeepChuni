@@ -9,7 +9,10 @@ async function call(path,method='GET',data,authorized=true,origin=base){const r=
 try{
  assert.equal((await call('/api/admin/users','GET',null,false)).status,401);
  assert.equal((await call('/api/admin/console/login','POST',{token:env.ADMIN_TOKEN},false,'https://evil.test')).status,403);
- const login=await call('/api/admin/console/login','POST',{token:env.ADMIN_TOKEN},false);assert.equal(login.status,200);assert.match(login.headers.get('Set-Cookie'),/HttpOnly; Secure; SameSite=Strict/);cookie=login.headers.get('Set-Cookie').split(';')[0];
+ const login=await call('/api/admin/console/login','POST',{token:env.ADMIN_TOKEN},false);assert.equal(login.status,200);assert.equal(login.data.session?.authenticated,true,'login returns session payload directly');assert.match(login.headers.get('Set-Cookie'),/HttpOnly; Secure; SameSite=Strict/);cookie=login.headers.get('Set-Cookie').split(';')[0];
+ const adminPage=await call('/admin','GET',null,true);assert.equal(adminPage.status,200);const cssMatch=String(adminPage.data).match(/\/admin\/assets\/style\.css\?v=[0-9a-f]+/);const jsMatch=String(adminPage.data).match(/\/admin\/assets\/app\.js\?v=[0-9a-f]+/);assert.ok(cssMatch&&jsMatch,'admin HTML references hashed static assets');
+ const cssAsset=await call(cssMatch[0],'GET',null,false);assert.equal(cssAsset.status,200);assert.match(cssAsset.headers.get('Cache-Control')||'',/immutable/,'versioned admin CSS is immutable-cached');
+ const jsAsset=await call(jsMatch[0],'GET',null,false);assert.equal(jsAsset.status,200);assert.match(jsAsset.headers.get('Cache-Control')||'',/immutable/,'versioned admin JS is immutable-cached');
  assert.equal((await call('/api/admin/console/session')).data.authenticated,true);assert.equal((await call('/api/session')).data.user,null,'admin cookie is not a player session');
  const reg=await call('/api/auth/register','POST',{username:'admin73_owner',password:'fixture password 73',displayName:'<img src=x>'},false);assert.equal(reg.status,201);const uid=reg.data.user.id;
  const reg2=await call('/api/auth/register','POST',{username:'admin73_other',password:'fixture password 73'},false);const other=reg2.data.user.id;
@@ -45,6 +48,15 @@ try{
  assert.equal((await call('/api/admin/console/withdraw-sample','POST',{sampleKey:'sample73',confirmName:'admin73_owner'})).status,200);assert.ok(await DB.prepare('SELECT id FROM sources WHERE id=?').bind('source73').first());
  const reset=await call('/api/admin/reset-password','POST',{userId:uid,confirmName:'admin73_owner'});assert.equal(reset.status,200);const restoredLogin=await call('/api/auth/login','POST',{username:'admin73_owner',password:reset.data.password},false);assert.equal(restoredLogin.status,200,'temporary password uses the player login hash format');
  const audit=(await call('/api/admin/console/audit')).data;assert.ok(audit.total>=7);assert.ok(audit.rows.some(x=>x.action==='score.restore'));assert.equal(JSON.stringify(audit).includes(env.ADMIN_TOKEN),false);
+ const ovOk=await call('/api/admin/console/overview?fresh=1');assert.equal(ovOk.status,200);assert.equal(ovOk.data.stats.users,2);assert.deepEqual(ovOk.data.warnings,[]);
+ await DB.prepare('DELETE FROM read_cache99').run();
+ const origPrepare=DB.prepare.bind(DB);
+ DB.prepare=sql=>/sample_charts/.test(sql)?{bind(){return this;},first:async()=>{throw Error('D1_ERROR: simulated busy');},all:async()=>{throw Error('D1_ERROR: simulated busy');},run:async()=>{throw Error('D1_ERROR: simulated busy');}}:origPrepare(sql);
+ const ovDegraded=await call('/api/admin/console/overview?fresh=1');
+ DB.prepare=origPrepare;
+ assert.equal(ovDegraded.status,200,'overview degrades gracefully instead of returning 500 when sample_charts fails');
+ assert.equal(ovDegraded.data.stats.users,2);
+ assert.ok(Array.isArray(ovDegraded.data.warnings)&&ovDegraded.data.warnings.length>=1,'degraded overview reports warning');
  const logout=await call('/api/admin/console/logout','POST',{});assert.match(logout.headers.get('Set-Cookie'),/Max-Age=0/);
  for(let i=0;i<6;i++)assert.equal((await call('/api/admin/console/login','POST',{token:'wrong'},false)).status,401);assert.equal((await call('/api/admin/console/login','POST',{token:'wrong'},false)).status,429);
  console.log('PASS admin73: protected access, same-origin writes, safe cookie, pagination, profile edit, score edit/delete/restore and CAS, owner isolation, sample withdrawal, persistent audit, credential exclusion and rate limits.');

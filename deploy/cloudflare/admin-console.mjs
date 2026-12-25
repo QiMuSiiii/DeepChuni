@@ -7,9 +7,49 @@ import playerApp,{isActivityEconomyEnabled,recomputeSourceSummaries265,adminAlia
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const same=(a,b)=>{const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''));return x.length===y.length&&timingSafeEqual(x,y);};
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
+const assetCacheHeaders=versioned=>({
+ 'Cache-Control':versioned?'public, max-age=31536000, immutable':'public, max-age=60, stale-while-revalidate=300',
+ 'X-Content-Type-Options':'nosniff',
+ 'Referrer-Policy':'no-referrer',
+ 'X-Frame-Options':'DENY'
+});
 const json=(data,status=200)=>Response.json(data,{status,headers});
 const fail=(message,status=400)=>{throw Object.assign(Error(message),{status});};
 const integer=(value,min,max,fallback)=>Number.isInteger(Number(value))&&Number(value)>=min?Math.min(max,Number(value)):fallback;
+function isTransientD1Error(err){
+ const msg=String(err?.message||err||'');
+ return /D1_ERROR|SQLITE_BUSY|SQLITE_LOCKED|Network connection lost|overloaded|reset|temporarily unavailable|timed out|timeout|deadlock|cannot start a transaction/i.test(msg);
+}
+async function withD1Retry(fn,retries=1){
+ let lastErr;
+ for(let i=0;i<=retries;i++){
+  try{return await fn();}
+  catch(err){
+   lastErr=err;
+   if(i>=retries||!isTransientD1Error(err))throw err;
+   await new Promise(r=>setTimeout(r,100*(i+1)));
+  }
+ }
+ throw lastErr;
+}
+function runDeferred(ctx,promise){
+ if(typeof ctx?.waitUntil==='function'){ctx.waitUntil(Promise.resolve(promise).catch(()=>{}));return Promise.resolve();}
+ return Promise.resolve(promise).catch(()=>{});
+}
+function buildAdminSessionPayload(env,{devSite,activityEconomy,byAccount,player}){
+ const admins=listBoundAdmins(env);
+ return {
+  authenticated:true,
+  devSite,
+  activityEconomy,
+  mode:byAccount?'account':'token',
+  userId:byAccount?player.id:null,
+  username:byAccount?player.username:null,
+  displayName:byAccount?(player.display_name||player.username):null,
+  accountLoginEnabled:admins.length>0,
+  configuredUsername:admins.map(a=>a.username).join(' / ')||null
+ };
+}
 async function input(request){const text=await request.text();if(Buffer.byteLength(text)>8192)fail('请求过大',413);try{return JSON.parse(text||'{}');}catch{fail('请求格式无效');}}
 function authenticated(request,env){if(!env.ADMIN_TOKEN)return false;const cookie=(request.headers.get('Cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('chuni_admin='))?.slice(12);return same(cookie,digest(env.ADMIN_TOKEN))||same((request.headers.get('Authorization')||'').replace(/^Bearer\s+/i,''),env.ADMIN_TOKEN);}
 export function listBoundAdmins(env){
@@ -149,38 +189,42 @@ async function summarizeNonSampleUsers(env){
 const adminSchemaReady107=new WeakSet();
 const adminMetaClean142=new WeakMap();
 const adminDatasetCache166=new WeakMap();
+const adminOverviewCache=new WeakMap();
+const adminLastSampleChartsTotal=new WeakMap();
 const adminHealthAuditCache166=new WeakMap();
-const ADMIN_DATASET_TTL166=20000;
-const ADMIN_HEALTH_TTL166=30000;
+const ADMIN_DATASET_TTL166=45000;
+const ADMIN_OVERVIEW_TTL=45000;
+const ADMIN_HEALTH_TTL166=60000;
 function invalidateAdminCaches166(env){
  if(!env?.DB)return;
  adminDatasetCache166.delete(env.DB);
+ adminOverviewCache.delete(env.DB);
  adminHealthAuditCache166.delete(env.DB);
+}
+async function ensureLegacyAdminColumns(env){
+ if(!env?.DB||adminSchemaReady107.has(env.DB))return;
+ try{
+  const cols=await env.DB.prepare('PRAGMA table_info(users)').all();
+  const names=(cols.results||[]).map(c=>c.name);
+  if(!names.includes('login_count'))await env.DB.prepare('ALTER TABLE users ADD COLUMN login_count INTEGER NOT NULL DEFAULT 0').run().catch(()=>{});
+  if(!names.includes('last_login_at'))await env.DB.prepare('ALTER TABLE users ADD COLUMN last_login_at INTEGER').run().catch(()=>{});
+  if(!names.includes('visit_count'))await env.DB.prepare('ALTER TABLE users ADD COLUMN visit_count INTEGER NOT NULL DEFAULT 0').run().catch(()=>{});
+  if(!names.includes('preferences_json'))await env.DB.prepare("ALTER TABLE users ADD COLUMN preferences_json TEXT NOT NULL DEFAULT '{}'").run().catch(()=>{});
+ }catch{
+  await env.DB.prepare('ALTER TABLE users ADD COLUMN visit_count INTEGER NOT NULL DEFAULT 0').run().catch(()=>{});
+  await env.DB.prepare("ALTER TABLE users ADD COLUMN preferences_json TEXT NOT NULL DEFAULT '{}'").run().catch(()=>{});
+ }
+ adminSchemaReady107.add(env.DB);
 }
 async function ensureAdminData107(env,ctx=null){
  if(!env?.DB)return;
- if(!adminSchemaReady107.has(env.DB)){
-  try{
-   const cols=await env.DB.prepare('PRAGMA table_info(users)').all();
-   const names=(cols.results||[]).map(c=>c.name);
-   if(!names.includes('login_count'))await env.DB.prepare('ALTER TABLE users ADD COLUMN login_count INTEGER NOT NULL DEFAULT 0').run().catch(()=>{});
-   if(!names.includes('last_login_at'))await env.DB.prepare('ALTER TABLE users ADD COLUMN last_login_at INTEGER').run().catch(()=>{});
-   if(!names.includes('visit_count'))await env.DB.prepare('ALTER TABLE users ADD COLUMN visit_count INTEGER NOT NULL DEFAULT 0').run().catch(()=>{});
-   if(!names.includes('preferences_json'))await env.DB.prepare("ALTER TABLE users ADD COLUMN preferences_json TEXT NOT NULL DEFAULT '{}'").run().catch(()=>{});
-  }catch{
-   await env.DB.prepare('ALTER TABLE users ADD COLUMN visit_count INTEGER NOT NULL DEFAULT 0').run().catch(()=>{});
-   await env.DB.prepare("ALTER TABLE users ADD COLUMN preferences_json TEXT NOT NULL DEFAULT '{}'").run().catch(()=>{});
-  }
-  await env.DB.prepare('UPDATE users SET visit_count = MAX(COALESCE(login_count, 0), CASE WHEN last_visit_at IS NOT NULL THEN 1 ELSE 0 END) WHERE COALESCE(visit_count, 0) = 0 AND (COALESCE(login_count, 0) > 0 OR last_visit_at IS NOT NULL)').run().catch(()=>{});
-  adminSchemaReady107.add(env.DB);
- }
  const prevClean=adminMetaClean142.get(env.DB);
- if(prevClean&&Date.now()-prevClean.at<300000)return;
- // Always stamp cooldown upfront so broken/partial payloads never freeze every admin click for 12s!
+ if(prevClean&&Date.now()-prevClean.at<600000)return;
+ // Always stamp cooldown upfront so broken/partial payloads never stall admin requests.
  adminMetaClean142.set(env.DB,{at:Date.now()});
  const runPass=async(maxRows=5,budgetMs=1200)=>{
   const startedAt=Date.now();
-  const pendingIds=((await env.DB.prepare("SELECT id FROM sources WHERE provider!='manual' AND (summary_meta IS NULL OR summary_meta='' OR (provider='json' AND json_extract(summary_meta,'$.mateRatingChecked') IS NULL) OR (provider IN ('lxns','fish','direct') AND json_extract(summary_meta,'$.cnRatingChecked') IS NULL)) ORDER BY synced_at DESC LIMIT ?").bind(maxRows).all().catch(()=>({results:[]}))).results||[]).map(r=>r.id);
+  const pendingIds=((await env.DB.prepare("SELECT id FROM sources WHERE provider!='manual' AND (summary_meta IS NULL OR summary_meta='') ORDER BY synced_at DESC LIMIT ?").bind(maxRows).all().catch(()=>({results:[]}))).results||[]).map(r=>r.id);
   if(!pendingIds.length)return;
   const fresh=(await env.DB.prepare(`SELECT id,provider,mode,friend_code,payload,preferences,summary_meta FROM sources WHERE id IN (${pendingIds.map(()=>'?').join(',')})`).bind(...pendingIds).all().catch(()=>({results:[]}))).results||[];
   for(const row of fresh){
@@ -215,7 +259,7 @@ async function ensureAdminData107(env,ctx=null){
    }catch{}
   }
  };
- if(typeof ctx?.waitUntil==='function'){ctx.waitUntil(runPass(15,4000).catch(()=>{}));}
+ if(typeof ctx?.waitUntil==='function'){ctx.waitUntil(runPass(10,3000).catch(()=>{}));}
  else{await runPass(5,1200);}
 }
 function ratingBandInfo107(rating){
@@ -242,10 +286,14 @@ async function buildAdminUsersDataset107(env,ctx=null,forceFresh=false){
  }
  const buildTask=(async()=>{
   await ensureAdminData107(env,ctx);
+  const queryUsers=()=>env.DB.prepare("SELECT id,username,display_name,created_at,qq,COALESCE(login_count,0) AS login_count,COALESCE(visit_count,0) AS visit_count,last_login_at,last_visit_at,active_source_id,json_extract(preferences_json,'$.leaderboard') AS lb_json FROM users").all();
   const [usersRes,sourcesRes,samplesRes,anonWishRes,anonCommentRes]=await Promise.all([
-   env.DB.prepare('SELECT id,username,display_name,created_at,qq,COALESCE(login_count,0) AS login_count,COALESCE(visit_count,0) AS visit_count,last_login_at,last_visit_at,active_source_id,preferences_json FROM users').all(),
-   env.DB.prepare("SELECT id,user_id,provider,mode,friend_code,summary_meta,source_tag,sample_eligible,COALESCE(sample_opted_out,0) AS sample_opted_out,CASE WHEN json_extract(preferences,'$.quickSyncPriority') THEN 1 ELSE 0 END AS priority,json_extract(preferences,'$.displayName') AS pref_display_name,json_extract(preferences,'$.board') AS pref_board,synced_at,bound_at FROM sources").all(),
-   env.DB.prepare('SELECT user_id,source_id,rating FROM samples').all().catch(()=>({results:[]})),
+   withD1Retry(async()=>{
+    try{return await queryUsers();}
+    catch(err){if(/no such column/i.test(String(err?.message||''))){await ensureLegacyAdminColumns(env);return await queryUsers();}throw err;}
+   }),
+   withD1Retry(()=>env.DB.prepare("SELECT id,user_id,provider,mode,friend_code,summary_meta,source_tag,sample_eligible,COALESCE(sample_opted_out,0) AS sample_opted_out,CASE WHEN json_extract(preferences,'$.quickSyncPriority') THEN 1 ELSE 0 END AS priority,json_extract(preferences,'$.displayName') AS pref_display_name,json_extract(preferences,'$.board') AS pref_board,synced_at,bound_at FROM sources").all()),
+   withD1Retry(()=>env.DB.prepare('SELECT user_id,source_id,rating FROM samples').all()).catch(()=>({results:[]})),
    env.DB.prepare("SELECT user_id,COUNT(*) AS n FROM feedbacks WHERE is_anonymous=1 AND COALESCE(kind,'wish')='wish' AND user_id IS NOT NULL GROUP BY user_id").all().catch(()=>({results:[]})),
    env.DB.prepare('SELECT user_id,COUNT(*) AS n FROM feedback_comments WHERE is_anonymous=1 AND user_id IS NOT NULL GROUP BY user_id').all().catch(()=>({results:[]}))
   ]);
@@ -302,7 +350,8 @@ async function buildAdminUsersDataset107(env,ctx=null,forceFresh=false){
   const list=sourcesByUser.get(u.id)||[];
   list.sort((a,b)=>(a.id===u.active_source_id?-1:b.id===u.active_source_id?1:0)||(b.priority-a.priority)||(b.synced_at-a.synced_at));
   const providers=[...new Set(list.map(x=>x.provider))];
-  const privacy=adminLeaderboardPrivacy115(u.preferences_json);
+  const lbParsed=(()=>{if(!u.lb_json)return {};try{return {leaderboard:typeof u.lb_json==='string'?JSON.parse(u.lb_json):u.lb_json};}catch{return {};}})();
+  const privacy=adminLeaderboardPrivacy115(lbParsed);
   const board=list[0]?.board||'none';
   const sampleStatus=sampleUserIds.has(u.id)?'enrolled':withdrawnUserIds.has(u.id)?'withdrawn':'unjoinable';
   providerCounts.all++;
@@ -324,7 +373,7 @@ async function buildAdminUsersDataset107(env,ctx=null,forceFresh=false){
   if(u.last_visit_at&&u.last_visit_at>=now-7*86400000)visited7d++;
   const syncTimes=list.filter(s=>s.synced_at>0).map(s=>s.synced_at);
   const boundTimes=list.filter(s=>s.bound_at!=null).map(s=>s.bound_at);
-  const {preferences_json:_omitPref,...safeUser}=u;
+  const {lb_json:_omitLb,preferences_json:_omitPref,...safeUser}=u;
   allUsers.push({
    ...safeUser,
    visit_count:vc,
@@ -356,6 +405,201 @@ async function buildAdminUsersDataset107(env,ctx=null,forceFresh=false){
   }
  }
  return buildTask;
+}
+async function buildAdminOverviewData(env,ctx=null,{forceFresh=false,devSite=false,activityEconomy=false}={}){
+ const db=env?.DB;
+ if(db&&!forceFresh){
+  const hit=adminOverviewCache.get(db);
+  if(hit){
+   if(hit.promise)return hit.promise;
+   if(hit.expires>Date.now())return hit.data;
+  }
+ }
+ const task=(async()=>{
+  const now=Date.now(),dayAgo=now-86400000,weekAgo=now-7*86400000;
+  const warnings=[];
+  if(typeof ctx?.waitUntil==='function')ensureAdminData107(env,ctx).catch(()=>{});
+  const queryUserAgg=()=>env.DB.prepare(
+   "SELECT COUNT(*) AS users,"
+   +"COALESCE(SUM(MAX(COALESCE(visit_count,0),COALESCE(login_count,0),CASE WHEN last_visit_at IS NOT NULL THEN 1 ELSE 0 END)),0) AS total_visits,"
+   +"COALESCE(SUM(CASE WHEN last_visit_at>=? THEN 1 ELSE 0 END),0) AS visited_today,"
+   +"COALESCE(SUM(CASE WHEN last_visit_at>=? THEN 1 ELSE 0 END),0) AS visited_7d,"
+   +"COALESCE(SUM(CASE WHEN json_extract(preferences_json,'$.leaderboard.mode')='anonymous' THEN 1 ELSE 0 END),0) AS anonymous_users,"
+   +"COALESCE(SUM(CASE WHEN json_extract(preferences_json,'$.leaderboard.mode')='off' THEN 1 ELSE 0 END),0) AS opted_out_users,"
+   +"COALESCE(SUM(CASE WHEN json_extract(preferences_json,'$.leaderboard.hideLevel')=1 THEN 1 ELSE 0 END),0) AS hide_level_users "
+   +"FROM users"
+  ).bind(dayAgo,weekAgo).first();
+
+  const [userAgg,sourceAgg,boardRows,sampleAgg,countsRow,chartTotal,mpRoomsData,pendingChallengeRow]=await Promise.all([
+   withD1Retry(async()=>{
+    try{return await queryUserAgg();}
+    catch(err){
+     if(/no such column/i.test(String(err?.message||''))){await ensureLegacyAdminColumns(env);return await queryUserAgg();}
+     throw err;
+    }
+   }).catch(err=>{warnings.push('用户统计降级');console.error('[admin-overview:users]',err?.message||err);return null;}),
+   withD1Retry(()=>env.DB.prepare(
+    "SELECT COUNT(*) AS total_sources,"
+    +"COUNT(DISTINCT CASE WHEN provider='lxns' THEN user_id END) AS lxns_users,"
+    +"COUNT(DISTINCT CASE WHEN provider='fish' THEN user_id END) AS fish_users,"
+    +"COUNT(DISTINCT CASE WHEN provider='direct' THEN user_id END) AS direct_users,"
+    +"COUNT(DISTINCT CASE WHEN provider IN ('rinnet','shironet','munet') THEN user_id END) AS private_card_users,"
+    +"COUNT(DISTINCT CASE WHEN provider='rinnet' THEN user_id END) AS rinnet_users,"
+    +"COUNT(DISTINCT CASE WHEN provider='shironet' THEN user_id END) AS shironet_users,"
+    +"COUNT(DISTINCT CASE WHEN provider='munet' THEN user_id END) AS munet_users,"
+    +"COUNT(DISTINCT CASE WHEN provider='json' THEN user_id END) AS json_users,"
+    +"COUNT(DISTINCT CASE WHEN provider='csv' THEN user_id END) AS csv_users,"
+    +"COUNT(DISTINCT CASE WHEN provider!='manual' THEN user_id END) AS bound_users "
+    +"FROM sources"
+   ).first()).catch(err=>{warnings.push('数据源统计降级');console.error('[admin-overview:sources]',err?.message||err);return null;}),
+   withD1Retry(()=>env.DB.prepare(
+    "SELECT board,COUNT(*) AS n FROM ("
+    +"SELECT LOWER(COALESCE(NULLIF(json_extract(s.preferences,'$.board'),''),json_extract(s.summary_meta,'$.player.rating_possession'),'none')) AS board "
+    +"FROM users u JOIN sources s ON s.id=u.active_source_id AND s.provider!='manual' "
+    +"UNION ALL "
+    +"SELECT LOWER(COALESCE(NULLIF(json_extract(s.preferences,'$.board'),''),json_extract(s.summary_meta,'$.player.rating_possession'),'none')) AS board "
+    +"FROM users u JOIN sources s ON s.id=(SELECT s2.id FROM sources s2 WHERE s2.user_id=u.id AND s2.provider!='manual' ORDER BY s2.synced_at DESC LIMIT 1) "
+    +"WHERE u.active_source_id IS NULL"
+    +") GROUP BY board"
+   ).all()).catch(err=>{warnings.push('底板统计降级');console.error('[admin-overview:boards]',err?.message||err);return {results:[]};}),
+   withD1Retry(()=>env.DB.prepare(
+    "SELECT "
+    +"COALESCE(SUM(CASE WHEN s.user_id IS NOT NULL THEN 1 ELSE 0 END),0) AS enrolled,"
+    +"COALESCE(SUM(CASE WHEN s.user_id IS NULL AND EXISTS(SELECT 1 FROM sources src WHERE src.user_id=u.id AND COALESCE(src.sample_opted_out,0)=1 AND src.provider!='manual') THEN 1 ELSE 0 END),0) AS withdrawn "
+    +"FROM users u LEFT JOIN (SELECT DISTINCT user_id FROM samples) s ON s.user_id=u.id"
+   ).first()).catch(err=>{warnings.push('样本池统计降级');console.error('[admin-overview:samples]',err?.message||err);return null;}),
+   withD1Retry(()=>env.DB.prepare(
+    "SELECT (SELECT COUNT(*) FROM feedbacks WHERE COALESCE(kind,'wish')='wish') AS wishes,"
+    +"(SELECT COUNT(*) FROM feedback_comments c JOIN feedbacks f ON f.id=c.feedback_id WHERE COALESCE(f.kind,'wish')='wish') AS wish_comments,"
+    +"(SELECT COUNT(*) FROM feedbacks WHERE kind='announcement') AS announcements"
+   ).first()).catch(err=>{warnings.push('许愿与公告统计降级');console.error('[admin-overview:feedbacks]',err?.message||err);return null;}),
+   withD1Retry(()=>sampleChartCounts99(env)).then(res=>{
+    const total=Number(res?.total)||0;
+    if(db)adminLastSampleChartsTotal.set(db,total);
+    return total;
+   }).catch(async err=>{
+    console.error('[admin-overview:sample-charts]',err?.message||err);
+    const cached=db?adminLastSampleChartsTotal.get(db):undefined;
+    if(cached!=null){warnings.push('样本谱面总数使用缓存值');return cached;}
+    try{
+     const direct=await env.DB.prepare('SELECT COUNT(*) AS n FROM sample_charts').first();
+     const total=Number(direct?.n)||0;
+     if(db)adminLastSampleChartsTotal.set(db,total);
+     return total;
+    }catch{
+     warnings.push('样本谱面总数暂不可用');
+     return 0;
+    }
+   }),
+   summarizeAdminMpRooms194(env).catch(()=>({summary:{totalRooms:0,publicRooms:0,privateRooms:0,playingRooms:0,lobbyRooms:0,finishedRooms:0,totalPlayers:0,onlinePlayers:0,publicPlayers:0,privatePlayers:0,updatedAt:now},rooms:[]})),
+   activityEconomy
+    ?env.DB.prepare("SELECT COUNT(*) AS n FROM dev_challenge_submissions WHERE status='pending'").first().catch(()=>({n:0}))
+    :Promise.resolve({n:0})
+  ]);
+
+  const totalUsers=Number(userAgg?.users)||0;
+  const boundUsers=Number(sourceAgg?.bound_users)||0;
+  const providerCounts={
+   all:totalUsers,
+   lxns:Number(sourceAgg?.lxns_users)||0,
+   fish:Number(sourceAgg?.fish_users)||0,
+   direct:Number(sourceAgg?.direct_users)||0,
+   private_card:Number(sourceAgg?.private_card_users)||0,
+   rinnet:Number(sourceAgg?.rinnet_users)||0,
+   shironet:Number(sourceAgg?.shironet_users)||0,
+   munet:Number(sourceAgg?.munet_users)||0,
+   json:Number(sourceAgg?.json_users)||0,
+   csv:Number(sourceAgg?.csv_users)||0,
+   unbound:Math.max(0,totalUsers-boundUsers)
+  };
+  const anonCnt=Number(userAgg?.anonymous_users)||0,offCnt=Number(userAgg?.opted_out_users)||0,hideLvCnt=Number(userAgg?.hide_level_users)||0;
+  const privacyCounts={all:totalUsers,public:Math.max(0,totalUsers-anonCnt-offCnt),anonymous:anonCnt,off:offCnt,hideLevel:hideLvCnt};
+  const boardCounts={all:totalUsers,rainbow:0,platina:0,gold:0,silver:0,none:0};
+  let countedBoards=0;
+  for(const row of (boardRows?.results||[])){
+   const k=normalizeAdminBoard115(row.board);
+   const n=Number(row.n)||0;
+   boardCounts[k]=(boardCounts[k]||0)+n;
+   countedBoards+=n;
+  }
+  if(totalUsers>countedBoards)boardCounts.none+=(totalUsers-countedBoards);
+  const enrolledSamples=Number(sampleAgg?.enrolled)||0;
+  const withdrawnSamples=Number(sampleAgg?.withdrawn)||0;
+  const unjoinableSamples=Math.max(0,totalUsers-enrolledSamples-withdrawnSamples);
+  const sampleStatusCounts={all:totalUsers,enrolled:enrolledSamples,withdrawn:withdrawnSamples,unjoinable:unjoinableSamples};
+  const visitSummary={
+   totalVisits:Number(userAgg?.total_visits)||0,
+   visitedToday:Number(userAgg?.visited_today)||0,
+   visited7d:Number(userAgg?.visited_7d)||0
+  };
+  const mpSum=mpRoomsData.summary;
+  const stats={
+   users:totalUsers,
+   total_visits:visitSummary.totalVisits,
+   visited_today:visitSummary.visitedToday,
+   visited_7d:visitSummary.visited7d,
+   sources:Number(sourceAgg?.total_sources)||0,
+   lxns_users:providerCounts.lxns,
+   fish_users:providerCounts.fish,
+   direct_users:providerCounts.direct,
+   private_card_users:providerCounts.private_card,
+   rinnet_users:providerCounts.rinnet,
+   shironet_users:providerCounts.shironet,
+   munet_users:providerCounts.munet,
+   json_users:providerCounts.json,
+   samples:enrolledSamples,
+   unjoinable_samples:unjoinableSamples,
+   withdrawn_samples:withdrawnSamples,
+   sample_charts:Number(chartTotal)||0,
+   feedbacks:Number(countsRow?.wishes)||0,
+   feedback_comments:Number(countsRow?.wish_comments)||0,
+   announcements:Number(countsRow?.announcements)||0,
+   anonymous_users:anonCnt,
+   opted_out_users:offCnt,
+   hide_level_users:hideLvCnt,
+   rainbow_users:boardCounts.rainbow,
+   platina_users:boardCounts.platina,
+   gold_users:boardCounts.gold,
+   silver_users:boardCounts.silver,
+   mp_rooms_total:mpSum.totalRooms,
+   mp_rooms_public:mpSum.publicRooms,
+   mp_rooms_private:mpSum.privateRooms,
+   mp_rooms_playing:mpSum.playingRooms,
+   mp_rooms_lobby:mpSum.lobbyRooms,
+   mp_rooms_finished:mpSum.finishedRooms,
+   mp_players_total:mpSum.totalPlayers,
+   mp_players_online:mpSum.onlinePlayers,
+   pending_challenge_reviews:Number(pendingChallengeRow?.n)||0
+  };
+  return {
+   stats,
+   mpRooms:{summary:mpSum,preview:mpRoomsData.rooms.slice(0,6)},
+   providerCounts,
+   privacyCounts,
+   boardCounts,
+   sampleStatusCounts,
+   visitSummary,
+   warnings,
+   cachedAt:now,
+   version:env.BUILD_VERSION||adminBuildVersion115(),
+   site:String(env.PUBLIC_ORIGIN||'https://deepchuni.xyz').replace(/\/$/,''),
+   database:devSite?'deepchuni-dev-db':'deepchuni-v71',
+   backup:'/api/admin/export'
+  };
+ })();
+ if(db){
+  adminOverviewCache.set(db,{promise:task,expires:0,data:null});
+  try{
+   const data=await task;
+   const ttl=data.warnings?.length?5000:ADMIN_OVERVIEW_TTL;
+   adminOverviewCache.set(db,{promise:null,expires:Date.now()+ttl,data});
+   return data;
+  }catch(err){
+   adminOverviewCache.delete(db);
+   throw err;
+  }
+ }
+ return task;
 }
 const MP_ADMIN_ONLINE_MS194=60000;
 const MP_ADMIN_MODE_LABELS194={draw:'你画我猜',chartle_race:'看谱面猜歌',lens_race:'曲绘抢答赛',letters_race:'开字母竞速',clue_rush:'线索连环抢答'};
@@ -486,30 +730,31 @@ export async function adminConsole(request,env,ctx=null){
   if(!activityEconomy&&/^\/api\/admin\/console\/(?:challenges|collectibles|shop|currency)(?:\/|$)/.test(path))
    return json({error:'接口不存在',status:404,code:'NOT_FOUND'},404);
   if(!['GET','HEAD','OPTIONS'].includes(method)&&(request.headers.get('Origin')!==url.origin||request.headers.get('Sec-Fetch-Site')==='cross-site'))fail('请从本站后台提交操作',403);
-  if(path==='/admin/assets/style.css')return new Response(ADMIN_CSS,{headers:{...headers,'Content-Type':'text/css; charset=utf-8'}});
-  if(path==='/admin/assets/app.js')return new Response(ADMIN_JS,{headers:{...headers,'Content-Type':'text/javascript; charset=utf-8'}});
+  if(path==='/admin/assets/style.css')return new Response(ADMIN_CSS,{headers:{...assetCacheHeaders(url.searchParams.has('v')),'Content-Type':'text/css; charset=utf-8'}});
+  if(path==='/admin/assets/app.js')return new Response(ADMIN_JS,{headers:{...assetCacheHeaders(url.searchParams.has('v')),'Content-Type':'text/javascript; charset=utf-8'}});
   if(path==='/admin'&&method==='GET'){
-   if(url.searchParams.has('token')){const ok=await checkAdminTokenRate(request,env,url.searchParams.get('token'));if(ok)await audit(env,'admin.login','query');return new Response(null,{status:303,headers:{...headers,Location:'/admin',...(ok?{'Set-Cookie':cookie(env)}:{})}});}
+   if(url.searchParams.has('token')){const ok=await checkAdminTokenRate(request,env,url.searchParams.get('token'));if(ok)await runDeferred(ctx,audit(env,'admin.login','query'));return new Response(null,{status:303,headers:{...headers,Location:'/admin',...(ok?{'Set-Cookie':cookie(env)}:{})}});}
    return new Response(ADMIN_HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"}});
   }
   if(path==='/api/admin/console/login'&&method==='POST'){
    if(!env.ADMIN_TOKEN)fail('管理密钥尚未配置',503);const b=await input(request);
    if(!(await checkAdminTokenRate(request,env,b.token)))fail('管理令牌不正确',401);
-   await audit(env,'admin.login','console');return Response.json({ok:true},{headers:{...headers,'Set-Cookie':cookie(env)}});
+   await runDeferred(ctx,audit(env,'admin.login','console'));
+   return Response.json({ok:true,session:buildAdminSessionPayload(env,{devSite,activityEconomy,byAccount:false,player:null})},{headers:{...headers,'Set-Cookie':cookie(env)}});
   }
   if(path==='/api/admin/console/account-login'&&method==='POST'){
    const b=await input(request),admins=listBoundAdmins(env);if(!admins.length)fail('管理账号尚未配置',503);
    const targetName=String(b.username||'').trim().toLowerCase(),matchedAdmin=admins.find(a=>a.username===targetName);
    if(!matchedAdmin)fail('该账号没有管理员权限',403);
-   const bound=await env.DB.prepare('SELECT id,username FROM users WHERE id=? AND username=?').bind(matchedAdmin.id,matchedAdmin.username).first();if(!bound)fail('管理账号绑定已失效，请联系站点运营者',403);
    const login=await playerApp.fetch(new Request(new URL('/api/auth/login',request.url),{method:'POST',headers:{Origin:url.origin,'Content-Type':'application/json','CF-Connecting-IP':request.headers.get('CF-Connecting-IP')||'admin-preview'},body:JSON.stringify({username:b.username,password:b.password})}),env);
-   if(!login.ok)return login;const result=await login.json();if(!isBoundAdmin(result.user,env))fail('该账号没有管理员权限',403);await audit(env,'admin.account_login',result.user.id);return Response.json({ok:true},{headers:{...headers,'Set-Cookie':login.headers.get('Set-Cookie')}});
+   if(!login.ok)return login;const result=await login.json();if(!isBoundAdmin(result.user,env))fail('管理账号绑定已失效，请联系站点运营者',403);
+   await runDeferred(ctx,audit(env,'admin.account_login',result.user.id));
+   return Response.json({ok:true,session:buildAdminSessionPayload(env,{devSite,activityEconomy,byAccount:true,player:result.user})},{headers:{...headers,'Set-Cookie':login.headers.get('Set-Cookie')}});
   }
   const player=await accountIdentity(request,env),byAccount=isBoundAdmin(player,env),byToken=authenticated(request,env);
   if(!byAccount&&!byToken)fail(player?'该账号没有管理员权限':'请先登录管理后台',player?403:401);
   if(path==='/api/admin/console/session'){
-   const admins=listBoundAdmins(env);
-   return json({authenticated:true,devSite,activityEconomy,mode:byAccount?'account':'token',userId:byAccount?player.id:null,username:byAccount?player.username:null,displayName:byAccount?(player.display_name||player.username):null,accountLoginEnabled:admins.length>0,configuredUsername:admins.map(a=>a.username).join(' / ')||null});
+   return json(buildAdminSessionPayload(env,{devSite,activityEconomy,byAccount,player}));
   }
   if(path==='/api/admin/console/logout'&&method==='POST'){
    if(byAccount){const token=request.headers.get('Cookie')?.match(/(?:^|;\s*)chuni_session=([a-f0-9]{64})/)?.[1];await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(digest(token)).run();}
@@ -520,54 +765,7 @@ export async function adminConsole(request,env,ctx=null){
   if(/^\/api\/admin\/console\/(?:collectibles|shop|currency)(?:\/|$)/.test(path)){const response=await collectiblesAdminAPI(request,env,ctx,byAccount?player:{username:'admin'});if(response?.ok&&!['GET','HEAD'].includes(method))await audit(env,'collectible.'+method.toLowerCase(),path.split('/').slice(-2).join('/'));return response;}
   if(path==='/api/admin/console/overview'){
    const forceFresh=url.searchParams.get('fresh')==='1';
-   const [countsRow,chartCounts,dataset,mpRoomsData]=await Promise.all([
-    env.DB.prepare("SELECT (SELECT COUNT(*) FROM feedbacks WHERE COALESCE(kind,'wish')='wish') AS wishes,(SELECT COUNT(*) FROM feedback_comments c JOIN feedbacks f ON f.id=c.feedback_id WHERE COALESCE(f.kind,'wish')='wish') AS wish_comments,(SELECT COUNT(*) FROM feedbacks WHERE kind='announcement') AS announcements").first(),
-    sampleChartCounts99(env),
-    buildAdminUsersDataset107(env,ctx,forceFresh),
-    summarizeAdminMpRooms194(env)
-   ]);
-   const mpSum=mpRoomsData.summary;
-   const stats={
-    users:dataset.allUsers.length,
-    total_visits:dataset.visitSummary.totalVisits,
-    visited_today:dataset.visitSummary.visitedToday,
-    visited_7d:dataset.visitSummary.visited7d,
-    sources:dataset.totalSourcesCount,
-    lxns_users:dataset.providerCounts.lxns,
-    fish_users:dataset.providerCounts.fish,
-    direct_users:dataset.providerCounts.direct,
-    private_card_users:dataset.providerCounts.private_card,
-    rinnet_users:dataset.providerCounts.rinnet,
-    shironet_users:dataset.providerCounts.shironet,
-    munet_users:dataset.providerCounts.munet,
-    json_users:dataset.providerCounts.json,
-    samples:dataset.samplesCount,
-    unjoinable_samples:dataset.nonSample.unjoinable.length,
-    withdrawn_samples:dataset.nonSample.withdrawn.length,
-    sample_charts:chartCounts.total,
-    feedbacks:countsRow?.wishes||0,
-    feedback_comments:countsRow?.wish_comments||0,
-    announcements:countsRow?.announcements||0,
-    anonymous_users:dataset.privacyCounts.anonymous,
-    opted_out_users:dataset.privacyCounts.off,
-    hide_level_users:dataset.privacyCounts.hideLevel,
-    rainbow_users:dataset.boardCounts.rainbow,
-    platina_users:dataset.boardCounts.platina,
-    gold_users:dataset.boardCounts.gold,
-    silver_users:dataset.boardCounts.silver,
-    mp_rooms_total:mpSum.totalRooms,
-    mp_rooms_public:mpSum.publicRooms,
-    mp_rooms_private:mpSum.privateRooms,
-    mp_rooms_playing:mpSum.playingRooms,
-    mp_rooms_lobby:mpSum.lobbyRooms,
-    mp_rooms_finished:mpSum.finishedRooms,
-    mp_players_total:mpSum.totalPlayers,
-    mp_players_online:mpSum.onlinePlayers
-   };
-   const pendingChallengeRow=activityEconomy
-    ?await env.DB.prepare("SELECT COUNT(*) AS n FROM dev_challenge_submissions WHERE status='pending'").first().catch(()=>({n:0}))
-    :{n:0};
-   return json({stats:{...stats,pending_challenge_reviews:Number(pendingChallengeRow?.n)||0},mpRooms:{summary:mpSum,preview:mpRoomsData.rooms.slice(0,6)},providerCounts:dataset.providerCounts,privacyCounts:dataset.privacyCounts,boardCounts:dataset.boardCounts,sampleStatusCounts:dataset.sampleStatusCounts,visitSummary:dataset.visitSummary,version:env.BUILD_VERSION||adminBuildVersion115(),site:String(env.PUBLIC_ORIGIN||'https://deepchuni.xyz').replace(/\/$/,''),database:devSite?'deepchuni-dev-db':'deepchuni-v71',backup:'/api/admin/export'});
+   return json(await buildAdminOverviewData(env,ctx,{forceFresh,devSite,activityEconomy}));
   }
   if(path==='/api/admin/console/mp-rooms'&&method==='GET'){
    const mpRoomsData=await summarizeAdminMpRooms194(env);
@@ -757,7 +955,7 @@ export async function adminConsole(request,env,ctx=null){
    const syncTimes=sources.filter(s=>s.provider!=='manual'&&Number(s.synced_at)>0).map(s=>Number(s.synced_at));
    const vc=Math.max(Number(u.visit_count)||0,Number(u.login_count)||0,u.last_visit_at?1:0);
    const leaderboardPrivacy=adminLeaderboardPrivacy115(u.preferences_json);
-   const {preferences_json:_omitPref,...safeUser}=u;
+   const {lb_json:_omitLb,preferences_json:_omitPref,...safeUser}=u;
    const sampleStatus=(smp.results||[]).length?'enrolled':(src.results||[]).some(s=>Number(s.sample_opted_out)===1)?'withdrawn':'unjoinable';
    return json({user:{...safeUser,visit_count:vc,methods,sessions:sess?.n||0,last_sync:syncTimes.length?Math.max(...syncTimes):null,last_bound:times.length?Math.max(...times):null,leaderboardPrivacy,sampleStatus,anonWishCount:Number(anonW?.n)||0,anonCommentCount:Number(anonC?.n)||0},sources,identities:ids.results||[]});
   }
@@ -1032,6 +1230,8 @@ export async function adminConsole(request,env,ctx=null){
   const response=await legacy(request,env);if(mutating&&response.ok){invalidateAdminCaches166(env);await audit(env,'legacy.'+path.split('/').pop(),subject);}return response;
  }catch(e){
   const status=e.status||500;
-  return json({error:e.status?e.message:'管理操作失败，请稍后重试',status,code:e.status&&e.code||'ADMIN_ERROR'},status);
+  if(!e.status)console.error('[admin-console]',method,path,e?.message||e);
+  const message=e.status?e.message:(isTransientD1Error(e)?'数据库临时繁忙，请稍候点击重试':'管理操作失败，请稍后重试');
+  return json({error:message,status,code:e.status&&e.code||'ADMIN_ERROR'},status);
  }
 }
