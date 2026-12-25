@@ -6980,6 +6980,18 @@
     font-size: 12px;
   }
 
+  #trophyGuideDialog158 .trophy-tag158 {
+    font-size: 12px;
+  }
+
+  #trophyGuideDialog158 .trophy-cond-zh158 {
+    font-size: 14px;
+  }
+
+  #trophyGuideDialog158 .trophy-cond-ja158 {
+    font-size: 12px;
+  }
+
   .trophy-songs {
     display: flex;
     flex-wrap: wrap;
