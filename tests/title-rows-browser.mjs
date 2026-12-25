@@ -30,6 +30,15 @@ try {
     await page.setViewportSize({ width, height: 812 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, 'no sideways scroll at ' + width);
   }
+  // Charts that are not done yet are grey, finished ones keep their colours.
+  await page.evaluate(() => { trophyOpenOnly = false; renderTitleSongs(); });
+  assert.deepEqual(await page.evaluate(() => {
+    const row = document.querySelector('#versionPage .title-rows > .course-row'), look = () => getComputedStyle(row.querySelector('img')).filter;
+    row.classList.remove('is-achieved');
+    const open = look();
+    row.classList.add('is-achieved');
+    return [open, look()];
+  }), ['grayscale(1)', 'none']);
   assert.deepEqual(errors, []);
   console.log('PASS title-rows-browser');
 } finally { await browser.close(); await server.close(); }

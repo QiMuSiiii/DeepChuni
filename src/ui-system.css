@@ -8075,6 +8075,20 @@
     white-space: nowrap;
   }
 
+  /* Charts that are not done yet are grey, so the finished ones stand out. */
+  #versionPage .title-rows > .course-row:not(.is-achieved) {
+    color: var(--ds-ink-2);
+  }
+
+  #versionPage .title-rows > .course-row:not(.is-achieved) > .course-track-jacket107 {
+    filter: grayscale(1);
+    opacity: .6;
+  }
+
+  #versionPage .title-rows > .course-row:not(.is-achieved) .course-diff-pill107 {
+    filter: grayscale(1);
+  }
+
   #versionPage .is-achieved > .title-row-left {
     color: var(--ds-accent-text);
   }
