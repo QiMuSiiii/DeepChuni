@@ -2912,7 +2912,7 @@ async function qqBrowserChallengeBoard(spec,resolvedTheme,boards){
   titleEnd=pill(t.name,time.x-9,brandY+20,{align:'right',size:15,height:34,weight:900,border:t.sectionAccent,color:t.sectionAccent}).x-16;
  }
  text('课题排行榜',titleX,brandY+36,33,t.headerInk||t.ink,{weight:900,maxW:titleEnd-titleX});
- text(`DeepChuni  ·  ${spec.running} 个进行中${cols>1?'':'  ·  '+now}`,titleX,brandY+64,15.5,t.headerSub||t.inkSub,{maxW:titleEnd-titleX});
+ text(`DeepChuni  ·  ${spec.running} 个进行中${!spec.detail&&spec.running>boards.length?`，列出 ${boards.length} 个`:''}${cols>1?'':'  ·  '+now}`,titleX,brandY+64,15.5,t.headerSub||t.inkSub,{maxW:titleEnd-titleX});
 
  const boardFill=(board,x,y,w,h)=>{
   if(!SHARE_BOARD_STYLES108[board]||board==='none')return t.cardBorder;
