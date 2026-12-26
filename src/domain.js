@@ -671,9 +671,10 @@ function resolveTrophyColor108(t){
  if(verTier==='tribute')return 'platina';
  if(verTier==='spirit')return 'silver';
  const rawColor=String(t.color||'').trim().toLowerCase();
- if(rawColor&&rawColor!=='image'){
+ if(rawColor){
   if(rawColor==='platinum')return 'platina';
   if(rawColor==='bronze')return 'copper';
+  if(rawColor==='image'||rawColor==='special')return 'rainbow';
   if(['rainbow','platina','gold','silver','copper','normal','ultima'].includes(rawColor))return rawColor;
  }
  const name=String(t.name||'');

@@ -68,9 +68,10 @@ try {
   assert.equal(outrageChunk['2869']?.meta?.added, '2025-10-02');
 
   const tg = await (await fetch(server.url + '/asset/trophy-guide158')).json();
-  for (const tn of ['八千年分お願いがあるんだ　いいかな？', 'ありふれてる好きな物にずっとまみれて', 'Over the Rainbow †Mate PLUS†', '神城 千華']) {
+  for (const tn of ['八千年分お願いがあるんだ　いいかな？', 'ありふれてる好きな物にずっとまみれて', 'Over the Rainbow †Mate PLUS†']) {
     assert.ok(tg.items.some(x => x.n === tn), `Missing MATE PLUS trophy: ${tn}`);
   }
+  assert.ok((tg.characterRule?.eligible?.['150'] || []).includes('神城 千華'), 'Missing MATE PLUS eligible character: 神城 千華');
 
   // 3. Strict JP release dates in Open API & JP Catalog while CN availability remains intact
   const open2869 = await (await fetch(server.url + '/api/v1/songs/2869')).json();

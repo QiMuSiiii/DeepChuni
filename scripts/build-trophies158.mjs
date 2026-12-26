@@ -18,7 +18,14 @@ const hist = JSON.parse(fs.readFileSync(path.join(root, 'src/history-snapshots.j
 const delJp = JSON.parse(fs.readFileSync(path.join(root, 'src/deleted-songs-jp.json'), 'utf8'));
 const allSongs = intelSongs(cat24, hist, delJp);
 
-const normKey = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[\s\u3000・•･‧／/\\:：;；!！?？'"“”‘’`´^~〜～\-－_＿—―()（）\[\]【】「」『』<>《》.,。、★☆♪♫♡♥]/g, '');
+const stripWikiFootnote = s => String(s || '').replace(/\s*※\d*$/g, '').trim();
+const normKey = s => {
+  const cleaned = stripWikiFootnote(s).normalize('NFKC').toLowerCase()
+    .replace(/の試練を越えし者/g, 'の試練を超えし者')
+    .replace(/✕/g, '×');
+  const stripped = cleaned.replace(/[\s\u3000・•･‧／/\\:：;；!！?？'"“”‘’`´^~〜～\-－_＿—―─━()（）\[\]【】「」『』<>《》.,。、★☆♪♫♡♥⋯…]+/g, '');
+  return stripped || cleaned.replace(/\s+/g, '');
+};
 
 const songByNormTitle = new Map();
 const songTitlesDesc = [];
@@ -171,12 +178,14 @@ function parseWikiTrophyHtml(slug, pageLabel, html) {
         }
         col += cs - 1;
       }
-      const name = row[nameCol]?.text || '';
+      const name = stripWikiFootnote(row[nameCol]?.text || '');
       const cond = row[condCol]?.text || '';
       const bg = row[nameCol]?.bg || '';
-      if (!name || name === '称号' || name === cond || /^ALL\s*JUSTICE\s*\(/i.test(name)) continue;
+      if (!name || name === '称号' || name === '(変更前)' || cond === '(変更後)' || name === cond || /^ALL\s*JUSTICE\s*\(/i.test(name)) continue;
+      if (/^(?:（PLUSまでの通常配信曲名）|（配信停止楽曲名）|\(※称号名不明\)|インビテーション※)/.test(name)) continue;
       if (bg === 'azure' && /^(?:オンゲキ|maimai|KoP|フェニックスドレス)$/.test(name)) continue;
-      const rarity = BG_TO_RARITY[bg] || 'normal';
+      const rawRarity = BG_TO_RARITY[bg] || 'normal';
+      const rarity = rawRarity === 'copper' ? 'normal' : rawRarity;
       const isDisc = slug.startsWith('disc_') || /現在.*不可|新規.*不可|配信停止/.test(curH2 + ' ' + cond);
       items.push({
         name,
@@ -294,7 +303,15 @@ for (const w of wikiEntries) {
     if (entry.status === 'discontinued') existing.status = 'discontinued';
     if (!existing.section && entry.section) existing.section = entry.section;
     if (entry.source_page && existing.source_page === 'lxns') existing.source_page = entry.source_page;
-    if ((!existing.cond_ja || existing.cond_ja.length < 4) && entry.cond_ja) existing.cond_ja = entry.cond_ja;
+    const genericCond = !existing.cond_ja || existing.cond_ja.length < 4 || existing.cond_ja === '-'
+      || existing.cond_ja === 'CHUNITHMから引き継ぎ' || existing.cond_ja === 'マップ制覇！譜面ボーイズのタワゴトです'
+      || (/の試練を超えし者$/.test(existing.name) && !/MASTER|RANK|達成/.test(existing.cond_ja));
+    if (genericCond && entry.cond_ja) {
+      if (/の試練を超えし者$/.test(existing.name) && existing.cond_ja && !existing.note) {
+        existing.note = '游戏内说明：「' + existing.cond_ja + '」';
+      }
+      existing.cond_ja = entry.cond_ja;
+    }
     if (!existing.sids.length && entry.sids.length) {
       existing.sids = entry.sids;
       existing.sn = entry.sn;
@@ -311,6 +328,16 @@ const characterRewards = {150: new Set(), 200: new Set()};
 const catCounts = {};
 const rarityCounts = {};
 
+// Align official IDs & rarities against src/trophy-catalog109.json (authoritative SEGA / LXNS catalog)
+const cat109List = JSON.parse(fs.readFileSync(path.join(root, 'src/trophy-catalog109.json'), 'utf8'));
+const cat109ById = new Map(cat109List.map(x => [Number(x.id), x]));
+const cat109ByNorm = new Map();
+for (const c of cat109List) {
+  const k = normKey(c.name);
+  if (!cat109ByNorm.has(k)) cat109ByNorm.set(k, []);
+  cat109ByNorm.get(k).push(c);
+}
+
 for (const [k, e] of mergedByKey.entries()) {
   if (k.startsWith('__name__') || !e || typeof e !== 'object') continue;
   const namedRank = e.cond_ja.match(/^キャラクター『(.+)』\/キャラクターランク (150|200)\/プレイ$/);
@@ -318,11 +345,23 @@ for (const [k, e] of mergedByKey.entries()) {
     characterRewards[namedRank[2]].add(e.name);
     continue;
   }
-  // The wiki uses historical background colors for some dedicated CHUNITHM-NET categories.
-  const special = e.cond_ja === 'オンゲキで同名称号を入手'
-    || /ゲキチュウマイ開発スタッフ/.test(e.name)
-    || /^『KING of Performai .+』\s*(?:チャンピオン|ファイナリスト)(?:\s*\((?:maimai|オンゲキ)\))?$/.test(e.name);
+  const catHit = e.id != null ? cat109ById.get(Number(e.id)) : (() => {
+    const cands = (cat109ByNorm.get(normKey(e.name)) || []).filter(c => !c.group);
+    if (cands.length === 1) return cands[0];
+    return cands.find(c => c.color === e.rarity) || null;
+  })();
+  if (catHit) {
+    e.id = Number(catHit.id);
+    e.name = catHit.name;
+    e.rarity = String(catHit.color || e.rarity).toLowerCase() === 'platinum' ? 'platina' : String(catHit.color || e.rarity).toLowerCase();
+  }
+  // Keep dedicated special rarity only for entries without an official cat109 rarity (Phoenix Dress, Dev Staff, International KOP).
+  const special = !catHit && (
+    /ゲキチュウマイ開発スタッフ/.test(e.name)
+    || /^KOP\d+th\s+International\s+ver\./i.test(e.name)
+  );
   if (special) e.rarity = 'special';
+  if (e.rarity === 'copper') e.rarity = 'normal';
   const phoenixDress = e.name === '(イロドリミドリキャラクター名)' && e.cond_ja.includes('クエストRANK進捗');
   if (phoenixDress) {
     e.name = 'フェニックスドレス（彩绿角色系列）';
@@ -356,6 +395,7 @@ for (const [k, e] of mergedByKey.entries()) {
     st: e.status === 'discontinued' ? 'disc' : 'act'
   };
   if (e.id != null) compact.id = e.id;
+  if (e.note) compact.nt = e.note;
   if (!cnAvailable) compact.cn = false;
   if (e.sids.length) {
     compact.sids = e.sids;

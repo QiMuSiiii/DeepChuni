@@ -1,3 +1,16 @@
+# v414 · 称号查询与单曲情报全量去重及官方稀有度对齐
+
+2026-12-27，基于 v413。
+
+- 变更：
+  - **全量合并重复称号（称号查询 175 组 + 单曲详情相关称号 11 组）**：清理并合并 `src/trophy-guide158.json` 与 `src/song-intel158.json` 中因 Wiki 末尾脚注 `※`、`超/越` 试炼异体字、破折号/省略号/乘号码位差异及人工笔误拆分出的全部重复条目；保留官方 `id`、名称与稀有度，优先采用 Wiki 真实解锁条件并将试炼称号游戏内剧情台词保留在备注 `nt` 中。同步修复 `normKey` 置空吞掉纯符号称号 `:-)`（`#1580`）的问题，清理 Wiki 改名前/后对照与模板占位废行，并加固 `scripts/build-trophies158.mjs` 与 `scripts/rules/relatedSongTrophies160.mjs`。
+  - **全站稀有度统一对齐官方 `trophy-catalog109.json` 与线上落雪数据**：为 845 条 Wiki 称号关联官方 `id`；将 12 个 KOP CHUNITHM 冠军/决赛称号对齐为 `image` 并直接加载 `/game-art/trophy/<id>` 官方图框，41 条音击联动 + 6 条 KOP 音击 + `ONGEKI RATING MASTER` 对齐为 `platina`，6 条 KOP maimai 对齐为 `rainbow`，8 条 KOP 国际服对齐为 `special`；修正 `Over/Beyond the Rainbow †Mate PLUS†`（`platina`）、`4th全勤王`（`platina`）、`第四/五回 天下一音ゲ祭 ファイナリスト`（`rainbow`）、`頭の中に爆弾が！`（`silver`）、`introductory chapter`（`silver`）、`500円`（`normal`）及单曲情报中 20 条缺失/错误稀有度；修复 `src/domain.js` `resolveTrophyColor108()` 误将非版本 `image`/`special` 称号降级为 `normal` 的缺陷。核实 `超かぐや姫！` 1/5（`silver`）与 2/5～5/5（`platina`）与官方一致，未改动白金称号视觉样式。
+  - **清理 Mate / Mate PLUS 41 条合成角色名条目**：将 12 名合资格原创/maimai 角色并入 `characterRule.eligible['150']` 统一名单，移除 29 条普通联动/曲师角色的伪白金条目（同步清理 `src/trophy-catalog109.json` 中对应伪条目）。
+- 验证：
+  - `node scripts/build.mjs`、`node scripts/build-cloudflare.mjs`、`node scripts/package-selfhost.mjs`、`node scripts/verify-release.mjs`、`npm run dx:doctor`、`node scripts/debt-check.mjs` 全部通过；补强并全绿通过 `trophy-color-integrity`、`v159-encyclopedia`、`v160-song-trophies`、`stats-trophies109`、`song-intel-browser`。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站，同步合入 `dev` 后由 `Deploy Dev` 自动发布测试站。无数据库迁移，NoneBot 插件无需更新。
+- 已知限制：无新增。
+
 # v413 · 当期课题排行榜与通关墙统一显示游戏玩家名
 
 2026-12-26，基于 v412。

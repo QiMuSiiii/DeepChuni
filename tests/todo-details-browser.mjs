@@ -129,14 +129,14 @@ try {
 
   // 14. v170: Normal trophy pure white + ULTIMA official CHUNITHM-NET charcoal/crimson slashes + View Song related trophies ascending sort
   const v170DetailSort = await page.evaluate(async () => {
-    const sample182 = { ...(rows[0] || {}), id: 182, title: 'Sample 182' };
-    detail(sample182);
+    const sample125 = { ...(rows[0] || {}), id: 125, title: 'Sample 125' };
+    detail(sample125);
     for (let i = 0; i < 40; i++) {
-      if (document.querySelectorAll('#detailDialog[open] .intel-related-trophies160 .trophy-item158').length >= 4) break;
+      if (document.querySelectorAll('#detailDialog[open] .intel-related-trophies160 .trophy-item158').length >= 3) break;
       await new Promise(r => setTimeout(r, 100));
     }
-    const items182 = [...document.querySelectorAll('#detailDialog[open] .intel-related-trophies160 .trophy-item158')];
-    const sorted182 = items182.map(el => el.dataset.rarity);
+    const items125 = [...document.querySelectorAll('#detailDialog[open] .intel-related-trophies160 .trophy-item158')];
+    const sorted125 = items125.map(el => el.dataset.rarity);
     // Also open song 203 (normal -> silver -> silver -> gold -> platina) for full 4-tier visual showcase
     const row203 = (rows || []).find(r => Number(r.id) === 203) || { ...(rows[0] || {}), id: 203 };
     detail(row203);
@@ -150,14 +150,14 @@ try {
     const normCs = normPlate ? getComputedStyle(normPlate) : null;
     items[0]?.scrollIntoView({ block: 'center' });
     return {
-      sorted182,
+      sorted125,
       rarities,
       normBgColor: normCs?.backgroundColor || '',
       normBgImg: normCs?.backgroundImage || '',
       normInk: normCs?.color || ''
     };
   });
-  assert.deepEqual(v170DetailSort.sorted182, ['normal', 'silver', 'silver', 'gold'], 'Unsorted entry 182 must sort normal->silver->gold: ' + JSON.stringify(v170DetailSort));
+  assert.deepEqual(v170DetailSort.sorted125, ['normal', 'silver', 'gold'], 'Unsorted entry 125 must sort normal->silver->gold: ' + JSON.stringify(v170DetailSort));
   assert.deepEqual(v170DetailSort.rarities, ['normal', 'silver', 'silver', 'gold', 'platina'], 'Song 203 trophies must sort normal->silver->gold->platina: ' + JSON.stringify(v170DetailSort));
   await page.evaluate(() => document.querySelector('#detailDialog').close());
 
