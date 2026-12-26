@@ -2846,11 +2846,14 @@ async function qqBrowserChallengeBoard(spec,resolvedTheme,boards){
  const pill=(value,x,y,{size=15.5,height=32,padX=13,radius=height/2,align='left',bg=t.pillBg,border=t.pillBorder,color=t.inkSub,weight=800,minW=0,maxW=300}={})=>{
   value=String(value??'');ctx.save();
   useFont(value,size,weight);
-  const shown=fit(value,maxW),w=Math.max(minW,Math.ceil(ctx.measureText(shown).width+padX*2)),left=align==='right'?x-w:x;
+  // Centre the visible ink: full-width brackets carry blank space, and the font's own middle line sits too high.
+  const shown=fit(value,maxW),ink=ctx.measureText(shown),inkW=ink.actualBoundingBoxLeft+ink.actualBoundingBoxRight;
+  const line=ctx.measureText(/[\u2e80-\uffef]/.test(shown)?'国':'H');
+  const w=Math.max(minW,Math.ceil(inkW+padX*2)),left=align==='right'?x-w:x;
   ctx.fillStyle=bg;shareCanvasRound(ctx,left,y,w,height,radius);ctx.fill();
   if(border){ctx.strokeStyle=border;ctx.lineWidth=1.5;ctx.stroke();}
-  ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText(shown,left+w/2,y+height/2+1);ctx.restore();
+  ctx.fillStyle=color;
+  ctx.fillText(shown,left+(w-inkW)/2+ink.actualBoundingBoxLeft,y+(height+line.actualBoundingBoxAscent-line.actualBoundingBoxDescent)/2);ctx.restore();
   return {x:left,w};
  };
  const titleLines=(value,maxW)=>{
@@ -2940,18 +2943,18 @@ async function qqBrowserChallengeBoard(spec,resolvedTheme,boards){
   if(frame)ctx.drawImage(frame,ax,ay,size,size);
 
   const right=x+colW-18,textX=x+156,textW=colW-156-178,meW=row.isMe?40:0;
-  const nameW=text(row.name,textX,y+35,23,t.ink,{weight:900,maxW:textW-meW});
-  if(row.isMe)pill('我',textX+nameW+8,y+15,{size:14.5,height:25,padX:8,radius:7,weight:900,border:t.sectionAccent,color:t.sectionAccent});
+  const nameW=text(row.name,textX,y+32,23,t.ink,{weight:900,maxW:textW-meW});
+  if(row.isMe)pill('我',textX+nameW+8,y+12,{size:14.5,height:25,padX:8,radius:7,weight:900,border:t.sectionAccent,color:t.sectionAccent});
   const trophy=row.trophy&&window.drawSiteTrophyCanvas?.(row.trophy);
-  if(trophy){shareCanvasImageContain108(ctx,trophy,textX-3,y+43,textW,32,0,0.5);qq150ReleaseCanvas(trophy);}
-  if(row.score==null)text('人工认证',right,y+37,22,t.ink,{weight:900,align:'right'});
+  if(trophy){shareCanvasImageContain108(ctx,trophy,textX-3,y+40,textW,32,0,0.5);qq150ReleaseCanvas(trophy);}
+  if(row.score==null)text('人工认证',right,y+34,22,t.ink,{weight:900,align:'right'});
   else{
    const score=Number(row.score).toLocaleString('en-US');
    useFont(score,31,900);
    const w=ctx.measureText(score).width;
-   text(score,right,y+39,31,shareCanvasScoreColor108(ctx,row.score/average,right-w,y,w,t),{weight:900,align:'right'});
+   text(score,right,y+37,31,shareCanvasScoreColor108(ctx,row.score/average,right-w,y,w,t),{weight:900,align:'right'});
   }
-  pill(row.tier,right,y+49,{align:'right',size:14.5,height:25,padX:9,radius:7,weight:900,maxW:140,color:t.pillText});
+  pill(row.tier,right,y+47,{align:'right',size:14.5,height:25,padX:9,radius:7,weight:900,maxW:140,color:t.pillText});
  };
 
  const day=ms=>new Date(ms+8*3600000).toISOString().slice(5,16).replace('T',' ');
@@ -2994,7 +2997,7 @@ async function qqBrowserChallengeBoard(spec,resolvedTheme,boards){
     ry+=p.lines*(rowH+rowGap)-rowGap;
    }
    if(board.own){
-    text('· · ·',x+colW/2,ry+21,20,t.inkSub,{weight:900,align:'center'});
+    for(const dx of [-12,0,12]){ctx.fillStyle=t.headerInk||t.ink;ctx.beginPath();ctx.arc(x+colW/2+dx,ry+15,3,0,Math.PI*2);ctx.fill();}
     drawRow(board.own,average,x,ry+30);ry+=30+rowH;
    }
    if(p.more){
