@@ -70,8 +70,8 @@ try {
   const p5 = await registerPlayer(c5, server.url, 'cw_mihane', '八月朔日 みはねの聖夜記録');
   const p6 = await registerPlayer(c6, server.url, 'cw_plain', '无底板新玩家');
 
-  await seedSource(db, p1, { id: 'cw-src-1', name: 'HOIqwq', op: 200000, rating: 17.35, board: 'kiwami', avatar: 'character-10' });
-  await seedSource(db, p2, { id: 'cw-src-2', name: 'Koroyo', op: 199000, rating: 17.12, board: 'rainbow', avatar: 'character-20' });
+  await seedSource(db, p1, { id: 'cw-src-1', name: 'ＨＯＩｑｗｑ', op: 200000, rating: 17.35, board: 'kiwami', avatar: 'character-10' });
+  await seedSource(db, p2, { id: 'cw-src-2', name: 'Ｋｏｒｏｙｏ', op: 199000, rating: 17.12, board: 'rainbow', avatar: 'character-20' });
   await seedSource(db, p3, { id: 'cw-src-3', name: 'AOI☆R7KU', op: 198200, rating: 16.88, board: 'gold', avatar: 'character-30' });
   await seedSource(db, p4, { id: 'cw-src-4', name: 'LuoN', op: 197400, rating: 16.45, board: 'silver', avatar: 'character-40' });
   await seedSource(db, p5, { id: 'cw-src-5', name: '八月朔日 みはねの聖夜記録', op: 198800, rating: 16.95, board: 'platina', avatar: 'character-50' });
@@ -162,6 +162,7 @@ try {
   );
 
   assert.deepEqual(domRows.map(r => r.rank), ['#1', '#2', '#3', '#4', '#5', '#6']);
+  assert.deepEqual(domRows.map(r => r.name), ['ＨＯＩｑｗｑ', 'Ｋｏｒｏｙｏ', 'AOI☆R7KU', 'LuoN', '八月朔日 みはねの聖夜記録', '无底板新玩家'], 'Clear Wall displays synced in-game player names matching other leaderboards, falling back to account display_name only when unbound');
   assert.equal(domRows[2].isMe, true, 'Row #3 (AOI☆R7KU) must carry .is-me');
   assert.ok(domRows.every(r => r.painted), 'Every Clear Wall row must paint its highest-tier trophy canvas');
   assert.ok(domRows.every(r => r.trophyText !== '不应该显示的个人称号'), 'Clear Wall must NEVER render personal equipped trophy instead of tier trophy');

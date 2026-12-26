@@ -153,7 +153,71 @@ try {
   assert.equal(tAnon?.highestTierTrophy?.id, 'xmas-prism-snow-6', 'anonymous row still publishes challenge highest tier trophy');
   assert.equal(tAnon?.equipped?.site_trophy ?? null, null, 'anonymous row still hides personal equipped trophy');
 
-  console.log('PASS challenge-leaderboard-board: clear-wall publishes boards and highest achieved tier trophies identically across public / anonymous / fallback cases');
+  // Verify challenge clear-wall & leaderboard resolve player names identically to OP/Rating/Song/Character:
+  // pref.displayName > synced player.name (summary_meta / payload) > users.display_name > users.username, with privacy masking.
+  const nameSync = await call('/api/auth/register', 'POST', { username: 'chbd_nm_sync', password: 'chbd_nm_sync-password', displayName: 'HOIqwq' });
+  const namePref = await call('/api/auth/register', 'POST', { username: 'chbd_nm_pref', password: 'chbd_nm_pref-password', displayName: 'AccountPref' });
+  const namePay = await call('/api/auth/register', 'POST', { username: 'chbd_nm_pay', password: 'chbd_nm_pay-password', displayName: 'AccountPayload' });
+  const nameHide = await call('/api/auth/register', 'POST', { username: 'chbd_nm_hide', password: 'chbd_nm_hide-password', displayName: 'AccountHidden' });
+  for (const r of [nameSync, namePref, namePay, nameHide]) assert.equal(r.status, 201, r.text);
+
+  const seedRawSource = async ({ id, userId, provider = 'lxns', friendCode, playerName, prefDisplayName = null, summaryHasName = true, syncedAt = now, active = true }) => {
+    const pObj = { name: playerName, level: 70, rating: 17.0, rating_possession: 'gold', trophy: { name: 'NAME_TROPHY', color: 'gold' }, character: { id: 480, name: '明坂 芹菜', level: 80 } };
+    const payload = { player: pObj, scores: [{ id: 2652, level_index: 3, score: 1009000, full_combo: 'alljustice' }], meta: { version: 24500 } };
+    const summaryPlayer = summaryHasName ? pObj : { level: 70, rating: 17.0, rating_possession: 'gold' };
+    const summary = { player: summaryPlayer, cnOp: 195000, cnOpMax: 200000, cnOpPct: 97.5, cnRating: 17.0, partial: false, scoreCount: 1 };
+    const prefs = { avatar: 'character-10', ...(prefDisplayName ? { displayName: prefDisplayName } : {}) };
+    await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,summary_meta,synced_at,sample_eligible,source_tag) VALUES(?,?,?,'oauth',?,'',?,?,?,?,1,'cn_arcade')")
+      .bind(id, userId, provider, friendCode, JSON.stringify(payload), JSON.stringify(prefs), JSON.stringify(summary), syncedAt).run();
+    if (active) await DB.prepare('UPDATE users SET active_source_id=? WHERE id=?').bind(id, userId).run();
+  };
+
+  // nameSync: has both active rinnet private-card source AND lxns CN arcade source -> must pick CN arcade name matching OP board
+  await seedRawSource({ id: 'nm-src-sync-cn', userId: nameSync.data.user.id, provider: 'lxns', friendCode: '500000000001', playerName: 'ＨＯＩｑｗｑ', syncedAt: now - 1000, active: false });
+  await seedRawSource({ id: 'nm-src-sync-rin', userId: nameSync.data.user.id, provider: 'rinnet', friendCode: '500000000002', playerName: 'RinHOI', syncedAt: now, active: true });
+  // manual scratch row should also be ignored
+  await seedRawSource({ id: 'nm-src-sync-man', userId: nameSync.data.user.id, provider: 'manual', friendCode: 'manual', playerName: 'ManualIgnored', syncedAt: now + 1000, active: false });
+  // namePref: source preferences.displayName overrides synced player.name
+  await seedRawSource({ id: 'nm-src-pref', userId: namePref.data.user.id, provider: 'lxns', friendCode: '500000000003', playerName: 'SyncedGameName', prefDisplayName: '自定义牌面名' });
+  // namePay: summary_meta lacks player.name, falls back to payload.player.name
+  await seedRawSource({ id: 'nm-src-pay', userId: namePay.data.user.id, provider: 'lxns', friendCode: '500000000004', playerName: 'ＰａｙｌｏａｄＮａｍｅ', summaryHasName: false });
+  // nameHide: hideName masks both account display_name and source game name
+  await seedRawSource({ id: 'nm-src-hide', userId: nameHide.data.user.id, provider: 'lxns', friendCode: '500000000005', playerName: 'ＳｅｃｒｅｔＧａｍｅ', prefDisplayName: 'SecretPref' });
+  await call('/api/leaderboard/preferences', 'PATCH', { hideName: true }, nameHide.cookie);
+
+  await DB.prepare(`INSERT INTO dev_challenges(id,title,description,songs_json,tiers_json,status,starts_at,ends_at,sort_order,created_at,updated_at)
+    VALUES('ch-name-parity','玩家名一致课题','name parity fixture','[]','[]','active',?,?,3,?,?)`).bind(now - 86400000, now + 86400000, now, now).run();
+  for (const [id, userId, score] of [
+    ['cc-nm-1', nameSync.data.user.id, 3029000],
+    ['cc-nm-2', namePref.data.user.id, 3028000],
+    ['cc-nm-3', namePay.data.user.id, 3027000],
+    ['cc-nm-4', nameHide.data.user.id, 3026000],
+    ['cc-nm-5', unbound.user.id, 3025000]
+  ]) {
+    await DB.prepare(`INSERT INTO dev_challenge_completions(id,challenge_id,user_id,tier_id,tier_name,reward,verified_by,total_score,best_score,first_clear_at,best_updated_at,cleared_tier_count,achieved_at,updated_at)
+      VALUES(?,'ch-name-parity',?,'t1','达成','+1','sync',?,?,?,?,1,?,?)`).bind(id, userId, score, score, now, now, now, now).run();
+  }
+
+  const nameWall = await call('/api/challenges/ch-name-parity/clear-wall');
+  assert.equal(nameWall.status, 200, nameWall.text);
+  const wallNames = nameWall.data.entries.map(r => r.displayName);
+  assert.equal(wallNames[0], 'ＨＯＩｑｗｑ', 'challenge board uses synced CN player name, not users.display_name or private card');
+  assert.equal(wallNames[1], '自定义牌面名', 'source preferences.displayName takes priority over synced player.name');
+  assert.equal(wallNames[2], 'ＰａｙｌｏａｄＮａｍｅ', 'payload.player.name is used when summary_meta lacks player.name');
+  assert.match(wallNames[3], /【匿名】$/, 'hideName masks source player name');
+  assert.equal(wallNames[4], '无源选手', 'players without a source still fall back to users.display_name');
+  for (const leaked of ['HOIqwq', 'RinHOI', 'ManualIgnored', 'AccountPref', 'SyncedGameName', 'AccountPayload', 'AccountHidden', 'ＳｅｃｒｅｔＧａｍｅ', 'SecretPref']) {
+    assert.ok(!nameWall.text.includes(leaked), 'clear-wall must not leak ' + leaked);
+  }
+
+  await DB.prepare('DELETE FROM leaderboard_snapshots108').run();
+  const opParity = await call('/api/leaderboard?type=op');
+  assert.equal(opParity.status, 200, opParity.text);
+  const opNames = new Set((opParity.data.rows || []).map(r => r.name));
+  assert.ok(opNames.has('ＨＯＩｑｗｑ'), 'OP leaderboard uses the same CN player name ＨＯＩｑｗｑ');
+  assert.ok(opNames.has('自定义牌面名'), 'OP leaderboard uses the same source pref displayName 自定义牌面名');
+
+  console.log('PASS challenge-leaderboard-board: clear-wall publishes player names, boards, and highest achieved tier trophies identically to other leaderboards');
 } finally {
   DB.close?.();
 }

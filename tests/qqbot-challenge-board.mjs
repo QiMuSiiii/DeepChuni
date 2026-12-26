@@ -47,6 +47,13 @@ try{
   await DB.prepare(`INSERT INTO dev_challenge_completions(id,challenge_id,user_id,tier_id,tier_name,reward,verified_by,total_score,best_score,first_clear_at,best_updated_at,cleared_tier_count,achieved_at,updated_at)
    VALUES(?,'ch-one',?,'t1','S','x','sync',?,?,1,1,1,1,1)`).bind('c'+i,'u'+i,1000000-i,1000000-i).run();
  }
+ // Player 0 has a synced game name distinct from users.display_name; anonymous player 2 must not leak its game name either.
+ await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,summary_meta,synced_at,sample_eligible,source_tag) VALUES('s0','u0','lxns','oauth','100001','',?,?,?,1,1,'cn_arcade')")
+  .bind(JSON.stringify({player:{name:'ＧＡＭＥ０'}}),JSON.stringify({}),JSON.stringify({player:{name:'ＧＡＭＥ０'}})).run();
+ await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,summary_meta,synced_at,sample_eligible,source_tag) VALUES('s2','u2','lxns','oauth','100002','',?,?,?,1,1,'cn_arcade')")
+  .bind(JSON.stringify({player:{name:'ＳＥＣＲＥＴ２'}}),JSON.stringify({}),JSON.stringify({player:{name:'ＳＥＣＲＥＴ２'}})).run();
+ await DB.prepare("UPDATE users SET active_source_id='s0' WHERE id='u0'").run();
+ await DB.prepare("UPDATE users SET active_source_id='s2' WHERE id='u2'").run();
  const bind=async i=>{
   const code='ABCDEF'+'ABCDEFGHJKLM'[i]+'A';
   await DB.prepare("INSERT INTO qq_bot_challenges132(qq_id,code_hash,user_id,confirm_hash,expires_at) VALUES(?,?,?,'web1step',?)")
@@ -60,8 +67,9 @@ try{
  assert.deepEqual(guest.boards.map(b=>[b.no,b.title,b.total,b.rows.length]),[[1,'White Set',11,10],[2,'Golden Set',0,0]]);
  assert.ok(guest.boards[0].rows.every(r=>!r.isMe)&&guest.boards[0].own===null);
  const names=guest.boards[0].rows.map(r=>r.name);
+ assert.equal(names[0],'ＧＡＭＥ０','QQ challenge board uses synced game player name when available');
  assert.deepEqual(names.filter(n=>n.endsWith('【匿名】')).length,2,'anonymous and hidden names are masked');
- assert.ok(!names.includes('玩家2')&&!names.includes('玩家3')&&!names.includes('玩家4'),names.join());
+ assert.ok(!names.includes('玩家0')&&!names.includes('玩家2')&&!names.includes('玩家3')&&!names.includes('玩家4')&&!names.includes('ＳＥＣＲＥＴ２'),names.join());
  assert.ok(!/"u\d+"/.test(JSON.stringify(guest.raw)),'no account id reaches the renderer');
 
  // The asker's own row.
