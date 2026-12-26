@@ -20,6 +20,8 @@ const ALLOWED_PROXY_PATTERNS = [
   /^\/api\/catalog(?:\/query)?$/,
   /^\/api\/fitted-constants$/,
   /^\/api\/profile-trophies$/,
+  /^\/api\/leaderboard\/avatar\/[a-z0-9_-]{4,80}$/i,
+  /^\/api\/collectibles\/asset\/[a-f0-9-]{36}$/,
   /^\/asset\/(?:profile-trophies|chartle-crops151|sdvxin-charts151)$/
 ];
 
@@ -527,6 +529,9 @@ export class LocalAssetServer {
         }
       } else if (p === '/api/jackets/manifest') {
         ttlMs = 24 * 3600_000;
+      } else if (p.startsWith('/api/leaderboard/avatar/')) {
+        // A player's own picture: it can be replaced or hidden at any time, so it is never kept in memory or on disk.
+        cacheKey = null;
       }
       const proxied = await this.proxyFromOrigin(fetchPath, { cacheKey, ttlMs }).catch(() => null);
       if (proxied && proxied.status === 200 && proxied.body.byteLength > 0) {

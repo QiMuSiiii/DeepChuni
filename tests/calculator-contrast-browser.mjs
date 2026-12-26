@@ -124,8 +124,8 @@ try {
         '#opTools #calcConstant',
         '#opTools #calcResult',
         '#opTools .calculator-result-detail',
-        '#ratingTools .fieldtitle',
-        '#ratingTools #ratingResult strong',
+        '#opTools .calc-results .fieldtitle',
+        '#opTools #ratingResult strong',
         '.target-tools h3',
         '#targetNoteCount',
         '#targetNotesHelp',
@@ -151,7 +151,12 @@ try {
   // Test 1-tap score preset chips
   await page.locator('[data-calc-preset="1007500"]').click();
   assert.equal(await page.locator('#calcScore').inputValue(), '1007500');
-  assert.equal(await page.locator('#ratingScore').inputValue(), '1007500');
+  // One set of fields gives both results, and typing updates both.
+  assert.match(await page.locator('#ratingResult').innerText(), /^16\.90/);
+  await page.locator('#calcScore').fill('1009000');
+  assert.match(await page.locator('#ratingResult').innerText(), /^17\.05/);
+  assert.match(await page.locator('#calcResult').innerText(), /满分 [\d.]+ · 达成 [\d.]+%/);
+  await page.locator('[data-calc-preset="1007500"]').click();
 
   // Select a real song via #calcSongSearch
   await page.locator('#calcSongSearch').fill('B.B.K.K.B.K.K.');

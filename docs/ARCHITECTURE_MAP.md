@@ -48,7 +48,7 @@ deploy/cloudflare/           deploy/standalone/
 3. **13 份按需原生 JS 分包（`/chunks/<name>.js`，由 `src/chunk-loader198.js` 调度）**：
    - `pinyin`：中文拼音检索（`src/vendor/pinyin-pro-3.27.0.js`，搜索聚焦按需加载）
    - `creator-search`：曲师/谱师别名词典（`src/creator-search103.js`，搜索聚焦按需加载）
-   - `export`：Canvas 2D 导图与名片工坊（`board-art.js` 底板绘制，与年度报告和出图服务共用、`share-export.js` 绘图与弹窗、`level-export99.js` 绘图、`profile-card-art.js`、`profile-card-maker.js`）
+   - `export`：Canvas 2D 导图与名片工坊（`board-art.js` 底板绘制，与年度报告和出图服务共用、`share-export.js` 绘图与弹窗、`level-export99.js` 绘图、`profile-card-art.js`、`sticker-drag.js` 贴纸拖动算法（与年度报告共用，两个分包各带一份）、`profile-card-maker.js`）
    - `community`：外部统计与 `CHUNIREC_SONG_IDS91` 检索索引（`src/community.js`、`src/chunirec-search91.json`）
    - `tools`：推分建议与随机抽曲弹窗（`src/tools67.js`、`src/random68.js` 弹窗部分）
    - `import`：CSV/JSON 成绩导入与复核流程（`src/csv-import.js`、`src/json-import.js`、`src/import-review.js`）

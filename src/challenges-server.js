@@ -755,6 +755,12 @@ async function hydrateChallengeRewards(env,challenges,vault=null){
  for(const tier of tiers)tier.collectibles=tier.collectibleIds.map(id=>byId.get(id)).filter(Boolean);
 }
 
+function challengeWallPickText(...vals){
+ for(const value of vals){
+  if(typeof value==='string'&&value.trim())return value;
+ }
+ return null;
+}
 function challengeWallPickMetric(...vals){
  for(const value of vals){
   if(value===null||value===undefined||value==='')continue;
@@ -782,9 +788,11 @@ async function challengeWallPlayerSources(env,userIds){
  const [{maxOp:liveMaxOp},sourcesRes]=await Promise.all([
   typeof ensureCnStandardCatalog107==='function'?ensureCnStandardCatalog107(env).catch(()=>({maxOp:0})):Promise.resolve({maxOp:0}),
   env.DB.prepare(`SELECT s.id,s.user_id,s.provider,s.synced_at,u.active_source_id,
-  json_object('avatar',json_extract(s.preferences,'$.avatar'),'quickSyncPriority',json_extract(s.preferences,'$.quickSyncPriority'),
+  json_object('avatar',json_extract(s.preferences,'$.avatar'),'displayName',json_extract(s.preferences,'$.displayName'),
+   'quickSyncPriority',json_extract(s.preferences,'$.quickSyncPriority'),
    'trophyId',json_extract(s.preferences,'$.trophyId'),'trophyDisplay',json_extract(s.preferences,'$.trophyDisplay')) preferences,
   CASE WHEN json_extract(s.preferences,'$.avatarData') LIKE 'data:image/%;base64,%' THEN 1 ELSE 0 END custom_avatar,
+  CASE WHEN json_extract(s.summary_meta,'$.player.name') IS NULL THEN json_extract(s.payload,'$.player.name') END AS payload_player_name,
   COALESCE(json_extract(s.summary_meta,'$.player.characterId'),json_extract(s.payload,'$.player.character.id'),json_extract(s.payload,'$.player.characterId')) AS equipped_character_id,
   COALESCE(json_extract(s.summary_meta,'$.player.characterName'),json_extract(s.payload,'$.player.character.name')) AS character_name,
   CASE WHEN json_extract(s.summary_meta,'$.cnOp') IS NULL THEN json_extract(s.payload,'$.meta.cnOp') END AS payload_cn_op,
@@ -793,24 +801,27 @@ async function challengeWallPlayerSources(env,userIds){
   CASE WHEN json_extract(s.summary_meta,'$.cnRating') IS NULL THEN json_extract(s.payload,'$.meta.cnRating') END AS payload_cn_rating,
   s.summary_meta
   FROM sources s JOIN users u ON u.id=s.user_id
-  WHERE s.user_id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(userIds)).all()
+  WHERE s.user_id IN (SELECT value FROM json_each(?)) AND s.provider!='manual'`).bind(JSON.stringify(userIds)).all()
  ]);
  const byUser=new Map();
  for(const s of sourcesRes.results||[]){
   let meta={},pref={};
   try{meta=JSON.parse(s.summary_meta||'{}');}catch{}
   try{pref=JSON.parse(s.preferences||'{}');}catch{}
-  const item={...s,meta,pref,priority:pref?.quickSyncPriority?1:0,syncedAt:Number(s.synced_at)||0};
+  const foreignRegion=s.provider==='direct'&&/^(?:jp|intl)/.test(meta?.jsonCatalog||'')?meta.jsonCatalog:null;
+  const item={...s,meta,pref,foreignRegion,priority:pref?.quickSyncPriority?1:0,syncedAt:Number(s.synced_at)||0};
   if(!byUser.has(s.user_id))byUser.set(s.user_id,[]);
   byUser.get(s.user_id).push(item);
  }
+ const isPriv=typeof isPrivateCardProvider==='function'?isPrivateCardProvider:p=>p==='rinnet'||p==='shironet'||p==='munet';
  for(const userId of userIds){
   const list=byUser.get(userId)||[];
   if(!list.length)continue;
   const activeId=list[0].active_source_id;
   list.sort((a,b)=>(a.id===activeId?-1:b.id===activeId?1:0)||(b.priority-a.priority)||(b.syncedAt-a.syncedAt)||String(a.id).localeCompare(String(b.id)));
-  const s=list[0];
+  const s=list.find(x=>!isPriv(x.provider)&&!x.foreignRegion)||list[0];
   players.set(userId,{
+   name:challengeWallPickText(s.pref?.displayName,s.meta?.player?.name,s.payload_player_name),
    avatar:resolveLeaderboardSourceAvatarUrl(s,s.pref,s.meta),
    board:challengeWallBoardFromSource(s,Number(liveMaxOp)||0),
    ...leaderboardPlayerDetails(s.pref,s.meta?.player)
@@ -819,37 +830,142 @@ async function challengeWallPlayerSources(env,userIds){
  return players;
 }
 
-async function challengeClearWall(env,challengeId,currentUser=null){
+function challengeWallTierTrophy(ch,completionRow,grantedTierIds=null){
+ if(!ch||!Array.isArray(ch.tiers)||!ch.tiers.length)return null;
+ const pickTrophy=tier=>{
+  const item=(tier?.collectibles||[]).find(c=>c&&c.type==='site_trophy');
+  if(!item)return null;
+  const {id,type,name,assetUrl,plateTone,fxPreset,rarity}=item;
+  return {id,type,name,assetUrl,plateTone,fxPreset,rarity,fxEnabled:true};
+ };
+ const primary=ch.tiers.find(t=>t.id===completionRow.tier_id)||ch.tiers.find(t=>t.name===completionRow.tier_name)||null;
+ const direct=pickTrophy(primary);
+ if(direct)return direct;
+ if(grantedTierIds&&grantedTierIds.size){
+  let bestTier=null;
+  for(const tier of ch.tiers){
+   if(!grantedTierIds.has(tier.id)||!pickTrophy(tier))continue;
+   if(!bestTier||compareChallengeTiers(tier,bestTier,ch.songs)>=0)bestTier=tier;
+  }
+  if(bestTier)return pickTrophy(bestTier);
+ }
+ if(primary){
+  let bestDominated=null;
+  for(const tier of ch.tiers){
+   if(tier.id===primary.id||!pickTrophy(tier))continue;
+   if(compareChallengeTiers(primary,tier,ch.songs)>0&&(!bestDominated||compareChallengeTiers(tier,bestDominated,ch.songs)>=0))bestDominated=tier;
+  }
+  if(bestDominated)return pickTrophy(bestDominated);
+ }
+ return null;
+}
+
+// The published board of one challenge, for the site's clear wall and the QQ picture. Every leaderboard privacy
+// setting is applied here. `ownName` is false when the current user is listed under a hidden name.
+async function challengeBoard(env,challengeId,currentUser=null){
  const {settings:privacy}=await leaderboardPrivacy(env);
  const mode=id=>leaderboardBoardMode(privacy.get(id),'challenge');
  const excluded=[...privacy.keys()].filter(id=>mode(id)==='off');
- const rows=await env.DB.prepare(`SELECT c.*,u.display_name,u.username FROM dev_challenge_completions c
-  JOIN users u ON u.id=c.user_id WHERE c.challenge_id=? AND c.user_id NOT IN (SELECT value FROM json_each(?))
-  ORDER BY c.best_score DESC,c.first_clear_at ASC,c.id LIMIT 100`).bind(challengeId,JSON.stringify(excluded)).all();
+ const [chRow,rows]=await Promise.all([
+  env.DB.prepare('SELECT * FROM dev_challenges WHERE id=?').bind(challengeId).first(),
+  env.DB.prepare(`SELECT c.*,u.display_name,u.username FROM dev_challenge_completions c
+   JOIN users u ON u.id=c.user_id WHERE c.challenge_id=? AND c.user_id NOT IN (SELECT value FROM json_each(?))
+   ORDER BY c.best_score DESC,c.first_clear_at ASC,c.id LIMIT 100`).bind(challengeId,JSON.stringify(excluded)).all()
+ ]);
+ const ch=chRow?parseChallengeRow(chRow):null;
  const wallUserIds=rows.results.map(r=>r.user_id);
  const publicUserIds=rows.results.filter(r=>mode(r.user_id)==='public').map(r=>r.user_id);
- const [equipment,playerSources]=await Promise.all([
+ const [equipment,playerSources,grantsRes]=await Promise.all([
   hydrateEquippedCollectibles(publicUserIds,env),
-  challengeWallPlayerSources(env,wallUserIds)
+  challengeWallPlayerSources(env,wallUserIds),
+  wallUserIds.length
+   ?env.DB.prepare('SELECT user_id,tier_id FROM dev_challenge_tier_grants WHERE challenge_id=? AND user_id IN (SELECT value FROM json_each(?))').bind(challengeId,JSON.stringify(wallUserIds)).all()
+   :Promise.resolve({results:[]}),
+  ch?hydrateChallengeRewards(env,[ch]):Promise.resolve()
  ]);
+ const grantsByUser=new Map();
+ for(const g of (grantsRes?.results||[])){
+  if(!grantsByUser.has(g.user_id))grantsByUser.set(g.user_id,new Set());
+  grantsByUser.get(g.user_id).add(g.tier_id);
+ }
  const entries=rows.results.map((r,i)=>{
   const player=playerSources.get(r.user_id),visibility=mode(r.user_id);
   const settings=privacy.get(r.user_id),anonymous=visibility==='anonymous';
   const equipped=publicCollectibleSlots(equipment.get(r.user_id),settings,visibility);
   const character=avatarById.get(settings?.avatarId)||avatarById.get(DEFAULT_AVATAR_ID);
-  const displayName=anonymous||settings?.hideName?(character?.name||'大肥鹅')+'【匿名】':r.display_name||r.username;
+  const displayName=anonymous||settings?.hideName?(character?.name||'大肥鹅')+'【匿名】':(challengeWallPickText(player?.name,r.display_name,r.username)||'玩家');
   const hideAvatar=anonymous||settings?.hideAvatar;
   const fallback=hideAvatar?(character?.id||DEFAULT_AVATAR_ID):null;
   const playerAvatar=hideAvatar?'/theme/'+encodeURIComponent(fallback)+'?head=1':(player?.avatar||'/theme/'+encodeURIComponent(DEFAULT_AVATAR_ID)+'?head=1');
   const isMe=Boolean(currentUser?.id&&r.user_id===currentUser.id);
   // 匿名上榜仍显示底板；隐藏底板时按无底板发布。
   const board=settings?.hideBoard?'none':(player?.board||'none');
+  const highestTierTrophy=challengeWallTierTrophy(ch,r,grantsByUser.get(r.user_id));
   return {rank:i+1,isMe,displayName,avatarUrl:equipped?.avatar?.assetUrl||playerAvatar,board,
    ...publicLeaderboardDetails(player,settings,visibility),
    bestScore:r.best_score,firstClearAt:r.first_clear_at,bestUpdatedAt:r.best_updated_at,clearedTierCount:r.cleared_tier_count,
-   highestTierName:r.tier_name,equipped};
+   highestTierId:r.tier_id||null,highestTierName:r.tier_name,highestTierTrophy,equipped};
  });
+ const own=currentUser?.id?privacy.get(currentUser.id):null;
+ return {challenge:ch,entries,ownName:mode(currentUser?.id)==='public'&&!own?.hideName};
+}
+async function challengeClearWall(env,challengeId,currentUser=null){
+ const {entries}=await challengeBoard(env,challengeId,currentUser);
  return json({ok:true,challengeId,entries},200,{'Cache-Control':'private, no-store, no-cache, must-revalidate','Vary':'Cookie'});
+}
+
+// QQ bot 「课题榜」: running challenges are numbered in the order of the site's list.
+const CHALLENGE_BOARD_OVERVIEW_ROWS=10,CHALLENGE_BOARD_DETAIL_ROWS=50,CHALLENGE_BOARD_MAX=6;
+async function runningChallenges(env,now=Date.now()){
+ await ensureChallengesSchema(env);
+ const rows=(await env.DB.prepare(`SELECT * FROM dev_challenges WHERE status='active' AND (starts_at IS NULL OR starts_at<=?) AND (ends_at IS NULL OR ends_at>?)
+  ORDER BY sort_order ASC,created_at DESC`).bind(now,now).all()).results||[];
+ return rows.map((row,i)=>({...parseChallengeRow(row),no:i+1}));
+}
+async function challengeBoardCommand(env,event,input){
+ if(!isChallengesEnabled(env))return '挑战课题功能暂未开放。';
+ const challenges=await runningChallenges(env);
+ if(!challenges.length)return '现在没有进行中的课题，有新课题时可以再来看。';
+ let theme='';
+ const query=String(input||'').replace(/(?:^|\s)(?:主题|theme)[:=]?\s*(\S+)/i,(all,name)=>{
+  theme=Object.hasOwn(QQ151_THEME_MAP,name.toLowerCase())?QQ151_THEME_MAP[name.toLowerCase()]:'';
+  return theme?' ':all;
+ }).trim();
+ let picked=challenges;
+ if(query){
+  const fold=text=>String(text||'').normalize('NFKC').toLowerCase().replace(/\s+/g,''),key=fold(query);
+  picked=/^\d{1,2}$/.test(query)?challenges.filter(ch=>ch.no===Number(query)):challenges.filter(ch=>fold(ch.title).includes(key));
+  if(!picked.length&&!/^\d+$/.test(query))picked=challenges.filter(ch=>fold(globalThis.DeepRichText.htmlToPlain(ch.description)).includes(key));
+  if(!picked.length)return ['没有找到这个课题。进行中的课题：',...challenges.map(ch=>`${ch.no}. ${ch.title}`),'发「课题榜 编号」查看。'].join('\n');
+ }
+ const viewer=await qq154LookupLinkMemo(env.DB,event).catch(()=>null);
+ return qq149ImageResult({
+  kind:'challenge-board',
+  boards:picked.slice(0,CHALLENGE_BOARD_MAX).map(({id,no})=>({id,no})),
+  running:challenges.length,
+  detail:Boolean(query)&&picked.length===1,
+  group:Boolean(event.group),
+  ...(viewer?.user_id?{viewerId:viewer.user_id}:{}),
+  region:'cn',version:24527,
+  ...(theme?{theme}:{})
+ });
+}
+// What the renderer needs to draw the picture. In a group the asker's own row is marked only when
+// it is listed under their real name; marking an anonymous row would reveal who it is.
+async function challengeBoardRenderData(env,spec){
+ const rowLimit=spec.detail?CHALLENGE_BOARD_DETAIL_ROWS:CHALLENGE_BOARD_OVERVIEW_ROWS;
+ const boards=await Promise.all(spec.boards.map(async({id,no})=>{
+  const {challenge,entries,ownName}=await challengeBoard(env,id,spec.viewerId?{id:spec.viewerId}:null);
+  if(!challenge)return null;
+  const showOwn=!spec.group||ownName;
+  const row=e=>({rank:e.rank,name:e.displayName,avatar:e.avatarUrl,frame:e.equipped?.avatar_frame?.assetUrl||'',board:e.board,score:e.bestScore,
+   tier:e.highestTierName,trophy:e.highestTierTrophy,isMe:showOwn&&e.isMe});
+  const own=showOwn?entries.find(e=>e.isMe&&e.rank>rowLimit):null;
+  return {no,title:challenge.title,startsAt:challenge.startsAt,endsAt:challenge.endsAt,pickCount:challenge.pickCount,
+   songs:challenge.songs.map(({id:songId,difficulty,title,level,constant})=>({id:songId,difficulty,title,level,constant})),
+   total:entries.length,rows:entries.slice(0,rowLimit).map(row),own:own?row(own):null};
+ }));
+ return boards.filter(Boolean);
 }
 
 async function listChallengesForPlayer(env,user){

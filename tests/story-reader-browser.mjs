@@ -15,7 +15,8 @@ try {
   const title = dialog.locator('.story-ep-header139');
   await title.waitFor();
   const top = async (locator) => (await locator.boundingBox()).y - (await dialog.boundingBox()).y;
-  assert.ok(await top(dialog.locator('.story-ep-body139')) < 1100);
+  assert.ok(await top(dialog.locator('.story-ep-body139')) < 720, 'the story begins on the first screen');
+  assert.equal(await dialog.locator('.story-ep-body139 p').first().evaluate((p) => getComputedStyle(p).color === getComputedStyle(document.querySelector('.story-ep-header139 h4')).color), true, 'the story is as dark as its title');
   for (let i = 0; i < 3; i++) {
     const before = await title.locator('h4').innerText();
     await dialog.locator('.story-ep-pager139 button').last().click();
@@ -26,8 +27,15 @@ try {
   }
   const visible = (sel) => page.evaluate((s) => { const on = document.querySelector(`${s} .is-active`).getBoundingClientRect(), row = document.querySelector(s).getBoundingClientRect(); return on.left >= row.left - 1 && on.right <= row.right + 1; }, sel);
   assert.equal(await visible('.story-ep-tabs139'), true);
-  await dialog.locator('.story-roster-item139').nth(12).click();
-  await page.waitForFunction(() => document.querySelectorAll('.story-roster-item139')[12]?.classList.contains('is-active'));
+  // The other characters are a list that opens on request and closes with the choice.
+  const roster = dialog.locator('.story-roster-list139'), pick = dialog.locator('#storyRosterPick');
+  assert.equal(await roster.isVisible(), false);
+  await pick.click();
+  const name = await roster.locator('.story-roster-item139').nth(12).locator('b').innerText();
+  await roster.locator('.story-roster-item139').nth(12).click();
+  await page.waitForFunction((n) => document.querySelector('#storyRosterPick b').innerText === n, name);
+  assert.equal(await roster.isVisible(), false);
+  await pick.click();
   assert.equal(await visible('.story-roster-list139'), true);
   for (const [width, height] of [[320, 568], [375, 812], [812, 375], [768, 1024], [1440, 900]]) {
     await page.setViewportSize({ width, height });

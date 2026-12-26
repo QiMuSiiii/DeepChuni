@@ -123,7 +123,7 @@ if(importReviewBodyStart<=0)throw new Error('Missing compactFileImportPlayer anc
 const importReviewHead=importReviewSrc.slice(0,importReviewBodyStart);
 const importReviewChunk=importReviewSrc.slice(importReviewBodyStart);
 const fittedConstantsRaw188=(await readSrc('fitted-constants188.json')).trim();
-let app=fittedTableSource(JSON.parse(fittedConstantsRaw188))+'\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+await readSrc('dialog-stack.js')+'\n'+await readSrc('drag-scroll.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+csvStatusSel+'\n'+importReviewHead+'\n'+(await readSrc('catalog-columns.js'))+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+tools67Domain+'\n'+random68Domain+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
+let app=fittedTableSource(JSON.parse(fittedConstantsRaw188))+'\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+await readSrc('dialog-stack.js')+'\n'+await readSrc('drag-scroll.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+csvStatusSel+'\n'+importReviewHead+'\n'+(await readSrc('catalog-columns.js'))+'\n'+(await readSrc('refactor.js'))+'\n'+(await readSrc('theme-controller.js'))+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+tools67Domain+'\n'+random68Domain+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
 // A changed calculation bundle must never reuse an old script URL.
 app+='\n'+await readSrc('migration73.js');
 app+='\n'+await readSrc('wishes96.js');
@@ -150,7 +150,7 @@ app+='\n'+await readSrc('penguin-dressup244.js');
 app+='\n'+await readSrc('chunk-loader198.js');
 app+='\n'+await readSrc('clean-ui174.js');
 const chunkJsDefs198={
- 'annual-report':['board-art.js','annual-report.js'],
+ 'annual-report':['board-art.js','sticker-drag.js','annual-report.js'],
  'plate-progress':['plate-progress.js'],
  'activity-hub':['site-trophy-render.js','activity-hub.js'],
  teams:['teams.js'],
@@ -167,11 +167,12 @@ const chunkJsDefs198={
  insights198:['insights198.js'],
  'lb-settings':['leaderboard-settings.js','privacy-settings.js'],
  toolbox:['toolbox-dialog.js'],
+ 'trophy-picker':['trophy-picker109.js'],
  'rich-text-editor':['rich-text-editor.js']
 };
 const chunkJsBuilt198={};
 const chunkJsRevs={};
-chunkJsBuilt198.export=[boardArtSrc,shareExportSrc,levelExportSrc,await readSrc('profile-card-art.js'),await readSrc('profile-card-maker.js'),"if(typeof window.__dcHookExport107==='function')window.__dcHookExport107();\nif(typeof window.__dcHookExport198==='function')window.__dcHookExport198();"].join('\n');
+chunkJsBuilt198.export=[boardArtSrc,shareExportSrc,levelExportSrc,await readSrc('profile-card-art.js'),await readSrc('sticker-drag.js'),await readSrc('profile-card-maker.js'),"if(typeof window.__dcHookExport107==='function')window.__dcHookExport107();\nif(typeof window.__dcHookExport198==='function')window.__dcHookExport198();"].join('\n');
 chunkJsRevs.export=createHash('sha256').update(chunkJsBuilt198.export).digest('hex').slice(0,16);
 chunkJsBuilt198.community='const CHUNIREC_SONG_IDS91='+await readSrc('chunirec-search91.json')+';\n'+await readSrc('community.js');
 chunkJsRevs.community=createHash('sha256').update(chunkJsBuilt198.community).digest('hex').slice(0,16);
@@ -284,6 +285,7 @@ const renderBundle=[
  await readSrc('level-export99.js'),
  await readSrc('profile-card-art.js'),
  renderCombo107,
+ await readSrc('site-trophy-render.js'),
  await readSrc('qqbot-help-commands.js'),
  await readSrc('qqbot-render150.js')
 ].join('\n');

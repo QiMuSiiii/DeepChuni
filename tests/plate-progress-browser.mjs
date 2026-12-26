@@ -103,13 +103,13 @@ try{
  assert.equal(await page.locator('#plateRegion').inputValue(),'cn');
  assert.match(await page.locator('#versionPlateHost .plate-rule-pill').textContent(),/国服 · MATE 之前的规则/);
  await page.locator('#versionPlateHost [data-plate-tier="gold"]').click();
- assert.match(await page.locator('#versionPlateHost .plate-rule-desc').textContent(),/OP% ≥ 97\.50%.*S\+（990,000）/);
+ assert.match(await page.locator('#versionPlateHost .plate-checks').textContent(),/OP% ≥ 97\.50%[\s\S]*S\+（990,000）/);
  await page.locator('#versionPlateHost [data-plate-tier="platina"]').click();
- assert.match(await page.locator('#versionPlateHost .plate-rule-desc').textContent(),/OP% ≥ 99\.00%.*SS（1,000,000）/);
+ assert.match(await page.locator('#versionPlateHost .plate-checks').textContent(),/OP% ≥ 99\.00%[\s\S]*SS（1,000,000）/);
  await page.locator('#versionPlateHost [data-plate-tier="rainbow"]').click();
- assert.match(await page.locator('#versionPlateHost .plate-rule-desc').textContent(),/OP% ≥ 99\.50%.*SSS（1,007,500）/);
+ assert.match(await page.locator('#versionPlateHost .plate-checks').textContent(),/OP% ≥ 99\.50%[\s\S]*SSS（1,007,500）/);
  await page.locator('#versionPlateHost [data-plate-tier="silver"]').click();
- assert.match(await page.locator('#versionPlateHost .plate-rule-desc').textContent(),/无 OP% 要求.*S（975,000）/);
+ const silver=await page.locator('#versionPlateHost .plate-checks').textContent();assert.match(silver,/S（975,000）/);assert.doesNotMatch(silver,/OP%/,'no OP% line when there is none to reach');
  // Board previews in both Plate Progress and Profile Editor show only the board color/tier without verbose descriptions
  const plateBannerText=(await page.locator('#versionPlateHost .plate-board-banner').textContent()).trim();
  assert.equal(plateBannerText,'银');
@@ -131,11 +131,11 @@ try{
   await page.waitForFunction(lbl=>document.querySelector('#versionPlateHost .plate-rule-pill')?.textContent?.includes(lbl),label,{timeout:15000});
   assert.match(await page.locator('#versionPlateHost .plate-rule-pill').textContent(),new RegExp(`${label} · MATE 规则`));
   await page.locator('#versionPlateHost [data-plate-tier="gold"]').click();
-  assert.match(await page.locator('#versionPlateHost .plate-rule-desc').textContent(),/OP% ≥ 97\.50%.*S（975,000）/);
+  assert.match(await page.locator('#versionPlateHost .plate-checks').textContent(),/OP% ≥ 97\.50%[\s\S]*S（975,000）/);
   await page.locator('#versionPlateHost [data-plate-tier="platina"]').click();
-  assert.match(await page.locator('#versionPlateHost .plate-rule-desc').textContent(),/OP% ≥ 99\.00%.*S\+（990,000）/);
+  assert.match(await page.locator('#versionPlateHost .plate-checks').textContent(),/OP% ≥ 99\.00%[\s\S]*S\+（990,000）/);
   await page.locator('#versionPlateHost [data-plate-tier="rainbow"]').click();
-  assert.match(await page.locator('#versionPlateHost .plate-rule-desc').textContent(),/OP% ≥ 99\.50%.*SS（1,000,000）/);
+  assert.match(await page.locator('#versionPlateHost .plate-checks').textContent(),/OP% ≥ 99\.50%[\s\S]*SS（1,000,000）/);
  }
 
  // Switch back to CN and test filters, sort, pagination, and song detail
@@ -144,6 +144,11 @@ try{
  await page.locator('#plateStatusFilter').selectOption('all');
  await page.locator('#plateDiffFilter').selectOption('3');
  await page.locator('#plateSortMode').selectOption('const_desc');
+ for(const width of [320,375,1440]){
+  const size=page.viewportSize();await page.setViewportSize({width,height:900});
+  assert.ok(await page.locator('#versionPlateHost .plate-detail-card').evaluate(e=>e.scrollWidth-e.clientWidth)<=1,'the plate panel fits its card at '+width);
+  await page.setViewportSize(size);
+ }
  const firstCard=page.locator('#versionPlateHost [data-plate-song]').first();
  await firstCard.waitFor({state:'visible'});
  if(await page.locator('#plateNext').isEnabled()){

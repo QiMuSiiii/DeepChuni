@@ -139,8 +139,8 @@ function normalizeCardLayer(raw,layout='banner'){
  return {
   kind,value,variant,font:raw.font==='serif'?'serif':'sans',
   color:PROFILE_CARD_COLORS.some(([hex])=>hex===raw.color)?raw.color:'',
-  x:cardClamp(raw.x,size.width/2,0,size.width),y:cardClamp(raw.y,size.height/2,0,size.height),
-  scale:cardClamp(raw.scale,1,.25,2.5),angle:cardClamp(raw.angle,0,-180,180),
+  x:cardClamp(raw.x,size.width/2,-size.width,2*size.width),y:cardClamp(raw.y,size.height/2,-size.height,2*size.height),
+  scale:cardClamp(raw.scale,1,.25,4),angle:cardClamp(raw.angle,0,-180,180),
   depth:raw.depth==='back'?'back':'front'
  };
 }

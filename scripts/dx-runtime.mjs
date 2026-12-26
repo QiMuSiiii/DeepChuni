@@ -126,9 +126,6 @@ export async function buildIsolatedRuntime(options = {}) {
     parts[key] = await fs.readFile(path.join(repoRoot, `src/admin73.${ext}`), 'utf8');
   }
   const release = JSON.parse(await fs.readFile(path.join(repoRoot, 'VERSION.json'), 'utf8'));
-  parts.ADMIN_HTML = parts.ADMIN_HTML
-    .replace(/管理控制台 · v\d+/, '管理控制台 · ' + release.version)
-    .replace('<button data-view="feedback"', '<button data-view="announcements">公告管理</button><button data-view="feedback"');
   parts.ADMIN_CSS += '\n' + await fs.readFile(path.join(repoRoot, 'src/social100.css'), 'utf8');
   parts.ADMIN_CSS += '\n' + await fs.readFile(path.join(repoRoot, 'src/rich-text.css'), 'utf8');
   parts.ADMIN_CSS += '\n' + await fs.readFile(path.join(repoRoot, 'src/social101.css'), 'utf8');
@@ -146,6 +143,15 @@ export async function buildIsolatedRuntime(options = {}) {
     (await fs.readFile(path.join(repoRoot, 'src/admin-collectibles.js'), 'utf8')) + '\n' +
     (await fs.readFile(path.join(repoRoot, 'src/admin-challenges.js'), 'utf8')) + '\n' +
     (await fs.readFile(path.join(repoRoot, 'src/admin-social100.js'), 'utf8'));
+  const cssRev = sha256Hex(parts.ADMIN_CSS).slice(0, 10);
+  const jsRev = sha256Hex(parts.ADMIN_JS).slice(0, 10);
+  parts.ADMIN_HTML = parts.ADMIN_HTML
+    .replace(/管理控制台 · v\d+/, '管理控制台 · ' + release.version)
+    .replace('/admin/assets/style.css', '/admin/assets/style.css?v=' + cssRev)
+    .replace('/admin/assets/app.js', '/admin/assets/app.js?v=' + jsRev);
+  if (!parts.ADMIN_HTML.includes('data-view="announcements"')) {
+    parts.ADMIN_HTML = parts.ADMIN_HTML.replace('<button data-view="feedback"', '<button data-view="announcements">公告管理</button><button data-view="feedback"');
+  }
 
   await fs.writeFile(
     path.join(outDir, 'admin-assets.mjs'),

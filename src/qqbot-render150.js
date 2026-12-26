@@ -157,6 +157,12 @@ async function qq150BrowserRender({token,publicSpec,preloadedData,maxBytes=4_500
    rtTimings.drawMs=Math.round(perfNow()-tDraw0);
    return await finishEncode(card.canvas,{total:7,label:card.label});
   }
+  if(spec.kind==='challenge-board'){
+   const tDraw0=perfNow();
+   const card=await qqBrowserChallengeBoard(spec,theme,data?.challengeBoards||[]);
+   rtTimings.drawMs=Math.round(perfNow()-tDraw0);
+   return await finishEncode(card.canvas,{total:card.total,label:card.label});
+  }
   if(spec.kind==='song'){
    const tDraw0=perfNow();
    const card=await qq152BrowserSongOverview(data,region,version,theme);
@@ -1993,7 +1999,7 @@ async function qq164BrowserVersionTrophy(spec,region,version,resolvedTheme){
 const qqHelpFontLoads=new Map();
 async function qqHelpLoadFont(){
  await Promise.all([['help-sc-medium','500'],['help-sc-bold','700']].map(async([file,weight])=>{
-  if(!qqHelpFontLoads.has(file))qqHelpFontLoads.set(file,new FontFace('DeepChuni Help SC',`url(/theme/${file}?v=2)`,{weight}).load());
+  if(!qqHelpFontLoads.has(file))qqHelpFontLoads.set(file,new FontFace('DeepChuni Help SC',`url(/theme/${file}?v=3)`,{weight}).load());
   try{document.fonts.add(await qqHelpFontLoads.get(file));}catch{qqHelpFontLoads.delete(file);}
  }));
 }
@@ -2779,6 +2785,240 @@ async function qqBrowserRandomPenguin(spec,resolvedTheme){
   qq150ReleaseCanvas(pCv);
  }
  return {canvas,label:'随机企鹅换装'};
+}
+
+// ============================================================================
+// QQ Bot Challenge Board (课题排行榜)：顶栏、玻璃卡片和分数配色与 B50 / OP 图一致
+// ============================================================================
+async function qqBrowserChallengeBoard(spec,resolvedTheme,boards){
+ if(!boards.length)throw Error('课题已经结束，请重新发送「课题榜」');
+ const themeKey=QQ151_VALID_THEMES.includes(resolvedTheme)?resolvedTheme:'xvx';
+ const t=shareExportThemeSpec108(themeKey),isMystery=themeKey==='mystery',isMate=themeKey==='mate';
+ // The lean render shell bundles the trophy artwork; the website page loads it on demand.
+ if(typeof window.drawSiteTrophyCanvas!=='function')await window.ensureActivityHubChunk198?.();
+
+ const colW=600,gap=20,pad=32,inner=18,rowH=84,rowGap=9,tileGap=10;
+ const wide=Boolean(spec.detail)&&boards[0].rows.length>10;
+ const cols=wide?2:spec.detail?1:Math.min(2,boards.length);
+ const width=pad*2+cols*colW+(cols-1)*gap,scale=1.5;
+ const headW=wide?width-pad*2:colW;
+
+ const urls=new Map();
+ // Jackets first: slow avatars must not hold every connection while the songs wait.
+ for(const b of boards)for(const s of b.songs)urls.set('jacket:'+s.id,'/jacket/'+s.id+'?v=103');
+ for(const b of boards){
+  for(const r of [...b.rows,...(b.own?[b.own]:[])]){
+   urls.set(r.avatar,r.avatar);
+   if(r.frame)urls.set(r.frame,r.frame);
+  }
+ }
+ const [themeArt,fallbackAvatar,...loaded]=await Promise.all([
+  shareExportLoadAssets({kind:'help',theme:themeKey,qqImage:true}),
+  shareExportImage('/theme/avatar-blue-whale-reference?head=1',4000),
+  ...[...urls].map(async([key,url])=>[key,await shareExportImage(url,6000)])
+ ]);
+ const images=new Map(loaded);
+
+ const canvas=document.createElement('canvas');
+ const ctx=canvas.getContext('2d');
+ if(!ctx)throw Error('当前设备无法生成图片，请刷新重试');
+ // This picture is mostly Chinese: simplified glyphs first, Japanese ones only for text that contains kana.
+ // The canvas language decides too: without it Noto CJK draws Japanese forms whichever family is named.
+ const useFont=(value,size,weight)=>{
+  const kana=/[\u3040-\u30ff]/.test(value);
+  ctx.lang=kana?'ja':'zh-CN';
+  ctx.font=`${weight} ${size}px Hind,${kana?'"Noto Sans CJK JP","Noto Sans JP",':''}"Noto Sans CJK SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif`;
+ };
+ const fit=(value,maxW)=>{
+  if(ctx.measureText(value).width<=maxW)return value;
+  const chars=Array.from(value);
+  while(chars.length&&ctx.measureText(chars.join('')+'…').width>maxW)chars.pop();
+  return chars.join('').trimEnd()+'…';
+ };
+ // Returns the width of what was drawn.
+ const text=(value,x,y,size,color,{weight=800,maxW=Infinity,align='left'}={})=>{
+  value=String(value??'');ctx.save();
+  useFont(value,size,weight);ctx.fillStyle=color;ctx.textAlign=align;
+  const shown=fit(value,maxW),w=ctx.measureText(shown).width;
+  ctx.fillText(shown,x,y);ctx.restore();
+  return w;
+ };
+ const pill=(value,x,y,{size=15.5,height=32,padX=13,radius=height/2,align='left',bg=t.pillBg,border=t.pillBorder,color=t.inkSub,weight=800,minW=0,maxW=300}={})=>{
+  value=String(value??'');ctx.save();
+  useFont(value,size,weight);
+  // Centre the visible ink: full-width brackets carry blank space, and the font's own middle line sits too high.
+  const shown=fit(value,maxW),ink=ctx.measureText(shown),inkW=ink.actualBoundingBoxLeft+ink.actualBoundingBoxRight;
+  const line=ctx.measureText(/[\u2e80-\uffef]/.test(shown)?'国':'H');
+  const w=Math.max(minW,Math.ceil(inkW+padX*2)),left=align==='right'?x-w:x;
+  ctx.fillStyle=bg;shareCanvasRound(ctx,left,y,w,height,radius);ctx.fill();
+  if(border){ctx.strokeStyle=border;ctx.lineWidth=1.5;ctx.stroke();}
+  ctx.fillStyle=color;
+  ctx.fillText(shown,left+(w-inkW)/2+ink.actualBoundingBoxLeft,y+(height+line.actualBoundingBoxAscent-line.actualBoundingBoxDescent)/2);ctx.restore();
+  return {x:left,w};
+ };
+ const titleLines=(value,maxW)=>{
+  useFont(value,26,900);
+  if(ctx.measureText(value).width<=maxW)return [value];
+  const chars=Array.from(value);let n=chars.length;
+  while(n>1&&ctx.measureText(chars.slice(0,n).join('')).width>maxW)n--;
+  // Keep a Latin word together when there is a space to break at.
+  if(/[A-Za-z0-9]/.test(chars[n-1])&&/[A-Za-z0-9]/.test(chars[n]||'')){const space=chars.lastIndexOf(' ',n-1);if(space>n/2)n=space+1;}
+  return [chars.slice(0,n).join('').trimEnd(),fit(chars.slice(n).join('').trimStart(),maxW)];
+ };
+
+ // Measure first: the title may need two lines.
+ const panels=boards.map(board=>{
+  const n=board.songs.length,perRow=n<=3?3:n<=4?4:n<=10?5:8;
+  const tileW=Math.floor((colW-inner*2-tileGap*(perRow-1))/perRow),tileH=tileW+40;
+  const songsW=wide?Math.min(n,perRow)*(tileW+tileGap)-tileGap:0;
+  const songsH=Math.ceil(n/perRow)*(tileH+tileGap)-tileGap;
+  const title=titleLines(board.title,headW-inner*2-54-(wide?songsW+24:0));
+  const textH=title.length*34+10+32;
+  const headH=inner*2+(wide?Math.max(songsH,textH):textH+14+songsH);
+  const lines=wide?Math.ceil(board.rows.length/2):board.rows.length;
+  const more=board.total>board.rows.length;
+  const listH=board.rows.length?lines*(rowH+rowGap)-rowGap:rowH;
+  return {board,perRow,tileW,tileH,songsW,title,textH,headH,lines,more,h:headH+12+listH+(board.own?30+rowH:0)+(more?46:0)};
+ });
+ const brandY=isMate?36:28,top=brandY+92,footerH=36;
+ const bands=[];
+ for(let i=0;i<panels.length;i+=wide?1:cols)bands.push(panels.slice(i,i+(wide?1:cols)));
+ const height=Math.max(isMystery?760:620,top+bands.reduce((sum,band)=>sum+Math.max(...band.map(p=>p.h))+gap,0)+footerH+(isMate?34:24));
+ canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+ ctx.scale(scale,scale);
+ shareCanvasThemeBackdrop108(ctx,themeKey,themeArt,width,height);
+
+ // Brand strip, as on the B50 and OP pictures: logo and title directly on the theme artwork.
+ const logo=themeArt.get('logo');
+ let titleX=pad;
+ if(logo?.naturalWidth){
+  const logoW=cols>1?210:172;
+  ctx.save();
+  if(isMate){
+   const halo=ctx.createRadialGradient(pad+92,brandY+36,12,pad+92,brandY+36,122);
+   halo.addColorStop(0,'rgba(255,255,255,0.92)');halo.addColorStop(0.65,'rgba(255,252,236,0.55)');halo.addColorStop(1,'rgba(255,255,255,0)');
+   ctx.fillStyle=halo;ctx.fillRect(pad-28,brandY-20,248,116);
+  }
+  ctx.shadowColor=t.isDark?'rgba(0,0,0,0.48)':'rgba(48,30,96,0.24)';ctx.shadowBlur=12;ctx.shadowOffsetY=3;
+  const placed=shareCanvasImageContain108(ctx,logo,pad,brandY-4,logoW,80,0,0.5);
+  ctx.restore();
+  titleX=pad+Math.ceil(placed.w)+22;
+  ctx.fillStyle=t.pillBorder;shareCanvasRound(ctx,titleX-12,brandY+12,2.5,48,2);ctx.fill();
+ }
+ const now=new Date(Date.now()+8*3600000).toISOString().slice(0,16).replace('T',' ');
+ let titleEnd=width-pad;
+ if(cols>1){
+  const time=pill(now,titleEnd,brandY+20,{align:'right',size:15,height:34});
+  titleEnd=pill(t.name,time.x-9,brandY+20,{align:'right',size:15,height:34,weight:900,border:t.sectionAccent,color:t.sectionAccent}).x-16;
+ }
+ text('课题排行榜',titleX,brandY+36,33,t.headerInk||t.ink,{weight:900,maxW:titleEnd-titleX});
+ text(`DeepChuni  ·  ${spec.running} 个进行中${!spec.detail&&spec.running>boards.length?`，列出 ${boards.length} 个`:''}${cols>1?'':'  ·  '+now}`,titleX,brandY+64,15.5,t.headerSub||t.inkSub,{maxW:titleEnd-titleX});
+
+ const boardFill=(board,x,y,w,h)=>{
+  if(!SHARE_BOARD_STYLES108[board]||board==='none')return t.cardBorder;
+  const stops=SHARE_BOARD_STYLES108[board].stops,g=ctx.createLinearGradient(x,y,x+w,y+h);
+  stops.forEach((c,i)=>g.addColorStop(i/(stops.length-1),c));
+  return g;
+ };
+ // A row is a glass card of the theme, like a B50 entry; the player's board colours its edge and the avatar ring.
+ const drawRow=(row,average,x,y)=>{
+  ctx.save();
+  ctx.shadowColor=t.cardShadow;ctx.shadowBlur=10;ctx.shadowOffsetY=3;
+  const glass=ctx.createLinearGradient(x,y,x,y+rowH);glass.addColorStop(0,t.cardBgTop);glass.addColorStop(1,t.cardBg);
+  ctx.fillStyle=glass;shareCanvasRound(ctx,x,y,colW,rowH,14);ctx.fill();
+  ctx.shadowColor='transparent';
+  ctx.save();ctx.clip();ctx.fillStyle=boardFill(row.board,x,y,7,rowH);ctx.fillRect(x,y,7,rowH);ctx.restore();
+  ctx.strokeStyle=row.isMe?t.sectionAccent:t.cardBorder;ctx.lineWidth=row.isMe?3.5:1.5;
+  shareCanvasRound(ctx,x,y,colW,rowH,14);ctx.stroke();
+  const medal=[['#fff5c2','#f59e0b','#5c2800'],['#ffffff','#b9c6d8','#1e293b'],['#ffe3c7','#ea7a2c','#431407']][row.rank-1];
+  if(medal){const g=ctx.createLinearGradient(x+20,y+24,x+66,y+60);g.addColorStop(0,medal[0]);g.addColorStop(1,medal[1]);ctx.fillStyle=g;}
+  else ctx.fillStyle=t.rankChipBg;
+  shareCanvasRound(ctx,x+20,y+24,46,36,10);ctx.fill();
+  ctx.restore();
+  text(row.rank,x+43,y+49.5,21,medal?medal[2]:'#ffffff',{weight:900,align:'center'});
+  const ax=x+80,ay=y+12,size=60;
+  ctx.fillStyle=boardFill(row.board,ax,ay,size,size);shareCanvasRound(ctx,ax-3.5,ay-3.5,size+7,size+7,15);ctx.fill();
+  shareCanvasImage(ctx,images.get(row.avatar)||fallbackAvatar,ax,ay,size,size,true,12);
+  const frame=row.frame&&images.get(row.frame);
+  if(frame)ctx.drawImage(frame,ax,ay,size,size);
+
+  const right=x+colW-18,textX=x+156,textW=colW-156-178,meW=row.isMe?40:0;
+  const nameW=text(row.name,textX,y+32,23,t.ink,{weight:900,maxW:textW-meW});
+  if(row.isMe)pill('我',textX+nameW+8,y+12,{size:14.5,height:25,padX:8,radius:7,weight:900,border:t.sectionAccent,color:t.sectionAccent});
+  const trophy=row.trophy&&window.drawSiteTrophyCanvas?.(row.trophy);
+  if(trophy){shareCanvasImageContain108(ctx,trophy,textX-3,y+40,textW,32,0,0.5);qq150ReleaseCanvas(trophy);}
+  if(row.score==null)text('人工认证',right,y+34,22,t.ink,{weight:900,align:'right'});
+  else{
+   const score=Number(row.score).toLocaleString('en-US');
+   useFont(score,31,900);
+   const w=ctx.measureText(score).width;
+   text(score,right,y+37,31,shareCanvasScoreColor108(ctx,row.score/average,right-w,y,w,t),{weight:900,align:'right'});
+  }
+  pill(row.tier,right,y+47,{align:'right',size:14.5,height:25,padX:9,radius:7,weight:900,maxW:140,color:t.pillText});
+ };
+
+ const day=ms=>new Date(ms+8*3600000).toISOString().slice(5,16).replace('T',' ');
+ let y=top;
+ for(const band of bands){
+  band.forEach((p,i)=>{
+   const {board}=p,x=pad+i*(colW+gap);
+   if(isMystery)mysteryDrawEnamelCard232(ctx,x,y,headW,p.headH,18,themeArt,{corners:true});
+   else{
+    ctx.save();
+    ctx.shadowColor=t.cardShadow;ctx.shadowBlur=14;ctx.shadowOffsetY=4;
+    ctx.fillStyle=t.sectionBg;shareCanvasRound(ctx,x,y,headW,p.headH,18);ctx.fill();
+    ctx.shadowColor='transparent';ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.5;ctx.stroke();
+    ctx.restore();
+   }
+   const headY=y+inner,textX=x+inner+(wide?p.songsW+24:0),textY=headY+(wide?Math.max(0,(p.headH-inner*2-p.textH)/2):0);
+   pill(board.no,textX,textY,{minW:40,height:34,size:21,padX:10,radius:10,weight:900,bg:t.sectionAccent,border:'',color:t.isDark?'#10161f':'#ffffff'});
+   p.title.forEach((line,n)=>text(line,textX+54,textY+26+n*34,26,t.ink,{weight:900}));
+   const pillY=textY+p.title.length*34+10;
+   let px=textX;
+   const tag=(value,strong=false)=>{const r=pill(value,px,pillY,strong?{weight:900,border:t.sectionAccent,color:t.sectionAccent}:{});px=r.x+r.w+8;};
+   tag(`${board.total>=100?'100+':board.total} 人通关`,true);
+   if(board.pickCount<board.songs.length)tag(`任选 ${board.pickCount} 首`);
+   if(board.endsAt)tag(day(board.endsAt)+' 截止');
+   else if(board.startsAt)tag(day(board.startsAt).slice(0,5)+' 开始');
+
+   const tilesY=wide?headY:headY+p.textH+14;
+   ctx.lang='ja';
+   board.songs.forEach((song,n)=>drawConstTableTile126(ctx,{id:song.id,level_index:song.difficulty,level:song.level,title:song.title,constant:song.constant},
+    x+inner+(n%p.perRow)*(p.tileW+tileGap),tilesY+Math.floor(n/p.perRow)*(p.tileH+tileGap),p.tileW,p.tileH,images.get('jacket:'+song.id),t,true));
+
+   const average=Math.max(1,board.pickCount||board.songs.length);
+   let ry=y+p.headH+12;
+   if(!board.rows.length){
+    ctx.fillStyle=t.cardBg;shareCanvasRound(ctx,x,ry,headW,rowH,14);ctx.fill();
+    ctx.strokeStyle=t.cardBorder;ctx.lineWidth=1.5;ctx.stroke();
+    text('还没有人通关',x+headW/2,ry+51,23,t.inkSub,{align:'center'});ry+=rowH;
+   }else{
+    board.rows.forEach((row,n)=>drawRow(row,average,x+(wide?Math.floor(n/p.lines)*(colW+gap):0),ry+(n%p.lines)*(rowH+rowGap)));
+    ry+=p.lines*(rowH+rowGap)-rowGap;
+   }
+   if(board.own){
+    for(const dx of [-12,0,12]){ctx.fillStyle=t.headerInk||t.ink;ctx.beginPath();ctx.arc(x+colW/2+dx,ry+15,3,0,Math.PI*2);ctx.fill();}
+    drawRow(board.own,average,x,ry+30);ry+=30+rowH;
+   }
+   if(p.more){
+    const note=spec.detail?`只列出前 ${board.rows.length} 名`:`发「课题榜 ${board.no}」看后面的名次`;
+    useFont(note,15.5,800);
+    pill(note,x+(headW-ctx.measureText(note).width-26)/2,ry+12,{maxW:500});
+   }
+  });
+  y+=Math.max(...band.map(p=>p.h))+gap;
+ }
+
+ const footY=height-footerH-(isMate?34:24),footer='在 deepchuni.xyz「活动与商店」查看规则和奖励';
+ if(isMystery)mysteryDrawFooter232(ctx,width,height,pad,'','');
+ ctx.save();
+ if(!isMystery){ctx.fillStyle=t.pillBg;shareCanvasRound(ctx,pad,footY,width-pad*2,footerH,11);ctx.fill();ctx.strokeStyle=t.pillBorder;ctx.lineWidth=1.2;ctx.stroke();}
+ ctx.restore();
+ const footTextY=isMystery?height-29:footY+24;
+ text(footer,pad+18,footTextY,15.5,isMystery?'#fff8d6':t.footerInk,{maxW:width-pad*2-200});
+ text(isMystery?'DEEPCHUNI.XYZ':t.name,width-pad-18,footTextY,15.5,isMystery?'#ffe875':t.sectionAccent,{weight:900,align:'right'});
+ const total=boards.reduce((sum,b)=>sum+b.total,0);
+ return {canvas,total,label:boards.length===1?'课题排行榜 · '+boards[0].title:'课题排行榜'};
 }
 
 if(typeof globalThis!=='undefined'){

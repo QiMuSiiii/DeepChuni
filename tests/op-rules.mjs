@@ -207,7 +207,7 @@ assert.deepEqual(opRuleResults[0].counted,opRuleResults[1].counted,'performance8
 
 // EXPERT can be the chart that counts; Rating and OP calculators reject invalid input.
 {
- const fields=Object.fromEntries(['ratingConstant','ratingScore','ratingResult','calcConstant','calcScore','calcCombo','calcResult'].map(id=>['#'+id,{value:'',textContent:'',innerHTML:''}]));
+ const fields=Object.fromEntries(['ratingResult','calcConstant','calcScore','calcCombo','calcResult'].map(id=>['#'+id,{value:'',textContent:'',innerHTML:''}]));
  const {context:c,run}=frontend(['features.js','refactor-domain.js','refactor.js'],{fields});
  // Daphnis regression: EXP wins earned OP while MAS still wins theoretical OP.
  run(`fixture=[{id:1,level_index:2,op:86.565,maxOp:87,played:true},{id:1,level_index:3,op:85.04,maxOp:93,played:true},{id:1,level_index:4,op:100,maxOp:100,opLocked:true},{id:1,level_index:5,op:200,maxOp:200}];stats=calculateOP(fixture,true);audit=opAuditEntries(fixture)`);
@@ -218,10 +218,10 @@ assert.deepEqual(opRuleResults[0].counted,opRuleResults[1].counted,'performance8
  assert.equal(run('opFixed(sumOP([114884.61,stats.op]))'),'114971.17');
  assert.equal(run('opFixed(sumOP([114884.61,stats.op])/sumOP([117390,stats.max])*100)'),'97.86');
  for(const difficulty of [0,1,2,3,4]){c.difficulty=difficulty;assert.equal(run('calculateOP([{id:1,level_index:difficulty,op:10,maxOp:20}],true).op'),10);}
- fields['#ratingConstant'].value='15';fields['#ratingScore'].value='1007500';run('ratingCalculator()');assert.match(fields['#ratingResult'].innerHTML,/17\.0000/);
- fields['#ratingScore'].value='1009000';run('ratingCalculator()');assert.match(fields['#ratingResult'].innerHTML,/17\.1500/);
- fields['#ratingScore'].value='1010000';run('ratingCalculator()');assert.match(fields['#ratingResult'].innerHTML,/17\.1500/);
- for(const invalid of ['', '-1','1010001','1009000.5','not-a-score']){fields['#ratingScore'].value=invalid;run('ratingCalculator()');assert.match(fields['#ratingResult'].textContent,/有效/);}
+ fields['#calcConstant'].value='15';fields['#calcScore'].value='1007500';run('ratingCalculator()');assert.match(fields['#ratingResult'].innerHTML,/17\.0000/);
+ fields['#calcScore'].value='1009000';run('ratingCalculator()');assert.match(fields['#ratingResult'].innerHTML,/17\.1500/);
+ fields['#calcScore'].value='1010000';run('ratingCalculator()');assert.match(fields['#ratingResult'].innerHTML,/17\.1500/);
+ for(const invalid of ['', '-1','1010001','1009000.5','not-a-score']){fields['#calcScore'].value=invalid;run('ratingCalculator()');assert.match(fields['#ratingResult'].textContent,/有效/);}
  fields['#calcConstant'].value='15';fields['#calcScore'].value='';run('calculator()');assert.match(fields['#calcResult'].textContent,/有效/);
  assert.equal(run('recordsView'),'all');assert.equal(run('isPersonalScope(defaultCategory())'),true);
 }

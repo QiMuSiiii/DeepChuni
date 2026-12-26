@@ -20,7 +20,8 @@ function syncDemoForScope(){
  const baseCharts=chartsForCatalog(queryCatalog);
  const regInfo164=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion):{base:libraryRegion==='cn'?'cn':'jp',includeDeleted:libraryRegion==='jp_all'};
  const extraDelCharts=(!regInfo164.includeDeleted&&Array.isArray(queryCatalog.deletedSongs)&&queryCatalog.deletedSongs.length)?chartsForCatalog({songs:queryCatalog.deletedSongs}):[];
- const a=buildDemo(DEMO_PRESETS.find(p=>p.id===current.demoId)||resolvePersonalDemoPreset(),[...baseCharts,...extraDelCharts],constantVersion,{region:regInfo164.base==='cn'?'cn':'jp',nationalRating,source:queryCatalog});
+ const excludeDeletedIds=extraDelCharts.length?new Set(queryCatalog.deletedSongs.map(s=>s.id)):null;
+ const a=buildDemo(DEMO_PRESETS.find(p=>p.id===current.demoId)||resolvePersonalDemoPreset(),[...baseCharts,...extraDelCharts],constantVersion,{region:regInfo164.base==='cn'?'cn':'jp',nationalRating,source:queryCatalog,excludeDeletedIds});
  current={...a,demoScope:stamp,demoNationalScores:national,preferences:demoBoardPreferences(a,p)};
  demo=true;setRows();
 }
@@ -594,9 +595,7 @@ function setupCalculatorSongAutocomplete(){
      if(typeof selectCalculatorChart91==='function')selectCalculatorChart91(r);
      $('#calcSongSelectedInfo').textContent='已载入：'+r.title+' · '+DIFF[r.level_index]+' '+r.level+' (定数 '+(r.constant?.toFixed(1)??'—')+' · 记录 '+(r.score!=null?r.score.toLocaleString():'未游玩')+')';
      if($('#calcConstant'))$('#calcConstant').value=Number.isFinite(r.constant)?r.constant.toFixed(1):'';
-     if($('#ratingConstant'))$('#ratingConstant').value=Number.isFinite(r.constant)?r.constant.toFixed(1):'';
      if($('#calcScore'))$('#calcScore').value=r.score!=null?r.score:1007500;
-     if($('#ratingScore'))$('#ratingScore').value=r.score!=null?r.score:1007500;
      if($('#calcCombo'))$('#calcCombo').value=r.full_combo==='fullcombo'?'fullcombo':['alljustice','alljusticecritical'].includes(r.full_combo)?'alljustice':'';
      if(typeof opCalculator==='function')opCalculator();
      if(typeof ratingCalculator==='function')ratingCalculator();

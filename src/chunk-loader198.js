@@ -4,7 +4,7 @@
 if(typeof window==='undefined'||typeof document==='undefined')return;
 
 const SPLIT_THEME_SET198=new Set(['luminous','sun','new','crystal','amazon','star','air','origin']);
-const SCRIPT_CHUNKS198=new Set(['export','community','tools','creator-search','import','rich-text-editor']);
+const SCRIPT_CHUNKS198=new Set(['export','community','tools','creator-search','import','rich-text-editor','trophy-picker']);
 const CHUNK_CSS_MAP198={
  'annual-report':'annual-report',
  'plate-progress':'plate-progress',
@@ -702,10 +702,14 @@ function organizeDetailDialog223(box,r){
  pIntel.inner.append(storySlot,intelSlot);
 
  // Hero (including difficulty pills & action strip) and tabs scroll with the content; the tab bar sticks to the top once the hero has scrolled away.
- bodyArea.append(hero,tablistWrap,pScore.panel,pChart.panel,...(pHistory?[pHistory.panel]:[]),pIntel.panel);
+ // Once the title has scrolled away, this bar says which chart it is and keeps the floating close button off the content.
+ const nameBar=document.createElement('div');
+ nameBar.className='dt223-name-bar';nameBar.setAttribute('aria-hidden','true');
+ nameBar.innerHTML=`<b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${escDt223(r.title||'')}</b><span class="dt223-diff-tag is-d${diffIdx}">${escDt223(constBadgeText)}</span>`;
+ bodyArea.append(nameBar,hero,tablistWrap,pScore.panel,pChart.panel,...(pHistory?[pHistory.panel]:[]),pIntel.panel);
  shell.append(sceneBackdrop,bodyArea);
- // Once the tab bar is stuck under the floating close button, it makes room for it.
- bodyArea.addEventListener('scroll',()=>{shell.classList.toggle('is-docked',bodyArea.scrollTop>=hero.offsetHeight);},{passive:true});
+ const title=heroMeta.querySelector('.dt223-stage-title');
+ bodyArea.addEventListener('scroll',()=>{shell.classList.toggle('is-scrolled',title.getBoundingClientRect().bottom<bodyArea.getBoundingClientRect().top+20);},{passive:true});
  box.innerHTML='';
  box.append(shell);
  // Difficulty pills keep their full text. When they don't fit, the row scrolls, fades at the
@@ -746,7 +750,7 @@ function organizeDetailDialog223(box,r){
    else p.hidden='until-found';
   });
   // Keep the tab bar where it is: if it is stuck at the top, show the new panel from its start.
-  bodyArea.scrollTop=Math.min(bodyArea.scrollTop,hero.offsetHeight);
+  bodyArea.scrollTop=Math.min(bodyArea.scrollTop,hero.offsetHeight-nameBar.offsetHeight);
   if(nextId==='history'){
    const chSec=bodyArea.querySelector('#constantHistory143');
    if(chSec&&typeof window.alignConstantHistoryScroll143==='function'){

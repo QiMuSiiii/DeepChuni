@@ -1,7 +1,7 @@
 // R01–R17: focused views built on the existing score and account modules.
 let manualScores=[],libraryRegion='cn',constantVersion=24527,queryBusy=false,queryError='',activeQueryKey='',queryRequestId=0;const queryCatalogCache=new Map();
 let baseCatalog=null,queryCatalog=null,recordsView='all',rankingMode='official',groupPage=1,syncBusy=false,syncMessage='',settingsDraft=null,editorImage=null,mascotLine=0,mascotTimer,trophyDetailId=null,trophyDifficulty='3',trophyPage=1;
-let trophySortDirection='desc',categorySortDirection='desc';
+let trophyOpenOnly=false,trophySortDirection='desc',categorySortDirection='desc';
 const BOARD_NAMES={none:'无底板',silver:'银 · 蓝色',gold:'金',platina:'白金',rainbow:'虹',kiwami:'虹(極)'};
 const BOARD_LABELS={none:'无底板',silver:'银底',gold:'金底',platina:'白金底',rainbow:'虹底',kiwami:'虹极底'};
 const PROFILE_VISIBILITY_ICON='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m4 4 16 16"/></svg>';
@@ -69,7 +69,78 @@ function requireScores(){
 }
 function emptyAccount(){return {key:'empty-'+siteUser.id,ownerId:siteUser.id,empty:true,player:{name:siteUser.display_name,rating:null,rating_possession:'normal'},scores:[],recents:[],time:Date.now(),meta:{provider:'尚未绑定数据源',version:baseCatalog?.meta.version||catalog?.meta.version||24000,warnings:[]}};}
 function applyAccessUI(){$('#demoBtn').hidden=!!siteUser;$('#bindBtn').textContent='绑定数据源';if(typeof renderDemoControls==='function')renderDemoControls();if($('#bindDialog').open&&!siteUser)$('#bindDialog').close();}
-function handleSignedOut(){if(typeof lastFileImport!=='undefined')lastFileImport=null;$('#fileImportReceipt')?.remove();if(window.idbCache105?.clearAllSources)window.idbCache105.clearAllSources().catch(()=>{});manualScores=[];siteUser=null;window.__dcCloudProfileCard236=null;cloudSources=[];quickSyncSourceId=null;accounts=accounts.filter(a=>!a.sourceId);setAccountBtnLabel('登录 / 注册');$('#tokenInput').value='';syncMessage='';if(catalog)activate(demoAccount());applyAccessUI();renderAccountCenter();}
+const SOURCE_CATALOG_PREFS_KEY='chuni-source-catalog-prefs';
+function readLocalSourceCatalogPref(k){
+ if(!k)return null;
+ const e=read(SOURCE_CATALOG_PREFS_KEY,{})?.[String(k)];
+ if(!e||typeof e!=='object')return null;
+ const r=normalizeSavedLibraryRegion(e.libraryRegion),v=normalizeSavedConstantVersion(e.constantVersion);
+ return r||v?{libraryRegion:r,constantVersion:v}:null;
+}
+function writeLocalSourceCatalogPref(k,reg,ver){
+ const r=normalizeSavedLibraryRegion(reg),v=normalizeSavedConstantVersion(ver);
+ if(!k||(!r&&!v))return;
+ try{const p=read(SOURCE_CATALOG_PREFS_KEY,{});localStorage.setItem(SOURCE_CATALOG_PREFS_KEY,JSON.stringify({...(p&&typeof p==='object'?p:{}),[String(k)]:{...(r?{libraryRegion:r}:{}),...(v?{constantVersion:v}:{})}}));}catch{}
+}
+function resolveSourceCatalogPreference(a){
+ if(!a)return null;
+ const wantDel=Boolean(typeof window!=='undefined'&&window.readDefaultIncludeDeleted313?.());
+ if(a.sourceId){
+  const cs=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(a.sourceId)):null;
+  const def=defaultCatalogForSourceProvider(a.provider||cs?.provider||'',a,wantDel);
+  const pR=normalizeSavedLibraryRegion(a.preferences?.libraryRegion),pV=normalizeSavedConstantVersion(a.preferences?.constantVersion);
+  const cR=normalizeSavedLibraryRegion(cs?.libraryRegion),cV=normalizeSavedConstantVersion(cs?.constantVersion);
+  const lP=!pR&&!cR&&!pV&&!cV?readLocalSourceCatalogPref(a.key):null;
+  const reg=pR||cR||lP?.libraryRegion||def.libraryRegion,base=parseLibraryRegion164(reg).base;
+  return {libraryRegion:reg,constantVersion:pV||cV||lP?.constantVersion||defaultConstantVersion(base),saved:Boolean(pR||cR||pV||cV||lP)};
+ }
+ if(a.empty&&siteUser){
+  const pR=normalizeSavedLibraryRegion(siteUser.preferences?.libraryRegion),pV=normalizeSavedConstantVersion(siteUser.preferences?.constantVersion);
+  const reg=pR||composeLibraryRegion164('cn',wantDel);
+  return {libraryRegion:reg,constantVersion:pV||defaultConstantVersion(parseLibraryRegion164(reg).base),saved:Boolean(pR||pV)};
+ }
+ const nextJc=a.jsonCatalog||a.meta?.jsonCatalog||null,prevJc=current?.jsonCatalog||current?.meta?.jsonCatalog||null;
+ if(nextJc||prevJc){
+  const lP=nextJc?readLocalSourceCatalogPref(a.key):null;
+  if(lP?.libraryRegion){
+   const base=parseLibraryRegion164(lP.libraryRegion).base;
+   return {libraryRegion:lP.libraryRegion,constantVersion:lP.constantVersion||defaultConstantVersion(base),saved:true};
+  }
+  const p=parseLibraryRegion164(nextJc||'cn');
+  return {libraryRegion:composeLibraryRegion164(p.base,Boolean(p.includeDeleted||wantDel)),constantVersion:defaultConstantVersion(p.base),saved:false};
+ }
+ return null;
+}
+let sourceCatalogSaveChain=Promise.resolve();
+function persistActiveSourceCatalogPref(){
+ const reg=normalizeSavedLibraryRegion(libraryRegion),ver=normalizeSavedConstantVersion(constantVersion);
+ if(!reg||!ver)return;
+ if(current?.sourceId){
+  const sid=current.sourceId,acctRef=current;
+  writeLocalSourceCatalogPref(acctRef.key,reg,ver);
+  acctRef.preferences={...(acctRef.preferences||{}),libraryRegion:reg,constantVersion:ver};
+  const cs=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(sid)):null;
+  if(cs){cs.libraryRegion=reg;cs.constantVersion=ver;}
+  const body=JSON.stringify({libraryRegion:reg,constantVersion:ver});
+  sourceCatalogSaveChain=sourceCatalogSaveChain.then(async()=>{
+   try{
+    const res=await fetch('/api/sources/'+encodeURIComponent(sid)+'/preferences',{method:'PATCH',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body});
+    if(res?.ok){
+     const d=await res.json().catch(()=>null);
+     if(d?.prefSig){if(acctRef.sourceId===sid)acctRef.prefSig=d.prefSig;const c=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(sid)):null;if(c)c.prefSig=d.prefSig;}
+     if(window.idbCache105?.invalidateSource)await window.idbCache105.invalidateSource(sid).catch(()=>{});
+    }
+   }catch{}
+  });
+  if(typeof saveCloudPreferences105==='function')saveCloudPreferences105({libraryRegion:reg,constantVersion:ver,defaultIncludeDeleted:parseLibraryRegion164(reg).includeDeleted});
+ }else if(siteUser&&current?.empty){
+  siteUser.preferences={...(siteUser.preferences||{}),libraryRegion:reg,constantVersion:ver};
+  if(typeof saveCloudPreferences105==='function')saveCloudPreferences105({libraryRegion:reg,constantVersion:ver});
+ }else if(current?.key&&!isDemo(current)&&!previewIdentity197(current)){
+  writeLocalSourceCatalogPref(current.key,reg,ver);
+ }
+}
+function handleSignedOut(){if(typeof lastFileImport!=='undefined')lastFileImport=null;$('#fileImportReceipt')?.remove();if(window.idbCache105?.clearAllSources)window.idbCache105.clearAllSources().catch(()=>{});manualScores=[];siteUser=null;window.__dcCloudProfileCard236=null;cloudSources=[];quickSyncSourceId=null;accounts=accounts.filter(a=>!a.sourceId);libraryRegion=composeLibraryRegion164('cn',Boolean(typeof window!=='undefined'&&window.readDefaultIncludeDeleted313?.()));constantVersion=defaultConstantVersion('cn');try{localStorage.setItem('chuni-constant-version',String(constantVersion));}catch{}queryCatalog=queryCatalogCache.get(libraryRegion+':'+constantVersion)||null;activeQueryKey='';queryBusy=false;queryError='';queryRequestId++;setAccountBtnLabel('登录 / 注册');$('#tokenInput').value='';syncMessage='';if(catalog)activate(demoAccount());applyAccessUI();renderAccountCenter();}
 // `linked`: the source was just bound, which also makes it the chosen one.
 // Why the saved scores did not open, in the player's terms: what went wrong, then what to do. They are read from this site, not from LXNS or Diving-Fish.
 function sourceLoadHelp(e){
@@ -176,16 +247,19 @@ function activate(a,chosen=true){
  if(!baseCatalog)baseCatalog=catalog;if(catalog!==baseCatalog){catalog=baseCatalog;makeCharts();setupFilters();}
  const wantQKey139=libraryRegion+':'+constantVersion;
  if(queryCatalog?.meta?.queryKey!==wantQKey139)queryCatalog=queryCatalogCache.get(wantQKey139)||null;
- const nextJsonCat=a.jsonCatalog||a.meta?.jsonCatalog||null;
- const prevJsonCat=current?.jsonCatalog||current?.meta?.jsonCatalog||null;
- if(nextJsonCat||prevJsonCat){
-  const jc=nextJsonCat||'cn';
-  const parsedJc=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(jc):{base:jc==='jp'||jc==='jp_all'?'jp':'cn',includeDeleted:jc==='jp_all'||jc==='cn_all'||jc==='intl_all'};
-  const wantDel=Boolean(parsedJc.includeDeleted||(typeof window!=='undefined'&&window.readDefaultIncludeDeleted313?.()));
-  libraryRegion=typeof composeLibraryRegion164==='function'?composeLibraryRegion164(parsedJc.base,wantDel):(wantDel?parsedJc.base+'_all':parsedJc.base);
-  constantVersion=defaultConstantVersion(parsedJc.base);
-  queryCatalog=queryCatalogCache.get(libraryRegion+':'+constantVersion)||null;
-  activeQueryKey='';queryBusy=false;queryError='';queryRequestId++;
+ const sourceCat=resolveSourceCatalogPreference(a);
+ if(sourceCat){
+  if(sourceCat.libraryRegion!==libraryRegion||sourceCat.constantVersion!==constantVersion){
+   libraryRegion=sourceCat.libraryRegion;constantVersion=sourceCat.constantVersion;
+   try{localStorage.setItem('chuni-constant-version',String(constantVersion));}catch{}
+   if(typeof applyVisualTheme==='function')applyVisualTheme();
+   queryCatalog=queryCatalogCache.get(libraryRegion+':'+constantVersion)||null;
+   activeQueryKey='';queryBusy=false;queryError='';queryRequestId++;
+  }
+  const srcDel=parseLibraryRegion164(libraryRegion).includeDeleted;
+  if($('#includeDeletedToggle164'))$('#includeDeletedToggle164').checked=srcDel;
+  if($('#comboIncludeDeletedToggle313'))$('#comboIncludeDeletedToggle313').checked=srcDel;
+  if(a.sourceId&&sourceCat.saved)writeLocalSourceCatalogPref(a.key,libraryRegion,constantVersion);
  }
  if(chosen&&a.sourceId)rememberSource(a.sourceId);
  const prior=current?.key;current=a;demo=isDemo(a);full=!a.partial;setRows();
@@ -240,7 +314,7 @@ function render(){
  $('#categoryExplorer').hidden=requested!=='op'||waitingForHistorical;$('#recordsTools').hidden=requested!=='records';$('#constantTools').hidden=!['records','profile','op'].includes(requested);$('#opTools').hidden=requested!=='calculator';$('#viewNote').hidden=true;$('#b50Detail')?.remove();
  if(requested==='calculator'){calculator();ratingCalculator();}if(requested==='profile'){renderQueryTools();renderHome();}if(requested==='versions')renderVersionPage();if(requested==='op'){renderQueryTools();if(!waitingForHistorical){renderGroups();renderFilteredProgress();}}if(requested==='community')renderCommunityPage();if(requested==='leaderboard'&&typeof renderLeaderboardPage107==='function')renderLeaderboardPage107();if(requested==='games'&&typeof window.DeepChuniArcade151?.renderGamesTab==='function')window.DeepChuniArcade151.renderGamesTab();if(requested==='activity'&&typeof window.openActivityHub==='function')window.openActivityHub();if(requested==='team'&&typeof window.openTeamPage==='function')window.openTeamPage('my',{skipGoto:true});
  if(requested==='records'){renderRecordTools();renderQueryTools();if(queryCatalog)renderRankingList();$('#searchRow').hidden=bestView&&!b50Filtered;$('#sortSelect').hidden=bestView||recordsView==='recents';$('#sortDirection').hidden=bestView||recordsView==='recents';$('#sortDirection').textContent=scoreSortDirection==='asc'?'↑ 升序':'↓ 降序';$('#selectedFilters').hidden=recordsView==='recents'||(bestView&&!b50Filtered);if(recordsView==='all'&&queryCatalog)renderFilteredProgress();if(queryBusy||!queryCatalog){for(const id of ['achievementConsole','listHeader','searchRow','viewNote','selectedFilters','cards','pagination'])$('#'+id).hidden=true;}}
- if(goalKeys&&requested==='records'&&recordsView==='all'){list=rows.filter(r=>goalKeys.has(key(r))).filter(listFilter);const cmp=(a,b)=>compareScoreRows(a,b,$('#sortSelect').value,scoreSortDirection);if(typeof sortRowsWithSearch104==='function')sortRowsWithSearch104(list,$('#searchInput')?.value,cmp);else list.sort(cmp);$('#listTitle').innerHTML='称号条件谱面 <small>'+list.length+' 张</small>';renderCards();}
+ if(goalKeys&&requested==='records'&&recordsView==='all'){list=rows.filter(r=>goalKeys.has(key(r))).filter(listFilter);const cmp=(a,b)=>compareScoreRows(a,b,$('#sortSelect').value,scoreSortDirection);if(typeof sortRowsWithSearch104==='function')sortRowsWithSearch104(list,$('#searchInput')?.value,cmp);else list.sort(cmp);$('#listTitle').innerHTML='<b>称号条件谱面</b> <small>'+list.length+' 张</small>';renderCards();}
  const quickTarget=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
  const isDirectCurrent237=typeof isCurrentDirectSource237==='function'?isCurrentDirectSource237():(current?.meta?.provider==='DeepChuni 直连'||current?.provider==='direct');
  if(!standalone){renderFilterActions();applyOPModeUI();if(typeof syncOpInversionUI146==='function')syncOpInversionUI146();}renderHealth();$('#globalSync').disabled=syncBusy;$('#globalSync').textContent=syncBusy?'同步中…':siteUser?(isDirectCurrent237?'同步成绩':quickTarget?'同步成绩':(['CSV 导入','JSON 导入'].includes(current.meta?.provider)?'重新导入':'绑定数据源')):'登录后绑定';if($('#quickBindTopBtn226'))$('#quickBindTopBtn226').hidden=!siteUser||$('#globalSync').textContent==='绑定数据源';$('#globalSync').title=syncMessage||(isDirectCurrent237?'当前为直连数据源：点击打开生成微信同步链接引导':quickTarget?`优先同步：${sourceProviderLabel(quickTarget.source)} · ${quickTarget.source.player?.name||quickTarget.source.friend_code}`:'读取数据源已上传的最新成绩');
@@ -684,7 +758,7 @@ function renderTrophyStack297(trophies, theoretical, { forPreview = false } = {}
   }
   const list = (Array.isArray(trophies) ? trophies : []).filter(item => item && item.name).slice(0, 3);
   if (!list.length) {
-    return forPreview ? '<div class="trophy-empty-note297">未佩戴称号（主页将自动收起称号区，不留空白）</div>' : '';
+    return forPreview ? '<div class="trophy-empty-note297">还没有佩戴称号</div>' : '';
   }
   if (list.length === 1) {
     return forPreview
@@ -1304,7 +1378,12 @@ function achievedProfileTrophies300(){
  achievedTrophiesCache300={key:ck,list};
  return [...list];
 }
-function profileEditor(){const initDevEq=siteUser&&!isDemo(current)&&typeof activityEconomyOn==='function'&&activityEconomyOn()?session79?.devEconomy?.equipped:null;const initSiteIds=[initDevEq?.site_trophy?.id||null,initDevEq?.site_trophy_sub1?.id||null,initDevEq?.site_trophy_sub2?.id||null];const initSiteDisplays=[initDevEq?.site_trophy||null,initDevEq?.site_trophy_sub1||null,initDevEq?.site_trophy_sub2||null];settingsDraft={...preferences(),siteTrophySlots:[...initSiteIds],siteTrophyDisplays:[...initSiteDisplays]};editorImage=null;const unlocked=effectiveUnlockedBoard108(current),equippedSlots297=typeof resolveCombinedTrophySlots==='function'?resolveCombinedTrophySlots(trophyData,settingsDraft,current.player,initDevEq):(typeof selectedTrophySlots297==='function'?selectedTrophySlots297(trophyData,settingsDraft,current.player):[selectedTrophy109(trophyData,settingsDraft,current.player),null,null]),equipped=equippedSlots297[0],available=achievedProfileTrophies300(),availIds300=new Set(available.map(item=>Number(item.id)));for(const t of normalizeOwnedTrophies109([...(typeof selectedTrophySlots297==='function'?selectedTrophySlots297(trophyData,settingsDraft,current.player):[]),current.player?.trophy,current.player?.trophySub1,current.player?.trophySub2,...titleList109(current.player)],trophyData))if(!availIds300.has(Number(t.id))){availIds300.add(Number(t.id));available.push(t);}const allBoardKeys=['none','silver','gold','platina','rainbow','kiwami'],unlockedList=allowedBoards(unlocked),boardReqs={none:'无底板',silver:'银底',gold:'金底',platina:'白金底',rainbow:'虹底',kiwami:'虹极底'},activeTrophies297=equippedSlots297.filter(item=>item&&item.name);const syncedCe120=typeof normalizeClassEmblem120==='function'?normalizeClassEmblem120(current.player?.class_emblem||{base:current.player?.classEmblemBase,medal:current.player?.classEmblemMedal}):{base:0,medal:0};const ceNames120=typeof CLASS_EMBLEM_NAMES120!=='undefined'?CLASS_EMBLEM_NAMES120:['无','CLASS Ⅰ','CLASS Ⅱ','CLASS Ⅲ','CLASS Ⅳ','CLASS Ⅴ','CLASS ∞'];const ceChoiceVal120=f=>{const v=settingsDraft.classEmblem?.[f];return v===undefined||v===null||v===''||v==='auto'?'auto':String(v);};const ceOptions120=(f,syncedVal)=>`<option value="auto" ${ceChoiceVal120(f)==='auto'?'selected':''}>自动（${esc(ceNames120[syncedVal]||'无')}）</option><option value="0" ${ceChoiceVal120(f)==='0'?'selected':''}>不显示</option>${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${ceChoiceVal120(f)===String(n)?'selected':''}>${esc(ceNames120[n])}</option>`).join('')}`;const cePreview120=()=>typeof classEmblemMarkup120==='function'?(classEmblemMarkup120(playerClassEmblem120(current.player,settingsDraft),'editor-class-emblem120')||'<span class="pe238-muted">未显示</span>'):'';const slotShortName297=tr=>tr?.name?String(tr.name):'未佩戴';$('#profileEditorBody').innerHTML=`<div class="pe238-wrap">
+function profileEditor(){const initDevEq=siteUser&&!isDemo(current)&&typeof activityEconomyOn==='function'&&activityEconomyOn()?session79?.devEconomy?.equipped:null;const initSiteIds=[initDevEq?.site_trophy?.id||null,initDevEq?.site_trophy_sub1?.id||null,initDevEq?.site_trophy_sub2?.id||null];const initSiteDisplays=[initDevEq?.site_trophy||null,initDevEq?.site_trophy_sub1||null,initDevEq?.site_trophy_sub2||null];settingsDraft={...preferences(),siteTrophySlots:[...initSiteIds],siteTrophyDisplays:[...initSiteDisplays]};editorImage=null;const unlocked=effectiveUnlockedBoard108(current),equippedSlots297=typeof resolveCombinedTrophySlots==='function'?resolveCombinedTrophySlots(trophyData,settingsDraft,current.player,initDevEq):(typeof selectedTrophySlots297==='function'?selectedTrophySlots297(trophyData,settingsDraft,current.player):[selectedTrophy109(trophyData,settingsDraft,current.player),null,null]),equipped=equippedSlots297[0],available=achievedProfileTrophies300(),availIds300=new Set(available.map(item=>Number(item.id)));for(const t of normalizeOwnedTrophies109([...(typeof selectedTrophySlots297==='function'?selectedTrophySlots297(trophyData,settingsDraft,current.player):[]),current.player?.trophy,current.player?.trophySub1,current.player?.trophySub2,...titleList109(current.player)],trophyData))if(!availIds300.has(Number(t.id))){availIds300.add(Number(t.id));available.push(t);}const allBoardKeys=['none','silver','gold','platina','rainbow','kiwami'],unlockedList=allowedBoards(unlocked),boardReqs={none:'无底板',silver:'银底',gold:'金底',platina:'白金底',rainbow:'虹底',kiwami:'虹极底'},activeTrophies297=equippedSlots297.filter(item=>item&&item.name);const ceNames120=typeof CLASS_EMBLEM_NAMES120!=='undefined'?CLASS_EMBLEM_NAMES120:['无','CLASS Ⅰ','CLASS Ⅱ','CLASS Ⅲ','CLASS Ⅳ','CLASS Ⅴ','CLASS ∞'];const ceChoiceVal120=f=>{const v=settingsDraft.classEmblem?.[f];return v===undefined||v===null||v===''||v==='auto'?'auto':String(v);};
+// What this player owns: from the source in use, or the best of the other bound sources when that one does not say. Unknown locks nothing.
+const ceSynced120=playerClassEmblem120(current.player),ceKnown120=ceSynced120.base||ceSynced120.medal?[ceSynced120]:cloudSources.map(s=>playerClassEmblem120(s.player)).filter(e=>e.base||e.medal);
+const ceOwned120=ceKnown120.length?{base:Math.max(...ceKnown120.map(e=>e.base)),medal:Math.max(...ceKnown120.map(e=>e.medal))}:null;
+const ceButton120=(f,label,v,content,locked=false)=>`<button type="button" class="pe238-ce-choice" data-ce-field="${f}" value="${v}" aria-pressed="${ceChoiceVal120(f)===v}"${/^[1-6]$/.test(v)?` aria-label="${label} ${esc(ceNames120[v])}"`:''}${locked?' disabled':''}>${content}</button>`;
+const cePicker120=(f,label)=>`<div class="pe238-ce" role="group" aria-label="${label}"><b>${label}</b>${ceButton120(f,label,'auto','自动')}${ceButton120(f,label,'0','不显示')}<div class="pe238-ce-icons">${[1,2,3,4,5,6].map(n=>ceButton120(f,label,String(n),classEmblemMarkup120({[f]:n})+`<span>${esc(ceNames120[n].replace('CLASS ',''))}</span>`,Boolean(ceOwned120)&&n>ceOwned120[f]&&ceChoiceVal120(f)!==String(n))).join('')}</div></div>`;const cePreview120=()=>typeof classEmblemMarkup120==='function'?(classEmblemMarkup120(playerClassEmblem120(current.player,settingsDraft),'editor-class-emblem120')||'<span class="pe238-muted">未显示</span>'):'';const slotShortName297=tr=>tr?.name?String(tr.name):'未佩戴';$('#profileEditorBody').innerHTML=`<div class="pe238-wrap">
   <section class="pe238-card">
    <div class="pe238-hero">
     <span class="avatar-clip138 pe238-av-box"><img id="avatarPreview" class="avatar-head138" src="${esc(avatarHeadURL(settingsDraft))}" alt="头像预览"></span>
@@ -1320,19 +1399,17 @@ function profileEditor(){const initDevEq=siteUser&&!isDemo(current)&&typeof acti
     </div>
    </div>
    <div id="avatarCrop" class="pe238-crop" hidden><label>缩放<input id="avatarZoom" type="range" min="1" max="3" step=".05" value="1"></label><label>横向<input id="avatarX" type="range" min="0" max="1" step=".01" value=".5"></label><label>纵向<input id="avatarY" type="range" min="0" max="1" step=".01" value=".5"></label></div>
-   <label class="pe238-inline-chk"><input type="checkbox" id="profileAutoSyncAvatar107" ${settingsDraft.autoSyncAvatar!==false?'checked':''}><span>同步成绩时自动同步角色头像</span></label>
+   <label class="pe238-inline-chk"><input type="checkbox" id="profileAutoSyncAvatar107" ${settingsDraft.autoSyncAvatar!==false?'checked':''}><span>同步成绩时，头像也跟着更新</span></label>
   </section>
 
   <section class="pe238-card">
-   <div class="pe238-sec-head"><b>底板样式</b><small>已解锁 ${esc(BOARD_NAMES[unlocked])}</small></div>
+   <div class="pe238-sec-head"><b>底板样式</b></div>
    <select id="boardSelect" class="sr-only" aria-label="底板样式">${allBoardKeys.map(b=>{const ok=unlockedList.includes(b);return `<option value="${b}" ${settingsDraft.board===b?'selected':''} ${!ok?'disabled':''}>${boardReqs[b]}</option>`;}).join('')}</select>
    <div class="pe238-board-chips" role="group" aria-label="选择底板">${allBoardKeys.map(b=>{const ok=unlockedList.includes(b);return `<button type="button" class="pe238-board-chip is-${b}${settingsDraft.board===b?' is-on':''}" data-board-chip238="${b}" ${ok?'':'disabled'} aria-pressed="${settingsDraft.board===b}">${boardReqs[b]}</button>`;}).join('')}</div>
    <div id="boardPreview" class="board-preview pe238-board-prev possession-${settingsDraft.board}">${boardPreviewMarkup(settingsDraft.board)}</div>
    <div class="pe238-sec-head pe238-subgap"><b>段位标识</b><div class="pe238-ce-inline" id="classEmblemPreview120">${cePreview120()}</div></div>
-   <div class="pe238-two-col">
-    <label class="pe238-field"><span>缎带</span><select id="classEmblemBase120">${ceOptions120('base',syncedCe120.base)}</select></label>
-    <label class="pe238-field"><span>段位</span><select id="classEmblemMedal120">${ceOptions120('medal',syncedCe120.medal)}</select></label>
-   </div>
+   ${cePicker120('base','缎带')}
+   ${cePicker120('medal','段位')}
   </section>
 
   <section class="pe238-card">
@@ -1343,18 +1420,19 @@ function profileEditor(){const initDevEq=siteUser&&!isDemo(current)&&typeof acti
     <button type="button" class="trophy-slot-tab297" data-trophy-slot-tab="1" role="tab" aria-selected="false"><b>副称号 1</b><small>${esc(slotShortName297(equippedSlots297[1]))}</small></button>
     <button type="button" class="trophy-slot-tab297" data-trophy-slot-tab="2" role="tab" aria-selected="false"><b>副称号 2</b><small>${esc(slotShortName297(equippedSlots297[2]))}</small></button>
    </div>
-   <label class="pe238-inline-chk"><input type="checkbox" id="profileAutoSyncTrophy300" ${settingsDraft.autoSyncTrophy!==false?'checked':''}><span>同步成绩时自动同步源站佩戴称号</span></label>
+   <label class="pe238-inline-chk"><input type="checkbox" id="profileAutoSyncTrophy300" ${settingsDraft.autoSyncTrophy!==false?'checked':''}><span>同步成绩时，称号也跟着更新</span></label>
    <div class="trophy-inventory109 pe238-trophy-drawer" id="trophyPickerDrawer238" hidden><input id="trophyFind109" type="search" aria-label="搜索可佩戴称号" placeholder="搜索称号"><select id="equippedTrophy"><option value="">沿用源站称号 / 不佩戴</option>${equipped&&settingsDraft.trophyId!=null&&settingsDraft.trophyId!==0?`<option value="${esc(String(equipped.id))}" selected>${esc(equipped.name)}</option>`:''}</select>${current.sourceId?`<small id="trophyListStatus109" role="status">正在读取可佩戴称号…</small>`:''}</div>
   </section>
 
   <section class="pe238-card">
-   <div class="pe238-sec-head"><b>目标 OP 与显示</b></div>
+   <div class="pe238-sec-head"><b>目标 OP%</b></div>
    <div class="pe238-target-row">
-    <input id="profileTargetOpPct107" type="number" min="0.01" max="100" step="0.01" value="${settingsDraft.targetOpPct!=null&&settingsDraft.targetOpPct!==''?esc(settingsDraft.targetOpPct):''}" placeholder="自定义目标 OP%（如 99.50，留空按 0.01%）" aria-label="自定义目标 OP 达成率">
-    <button type="button" class="btn small" id="clearProfileTargetOp107">恢复 0.01%</button>
+    <input id="profileTargetOpPct107" type="number" min="0.01" max="100" step="0.01" value="${settingsDraft.targetOpPct!=null&&settingsDraft.targetOpPct!==''?esc(settingsDraft.targetOpPct):''}" placeholder="不填就追下一个 0.01%" aria-label="目标 OP%">
+    <button type="button" class="btn small" id="clearProfileTargetOp107">清空</button>
    </div>
    <div class="pe238-toggle-pills">
-    <label class="pe238-pill-chk"><input type="checkbox" id="profileShowHomePenguin297" ${settingsDraft.showHomePenguin!==false?'checked':''}><span>主页显示我的企鹅</span></label>
+    <b class="pe238-pills-title">主页显示</b>
+    <label class="pe238-pill-chk"><input type="checkbox" id="profileShowHomePenguin297" ${settingsDraft.showHomePenguin!==false?'checked':''}><span>显示我的企鹅</span></label>
     <label class="pe238-pill-chk"><input type="checkbox" id="profileHideFriendCode" ${settingsDraft.hideFriendCode?'checked':''}><span>隐藏好友码</span></label>
     ${siteUser?`<label class="pe238-pill-chk"><input type="checkbox" id="profileHideLevel" ${leaderboardPreferences(siteUser.preferences).hideLevel?'checked':''}><span>隐藏等级与星数</span></label>`:''}
     <label class="pe238-pill-chk"><input type="checkbox" id="profileShowCharacterLevel" ${settingsDraft.showCharacterLevel===true?'checked':''}><span>显示角色 RANK</span></label>
@@ -1383,15 +1461,23 @@ function profileEditor(){const initDevEq=siteUser&&!isDemo(current)&&typeof acti
   btn.onclick=()=>{if(btn.disabled)return;boardSelect.value=btn.dataset.boardChip238;syncBoardDraft();};
  });
  if($('#avatarUploadTrigger238'))$('#avatarUploadTrigger238').onclick=()=>$('#avatarUpload')?.click();
- let trophyPickerCtrl297=null;
+ let trophyPickerCtrl297=null,trophyPickerLoading=false,pendingTrophySlot=0;
+ if(typeof setupTrophyPicker109!=='function'&&typeof window.ensureChunk198==='function')window.ensureChunk198('trophy-picker').catch(()=>{});
  const toggleTrophyBtn238=$('#toggleTrophyPicker238'),trophyDrawer238=$('#trophyPickerDrawer238');
- const openTrophyDrawer297=slotIdx=>{
+ const openTrophyDrawer297=async slotIdx=>{
+  if(typeof slotIdx==='number')pendingTrophySlot=slotIdx;
   if(trophyDrawer238&&trophyDrawer238.hidden){
    trophyDrawer238.hidden=false;
    if(toggleTrophyBtn238){toggleTrophyBtn238.setAttribute('aria-expanded','true');toggleTrophyBtn238.textContent='收起称号列表 ▴';}
   }
   if(!trophyPickerCtrl297){
-   trophyPickerCtrl297=setupTrophyPicker109(available,current,slotIdx);
+   if(typeof setupTrophyPicker109!=='function'&&typeof window.ensureChunk198==='function'){
+    if(trophyPickerLoading)return;
+    trophyPickerLoading=true;
+    try{await window.ensureChunk198('trophy-picker');}finally{trophyPickerLoading=false;}
+    if(!$('#profileEditorBody')||trophyDrawer238?.hidden)return;
+   }
+   if(typeof setupTrophyPicker109==='function')trophyPickerCtrl297=setupTrophyPicker109(available,current,pendingTrophySlot);
   }else if(typeof slotIdx==='number'&&typeof trophyPickerCtrl297.setSlot==='function'){
    trophyPickerCtrl297.setSlot(slotIdx);
   }
@@ -1410,15 +1496,14 @@ function profileEditor(){const initDevEq=siteUser&&!isDemo(current)&&typeof acti
  $('#trophySlotTabs297')?.querySelectorAll('[data-trophy-slot-tab]')?.forEach(btn=>{
   btn.onclick=()=>openTrophyDrawer297(Number(btn.dataset.trophySlotTab)||0);
  });
- const syncCeDraft120=()=>{
-  const base=$('#classEmblemBase120').value,medal=$('#classEmblemMedal120').value;
-  settingsDraft.classEmblem=base==='auto'&&medal==='auto'?null:{
-   ...(base!=='auto'?{base:Number(base)}:{}),...(medal!=='auto'?{medal:Number(medal)}:{})
+ document.querySelectorAll('#profileEditorBody [data-ce-field]').forEach(btn=>{
+  btn.onclick=()=>{
+   const field=btn.dataset.ceField,next=Object.fromEntries(['base','medal'].map(f=>[f,f===field?btn.value:ceChoiceVal120(f)]).filter(([,v])=>v!=='auto').map(([f,v])=>[f,Number(v)]));
+   settingsDraft.classEmblem=Object.keys(next).length?next:null;
+   document.querySelectorAll(`#profileEditorBody [data-ce-field="${field}"]`).forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+   $('#classEmblemPreview120').innerHTML=cePreview120();
   };
-  $('#classEmblemPreview120').innerHTML=cePreview120();
- };
- if($('#classEmblemBase120'))$('#classEmblemBase120').onchange=syncCeDraft120;
- if($('#classEmblemMedal120'))$('#classEmblemMedal120').onchange=syncCeDraft120;
+ });
  if($('#profileQuickBindNew226'))$('#profileQuickBindNew226').onclick=()=>{show('bindDialog');};
  if($('#profileGoBind'))$('#profileGoBind').onclick=()=>{if(siteUser){renderAccountCenter();show('siteAccountDialog');}else show('bindDialog');};
  $('#profileBoundInfo')?.querySelectorAll?.('[data-profile-switch-source]')?.forEach(btn=>{
@@ -1448,7 +1533,7 @@ function profileEditor(){const initDevEq=siteUser&&!isDemo(current)&&typeof acti
  $('#avatarUpload').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>4*1024*1024)throw Error('请选择不超过4 MB的PNG、JPEG或WebP');const bitmap=await createImageBitmap(file);if(bitmap.width>8192||bitmap.height>8192||bitmap.width<16||bitmap.height<16){bitmap.close();throw Error('图片尺寸须在16～8192像素之间')}editorImage?.close();editorImage=bitmap;$('#avatarCrop').hidden=false;$('#avatarZoom').value=1;$('#avatarX').value=$('#avatarY').value=.5;cropAvatar();}catch(err){$('#profileSaveError').textContent=err.message}};
  for(const id of ['avatarZoom','avatarX','avatarY'])$('#'+id).oninput=cropAvatar;
  if($('#clearProfileTargetOp107'))$('#clearProfileTargetOp107').onclick=()=>{if($('#profileTargetOpPct107'))$('#profileTargetOpPct107').value='';delete settingsDraft.targetOpPct;};
- $('#editOPLocks').onclick=()=>{opLocksEditor();};$('#saveProfile').onclick=async()=>{const b=$('#saveProfile');b.disabled=true;try{syncBoardDraft();syncCeDraft120();const demoDefaultBoard=unlocked;const manualBoardChoice=isDemo(current)?settingsDraft.board!==demoDefaultBoard:POSSESSION_BOARD_ORDER127.indexOf(settingsDraft.board)<POSSESSION_BOARD_ORDER127.indexOf(unlocked);if(isDemo(current)){if(manualBoardChoice)settingsDraft.demoBoardManual=true;else delete settingsDraft.demoBoardManual;}else{if(manualBoardChoice)settingsDraft.boardManual=true;else delete settingsDraft.boardManual;}const name=$('#profileDisplayName');if(name){const value=name.value.trim();if(value.length>64||/[\p{Cc}]/u.test(value))throw Error('显示名称须为 64 字以内的单行文字');settingsDraft.displayName=value;}const targetOpInp=$('#profileTargetOpPct107');if(targetOpInp){const rawTarget=targetOpInp.value.trim();if(!rawTarget){delete settingsDraft.targetOpPct;}else{const tNum=Number(rawTarget);if(!Number.isFinite(tNum)||tNum<=0||tNum>100)throw Error('自定义目标 OP 百分比须在 0.01～100 之间');const curMetrics=profileScopedMetrics(),curPct=curMetrics?.op?.max>0?(curMetrics.op.op/curMetrics.op.max*100):0;if(tNum<=curPct+1e-7){delete settingsDraft.targetOpPct;}else{settingsDraft.targetOpPct=Number(tNum.toFixed(2));}}}settingsDraft.autoSyncAvatar=$('#profileAutoSyncAvatar107')?Boolean($('#profileAutoSyncAvatar107').checked):true;settingsDraft.autoSyncTrophy=$('#profileAutoSyncTrophy300')?Boolean($('#profileAutoSyncTrophy300').checked):true;settingsDraft.showHomePenguin=$('#profileShowHomePenguin297')?Boolean($('#profileShowHomePenguin297').checked):true;settingsDraft.hideFriendCode=Boolean($('#profileHideFriendCode')?.checked);settingsDraft.showCharacterLevel=$('#profileShowCharacterLevel').checked;const quickSel=$('#quickSyncSourceSelect'),nextQuickId=quickSel?(quickSel.value||null):undefined;const nextSiteSlots=Array.isArray(settingsDraft.siteTrophySlots)?settingsDraft.siteTrophySlots.slice(0,3):[null,null,null];const siteChanged=Boolean(siteUser&&!isDemo(current)&&typeof activityEconomyOn==='function'&&activityEconomyOn()&&nextSiteSlots.some((v,i)=>v!==initSiteIds[i]));const prefToSave={...settingsDraft};delete prefToSave.siteTrophySlots;delete prefToSave.siteTrophyDisplays;if(!current?.empty)await persistPreferences(prefToSave);if(siteChanged){const eqRes=await api('/api/collectibles/equip-trophies',{method:'POST',body:JSON.stringify({slots:nextSiteSlots})});if(eqRes?.equipped)window.DeepChuniRefreshEquipped?.(eqRes.equipped);}if(siteUser&&quickSel&&nextQuickId!==(quickSyncSourceId||null))await setQuickSyncSource(nextQuickId);const hideLevel=$('#profileHideLevel')?.checked;if(hideLevel!==undefined&&hideLevel!==leaderboardPreferences(siteUser?.preferences).hideLevel)await window.DeepChuni107.saveLeaderboardSettings({hideLevel});editorImage?.close();editorImage=null;$('#profileEditor').close();render();toast(quickSel?'资料卡与优先同步设置已保存':'资料卡已保存')}catch(e){$('#profileSaveError').textContent=e.message}finally{b.disabled=false}};show('profileEditor');updateTrophyMarquee108($('#profileEditor'));
+ $('#editOPLocks').onclick=()=>{opLocksEditor();};$('#saveProfile').onclick=async()=>{const b=$('#saveProfile');b.disabled=true;try{syncBoardDraft();const demoDefaultBoard=unlocked;const manualBoardChoice=isDemo(current)?settingsDraft.board!==demoDefaultBoard:POSSESSION_BOARD_ORDER127.indexOf(settingsDraft.board)<POSSESSION_BOARD_ORDER127.indexOf(unlocked);if(isDemo(current)){if(manualBoardChoice)settingsDraft.demoBoardManual=true;else delete settingsDraft.demoBoardManual;}else{if(manualBoardChoice)settingsDraft.boardManual=true;else delete settingsDraft.boardManual;}const name=$('#profileDisplayName');if(name){const value=name.value.trim();if(value.length>64||/[\p{Cc}]/u.test(value))throw Error('显示名称须为 64 字以内的单行文字');settingsDraft.displayName=value;}const targetOpInp=$('#profileTargetOpPct107');if(targetOpInp){const rawTarget=targetOpInp.value.trim();if(!rawTarget){delete settingsDraft.targetOpPct;}else{const tNum=Number(rawTarget);if(!Number.isFinite(tNum)||tNum<=0||tNum>100)throw Error('自定义目标 OP 百分比须在 0.01～100 之间');const curMetrics=profileScopedMetrics(),curPct=curMetrics?.op?.max>0?(curMetrics.op.op/curMetrics.op.max*100):0;if(tNum<=curPct+1e-7){delete settingsDraft.targetOpPct;}else{settingsDraft.targetOpPct=Number(tNum.toFixed(2));}}}settingsDraft.autoSyncAvatar=$('#profileAutoSyncAvatar107')?Boolean($('#profileAutoSyncAvatar107').checked):true;settingsDraft.autoSyncTrophy=$('#profileAutoSyncTrophy300')?Boolean($('#profileAutoSyncTrophy300').checked):true;settingsDraft.showHomePenguin=$('#profileShowHomePenguin297')?Boolean($('#profileShowHomePenguin297').checked):true;settingsDraft.hideFriendCode=Boolean($('#profileHideFriendCode')?.checked);settingsDraft.showCharacterLevel=$('#profileShowCharacterLevel').checked;const quickSel=$('#quickSyncSourceSelect'),nextQuickId=quickSel?(quickSel.value||null):undefined;const nextSiteSlots=Array.isArray(settingsDraft.siteTrophySlots)?settingsDraft.siteTrophySlots.slice(0,3):[null,null,null];const siteChanged=Boolean(siteUser&&!isDemo(current)&&typeof activityEconomyOn==='function'&&activityEconomyOn()&&nextSiteSlots.some((v,i)=>v!==initSiteIds[i]));const prefToSave={...settingsDraft};delete prefToSave.siteTrophySlots;delete prefToSave.siteTrophyDisplays;if(!current?.empty)await persistPreferences(prefToSave);if(siteChanged){const eqRes=await api('/api/collectibles/equip-trophies',{method:'POST',body:JSON.stringify({slots:nextSiteSlots})});if(eqRes?.equipped)window.DeepChuniRefreshEquipped?.(eqRes.equipped);}if(siteUser&&quickSel&&nextQuickId!==(quickSyncSourceId||null))await setQuickSyncSource(nextQuickId);const hideLevel=$('#profileHideLevel')?.checked;if(hideLevel!==undefined&&hideLevel!==leaderboardPreferences(siteUser?.preferences).hideLevel)await window.DeepChuni107.saveLeaderboardSettings({hideLevel});editorImage?.close();editorImage=null;$('#profileEditor').close();render();toast(quickSel?'资料卡与优先同步设置已保存':'资料卡已保存')}catch(e){$('#profileSaveError').textContent=e.message}finally{b.disabled=false}};show('profileEditor');updateTrophyMarquee108($('#profileEditor'));
 }
 function cropAvatar(){if(!editorImage)return;const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const side=Math.min(editorImage.width,editorImage.height)/Number($('#avatarZoom').value),x=(editorImage.width-side)*Number($('#avatarX').value),y=(editorImage.height-side)*Number($('#avatarY').value);canvas.getContext('2d').drawImage(editorImage,x,y,side,side,0,0,256,256);settingsDraft.avatarData=canvas.toDataURL('image/webp',.82);if(settingsDraft.avatarData.length>130000){$('#profileSaveError').textContent='头像压缩后仍过大，请换一张图片';delete settingsDraft.avatarData;return}if(settingsDraft.avatar==='custom-penguin-244')settingsDraft.avatar='avatar-blue-whale-reference';settingsDraft.autoSyncAvatar=false;if($('#profileAutoSyncAvatar107'))$('#profileAutoSyncAvatar107').checked=false;const prevEl=$('#avatarPreview');prevEl.src=settingsDraft.avatarData;if(typeof frameAvatarHead138==='function')frameAvatarHead138(prevEl);}
 let versionCatalogPending=null,versionCatalogError='';
@@ -1545,14 +1630,14 @@ function renderVersionPage(){
  if(isCourses){
   $('#versionPage').innerHTML=`<div class="section-title version-heading"><h2>收藏品进度</h2>${subTabsHTML}</div><section id="versionCourseHost120" class="version-course-host120"><p class="note">正在加载官方段位进度…</p></section>`;
   $$('#versionPage [data-ver-subtab]').forEach(b=>b.onclick=()=>{versionSubTab120=b.dataset.verSubtab;renderVersionPage();});
-  if(window.DeepChuni105?.renderCourseSection)window.DeepChuni105.renderCourseSection($('#versionCourseHost120'),{showMastery:true});
+  if(window.DeepChuni105?.renderCourseSection)window.DeepChuni105.renderCourseSection($('#versionCourseHost120'));
   return;
  }
  if(isPlates){
   const regBase=plateRegionBase();
   $('#versionPage').innerHTML=`<div class="section-title version-heading"><h2>收藏品进度</h2>${subTabsHTML}<div class="version-trophy-controls120"><label>曲库 <select id="plateRegion" aria-label="底板进度曲库"><option value="cn" ${regBase==='cn'?'selected':''}>国服</option><option value="intl" ${regBase==='intl'?'selected':''}>国际服</option><option value="jp" ${regBase==='jp'?'selected':''}>日服</option></select></label></div></div><section id="versionPlateHost" class="version-plate-host"></section>`;
   $$('#versionPage [data-ver-subtab]').forEach(b=>b.onclick=()=>{versionSubTab120=b.dataset.verSubtab;renderVersionPage();});
-  $('#plateRegion').onchange=e=>{libraryRegion=e.target.value;constantVersion=defaultConstantVersion(libraryRegion);changeQueryCatalog();};
+  $('#plateRegion').onchange=e=>{const nextBase=e.target.value,curDel=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion).includeDeleted:false;libraryRegion=typeof composeLibraryRegion164==='function'?composeLibraryRegion164(nextBase,curDel):nextBase;constantVersion=defaultConstantVersion(nextBase);changeQueryCatalog();};
   mountPlateProgress($('#versionPlateHost'),regBase);
   return;
  }
@@ -1565,7 +1650,7 @@ function renderVersionPage(){
  const regBase=plateRegionBase();ensureVersionProgressSource();const names=[...new Set(activeVersionTrophies().map(t=>t.name.replace(/^(Spirit|Tribute|Legend) of /,'')))];if(!names.includes(trophyVersionName))trophyVersionName=names[names.length-1]||'';
  $('#versionPage').innerHTML=`<div class="section-title version-heading"><h2>收藏品进度</h2>${subTabsHTML}<div class="version-trophy-controls120"><label>曲库 <select id="versionRegion" aria-label="收藏品进度曲库">${[['cn','国服'],['intl','国际服'],['jp','日服']].map(([v,n])=>`<option value="${v}" ${v===regBase?'selected':''}>${n}</option>`).join('')}</select></label><label>版本 <select id="trophyVersion" aria-label="称号版本">${names.map(n=>`<option ${n===trophyVersionName?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div></div><div id="trophyProgress" class="trophy-grid title-choices" role="group" aria-label="选择称号档位"></div><section id="trophySongProgress"></section>`;
  $$('#versionPage [data-ver-subtab]').forEach(b=>b.onclick=()=>{versionSubTab120=b.dataset.verSubtab;renderVersionPage();});
- $('#versionRegion').onchange=e=>{libraryRegion=e.target.value;constantVersion=defaultConstantVersion(libraryRegion);trophyDetailId=null;trophyDifficulty='3';trophyPage=1;changeQueryCatalog();};
+ $('#versionRegion').onchange=e=>{const nextBase=e.target.value,curDel=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion).includeDeleted:false;libraryRegion=typeof composeLibraryRegion164==='function'?composeLibraryRegion164(nextBase,curDel):nextBase;constantVersion=defaultConstantVersion(nextBase);trophyDetailId=null;trophyDifficulty='3';trophyPage=1;changeQueryCatalog();};
  if(!versionProgressSource()){$('#trophyProgress').innerHTML=versionCatalogError?`<p role="status">${esc(versionCatalogError)} <button id="retryVersionCatalog" class="btn">重试</button></p>`:`<p role="status">正在读取${regBase==='intl'?'国际服':'日服'}收藏品进度…</p>`;if($('#retryVersionCatalog'))$('#retryVersionCatalog').onclick=()=>{versionCatalogError='';renderVersionPage();};return;}
  if(!names.length){$('#trophyProgress').textContent='称号条件正在读取，暂不判定达成';return}$('#trophyVersion').onchange=e=>{trophyVersionName=e.target.value;trophyDetailId=null;trophyDifficulty='3';trophyPage=1;renderTrophies()};renderTrophies();
 }
@@ -1586,11 +1671,19 @@ function renderTrophies(){
  $('#trophyProgress').innerHTML=visible.map(t=>{const p=versionAchievement(t),status=p.achieved?'achieved':p.confirmed?'confirmed':'locked',name=t.name.split(' of ')[0];return `<button type="button" data-title-state="${status}" class="trophy-card title-${status} ${String(t.id)===String(trophyDetailId)?'selected':''}" data-title-progress="${t.id}" aria-pressed="${String(t.id)===String(trophyDetailId)}" aria-label="${esc(t.name)} · ${p.achieved?'已点亮':p.confirmed?'紫谱确认，尚未点亮':'尚未点亮'} · 查看曲目"><span class="tier-name">${name}<i aria-hidden="true">${p.achieved?'✦':p.confirmed?'✓':''}</i></span>${versionTrophyArt(t,p.achieved)}<span class="tier-count">紫谱 ${p.purpleComplete}/${p.purpleTotal}</span><span class="title-state88">${p.achieved?'已达成':p.confirmed?'紫谱已确认':'未达成'}</span></button>`}).join('');
  $$('[data-title-progress]').forEach(b=>b.onclick=()=>{trophyDetailId=b.dataset.titleProgress;trophyDifficulty='3';trophyPage=1;renderTrophies()});renderTitleSongs();
 }
+// One chart of a title or plate requirement: a plain row that opens the chart, with what is still missing at the end.
+function songGoalRow(r,attr,left){
+ return `<article class="course-row${r.achieved?' is-achieved':''}"><img class="course-track-jacket107" src="/jacket/${r.jacket||r.id}?v=90" width="38" height="38" loading="lazy" decoding="async" alt=""><div class="course-row-main"><b><button type="button" class="course-row-open" ${attr}="${chartKey(r)}"${songTitleLangAttr200(r.title)}>${esc(r.title)}</button></b><small><span class="course-diff-pill107 diff-${r.level_index}">${DIFF[r.level_index]} ${esc(r.level||'—')}</span>定数 ${r.constant?.toFixed(1)??'未知'}${Number.isInteger(r.score)&&r.played!==false?' · '+r.score.toLocaleString():''}</small></div><span class="title-row-left">${left}</span></article>`;
+}
+function titleSongRow(r){
+ const need=homeTitleEntryNeed(r);
+ return songGoalRow(r,'data-title-song',r.achieved?'✓ 达成':r.score==null?(r.played?'分数未知':'没打过'):need.gap?'差 '+need.gap.toLocaleString():'还差 '+need.lamp);
+}
 function renderTitleSongs(){
  const t=activeVersionTrophies().find(t=>String(t.id)===String(trophyDetailId)),root=$('#trophySongProgress');if(!t){root.innerHTML='';return}const progress=versionAchievement(t),name=t.name.split(' of ')[0],status=progress.achieved?'achieved':progress.confirmed?'confirmed':'locked';
- const entries=sortTitleEntries(progress.entries.filter(r=>trophyDifficulty==='all'||String(r.level_index)===trophyDifficulty),trophySortDirection,trophyDifficulty==='all'),pages=Math.max(1,Math.ceil(entries.length/16));trophyPage=Math.min(trophyPage,pages);
- root.innerHTML=`<div class="selected-title title-${status}" data-title-state="${status}"><div class="selected-title-art"><h3${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.name):''}>${esc(t.name)}</h3>${versionTrophyArt(t,progress.achieved)}</div><div class="selected-title-status"><strong class="title-verdict">${progress.achieved?name+' 已达成':'未达成'}</strong>${progress.confirmed&&!progress.achieved?'<span class="title-confirmation88">紫谱已确认</span>':''}<span>紫谱 ${progress.purpleComplete}/${progress.purpleTotal} · 全难度 ${progress.complete}/${progress.total}</span><div class="mini-track" role="img" aria-label="称号全难度进度 ${progress.complete} / ${progress.total}"><i style="width:${progress.total?progress.complete/progress.total*100:0}%"></i></div>${typeof titleGoalButtonHtml==='function'?titleGoalButtonHtml(t):''}</div></div>${t.progressOnly?'<p class="note version-progress-source">按'+(t.region==='intl'?'国际服':'日服')+' '+esc(gameVersionLabel(t.sourceVersion))+' 曲库统计 BASIC–MASTER，不含 ULTIMA。是否已领取以游戏内为准。</p>':''}<div class="title-song-heading"><label>谱面难度<select id="trophyDifficulty">${[['3','MASTER · 紫谱'],['4','ULTIMA · 黑谱'],['2','EXPERT · 红谱'],['1','ADVANCED · 黄谱'],['0','BASIC · 绿谱'],['all','全部难度 · 紫谱优先']].map(([v,n])=>`<option value="${v}" ${v===trophyDifficulty?'selected':''}>${n}</option>`).join('')}</select></label><button type="button" class="btn small sort-direction" id="trophySortDirection" aria-label="切换版本曲目定数排序方向">${trophySortDirection==='asc'?'↑ 升序':'↓ 降序'}</button></div><p class="title-list-summary">定数${trophySortDirection==='asc'?'从低到高':'从高到低'}${trophyDifficulty==='all'?' · 紫谱优先':''} · 已达成 ${entries.filter(r=>r.achieved).length}/${entries.length}</p><div class="title-song-grid">${entries.slice((trophyPage-1)*16,trophyPage*16).map(r=>`<button class="title-song ${r.achieved?'song-achieved':'song-locked'}" data-title-song="${chartKey(r)}" style="--d:${COLORS[r.level_index]}"><img class="jacket" src="/jacket/${r.jacket||r.id}?v=90" loading="lazy" decoding="async" width="54" height="54" alt=""><span><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b><small>${DIFF[r.level_index]} ${esc(r.level||'—')} · 定数 ${r.constant?.toFixed(1)??'未知'}</small><small>要求 ${esc(r.requirement)} · ${r.score==null?(r.played?'分数未知':'未打过'):r.score.toLocaleString()}</small></span><em>${r.achieved?'✦ 达成':'未达成'}</em></button>`).join('')||'<p class="note">该称号没有此难度的要求谱面。</p>'}</div><div class="group-pagination"><button class="btn small" id="titlePrev" ${trophyPage===1?'disabled':''}>上一页</button><span>${trophyPage} / ${pages}</span><button class="btn small" id="titleNext" ${trophyPage===pages?'disabled':''}>下一页</button></div>`;
- if(typeof bindTitleGoalButton==='function')bindTitleGoalButton(root,renderTitleSongs);$('#trophyDifficulty').onchange=e=>{trophyDifficulty=e.target.value;trophyPage=1;renderTitleSongs()};$('#trophySortDirection').onclick=()=>{trophySortDirection=trophySortDirection==='asc'?'desc':'asc';trophyPage=1;renderTitleSongs()};$('#titlePrev').onclick=()=>{trophyPage--;renderTitleSongs()};$('#titleNext').onclick=()=>{trophyPage++;renderTitleSongs()};$$('[data-title-song]').forEach(b=>b.onclick=()=>{const r=versionProgressRows().find(r=>chartKey(r)===b.dataset.titleSong);if(r)detail(r);else toast('当前曲库没有匹配到该要求谱面，暂不判定达成')});
+ const inDifficulty=progress.entries.filter(r=>trophyDifficulty==='all'||String(r.level_index)===trophyDifficulty),entries=sortTitleEntries(trophyOpenOnly?inDifficulty.filter(r=>!r.achieved):inDifficulty,trophySortDirection,trophyDifficulty==='all'),pages=Math.max(1,Math.ceil(entries.length/16));trophyPage=Math.min(trophyPage,pages);
+ root.innerHTML=`<div class="selected-title title-${status}" data-title-state="${status}"><div class="selected-title-art"><h3${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.name):''}>${esc(t.name)}</h3>${versionTrophyArt(t,progress.achieved)}</div><div class="selected-title-status"><strong class="title-verdict">${progress.achieved?name+' 已达成':'未达成'}</strong>${progress.confirmed&&!progress.achieved?'<span class="title-confirmation88">紫谱已确认</span>':''}<span>紫谱 ${progress.purpleComplete}/${progress.purpleTotal} · 全难度 ${progress.complete}/${progress.total}</span><div class="mini-track" role="img" aria-label="称号全难度进度 ${progress.complete} / ${progress.total}"><i style="width:${progress.total?progress.complete/progress.total*100:0}%"></i></div>${typeof titleGoalButtonHtml==='function'?titleGoalButtonHtml(t):''}</div></div>${t.progressOnly?'<p class="note version-progress-source">按'+(t.region==='intl'?'国际服':'日服')+' '+esc(gameVersionLabel(t.sourceVersion))+' 曲库统计 BASIC–MASTER，不含 ULTIMA。是否已领取以游戏内为准。</p>':''}<div class="title-song-heading"><label>谱面难度<select id="trophyDifficulty">${[['3','MASTER · 紫谱'],['4','ULTIMA · 黑谱'],['2','EXPERT · 红谱'],['1','ADVANCED · 黄谱'],['0','BASIC · 绿谱'],['all','全部难度 · 紫谱优先']].map(([v,n])=>`<option value="${v}" ${v===trophyDifficulty?'selected':''}>${n}</option>`).join('')}</select></label><button type="button" class="btn small sort-direction" id="trophySortDirection" aria-label="切换版本曲目定数排序方向">${trophySortDirection==='asc'?'↑ 升序':'↓ 降序'}</button></div><div class="title-list-summary"><span>要求 ${[...new Set(inDifficulty.map(r=>r.requirement))].map(esc).join('、')||'—'}，已达成 ${inDifficulty.filter(r=>r.achieved).length}/${inDifficulty.length}</span><label><input type="checkbox" id="trophyOpenOnly" ${trophyOpenOnly?'checked':''}>只看没达成的</label></div><div class="course-rows title-rows">${entries.slice((trophyPage-1)*16,trophyPage*16).map(titleSongRow).join('')||`<p class="note">${inDifficulty.length?'都达成了。':'该称号没有此难度的要求谱面。'}</p>`}</div><div class="group-pagination"><button class="btn small" id="titlePrev" ${trophyPage===1?'disabled':''}>上一页</button><span>${trophyPage} / ${pages}</span><button class="btn small" id="titleNext" ${trophyPage===pages?'disabled':''}>下一页</button></div>`;
+ if(typeof bindTitleGoalButton==='function')bindTitleGoalButton(root,renderTitleSongs);$('#trophyDifficulty').onchange=e=>{trophyDifficulty=e.target.value;trophyPage=1;renderTitleSongs()};$('#trophyOpenOnly').onchange=e=>{trophyOpenOnly=e.target.checked;trophyPage=1;renderTitleSongs()};$('#trophySortDirection').onclick=()=>{trophySortDirection=trophySortDirection==='asc'?'desc':'asc';trophyPage=1;renderTitleSongs()};$('#titlePrev').onclick=()=>{trophyPage--;renderTitleSongs()};$('#titleNext').onclick=()=>{trophyPage++;renderTitleSongs()};$$('[data-title-song]').forEach(b=>b.onclick=()=>{const r=versionProgressRows().find(r=>chartKey(r)===b.dataset.titleSong);if(r)detail(r);else toast('当前曲库没有匹配到该要求谱面，暂不判定达成')});
 }
 function syncQueryControls104(){
  const loading=$('#queryLoading'),message=queryBusy?'读取曲库…':queryError;if(loading&&loading.textContent!==message)loading.textContent=message;
@@ -1837,7 +1930,7 @@ function speakPartner(text,duration=3400){const bubble=$('#partnerBubble');if(!b
 function setupRefactor(){
  $('#cards').after($('#dataHealth'));setupOPMode();applyOPModeUI();
  if(!siteUser&&!manualScores.length){try{const saved=JSON.parse(sessionStorage.getItem('chuni-guest-manual-scores')||'[]');if(Array.isArray(saved)&&saved.length)manualScores=saved;}catch{}}
- for(const id of ['ratingConstant','ratingScore'])$('#'+id).oninput=ratingCalculator;
+ for(const id of ['calcConstant','calcScore'])$('#'+id).addEventListener('input',ratingCalculator);
  $('#sortDirection').onclick=()=>{scoreSortDirection=scoreSortDirection==='asc'?'desc':'asc';localStorage.setItem('chuni-score-direction',JSON.stringify(scoreSortDirection));page=1;render()};
  $('#categorySortDirection').onclick=()=>{categorySortDirection=categorySortDirection==='asc'?'desc':'asc';groupPage=1;renderGroups()};
  const exportCatOpBtn=$('#exportCategoryOpBtn151');
@@ -1871,12 +1964,13 @@ function setupRefactor(){
   show('bindDialog');
   const dlg=$('#bindDialog');
   if(!dlg||!dlg.open)return;
+  openBindMethod('direct');
   if(typeof refreshDirectSyncUI224==='function')refreshDirectSyncUI224();
   const box=dlg.querySelector('.direct-cloud-box226')||dlg.querySelector('.direct-sync-card224');
   const genBtn=dlg.querySelector('#directGenCloudBtn226');
   requestAnimationFrame(()=>{
    if(box){
-    box.scrollIntoView({behavior:'smooth',block:'center'});
+    box.scrollIntoView({behavior:'smooth',block:'start'});
     box.classList.remove('is-direct-focus237');
     void box.offsetWidth;
     box.classList.add('is-direct-focus237');
@@ -1991,12 +2085,12 @@ document.addEventListener('error',event=>{
 },true);
 
 function ratingCalculator(){
- const constant=$('#ratingConstant').value.trim(),score=$('#ratingScore').value.trim(),c=Number(constant),s=Number(score),root=$('#ratingResult');
+ const constant=$('#calcConstant').value.trim(),score=$('#calcScore').value.trim(),c=Number(constant),s=Number(score),root=$('#ratingResult');
  if(!constant||!score||!Number.isFinite(c)||c<1||c>17||!Number.isInteger(s)||s<0||s>1010000){root.textContent='请输入有效定数和分数';return;}
  const isPL=typeof isParadiseLostRating120==='function'&&isParadiseLostRating120(constantVersion);
  const rawVal=isPL&&typeof ratingRawParadiseLost120==='function'?Math.max(0,ratingRawParadiseLost120(c,s)):rating(c,s,constantVersion);
  const floorVal=typeof ratingFloor==='function'?ratingFloor(rating(c,s,constantVersion)):Math.floor(Math.max(0,rawVal)*100+1e-7)/100;
- root.innerHTML=`计入 <strong>${fixed(floorVal,2)}</strong> <span class="calculator-result-detail">${isPL?'PL 规则，SSS 封顶 · ':''}精确值 ${fixed(rawVal,4)}</span>`;
+ root.innerHTML=`<strong>${fixed(floorVal,2)}</strong> <span class="calculator-result-detail">${isPL?'PARADISE LOST 规则，SSS 封顶 · ':''}精确到 ${fixed(rawVal,4)}</span>`;
 }
 
 function resetAllRecordsSort(){scoreSortDirection='desc';if($('#sortSelect'))$('#sortSelect').value='rating';}
@@ -2010,7 +2104,7 @@ function syncQueryCatalogEpoch180(){
  if(typeof boardVerifyCache108==='object'&&boardVerifyCache108){boardVerifyCache108={key:'',value:'none'};}
  return cur;
 }
-function changeQueryCatalog(){versionCatalogError='';try{localStorage.setItem('chuni-constant-version',String(constantVersion));}catch{}if(typeof applyVisualTheme==='function')applyVisualTheme();queryCatalog=null;queryBusy=false;queryError='';activeQueryKey='';queryRequestId++;goalKeys=null;page=1;render();}
+function changeQueryCatalog(opts={}){versionCatalogError='';try{localStorage.setItem('chuni-constant-version',String(constantVersion));}catch{}if(opts?.persist!==false&&typeof persistActiveSourceCatalogPref==='function')persistActiveSourceCatalogPref();if(typeof applyVisualTheme==='function')applyVisualTheme();queryCatalog=null;queryBusy=false;queryError='';activeQueryKey='';queryRequestId++;goalKeys=null;page=1;render();}
 async function catalogQuery(region,version,extra=''){return unpackCatalog(await api('/api/catalog/query?region='+region+'&constantVersion='+version+extra+'&cols=1'));}
 async function chunirecQuery(rev=''){const data=await api('/api/community/chunirec?'+(rev?'v='+encodeURIComponent(rev)+'&':'')+'cols=1');return Array.isArray(data.charts)?data:{...data,charts:unpackRows(data.charts)};}
 async function fetchQueryCatalog(region,version){
@@ -2064,7 +2158,7 @@ async function manualScoreEditor(initial=null){
      else{const item={id,level_index,score,full_combo:combo,manual:true};if(idx>=0)manualScores[idx]=item;else manualScores.push(item);}
      try{sessionStorage.setItem('chuni-guest-manual-scores',JSON.stringify(manualScores));}catch{}
     }
-    if(!remove&&!cnIds.has(id)&&libraryRegion==='cn'){libraryRegion='jp';constantVersion=jpVer;queryCatalog=data;queryError='';queryBusy=false;queryRequestId++;}
+    if(!remove&&!cnIds.has(id)&&libraryRegion==='cn'){libraryRegion='jp';constantVersion=jpVer;queryCatalog=data;queryError='';queryBusy=false;queryRequestId++;if(typeof persistActiveSourceCatalogPref==='function')persistActiveSourceCatalogPref();}
     setRows();render();dialog.close();toast(remove?'已移除手动成绩':'成绩已保存');
    }catch(e){$('#manualScoreStatus').textContent=e.message;}finally{button.disabled=false;}
   };

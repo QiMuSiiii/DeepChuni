@@ -196,6 +196,159 @@
     display: none;
   }
 
+  /* 段位认定 uses the same fold; its three songs stay beside the name. */
+  .course-item > summary {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  .course-item > summary small {
+    display: block;
+    font-weight: 400;
+  }
+
+  /* The classes: six emblems on one line, then the other kinds beside the search. */
+  .course-head {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .course-tiers {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .course-head .choice {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px 6px;
+    min-width: 48px;
+    min-height: 36px;
+    padding: 0 8px;
+    border: 1px solid var(--ds-border-2);
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-l1-bg);
+    color: var(--ds-ink);
+    font: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .course-head .choice[aria-pressed="true"] {
+    border-color: var(--ds-accent);
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent-text);
+  }
+
+  .course-tiers > .choice {
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 2px;
+  }
+
+  .course-head .course-card-emblem120,
+  .course-group > .course-card-emblem120 {
+    flex: none;
+    margin: 0;
+  }
+
+  .course-find {
+    display: flex;
+    gap: 6px;
+  }
+
+  .course-find > span {
+    display: contents;
+  }
+
+  .course-find > input {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 36px;
+    min-height: 36px;
+    margin: 0;
+    font-size: 13px;
+  }
+
+  .course-count {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    color: var(--ds-ink-2);
+    font-size: 13px;
+  }
+
+  .course-count > .btn {
+    height: 32px;
+    min-height: 32px;
+    margin: 0;
+    font-size: 13px;
+  }
+
+  .course-group {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 0 8px;
+    color: var(--ds-ink);
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .course-group > small {
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  @media (max-width: 760px) {
+    .course-tiers > .choice {
+      flex-direction: column;
+      min-height: 50px;
+    }
+  }
+
+  .course-item .course-score-meta107 {
+    color: var(--ds-ink-2);
+  }
+
+  .course-item > .btn {
+    margin: 0 0 8px;
+  }
+
+  .course-item > summary > .course-pictures {
+    display: flex;
+    flex: none;
+    gap: 4px;
+  }
+
+  .course-pictures > * {
+    width: 30px;
+    height: 30px;
+    border-radius: 5px;
+    background: var(--ds-l3-bg);
+    object-fit: cover;
+  }
+
+  .course-pictures > i {
+    display: grid;
+    place-items: center;
+    color: var(--ds-ink-2);
+    font-size: 13px;
+    font-style: normal;
+  }
+
+  .course-item[open] .course-pictures {
+    visibility: hidden;
+  }
+
   .map-item-songs {
     flex: none;
     text-align: right;
@@ -563,7 +716,7 @@
     border-radius: var(--ds-r-sm);
   }
 
-  #searchRow #quickOpInversionBtn146.quick-op-inv-btn146 {
+  #quickOpInversionBtn146.quick-op-inv-btn146 {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -585,14 +738,14 @@
   }
 
   @media (hover: hover) {
-    #searchRow #quickOpInversionBtn146.quick-op-inv-btn146:hover {
+    #quickOpInversionBtn146.quick-op-inv-btn146:hover {
       border-color: var(--ds-accent);
       background: var(--ds-l3-hover);
       color: var(--ds-ink);
     }
   }
 
-  #searchRow #quickOpInversionBtn146.quick-op-inv-btn146:is(.is-active146, [aria-pressed="true"]) {
+  #quickOpInversionBtn146.quick-op-inv-btn146:is(.is-active146, [aria-pressed="true"]) {
     background: var(--ds-accent-soft);
     border-color: var(--ds-accent);
     color: var(--ds-accent-text);
@@ -711,10 +864,53 @@
     }
   }
 
+  #constantTools > #v105ScopeBar .merge-control105:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  #constantTools > #v105ScopeBar .merge-control105 select {
+    height: 34px;
+    min-height: 34px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  /* Phones have room to say what the choice means; elsewhere it is the tooltip. */
+  #v105ScopeBar .merge-control105 > small {
+    display: none;
+  }
+
+  /* In the panel on a phone the name stands above the box, as with the library and the version beside it. */
   @media (max-width: 760px) {
-    #recordsOptions88 #v105ScopeBar .merge-control105,
-    #recordsOptions88 #v105ScopeBar .merge-control105 select {
+    #recordsOptions88 #constantTools > #v105ScopeBar .merge-control105:not([hidden]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-column: 1 / -1;
+      gap: 4px;
+      flex: 1 1 100%;
+      height: auto;
+      margin: 0;
+      font-size: 11.5px;
+    }
+
+    #recordsOptions88 #constantTools > #v105ScopeBar .merge-control105 select {
       width: 100%;
+      height: 36px;
+      min-height: 36px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    #recordsOptions88 #v105ScopeBar .merge-control105 > small {
+      display: block;
+      font-size: 12px;
+      line-height: 1.35;
+      font-weight: 400;
+      white-space: normal;
     }
   }
 
@@ -738,6 +934,78 @@
     min-height: var(--ds-h-md);
     height: var(--ds-h-md);
     border-radius: var(--ds-r-sm);
+  }
+
+  @media (max-width: 760px) {
+    #searchRow > #sortSelect {
+      flex: 0 1 104px;
+      width: 104px;
+      min-width: 0;
+      height: 36px;
+      min-height: 36px;
+      margin: 0;
+      font-size: 13px;
+    }
+
+    #searchRow > #sortDirection {
+      flex: none;
+      width: auto;
+      min-width: 0;
+      height: 36px;
+      min-height: 36px;
+      margin: 0;
+      padding: 0 8px;
+      font-size: 13px;
+    }
+
+    #recordsTools > .records-actions88:empty {
+      display: none;
+    }
+
+    #recordsTools:has(> .records-actions88:empty) {
+      gap: 0;
+      padding-bottom: 9px;
+    }
+
+    /* The chosen view already names the list, so its count is enough beside the buttons. A list with a name of its own
+       keeps it, and the buttons move to the next row when the words need theirs. */
+    #listHeader:has(#exportLevelSheet99):not([hidden]) {
+      flex-wrap: wrap;
+    }
+
+    #listHeader:has(#exportLevelSheet99) > #listTitle {
+      flex: 0 0 auto;
+      font-size: 0;
+    }
+
+    #listHeader:has(#exportLevelSheet99) > #listTitle > b {
+      margin-right: 4px;
+      font-size: 14px;
+    }
+
+    #listHeader:not([hidden]) .listtools {
+      flex: 0 1 auto;
+      gap: 6px;
+      min-width: 0;
+      flex-wrap: nowrap;
+    }
+
+    #listHeader:not([hidden]) .listtools > .btn:not([hidden]) {
+      height: 30px;
+      min-height: 30px;
+      padding: 0 8px;
+      font-size: 12px;
+    }
+
+    @media (max-width: 350px) {
+      #listHeader:not([hidden]) .listtools > .btn:not([hidden]) {
+        padding: 0 4px;
+      }
+
+      #listHeader .op-inv-ico151 {
+        display: none;
+      }
+    }
   }
 
   .sidebar .sidebar-quick-stats {
@@ -999,6 +1267,31 @@
     text-align: right;
   }
 
+  /* One set of fields, two results. */
+  #calculatorPage #opTools {
+    grid-column: 1 / -1;
+  }
+
+  #calculatorPage .calc-results {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  #calculatorPage .calc-results .calcresult {
+    margin-top: 4px;
+    font-size: 24px;
+    line-height: 1.2;
+    text-align: left;
+  }
+
+  #calculatorPage .calc-results .calculator-result-detail {
+    display: block;
+    margin: 2px 0 0;
+    letter-spacing: 0;
+  }
+
   #calculatorPage #characterRankCalc112 .calc-sync-badge {
     background: transparent;
     border: 0;
@@ -1215,12 +1508,8 @@
     margin: 14px 0 8px;
   }
 
-  .rival-views select {
-    width: auto;
-    min-height: 36px;
+  .rival-views > .choice-btn {
     height: 36px;
-    padding-block: 0;
-    font-size: 13px;
   }
 
   .rival-scores em {
@@ -1278,19 +1567,151 @@
     fill-opacity: 1;
   }
 
+  /* Four ways to bind, one open at a time. */
   #bindDialog .bind-method93 {
+    margin: 0;
+    padding: 0;
     border: 0;
     border-top: 1px solid var(--ds-border-2);
     border-radius: 0;
     background: transparent;
     box-shadow: none;
-    padding: var(--ds-space-4) 0 var(--ds-space-1);
+  }
+
+  #bindDialog .bind-method93[open] {
+    padding-bottom: var(--ds-space-4);
+  }
+
+  #bindDialog .bind-method93 > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 12px 2px;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  #bindDialog .bind-method93 > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  #bindDialog .bind-method93 > summary > h3 {
     margin: 0;
   }
 
-  #bindDialog .bind-method93:first-of-type {
-    border-top: 0;
-    padding-top: var(--ds-space-1);
+  #bindDialog .bind-method93 > summary > h3::before {
+    display: none;
+  }
+
+  #bindDialog .bind-method93 > summary > small {
+    grid-row: 2;
+    margin-top: 2px;
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  #bindDialog .direct-local-fold226 > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  #bindDialog .bind-method93 > summary::after {
+    grid-area: 1 / 2 / 3;
+  }
+
+  #bindDialog :is(.bind-method93, .direct-local-fold226) > summary::after {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin: 0 4px 3px 12px;
+    border: solid var(--ds-ink-2);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+
+  #bindDialog :is(.bind-method93, .direct-local-fold226)[open] > summary::after {
+    margin-bottom: -3px;
+    transform: rotate(225deg);
+  }
+
+  #bindDialog .direct-steps {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  #bindDialog .direct-steps > li > div {
+    margin: 6px 0 0;
+  }
+
+  #bindDialog :is(.direct-why, .direct-steps p, .direct-steps ul, .direct-local-body226 > :is(p, ul)) {
+    margin: 6px 0;
+    color: var(--ds-ink-2);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  #bindDialog :is(.direct-steps, .direct-local-body226) ul {
+    padding-left: 18px;
+  }
+
+  #bindDialog .direct-proxy {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 12px;
+    margin: 8px 0;
+    font-size: 13px;
+  }
+
+  #bindDialog .direct-proxy :is(dt, dd) {
+    margin: 0;
+  }
+
+  #bindDialog .direct-proxy dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+  }
+
+  #bindDialog .direct-proxy .btn {
+    width: auto;
+    min-height: 32px;
+    margin: 0;
+  }
+
+  #bindDialog .direct-steps b {
+    font-weight: 700;
+  }
+
+  #bindDialog #directViaBtns {
+    max-width: none;
+  }
+
+  #bindDialog #directViaBtns .private-server-pill {
+    height: 36px;
+    font-size: 13px;
+  }
+
+  #bindDialog #directViaBtns .private-server-pill.is-active {
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent-text);
+  }
+
+  #bindDialog .direct-cloud-box226 {
+    scroll-margin-top: 60px;
+  }
+
+  #bindDialog .direct-local-fold226 {
+    margin: 8px 0;
   }
 
   #bindDialog .direct-opt-toggle245 {
@@ -1462,7 +1883,7 @@
 
   /* base.css gives every dialog .btn margin-top:14px; inside these rows the flex gap is the only spacing,
      so the header link lines up with the title and the input/button stack keeps one height and rhythm. */
-  #bindDialog :is(.direct-head-row231, .direct-token-row224, .direct-actions224, .import-options) .btn {
+  #bindDialog :is(.direct-token-row224, .direct-actions224, .import-options) .btn {
     margin-top: 0;
   }
 
@@ -2488,34 +2909,22 @@
     display: none;
   }
 
-  /* 收起 sits inline after the OVER POWER title, clear of the big percentage on the right. */
-  body[data-view="records"] #overview .op-label:has(#opConsoleToggle) {
-    display: flex;
-    align-items: center;
-    gap: var(--ds-space-2);
-    white-space: nowrap;
+  /* 收起 takes the exact place 展开详情 has in the summary row; the title and the percentage leave room for it. */
+  body[data-view="records"] #achievementConsole {
+    --fold-top: 9px;
+    --fold-right: 12px;
+    --fold-room: 72px;
   }
 
-  @media (max-width: 760px) {
-    body[data-view="records"] #overview .op-label:has(#opConsoleToggle) {
-      gap: var(--ds-space-1);
-    }
-
-    body[data-view="records"] #achievementConsole #opConsoleToggle {
-      padding-inline: 7px;
-      min-height: 26px;
-    }
+  body[data-view="records"] #opConsoleToggle {
+    position: absolute;
+    z-index: 3;
+    top: var(--fold-top);
+    right: var(--fold-right);
   }
 
-  @media (max-width: 360px) {
-    body[data-view="records"] #achievementConsole #opConsoleToggle::after {
-      display: none;
-    }
-  }
-
-  body[data-view="records"] #achievementConsole #opConsoleToggle {
-    letter-spacing: normal;
-    text-transform: none;
+  body[data-view="records"] #achievementConsole .op-main-heading {
+    padding-right: var(--fold-room);
   }
 
   body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
@@ -2613,6 +3022,12 @@
   }
 
   @media (max-width: 760px) {
+    body[data-view="records"] #achievementConsole {
+      --fold-top: 6.5px;
+      --fold-right: 9.5px;
+      --fold-room: 56px;
+    }
+
     body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
       gap: 6px 6px;
       min-height: 0;
@@ -2639,7 +3054,7 @@
       text-overflow: ellipsis;
     }
 
-    #opSummaryRow .panel-collapse-toggle {
+    :is(#opSummaryRow, #achievementConsole) .panel-collapse-toggle {
       min-height: 26px;
       padding: 0 7px;
       font-size: 11.5px;
@@ -2656,6 +3071,12 @@
   }
 
   @media (max-width: 440px) {
+    body[data-view="records"] #achievementConsole {
+      --fold-top: 5.5px;
+      --fold-right: 7.5px;
+      --fold-room: 52px;
+    }
+
     body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
       gap: 5px 4px;
       padding: 6px 8px;
@@ -2683,13 +3104,13 @@
       margin-left: 1px;
     }
 
-    #opSummaryRow .panel-collapse-toggle {
+    :is(#opSummaryRow, #achievementConsole) .panel-collapse-toggle {
       min-height: 24px;
       padding: 0 6px;
       font-size: 11px;
     }
 
-    #opSummaryRow .panel-collapse-toggle::after {
+    :is(#opSummaryRow, #achievementConsole) .panel-collapse-toggle::after {
       margin-left: 3px;
       width: 4px;
       height: 4px;
@@ -2697,6 +3118,12 @@
   }
 
   @media (max-width: 370px) {
+    body[data-view="records"] #achievementConsole {
+      --fold-top: 5.5px;
+      --fold-right: 5.5px;
+      --fold-room: 30px;
+    }
+
     body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
       gap: 5px 3px;
       padding: 6px 6px;
@@ -2711,12 +3138,12 @@
       font-size: 10.5px;
     }
 
-    #opSummaryRow .panel-collapse-toggle {
+    :is(#opSummaryRow, #achievementConsole) .panel-collapse-toggle {
       padding: 0 5px;
       font-size: 10.5px;
     }
 
-    #opSummaryRow .panel-collapse-toggle::after {
+    :is(#opSummaryRow, #achievementConsole) .panel-collapse-toggle::after {
       display: none;
     }
   }
@@ -3127,6 +3554,17 @@
     margin: 0;
     padding-block: 0;
     white-space: nowrap;
+  }
+
+  #shareExportDialog .export-diff-quick-btn143.is-active {
+    border-color: transparent;
+    background: var(--ds-accent);
+    color: var(--ds-on-accent);
+  }
+
+  /* The words on the chosen tab take its ink, also where a dark theme greys the words of a dialog. */
+  .dt223-tab[aria-selected="true"] > span {
+    color: inherit;
   }
 
   .ui-switch-row {
@@ -6059,21 +6497,34 @@
   }
 
   .advice-filters {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     padding-right: 62px;
   }
 
-  .advice-filters > select {
-    width: 100%;
+  .advice-filters > .choice-btn {
+    flex: 1 1 0;
     min-width: 0;
     height: 32px;
-    min-height: 32px;
-    margin: 0;
-    padding: 0 4px 0 8px;
+    padding: 0 8px;
     font-size: 12px;
+  }
+
+  /* The options take the whole width below the row. */
+  .advice-filters > .choice-panel {
+    flex: 0 0 calc(100% + 62px);
+    margin-right: -62px;
+  }
+
+  .rival-views > .choice-panel,
+  .radar-filter-row105 > .choice-panel {
+    grid-column: 1 / -1;
+  }
+
+  .radar-filter-row105 > .choice-btn {
+    min-width: 0;
+    height: 36px;
   }
 
   .advice-more > summary {
@@ -6325,6 +6776,38 @@
 
   #shareExportDialog .export-more-link:hover {
     text-decoration: underline;
+  }
+
+  /* 单曲详情: the bar takes no room of its own, it lies over the content once the title is gone. */
+  .dt223-name-bar {
+    position: sticky;
+    z-index: 4;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 46px;
+    margin-bottom: -46px;
+    padding: 0 76px 0 14px;
+    background: var(--dt-bg);
+    color: var(--dt-ink);
+    visibility: hidden;
+  }
+
+  .is-scrolled .dt223-name-bar {
+    visibility: visible;
+  }
+
+  .dt223-name-bar > b {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dt223-name-bar > span {
+    flex: none;
   }
 
   /* 待打清单 */
@@ -6613,6 +7096,83 @@
     }
   }
 
+  /* 编辑资料卡 */
+  #profileEditor :is(.pe238-board-chip, .pe238-muted, .pe238-crop label, .trophy-slot-tab297 :is(b, small), .source79-prov226) {
+    font-size: 12px;
+  }
+
+  #profileEditor .board-preview.possession-none {
+    display: none;
+  }
+
+  .pe238-ce {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .pe238-ce > b {
+    margin-right: auto;
+  }
+
+  .pe238-ce-icons {
+    display: grid;
+    flex: 1 0 100%;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .pe238-ce-choice {
+    min-width: 0;
+    min-height: 28px;
+    padding: 3px 9px;
+    border: 1px solid var(--ds-border-ctrl);
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-l3-bg);
+    color: var(--ds-ink);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .pe238-ce-icons > .pe238-ce-choice {
+    display: grid;
+    gap: 2px;
+    justify-items: center;
+    padding: 5px 2px 3px;
+  }
+
+  .pe238-ce-icons .class-emblem-badge120 {
+    width: min(100%, 62px);
+    height: auto;
+  }
+
+  .pe238-ce-choice[aria-pressed="true"] {
+    border-color: var(--ds-accent);
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent-text);
+    box-shadow: inset 0 0 0 1px var(--ds-accent);
+  }
+
+  .pe238-ce-choice:disabled {
+    background: rgb(148 163 184 / 0.3);
+    color: var(--ds-ink-2);
+    cursor: not-allowed;
+  }
+
+  .pe238-ce-choice:disabled > .class-emblem-badge120 {
+    filter: grayscale(1);
+    opacity: 0.45;
+  }
+
+  #profileEditor .pe238-pills-title {
+    flex: 1 0 100%;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
   /* 称号查询 */
   .trophy-tools {
     display: grid;
@@ -6658,6 +7218,18 @@
   .trophy-tools > .trophy-hint {
     margin: 0;
     color: var(--ds-ink-muted);
+    font-size: 12px;
+  }
+
+  #trophyGuideDialog158 .trophy-tag158 {
+    font-size: 12px;
+  }
+
+  #trophyGuideDialog158 .trophy-cond-zh158 {
+    font-size: 14px;
+  }
+
+  #trophyGuideDialog158 .trophy-cond-ja158 {
     font-size: 12px;
   }
 
@@ -6793,6 +7365,186 @@
     #recordsTools,
     body[data-view="op"] #achievementConsole {
       margin-top: 0;
+    }
+  }
+
+  /* 谱面查看: everything about the chart in a few lines, the rest of the height is the chart. */
+  .cv151-myscore > small {
+    color: var(--ds-ink-2);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .cv151-stage-status.is-ready {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  @media (max-width: 760px) {
+    /* One row that slides: difficulties first, then the tools. */
+    .cv151-toolbar {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .cv151-toolbar > * {
+      flex: none;
+      flex-wrap: nowrap;
+    }
+  }
+
+  /* 统计数据: what to count on the first line, search and order on the second. The options name themselves, so no captions. */
+  #communityPage .stats-filters:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 6px;
+    margin: 12px 0;
+  }
+
+  #communityPage .stats-filters > * {
+    flex: 1 1 20%;
+    width: auto;
+    min-width: 0;
+    height: 36px;
+    min-height: 36px;
+    margin: 0;
+  }
+
+  /* The value lives in the <select>; the player uses the button after it and the chips below. */
+  .choice-source {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .choice-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 10px;
+    overflow: hidden;
+    border: 1px solid var(--ds-border-2);
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-l1-bg);
+    color: var(--ds-ink);
+    font: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .choice-btn[hidden] {
+    display: none;
+  }
+
+  .choice-btn::after {
+    content: "";
+    flex: none;
+    width: 5px;
+    height: 5px;
+    margin-bottom: 3px;
+    border: solid var(--ds-ink-2);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+
+  .choice-btn[aria-expanded="true"]::after {
+    margin-bottom: -3px;
+    transform: rotate(225deg);
+  }
+
+  .choice-btn:is(.is-set, [aria-expanded="true"]) {
+    border-color: var(--ds-accent);
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent-text);
+  }
+
+  .choice-panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .choice-panel > button {
+    min-width: 48px;
+    min-height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--ds-border-2);
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-l1-bg);
+    color: var(--ds-ink);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .choice-panel > [aria-pressed="true"] {
+    border-color: var(--ds-accent);
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent-text);
+  }
+
+  #communityPage .stats-filters > .choice-source {
+    flex: none;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+  }
+
+  #communityPage .stats-filters > .choice-panel {
+    flex: 1 0 100%;
+    height: auto;
+  }
+
+  #communityPage .stats-filters > input {
+    flex-basis: 32%;
+    font-size: 13px;
+  }
+
+  #communityPage .stats-filters > .stats-sort {
+    flex: 0 1 28%;
+  }
+
+  #communityPage .stats-filters > .btn.stats-sort {
+    flex: none;
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+
+  #communityPage .stats-range {
+    margin-top: 12px;
+  }
+
+  #communityPage .local-sample-pagination select {
+    width: auto;
+    min-height: 32px;
+    margin: 0;
+    font-size: 13px;
+  }
+
+  @media (min-width: 1024px) {
+    #communityPage .stats-filters > .choice-btn {
+      flex: 0 0 140px;
+    }
+
+    #communityPage .stats-filters > input {
+      flex: 1 1 200px;
+    }
+
+    /* The column heads sort the table here. */
+    #communityPage .stats-filters > .stats-sort {
+      display: none;
     }
   }
 
@@ -8078,6 +8830,70 @@
     text-align: left;
     cursor: pointer;
     box-sizing: border-box;
+  }
+
+  /* 收藏品进度: the charts of a title or a plate. */
+  #versionPage .title-list-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    font-size: 13px;
+  }
+
+  #versionPage .title-list-summary label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    margin: 0;
+    font-size: 13px;
+  }
+
+  #versionPage .title-list-summary input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+  }
+
+  #versionPage .title-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    column-gap: 28px;
+  }
+
+  #versionPage .title-rows > .course-row:last-child {
+    padding-bottom: 8px;
+  }
+
+  #versionPage .title-rows > .note {
+    grid-column: 1 / -1;
+  }
+
+  #versionPage .title-row-left {
+    color: var(--ds-ink-2);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Charts that are not done yet are grey, so the finished ones stand out. */
+  #versionPage .title-rows > .course-row:not(.is-achieved) {
+    color: var(--ds-ink-2);
+  }
+
+  #versionPage .title-rows > .course-row:not(.is-achieved) > .course-track-jacket107 {
+    filter: grayscale(1);
+    opacity: .6;
+  }
+
+  #versionPage .title-rows > .course-row:not(.is-achieved) .course-diff-pill107 {
+    filter: grayscale(1);
+  }
+
+  #versionPage .is-achieved > .title-row-left {
+    color: var(--ds-accent-text);
   }
 }
 

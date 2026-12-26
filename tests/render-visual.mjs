@@ -122,6 +122,15 @@ try {
     recentConstants: { 0: [4.0, 4.0, 4.0], 1: [8.0, 8.0, 8.0], 2: [12.5, 12.5, 12.6], 3: [14.9, 14.9, 15.0], 4: [null, null, null] }
   };
 
+  const challengeBoard = {
+    no: 1, title: '祈りの課題 Set', startsAt: 1765252800000, endsAt: null, pickCount: 1, total: 2, own: null,
+    songs: [{ id: complexSong.id, difficulty: 3, title: complexSong.title, level: '15', constant: 15 }],
+    rows: [
+      { rank: 1, name: '祈☆鳥の詩', avatar: '/theme/avatar-blue-whale-reference?head=1', frame: '', board: 'rainbow', score: 1009900, tier: 'SSS+', trophy: { id: 'xmas-crimson-holly-6', type: 'site_trophy', name: 'Holy Illumination', plateTone: 'xmas-crimson-holly-6' }, isMe: true },
+      { rank: 2, name: '大肥鹅【匿名】', avatar: '/theme/avatar-blue-whale-reference?head=1', frame: '', board: 'none', score: null, tier: 'S', trophy: null, isMe: false }
+    ]
+  };
+
   const visualCases = [
     { name: 'b50-xvx', data: { spec: { kind: 'b50', region: 'jp', version: 25000, theme: 'xvx' }, account } },
     { name: 'b50-mystery', data: { spec: { kind: 'b50', region: 'jp', version: 25000, theme: 'mystery' }, account } },
@@ -130,7 +139,8 @@ try {
     { name: 'level-mate', data: { spec: { kind: 'level', level: '14+', region: 'jp', version: 25000, difficulty: 3, theme: 'mate' }, account } },
     { name: 'constants-sun', data: { spec: { kind: 'constants', level: '14+', region: 'jp', version: 25000, difficulty: 3, theme: 'sun' }, account } },
     { name: 'help-mystery', data: { spec: { kind: 'help', group: true, region: 'cn', version: 24527, theme: 'mystery' }, account } },
-    { name: 'song-cjk-symbols', data: { spec: { kind: 'song', songId: complexSong.id, songTitle: complexSong.title, region: 'jp', version: 25000, theme: 'crystal' }, account, songInfo } }
+    { name: 'song-cjk-symbols', data: { spec: { kind: 'song', songId: complexSong.id, songTitle: complexSong.title, region: 'jp', version: 25000, theme: 'crystal' }, account, songInfo } },
+    { name: 'challenge-board-xvx', data: { spec: { kind: 'challenge-board', running: 1, detail: false, region: 'cn', version: 24527, theme: 'xvx' }, challengeBoards: [challengeBoard] } }
   ];
 
   // Compare decoded pixels inside browser canvas (no native sharp/pngjs dependency needed)

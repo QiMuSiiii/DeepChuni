@@ -301,9 +301,9 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) .lb-refresh-tag108 {
 html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.v105-subtabs, .lb-tabs107, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
 html:root body[data-art-theme="mate"]:not(#_):not(#__) #pureCnToggle105:is(.is-active, [aria-pressed="true"]),
 html:root body[data-art-theme="mate"]:not(#_):not(#__) #communityPage .community-tabs .btn.gold {
-  background: linear-gradient(135deg, #00b8cc 0%, #008ca8 100%) !important;
+  background: var(--ds-accent) !important;
   border-color: rgba(0, 130, 152, 0.85) !important;
-  color: #ffffff !important;
+  color: var(--ds-on-accent) !important;
   box-shadow: 0 4px 12px -3px rgba(0, 148, 168, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(#profilePage .insight-home h2, #profilePage .insight-home h3, #calculatorPage h2, #calculatorPage h3, #calculatorPage .fieldtitle) {
@@ -2671,7 +2671,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(
   #calculatorPage .calcinputs > label,
   #calculatorPage .calculator-result-detail,
   #calculatorPage .target-tools .feature-controls > label,
-  #communityPage :is(.feature-controls, .community-query-bar, .local-community-filters) label,
+  #communityPage :is(.feature-controls, .community-query-bar) label,
   .detail-score-editor small,
   .score-delete-area p,
   .community-leave-btn
@@ -2704,7 +2704,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(.insight-body
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(
   .insight-scope,
   .insight-controls,
-  #communityPage :is(.feature-controls, .community-query-bar, .local-community-filters),
+  #communityPage :is(.feature-controls, .community-query-bar),
   #communityPage .community-tabs
 ) {
   background: linear-gradient(150deg, rgba(16, 24, 38, 0.92) 0%, rgba(12, 19, 30, 0.92) 100%) !important;
@@ -3038,7 +3038,6 @@ html:root body:not(#_):not(#__) #versionPage #trophySongProgress .title-song-hea
 
 /* 9F. Unified Collection Sub-Toolbars: My Characters, Course Mode & Map Rewards */
 html:root body:not(#_):not(#__) #versionCharacterHost137 :is(.net-chara-console137, .net-chara-toolbar137),
-html:root body:not(#_):not(#__) #versionCourseHost120 .course-toolbar107,
 html:root body:not(#_):not(#__) #versionMapHost125 .map-toolbar107 {
   border-radius: 14px !important;
   padding: 11px 15px !important;
@@ -3101,11 +3100,8 @@ html:root body:not(#_):not(#__) #versionCharacterHost137 .net-chara-filter-row13
   padding: 0 12px !important;
 }
 
-/* Course Mode (#versionCourseHost120 .course-toolbar107) Unified Controls */
-html:root body:not(#_):not(#__) #versionCourseHost120 .course-toolbar107 {
-  gap: 10px !important;
-  margin: 0 0 12px !important;
-}
+
+
 html:root body:not(#_):not(#__) #versionCourseHost120 .course-ver-tabs107 {
   padding: 4px !important;
   border-radius: 12px !important;
@@ -3120,43 +3116,6 @@ html:root body:not(#_):not(#__) #versionCourseHost120 .course-ver-tabs107 > .btn
   border-radius: 10px !important;
   line-height: 1 !important;
   margin: 0 !important;
-  box-sizing: border-box !important;
-}
-html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 {
-  display: grid !important;
-  grid-template-columns: 148px minmax(0, 1fr) auto !important;
-  gap: 8px !important;
-  align-items: center !important;
-  width: 100% !important;
-  min-width: 0 !important;
-}
-html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 :is(select, input[type="search"]) {
-  min-height: 36px !important;
-  height: 36px !important;
-  border-radius: 10px !important;
-  margin: 0 !important;
-  font-size: 12.5px !important;
-  box-sizing: border-box !important;
-}
-html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 select {
-  padding: 0 28px 0 10px !important;
-}
-html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 input[type="search"] {
-  padding: 0 12px !important;
-}
-html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 :is([data-course-custom], #customCourseBtn105, .btn) {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-height: 36px !important;
-  height: 36px !important;
-  padding: 0 14px !important;
-  border-radius: 10px !important;
-  margin: 0 !important;
-  font-size: 12.5px !important;
-  font-weight: 750 !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
   box-sizing: border-box !important;
 }
 
@@ -3273,7 +3232,6 @@ html:root body:not(#_):not(#__) #versionMapHost125 .map-toolbar107 input[type="s
     font-size: 12px !important;
   }
   html:root body:not(#_):not(#__) #versionCharacterHost137 :is(.net-chara-console137, .net-chara-toolbar137),
-  html:root body:not(#_):not(#__) #versionCourseHost120 .course-toolbar107,
   html:root body:not(#_):not(#__) #versionMapHost125 .map-toolbar107 {
     padding: 10px 11px !important;
     border-radius: 13px !important;
@@ -3300,18 +3258,6 @@ html:root body:not(#_):not(#__) #versionMapHost125 .map-toolbar107 input[type="s
     padding: 0 3px !important;
     font-size: clamp(9px, 2.8vw, 10.5px) !important;
     border-radius: 8px !important;
-  }
-  html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto !important;
-    gap: 6px !important;
-  }
-  html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 :is(select, input[type="search"], [data-course-custom], #customCourseBtn105, .btn) {
-    min-height: 34px !important;
-    height: 34px !important;
-    font-size: 12px !important;
-  }
-  html:root body:not(#_):not(#__) #versionCourseHost120 .course-filter-row107 :is([data-course-custom], #customCourseBtn105, .btn) {
-    padding: 0 10px !important;
   }
   html:root body:not(#_):not(#__) #versionMapHost125 .map-toolbar107 {
     display: flex !important;
@@ -3714,9 +3660,6 @@ html:root body:not(#_):not(#__) #comboQueryPanel107 :is(.combo-cmd-row107, .comb
     min-width: max-content;
     padding: 0 14px;
     white-space: nowrap;
-  }
-  html:root body:not(#_):not(#__) #communityPage .external-search108 {
-    flex: 2.2 1 150px !important;
   }
   html:root body:not(#_):not(#__) #communityPage .community-b30-range {
     justify-content: flex-start !important;
@@ -4727,7 +4670,7 @@ html:root body:not(#_):not(#__) #searchRow[hidden] {
   display: none !important;
 }
 html:root body:not(#_):not(#__) #searchRow #searchInput {
-  flex: 1 1 auto !important;
+  flex: 1 1 90px !important;
   min-width: 0 !important;
 }
 html:root body:not(#_):not(#__) #searchRow #quickOpInversionBtn146 {
@@ -4762,17 +4705,7 @@ html:root body:not(#_):not(#__) #filterPanel .op-inv-toggle146 small {
 }
 @media (max-width: 560px) {
   html:root body:not(#_):not(#__) #searchRow:not([hidden]) {
-    flex-wrap: wrap !important;
     gap: 6px !important;
-  }
-  html:root body:not(#_):not(#__) #searchRow #searchInput {
-    flex: 1 1 180px !important;
-  }
-  html:root body:not(#_):not(#__) #searchRow #quickOpInversionBtn146 {
-    flex: 0 0 auto;
-    min-height: 36px;
-    padding: 0 11px;
-    font-size: 12px;
   }
 }
 

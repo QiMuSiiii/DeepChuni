@@ -563,15 +563,11 @@ body #versionPage .trophy-card .tier-count {
   color: var(--ds-ink-2) !important;
   font-variant-numeric: tabular-nums;
 }
-body #versionPage .selected-title,
-body #versionPage .title-song {
+body #versionPage .selected-title {
   background: var(--ds-l2-bg) !important;
   border: 1px solid var(--ds-border-2) !important;
   border-radius: var(--ds-r-md) !important;
   box-shadow: var(--ds-shadow-2) !important;
-}
-body #versionPage .title-song .jacket {
-  border-radius: var(--ds-r-xs) !important;
 }
 
 /* --- 9. Calculator Page (#calculatorPage) — Delegated to unslop155.css Compact Workbench --- */
@@ -581,8 +577,6 @@ body #calculatorPage .calcinputs select {
   font-weight: 700;
 }
 
-/* --- 10. Community / Statistics Page (#communityPage) — Clean Table & Mobile Select Fix --- */
-body #communityPage .local-community-filters,
 body #communityPage .table-scroll {
   background: var(--ds-l2-bg) !important;
   border: 1px solid var(--ds-border-2) !important;
@@ -591,30 +585,6 @@ body #communityPage .table-scroll {
 }
 /* Mobile External Stats dropdowns: custom sleek chevron + balanced 4-column grid so "全分段" / "全部难度" / "全部等级" / "玩家数" NEVER clip */
 @media (max-width: 760px) {
-  body #communityPage .external-frow108 {
-    grid-template-columns: var(--sample-columns, minmax(0, 1.46fr) minmax(0, .87fr) minmax(0, 1.22fr) minmax(0, 1.05fr)) !important;
-    gap: 4px !important;
-  }
-  body #communityPage .external-frow108.external-frow-tools108 {
-    grid-template-columns: minmax(0, 1.32fr) minmax(55px, 0.88fr) minmax(79px, 1.02fr) auto !important;
-    gap: 4px !important;
-  }
-  body #communityPage .external-frow108 select {
-    appearance: none !important;
-    -webkit-appearance: none !important;
-    background-image: var(--ds-chevron), var(--ds-l3-grad) !important;
-    background-repeat: no-repeat, no-repeat !important;
-    background-position: right 3px center, 0 0 !important;
-    background-size: 7px 4px, 100% 100% !important;
-    padding: 0 11px 0 3px !important;
-    font-size: clamp(10px, 3.15vw, 11px) !important;
-    font-weight: 700 !important;
-    letter-spacing: -0.02em;
-  }
-  body #communityPage .external-frow108 label {
-    font-size: 10.5px !important;
-    color: var(--ds-ink-2) !important;
-  }
 }
 body[data-art-theme="mate"] #profilePage .insight-home h2,
 body[data-art-theme="mate"] #profilePage .insight-home h3 {
@@ -711,9 +681,8 @@ html:root body.lowmotion > header {
 /* L1 Panels & Floating Controls (zero blur, high-clarity crystal ceramic) */
 html:root body.lowmotion :is(
   nav.tabs,
-  #constantTools,
+  #constantTools:where(:not(.records-options-content88 > *)),
   #recordsOptions88,
-  #v105ScopeBar,
   #recordsTools,
   #comboQueryPanel107,
   #guestDemoTools,
@@ -731,9 +700,8 @@ html:root body.lowmotion :is(
 ),
 html:root body[data-art-theme="mate"].lowmotion :is(
   nav.tabs,
-  #constantTools,
+  #constantTools:where(:not(.records-options-content88 > *)),
   #recordsOptions88,
-  #v105ScopeBar,
   #recordsTools,
   #comboQueryPanel107,
   #guestDemoTools,
@@ -801,7 +769,6 @@ html:root body.lowmotion :is(
   .stat,
   .categorycard,
   .title-card,
-  .title-song,
   #versionPage .trophy-card,
   #versionPage .selected-title,
   #calculatorPage .calcpanel,
@@ -815,7 +782,6 @@ html:root body[data-art-theme="mate"].lowmotion :is(
   .stat,
   .categorycard,
   .title-card,
-  .title-song,
   #versionPage .trophy-card,
   #versionPage .selected-title,
   #calculatorPage .calcpanel,
@@ -1101,9 +1067,8 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
   }
   html:root body :is(
     nav.tabs,
-    #constantTools,
+    #constantTools:where(:not(.records-options-content88 > *)),
     #recordsOptions88,
-    #v105ScopeBar,
     #recordsTools,
     #comboQueryPanel107,
     #guestDemoTools,
@@ -1121,9 +1086,8 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
   ),
   html:root body[data-art-theme="mate"] :is(
     nav.tabs,
-    #constantTools,
+    #constantTools:where(:not(.records-options-content88 > *)),
     #recordsOptions88,
-    #v105ScopeBar,
     #recordsTools,
     #comboQueryPanel107,
     #guestDemoTools,
@@ -1156,7 +1120,6 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
     .stat,
     .categorycard,
     .title-card,
-    .title-song,
     #versionPage .trophy-card,
     #versionPage .selected-title,
     #calculatorPage .calcpanel,
@@ -1170,7 +1133,6 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
     .stat,
     .categorycard,
     .title-card,
-    .title-song,
     #versionPage .trophy-card,
     #versionPage .selected-title,
     #calculatorPage .calcpanel,
@@ -1704,11 +1666,8 @@ body[data-art-theme="paradiselost"] #communityPage :is(
   .community-participate-card,
   .community-participate-fold,
   .community-help-fold,
-  .local-community-filters,
   .local-sample-summary,
-  .feature-controls,
-  .external-filters108
-) {
+  .feature-controls) {
   background: rgba(24, 31, 44, 0.86) !important;
   border: 1px solid rgba(84, 198, 172, 0.26) !important;
   color: #d4e8ec !important;
@@ -2081,18 +2040,6 @@ html:root body[data-art-theme="paradiselost"] #profilePage .home-quick-bar .home
   border-color: rgba(96, 188, 255, 0.50) !important;
   color: #e4f4ff !important;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.36) !important;
-}
-html:root body[data-art-theme="paradiselost"] #versionPage .title-song b {
-  color: #e2f2f4 !important;
-}
-html:root body[data-art-theme="paradiselost"] #versionPage .title-song.is-done b {
-  color: #ffffff !important;
-}
-html:root body[data-art-theme="paradiselost"] #versionPage .title-song .title-state88 {
-  color: #93b4c0 !important;
-}
-html:root body[data-art-theme="paradiselost"] #versionPage .title-song.is-done .title-state88 {
-  color: #34f5b5 !important;
 }
 body[data-art-theme="paradiselost"] #profilePage .insight-home h2,
 body[data-art-theme="paradiselost"] #profilePage .insight-home h3,
@@ -2508,11 +2455,10 @@ body[data-art-theme="paradiselost"]:is(.mobile-render104, .webview-render101) :i
   .progressgrid,
   .categorycard,
   .title-card,
-  .title-song,
   .footer,
   .social-post100,
   nav.tabs,
-  #constantTools,
+  #constantTools:where(:not(.records-options-content88 > *)),
   #recordsOptions88,
   #recordsTools,
   #comboQueryPanel107,
@@ -2529,7 +2475,6 @@ body[data-art-theme="paradiselost"]:is(.mobile-render104, .webview-render101) :i
   .stat,
   .categorycard,
   .title-card,
-  .title-song,
   #calculatorPage .calcpanel,
   #calculatorPage .calc-search-panel
 ) {
@@ -2570,9 +2515,8 @@ html:root body[data-art-theme="paradiselost"].lowmotion #motionBtn {
 }
 html:root body[data-art-theme="paradiselost"].lowmotion :is(
   nav.tabs,
-  #constantTools,
+  #constantTools:where(:not(.records-options-content88 > *)),
   #recordsOptions88,
-  #v105ScopeBar,
   #recordsTools,
   #comboQueryPanel107,
   #guestDemoTools,
@@ -2606,7 +2550,6 @@ html:root body[data-art-theme="paradiselost"].lowmotion :is(
   .stat,
   .categorycard,
   .title-card,
-  .title-song,
   #versionPage .trophy-card,
   #versionPage .selected-title,
   #calculatorPage .calcpanel,
@@ -3020,85 +2963,16 @@ body[data-art-theme="paradiselost"] .statue-tile120 span {
 .version-course-host120 {
   margin-top: 12px;
 }
-.course-mastery-strip120 {
-  margin: 10px 0 12px;
-}
-.course-mastery-grid120 {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px;
-}
-.course-mastery-card120 {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  padding: 10px 8px 9px;
-  border-radius: 13px;
-  border: 1px solid var(--ds-border-2, rgba(138, 128, 198, 0.30));
-  background: var(--ds-l2-bg, rgba(255, 255, 255, 0.88));
-  color: var(--ds-ink);
-  cursor: pointer;
-  text-align: center;
-  box-shadow: var(--ds-shadow-2);
-  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
-}
-.course-mastery-card120:hover {
-  transform: translateY(-1px);
-  border-color: var(--ds-accent);
-}
-.course-mastery-card120.is-selected {
-  border-color: var(--ds-accent) !important;
-  box-shadow: 0 0 0 2px var(--ds-accent-ring, rgba(124, 58, 237, 0.28)), var(--ds-shadow-2) !important;
-}
-.course-mastery-card120.is-cleared {
-  border-color: rgba(16, 185, 129, 0.56);
-}
-.course-mastery-card120.is-locked .mastery-emblem120 {
-  opacity: 0.72;
-  filter: grayscale(0.28);
-}
-.mastery-emblem120 {
-  height: 32px;
-  width: calc(32px * 94 / 46);
-}
 .course-card-emblem120 {
   height: 24px;
   width: calc(24px * 94 / 46);
   margin-right: 4px;
 }
-.mastery-tier-name120 {
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.3px;
-  color: var(--ds-ink);
-}
-body[data-art-theme="paradiselost"] .course-mastery-card120 {
-  background: linear-gradient(155deg, rgba(26, 35, 50, 0.94) 0%, rgba(18, 24, 36, 0.92) 100%) !important;
-  border-color: rgba(84, 198, 172, 0.30) !important;
-  color: #eef7f6 !important;
-}
-body[data-art-theme="paradiselost"] .course-mastery-card120.is-cleared {
-  border-color: rgba(52, 245, 181, 0.62) !important;
-}
-body[data-art-theme="paradiselost"] .mastery-tier-name120,
-body[data-art-theme="paradiselost"] .mastery-count120 b {
-  color: #f4fbfa !important;
-}
-body.lowmotion :is(.home-class-emblem-btn120, .course-mastery-card120) {
+body.lowmotion :is(.home-class-emblem-btn120) {
   transition: none !important;
   transform: none !important;
 }
 @media (max-width: 760px) {
-  .course-mastery-grid120 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .mastery-emblem120 {
-    height: 28px;
-    width: calc(28px * 94 / 46);
-  }
   .home-level-cluster120,
   .home-level-cluster120 .home-level-row,
   .home-level-cluster120 #homeLevelValue {
@@ -3164,8 +3038,6 @@ html:root body[data-art-theme="paradiselost"] :is(
   #versionPage .selected-title-status > span,
   #versionPage .trophy-card .tier-count,
   #versionPage .title-help,
-  #versionPage .title-song small,
-  #versionPage .title-song em,
   .lb-my-notice-body107 p,
   .lb-list-head107,
   .compact-profile.possession-none .rating-label,
@@ -3210,9 +3082,6 @@ html:root body[data-art-theme="paradiselost"] .course-summary-bar107 .course-sum
   }
 }
 @media (max-width: 360px) {
-  .course-mastery-grid120 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .home-level-cluster120 {
     gap: 3px !important;
   }
@@ -3724,8 +3593,6 @@ html:root body #communityPage .community-tabs .btn.gold {
 
 /* 17.4 Frosted Tinted Filter Workbenches & Toolbars */
 html:root body #communityPage :is(
-  .external-filters108,
-  .local-community-filters,
   .community-query-bar,
   .community-participate-fold,
   .radar-toolbar105,
@@ -3736,11 +3603,6 @@ html:root body #communityPage :is(
   border: 1px solid rgba(114, 128, 224, 0.30) !important;
   border-radius: 15px !important;
   box-shadow: 0 8px 24px -12px rgba(42, 34, 96, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
-}
-html:root body #communityPage .external-filters108,
-html:root body #communityPage .local-community-filters {
-  padding: 11px 12px !important;
-  margin-bottom: 12px !important;
 }
 html:root body #communityPage .community-participate-fold {
   margin-bottom: 10px !important;
@@ -3982,8 +3844,6 @@ html:root body #gapRadarPanel105 .radar-metric108 {
 /* 17.9 MATE Theme Overrides for #communityPage (Sunburst Warm Amber Glass — Zero Cool-Purple) */
 html:root body[data-art-theme="mate"] #communityPage .community-tabs,
 html:root body[data-art-theme="mate"] #communityPage :is(
-  .external-filters108,
-  .local-community-filters,
   .community-query-bar,
   .community-participate-fold,
   .radar-toolbar105,
@@ -3996,12 +3856,6 @@ html:root body[data-art-theme="mate"] #communityPage :is(
 }
 html:root body[data-art-theme="mate"] #communityPage .community-tabs .btn:hover:not(.gold) {
   background: rgba(232, 126, 12, 0.12) !important;
-}
-html:root body[data-art-theme="mate"] #communityPage .community-tabs .btn.gold {
-  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%) !important;
-  border-color: rgba(251, 191, 36, 0.62) !important;
-  color: #ffffff !important;
-  box-shadow: 0 6px 16px -4px rgba(217, 119, 6, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.36) !important;
 }
 html:root body[data-art-theme="mate"] #communityPage .sample-avg126 .community-value.is-has-avg126 {
   color: #c2410c !important;
@@ -4053,8 +3907,6 @@ html:root body[data-art-theme="mate"] #gapRadarPanel105 .radar-metric108 {
 /* 17.10 PARADISE LOST Dark Smoked Obsidian Neon Overrides for #communityPage */
 html:root body[data-art-theme="paradiselost"] #communityPage .community-tabs,
 html:root body[data-art-theme="paradiselost"] #communityPage :is(
-  .external-filters108,
-  .local-community-filters,
   .community-query-bar,
   .community-participate-fold,
   .radar-toolbar105,
@@ -4417,43 +4269,6 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .account-danger-card127 :i
 /* PARADISE LOST Dark Obsidian Theme overrides for #recommendDialog */
 
 /* Mobile Responsive Layout for #recommendDialog */
-@media (max-width: 640px) {
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-}
 
 /* Shared page hierarchy. The game artwork, achievement colours and board materials
    belong to their respective components. Chrome around them follows the active theme. */
@@ -4539,7 +4354,7 @@ html:root body #communityPage .external-more {
   }
 }
 @media (max-width: 1023px) {
-  html:root body[data-art-theme] #communityPage :is(.section-title, .community-tabs, .local-community-filters,
+  html:root body[data-art-theme] #communityPage :is(.section-title, .community-tabs,
     .radar-toolbar105, .radar-table105, .local-sample-summary, .local-sample-pagination,
     .community-responsive-table tbody tr) {
     backdrop-filter: none !important;

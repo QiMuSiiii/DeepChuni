@@ -25,9 +25,16 @@ function restoreRecordControls88(){
  const csv=$('#exportBtn');if(csv&&settings.contains(csv)){csv.classList.remove('tool-menu-item');csv.classList.add('btn');($('#listHeader .listtools')||$('#listHeader')).append(csv);}
  const utility=$('#evolutionRecordTools');if(utility&&settings.contains(utility))utility.remove();settings.remove();
 }
+// Phones: search and sort share one row, and what else can be done with the list sits beside its count.
+function listControls(mobile){
+ const tools=$('#listHeader .listtools'),row=$('#searchRow'),sort=$('#sortSelect'),dir=$('#sortDirection'),inversions=$('#quickOpInversionBtn146');
+ if(!tools||!row||mobile===row.contains(sort))return;
+ if(mobile){row.append(sort,dir);tools.prepend(inversions);}else{tools.prepend(sort,dir);row.append(inversions);}
+}
 function recordControls87(){
  const inFoldViews=FOLD_QUERY_VIEWS88.has(tab),mobile=matchMedia('(max-width:760px)').matches;
  if(tab==='records'){
+  listControls(mobile);
   const tools=$('#recordsTools');
   if(tools){
    const best=bestRecordsView();
@@ -40,7 +47,7 @@ function recordControls87(){
    const rank=$('#rankingMode')?.closest('label'),exportButton=$('#exportScoreSheet87'),isSelectionMode=best&&rankingMode==='selection';if(exportButton)exportButton.hidden=!best||isSelectionMode;
    let levelButton=$('#exportLevelSheet99');if(!levelButton){levelButton=document.createElement('button');levelButton.id='exportLevelSheet99';levelButton.type='button';levelButton.className='btn';levelButton.textContent='导出定数表';levelButton.onclick=()=>openShareExport('table');}
    let opReportBtn=$('#exportOpReportBtn151');if(!opReportBtn){opReportBtn=document.createElement('button');opReportBtn.id='exportOpReportBtn151';opReportBtn.type='button';opReportBtn.className='btn';opReportBtn.textContent='导出 OP 图';opReportBtn.title='导出我的 OP / 分类 OP 进度长图';opReportBtn.onclick=()=>openShareExport('op-report',{opMode:'overview',full:typeof playerOPSelected==='function'?!playerOPSelected():false});}
-   const menuLevel=best&&menu;if(menuLevel){putInToolMenu(levelButton);putInToolMenu(opReportBtn);}else{restoreOutOfToolMenu(levelButton);restoreOutOfToolMenu(opReportBtn);}
+   const menuLevel=menu&&(best||mobile&&recordsView!=='all');if(menuLevel){putInToolMenu(levelButton);putInToolMenu(opReportBtn);}else{restoreOutOfToolMenu(levelButton);restoreOutOfToolMenu(opReportBtn);}
    let actions=tools.querySelector('.records-actions88');if(!actions){actions=document.createElement('div');actions.className='records-actions88';tools.append(actions);}
    const desired=[],filter=$('#mobileFilterBtn');
    if(rank){rank.className='records-scope88';rank.firstChild.textContent='分表 ';const select=rank.querySelector('select'),old=b50Selection?.bests?.length||0,fresh=b50Selection?.new_bests?.length||0,legacy=Number(constantVersion)<=22500;
@@ -60,7 +67,6 @@ function recordControls87(){
       if(!Number.isFinite(nextVer)||nextVer===Number(constantVersion))return;
       constantVersion=nextVer;
       if($('#constantVersion'))$('#constantVersion').value=String(nextVer);
-      if(typeof saveCloudPreferences105==='function')saveCloudPreferences105();
       changeQueryCatalog();
      };
     }
@@ -68,7 +74,7 @@ function recordControls87(){
     if(verSel&&verSel.value!==String(constantVersion))verSel.value=String(constantVersion);
     desired.push(verWrap);
    }
-   if(exportButton&&best&&!isSelectionMode)desired.push(exportButton);if(!menuLevel){desired.push(levelButton);desired.push(opReportBtn);}
+   if(exportButton&&best&&!isSelectionMode)desired.push(exportButton);if(!menuLevel){if(mobile)$('#listHeader .listtools').append(levelButton,opReportBtn);else desired.push(levelButton,opReportBtn);}
    if(actions.contains(filter))$('#filterPanel').before(filter);
    if([...actions.children].some((el,i)=>el!==desired[i])||actions.children.length!==desired.length)actions.replaceChildren(...desired);
    actions.classList.toggle('records-grade-actions99',!menuLevel);actions.classList.toggle('is-selection-mode151',isSelectionMode);actions.classList.remove('has-filter102');

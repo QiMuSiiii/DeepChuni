@@ -1,3 +1,130 @@
+# v413 · 当期课题排行榜与通关墙统一显示游戏玩家名
+
+2026-12-26，基于 v412。
+
+- 变更：
+  - **当期课题排行榜、活动中心通关墙与 QQ「课题榜」统一显示游戏玩家名**：`src/challenges-server.js` 的 `challengeWallPlayerSources()` 与 `challengeBoard()` 改为与 OP / Rating / 单曲 / 角色等级排行榜一致的数据源选取与玩家名优先级（排除 `manual` 源、优先国服主数据源，按「数据源自定义显示名 → 同步的游戏玩家名（`summary_meta` / `payload`）→ 网站账号显示名 → 用户名」回退），匿名或勾选隐藏昵称时仍按原规则显示角色匿名名且不泄露任何源名称。
+  - **回归测试补强**：在 `tests/challenge-leaderboard-board.mjs`、`tests/challenge-clear-wall-browser.mjs` 与 `tests/qqbot-challenge-board.mjs` 中补充同步玩家名、数据源自定义名称、`payload` 回退、私服/国服多源优先、未绑定回退及匿名隐私隔离断言。
+- 验证：
+  - `node scripts/build.mjs`、`node scripts/build-cloudflare.mjs`、`node scripts/package-selfhost.mjs`、`node scripts/verify-release.mjs`、`npm run dx:doctor`、`node scripts/debt-check.mjs` 全部通过；`challenge-leaderboard-board`、`challenge-leaderboard-avatar`、`challenge-leaderboard-privacy`、`qqbot-challenge-board`、`collectibles-shop-challenges`、`challenge-clear-wall-browser`、`challenge-leaderboard-browser` 全部通过。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站，同步合入 `dev` 后由 `Deploy Dev` 自动发布测试站。无数据库迁移，NoneBot 插件无需更新。
+- 已知限制：无新增。
+
+# v412 · 机器人新增「课题榜」图片
+
+2026-12-26，基于 v411。
+
+- 变更：
+  - **机器人新增「课题榜」**：发「课题榜」「课题排行」或「课题排行榜」，出一张图列出进行中的课题，每个课题写明曲目、定数、通关人数和前 10 名，最多 6 个课题；发「课题榜 1」或「课题榜 圣诞」看单个课题的前 50 名。已绑定的人会标出自己那一行，不在前 10 名时单独补在下面。所有主题都可用。
+  - **隐私沿用排行榜设置**：匿名、隐藏名字或头像、不参与排行的人，图里和网站榜单一致；匿名的人在群里查询时不标出自己，私聊才标。
+  - **中文字形**：这张图和图里的网站称号按简体字形出图；含假名的名字、称号和曲名仍用日文字形。
+  - 帮助图「和群友一起」里加了「看课题排行」。
+- 验证：
+  - 三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过。12 个主题都经机器人接口和独立渲染服务在本机出图，逐个量过文字和边框的坐标：没有出框、重叠，标签文字居中误差在 1px 内。新增 `tests/qqbot-challenge-board.mjs`，全部测试由 CI 运行。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站和出图服务。无数据库迁移。用 NoneBot 插件接入的机器人要等插件更新后才认得这条命令。
+- 已知限制：其他图片的中文仍可能出现日文字形，本版未改。
+
+# v411 · 演示数据 AJ 真实性校验与灯效分数对齐
+
+2026-12-26，基于 v410。
+
+- 变更：
+  - **演示数据强制 `ALL JUSTICE >= 1,009,500` 与灯效-分数联合生成**：重构 `src/refactor-domain.js` 演示档案生成流程，先由相关潜性能变量判定灯效（AJC / AJ / FC / Clear），再在对应灯效的真实物理区间内生成分数——所有 AJ 成绩严格落在 `[1,009,500, oneJ]` 并按谱面物量整数 Justice 量化，彻底消除此前 23 套演示档案中上万条低于 `1,009,500` 的不合理 AJ；非 AJC 成绩不再因高正偏差意外溢出成 `1,010,000` AJC，补齐 BAS/ADV/EXP 难度梯度（`BAS >= ADV >= EXP`）与虹底/虹极底高定数段分数真实分布。同步收紧历史兼容预设、WORLD'S END 演示成绩、最近 50 游玩及 `src/app.js` `demoAccountBase()` 的 AJ 下限。
+  - **回归测试加强**：`tests/demo46.mjs` 将 AJ 断言从 `>= 1,000,000` 收紧至 `>= 1,009,500`，并覆盖全 23 套预设（国/日服、含 WORLD'S END 与 `recents`）及 `demoAccountBase()`。
+- 验证：
+  - `node scripts/build.mjs`、`node scripts/build-cloudflare.mjs`、`node scripts/package-selfhost.mjs`、`node scripts/verify-release.mjs`、`npm run dx:doctor`、`node scripts/debt-check.mjs` 全部通过；`demo46`、`refactor`、`community48`、`insights45`、`evolution45`、`tools67`、`version48`、`demo-records-browser`、`official-plate-colors-browser` 通过，全量测试由 `DeepChuni CI` 运行。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站。无数据库迁移，NoneBot 插件无需更新。
+- 已知限制：无新增。
+
+# v410 · 资料卡的缎带和段位改用图标，乐曲成绩手机上第一首歌更早出现
+
+2026-12-25，基于 v409。
+
+- 变更：
+  - **编辑资料卡**：缎带和段位从下拉框改成游戏图标，直接排开；没有的底板、缎带、段位盖一层灰，不可选。水鱼和部分文件导入不提供段位，这时按其他已绑定数据源判断，都没有时全部可选；已保存的选择保留。目标 OP 的提示和几处说明改短，小字放大到 12px。
+  - **乐曲成绩**：手机上搜索和排序并成一行，「OP 倒挂」「导出定数表」「导出 OP 图」和总条数并成一行，第一首歌更早出现；看「删除曲」「最近游玩」时，两个导出按钮在「曲库」的「工具箱」里。「收起」移到「展开详情」原来的位置，同一处再点一下就收回，电脑上也一样。
+  - **谱面查看**：资料收成几行，只写总物量；难度和工具排成一行可以左右滑，载入成功后不再显示状态条，手机上能看到整个谱面区。
+  - **合并数据源的选框**：乐曲成绩和分类 OP 里加上名称「多个数据源」，手机上写明当前选项的意思，电脑上鼠标停留可见；和旁边的控件一样高、一样大，精简皮肤和「动效关」时不再多出灰底和套框。选项和合并规则不变。
+- 验证：
+  - 四项改动均由用户在本机逐项对照新旧效果后认可。三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过；新增乐曲成绩首屏的浏览器测试，更新资料卡、底板、谱面查看、OP 摘要和数据源选框的测试，全部测试由 CI 运行。
+  - 独立审查发现手机上从称号页查看未完成谱面时列表名被藏掉、含删除曲时条数和按钮重叠，均属实，已修正并补上测试。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站。无数据库迁移，NoneBot 插件无需更新。
+- 已知限制：无新增。
+
+# v409 · 单曲详情、角色故事在手机上更好读，深色主题里选中的按钮看得清
+
+2026-12-25，基于 v408。
+
+- 变更：
+  - **单曲详情**：往下滑时顶上留一条窄栏，写着歌名和难度定数，「关闭」就在这条栏里，不再盖住「排行榜」按钮和难度。
+  - **选中的页签和按钮**：单曲详情的页签、导出弹窗的「按等级」、MATE 主题的「外部数据」「下载 PNG」等，选中后统一用主题强调色作底，配这个主题能看清的字色；深色主题里不再是灰字压渐变、白字压亮绿亮黄。「下载 PNG」不再随所选的图片主题变色。
+  - **角色故事**：手机上角色收成一行，点「换角色」展开列表，选完自动收起；资料折叠，故事第一屏就开始，正文用深色、字大一号。电脑上列表仍在左边，资料默认展开。「在我的角色中展示」改叫「设为我的角色」。故事内容不变。
+- 验证：
+  - 三项改动均由用户在本机逐项对照新旧效果后认可。三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过；新增单曲详情窄栏和选中字色的浏览器测试，更新角色故事的测试，全部测试由 CI 运行。
+  - 独立审查发现窄栏出现后切换页签，新内容开头会被页签栏盖住，以及从别处再打开角色故事时角色列表仍摊开，均已修正；前者补了测试。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站。无数据库迁移，NoneBot 插件无需更新。
+- 已知限制：无新增。
+
+# v408 · 管理后台稳定性修复、登录提速与排版重构
+
+2026-12-25，基于 v407。
+
+- 变更：
+  - **修复管理后台「站点概览」频繁报错（`管理操作失败，请稍后重试`）**：`/api/admin/console/overview` 改为独立纯 SQL 聚合查询（覆盖索引统计数据源、SQL 汇总活跃/隐私/底板/样本状态）并接入 45 秒进程内缓存与并发合流，不再全表拉取 3.5 MB 用户/数据源 JSON 并在主线程执行数千次 `JSON.parse`；移除冷启动热路径上同步阻塞的 `PRAGMA` + `UPDATE users` 写锁操作；所有子查询与 `sampleChartCounts99` 均增加 D1 瞬态错误单次自动重试与独立降级保护（降级时返回清晰横幅提示而非整页 500）。
+  - **大幅提升后台登录与进入速度**：`scripts/prepare-admin73.mjs` 与 `scripts/dx-runtime.mjs` 为 `/admin/assets/style.css` 和 `/admin/assets/app.js` 自动注入内容哈希 `?v=` 并由 `admin-console.mjs` 启用 `public, max-age=31536000, immutable` 长期缓存（告别每次访问重下 ~650 KB 无缓存资源）；`/api/admin/console/account-login` 与 `/api/admin/console/login` 去重一次用户预查、通过 `ctx.waitUntil` 异步落库审计日志并直接返回会话数据；前端 `signedIn()` 改为立即解锁控制台骨架屏并与 `overview` 并行预取（消除登录卡死与失败二次重拉），同时优化 `buildAdminUsersDataset107` 仅提取 `$.leaderboard` 字段减少 3× 传输量。
+  - **重构美化管理后台排版与交互**：`src/admin73.html` / `src/admin73.css` / `src/admin73.js` 切换为克制的浅灰蓝操作台视觉体系，桌面端升级为分组左侧固定导航栏（总览 / 玩家与数据 / 社区与活动 / 运维与监控 + 统一线框图标），移动端自动折叠为单行横向滚动吸附导航条；概览页重构为「4 核心指标卡 + 非对称双栏（数据源比例分布条/底板/隐私 + 社区动态/快捷入口/运行自检与备份）」结构，移除全部内联样式以严格遵循 `style-src 'self'` CSP，并顺带减少 10 处 `!important` 样式债务。
+- 验证：
+  - 扩充 `tests/admin73.mjs` 验证版本化资源不可变缓存、登录直返会话以及模拟 `sample_charts` D1 故障时的优雅降级。
+  - 通过三端构建、`verify-release`、`dx:doctor`、`debt-check` 及 `admin73` / `admin74` / `admin87` / `admin95` / `read-cache99` / `visits97` / `admin-ops-api` / `mp-rooms-pacing-admin` / `admin73-browser` / `admin-account-browser` / `visits97-browser` / `social100-browser` / `challenges-browser` / `prod-activity-shop-browser` / `v243-partner-monitor` / `first-load-budget` 全套单测、浏览器回归与 1440px / 390px 截屏验收。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站。无数据库迁移，NoneBot 插件无需更新。
+- 已知限制：无新增。
+
+# v407 · 每个数据源独立记忆曲库与定数版本，并基于真实玩家统计重制演示数据
+
+2026-12-25，基于 v406。
+
+- 变更：
+  - **每个数据源独立绑定与持久化曲库和定数版本**：为每个已绑定数据源在服务端 `sources.preferences` 中独立记忆其曲库（`libraryRegion`）与定数版本（`constantVersion`）。首次绑定时按来源自动赋予默认口径：国服直连、落雪、水鱼默认国服曲库 + 国服定数（`cn` / `24527`），私服卡号（RinNET / ShiroNet / MuNET）与 JSON/CSV 导入等其余数据源默认日服曲库 + 日服定数（`jp` / `25500`），海外直连保持对应区服；用户在成绩页、B50 定数、收藏品进度或含删除曲开关切换后立即保存到该数据源，切源、刷新或换设备重新登录均自动恢复（个人资料编辑不覆盖已存曲库/定数）。
+  - **基于真实玩家实证统计重制演示数据**：参考站内 1,600 名真实玩家各分段群体统计、ChuniSupport/Chunirec 与混合拟合定数，为 3,462 张谱面构建去标识化的游玩热度、B30 推分权重、实测难度偏移与 AJ 友好度向量表（`scripts/build-demo-real-model.mjs`），重构全部演示档案的游玩覆盖率、分档分数/灯级分布、谱面物量物理约束（杜绝物理不可达分数与不合理 FC/AJ/AJC 倒挂）以及最近 50 场游玩记录（不再全为 WORLD'S END），使 15.8 / 16.0 / 17.1 及银/金/白金/虹/虹极底演示档案的 B50、OP%、高难魔王曲与低难度成绩均贴近真实玩家水平。
+- 验证：
+  - 新增端到端浏览器测试 `tests/source-catalog-preferences-browser.mjs` 验证全来源默认口径、逐源切换持久化、资料保存不覆写及跨设备零缓存重登恢复；扩充 `tests/demo46.mjs` 校验真实游玩分布、基础难度均分、魔王曲单调性与最近游玩构成。
+  - 通过三端构建、`verify-release`、`dx:doctor`、`debt-check` 及 `demo-records-browser`、`official-plate-colors-browser`、`regional-catalog-courses-browser`、`account-preferences-browser`、`shironet/munet/rinnet`、`annual-report-values-browser`、`plate-progress-browser` 等全套单测与浏览器回归。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站。无数据库迁移，NoneBot 插件无需更新。
+- 已知限制：无新增。
+
+# v406 · 课题通关墙统一显示最高达成档位称号并展示玩家底板
+
+2026-12-25，基于 v405。
+
+- 变更：
+  - **课题通关墙称号口径统一**：通关墙不再混用玩家个人佩戴的站内称号（此前未佩戴称号的玩家留白、佩戴圣诞称号的玩家在手机端横向压住档位文字），改为统一显示该玩家在本课题中**最高达成档位对应的站内称号**；若该档位本身未配置站内称号，依次回退至已获最高带称号档位或档位胶囊，不影响排行榜「当期课题」页签原有展示。
+  - **通关墙玩家底板与排版对齐排行榜**：通关墙各行按与排行榜完全一致的口径展示官方底板（银/金/白金/虹/虹极与无底板，沿用隐藏底板、匿名上榜和无数据源回退规则），并重排为双行网格（名次徽章 + 头像 + 昵称/达成档数 + 成绩，次行左称号右通关时间），适配全部经典亮暗主题、Clean 浅色/深色与 320px–1440px 多端视口，零遮挡零溢出。
+- 验证：
+  - 三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 全部通过（无新增 `!important` / `:not(#_)`）。
+  - 扩充 `tests/challenge-leaderboard-board.mjs` 覆盖最高档位称号解析与个人佩戴隔离，新增 `tests/challenge-clear-wall-browser.mjs` 实测 1440px/768px/390px/320px 及亮色、PARADISE LOST 暗夜与 Clean 浅色/深色主题下渲染与防重叠，并通过课题与排行榜全套回归测试与实机截屏复核。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站。无数据库迁移，NoneBot 插件无需更新。
+- 已知限制：无新增。
+
+# v405 · 绑定数据源、计算器、名片、段位和底板进度更好用，筛选点开就是全部选项
+
+2026-12-25，基于 v404。
+
+- 变更：
+  - **绑定数据源**：四种方式各占一行，点哪种展开哪种。直连先选「Wi-Fi 设置 / Clash / 小火箭」，只显示那一种的做法；电脑微信、日服国际服、链接打不开各有一条说明。上次用的方式会记在本机浏览器里，再打开直接回到那里。「复制代理地址」只复制服务器，不带端口。
+  - **计算器**：定数、分数和达成灯只填一次，同时显示单曲 Rating 和单谱 OP；反查改叫「要打多少分」。计算公式不变。
+  - **称号和底板的曲目**：每首一行，写明差多少分、还差 AJ 或没打过，可以只看没达成的。
+  - **底板进度**：三项条件各一行，写明要多少、现在多少、差多少；该底板不需要的条件不显示。
+  - **筛选**：统计数据、推分建议、好友查分和同分段对比的筛选，点开就把全部选项排开，不再用长下拉框；统计数据的每页条数移到表格下面。
+  - **段位认定**：六个徽章排成一行，点一个只看那一档；列表按段位分组，每个段位一行，点开看三首歌的成绩。
+  - **制作名片**：贴纸可以直接在卡片上拖动、缩放、旋转和删除，也可以伸出卡片边缘，和年度报告用同一套算法；滑块和方向键收进「精确调整」。没有动过贴纸的旧名片，导出的图片不变。
+  - **称号查询**：获得条件、日文原文和标签的字放大。
+- 验证：
+  - 九项改动均由用户在本机逐项对照新旧效果后认可。三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过；新增绑定方式、统计筛选和称号曲目的浏览器测试，更新计算器、底板、名片和段位的测试，全部测试由 CI 运行。
+  - 独立审查发现贴纸伸出横幅边缘后切到海报，可能整张落到卡片外、导出图里缺失，属实，已修正并补上测试。
+  - CI 发现没加过贴纸时，年度报告里拖不动照片框（拖动算法所在的分包还没加载），已把算法单独成文件，随年度报告一起加载。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站。无数据库迁移，NoneBot 插件无需更新。
+- 已知限制：无新增。
+
 # v404 · 企鹅装扮、角色库与导出定数表在手机上更好用，弹窗标题底色贴边
 
 2026-12-25，基于 v403。
