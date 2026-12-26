@@ -1337,7 +1337,7 @@ main{width:min(760px,100%);align-self:flex-start;background:var(--card);border:1
   ${cmdSections}
  </section>
 </div>
-</main><div class="qb-toast" id="qbToast" role="status"></div><script src="/qq-bot/client.js?v=398" defer></script></body></html>`;
+</main><div class="qb-toast" id="qbToast" role="status"></div><script src="/qq-bot/client.js?v=412" defer></script></body></html>`;
  return new Response(html,{headers:{...security,'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
 }
 

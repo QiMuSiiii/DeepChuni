@@ -156,7 +156,7 @@ try {
     assert.equal(rz.browserAlive, true);
     assert.equal(rz.protocolVersion, RENDER_PROTOCOL_VERSION);
     assert.deepEqual(rz.supportedProtocols, [...RENDER_SUPPORTED_PROTOCOLS]);
-    assert.equal(rz.supportedKinds.length, 14);
+    assert.equal(rz.supportedKinds.length, 15);
     assert.ok(rz.renderRevision && rz.renderRevision.length === 16);
 
     // Unsigned request must be rejected with 401
