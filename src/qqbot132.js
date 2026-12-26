@@ -359,6 +359,9 @@ function qq195AllowBareGroup(cleaned,cmd){
  if(['group_rank','group_op_rank','group_guess_rank','group_rank_opt'].includes(n)){
   return cmd;
  }
+ if(n==='challenge_board'){
+  return norm.length<=70&&!QQ195_BARE_CHAT_BLOCK.test(inp)?cmd:null;
+ }
  if(n==='group_song'){
   return inp&&norm.length<=70&&!QQ195_BARE_CHAT_BLOCK.test(inp)?cmd:null;
  }
@@ -630,6 +633,8 @@ function qq132Parse(value){
  if(/^(?:群猜歌榜|群猜歌周榜|猜歌周榜)$/i.test(content)){
   return {name:'group_guess_rank',input:''};
  }
+ const challengeBoardMatch=content.match(/^课题(?:排行榜|排行|榜)(?:\s*(\d{1,2}(?:\s[\s\S]*)?)|\s+(\S[\s\S]*))?$/);
+ if(challengeBoardMatch)return {name:'challenge_board',input:(challengeBoardMatch[1]||challengeBoardMatch[2]||'').trim()};
  const grpSongMatch199=content.match(/^(?:群单曲|群内单曲|群曲榜)\s+([\s\S]+)$/i);
  if(grpSongMatch199)return {name:'group_song',input:grpSongMatch199[1].trim()};
  const grpH2hMatch199=content.match(/^(?:踩头|对比|pk)(?:\s+([\s\S]*))?$/i);
@@ -1332,7 +1337,7 @@ main{width:min(760px,100%);align-self:flex-start;background:var(--card);border:1
   ${cmdSections}
  </section>
 </div>
-</main><div class="qb-toast" id="qbToast" role="status"></div><script src="/qq-bot/client.js?v=398" defer></script></body></html>`;
+</main><div class="qb-toast" id="qbToast" role="status"></div><script src="/qq-bot/client.js?v=412" defer></script></body></html>`;
  return new Response(html,{headers:{...security,'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
 }
 
@@ -3621,6 +3626,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
    ...(theme?{theme}:{})
   });
  }
+ if(name==='challenge_board')return challengeBoardCommand(env,event,input);
  if(name==='status')return '大肥鹅已连接 · '+BUILD_INFO.version;
  if(name.startsWith('game_')){
   if(groupCfg197?.gamesDisabled){

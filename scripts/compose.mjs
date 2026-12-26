@@ -283,6 +283,7 @@ const renderBundle=[
  await readSrc('level-export99.js'),
  await readSrc('profile-card-art.js'),
  renderCombo107,
+ await readSrc('site-trophy-render.js'),
  await readSrc('qqbot-help-commands.js'),
  await readSrc('qqbot-render150.js')
 ].join('\n');

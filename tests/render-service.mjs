@@ -29,7 +29,7 @@ const tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), 'dc-render-svc-test-'))
 try {
   // 1. Registry SSOT & cache rev token binding
   const kinds = listRenderKinds();
-  assert.equal(kinds.length, 14, 'Must register all 14 existing image kinds');
+  assert.equal(kinds.length, 15, 'Must register all 15 existing image kinds');
   assert.equal(RENDER_VALID_THEMES.length, 12, 'Must include all 11 official themes + mystery');
   assert.equal(validateRenderSpec({ kind: 'b50', theme: 'mystery', sheetCount: 200 }).ok, true);
   assert.equal(validateRenderSpec({ kind: 'b50', sheetCount: 201 }).ok, false);
@@ -156,7 +156,7 @@ try {
     assert.equal(rz.browserAlive, true);
     assert.equal(rz.protocolVersion, RENDER_PROTOCOL_VERSION);
     assert.deepEqual(rz.supportedProtocols, [...RENDER_SUPPORTED_PROTOCOLS]);
-    assert.equal(rz.supportedKinds.length, 14);
+    assert.equal(rz.supportedKinds.length, 15);
     assert.ok(rz.renderRevision && rz.renderRevision.length === 16);
 
     // Unsigned request must be rejected with 401

@@ -205,6 +205,20 @@ const RENDER_IMAGE_REGISTRY = Object.freeze({
   defaultTimeoutMs: 18000,
   maxTimeoutMs: 26000,
   cacheDeps: Object.freeze([])
+ }),
+ 'challenge-board': Object.freeze({
+  kind: 'challenge-board',
+  label: '课题排行榜',
+  requiresSource: false,
+  isLongImage: true,
+  needsCatalog: false,
+  needsTrophies: false,
+  cacheClass: 'none',
+  privacy: 'ephemeral',
+  retentionHours: 24,
+  defaultTimeoutMs: 20000,
+  maxTimeoutMs: 28000,
+  cacheDeps: Object.freeze([])
  })
 });
 

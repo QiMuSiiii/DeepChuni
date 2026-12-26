@@ -4,8 +4,8 @@ const QQ150_CONSTANT_PREFIX_MATE='qqbot-constants/full-v162/';
 const QQ209_FITTED_CONSTANT_PREFIX='qqbot-constants/fitted-v221/';
 const QQ150_CONSTANT_FILE=/^(?:cn|cn_all|jp|jp_all|intl|intl_all)-(?:10000|10500|11000|11500|12000|12500|13000|13500|14000|14500|15000|15500|20000|20500|21000|21500|22000|22500|23000|23026|24000|24500|24527|25000|25500)-(?:[1-9]|1[0-6])p?-(?:all|[0-4](?:_[0-4]){0,4})\.jpg$/;
 const QQ209_FITTED_CONSTANT_FILE=/^fit-(?:hyb|site|ext)-(?:cn|cn_all|jp|jp_all|intl|intl_all)-(?:(?:[1-9]|1[0-6])p?|WE)-(?:all|we|[0-4](?:_[0-4]){0,4})\.jpg$/;
-const QQ152_HELP_PREFIX='qqbot-help/v398/';
-const QQ233_MYSTERY_HELP_PREFIX='qqbot-help/v398m/';
+const QQ152_HELP_PREFIX='qqbot-help/v412/';
+const QQ233_MYSTERY_HELP_PREFIX='qqbot-help/v412m/';
 const QQ152_HELP_FILE=/^(?:xvx|mate|luminous|sun|new|paradiselost|crystal|amazon|star|air|origin|mystery)-(?:g|d)\.jpg$/;
 const QQ153_VERSION_PREFIX='qqbot-version/v156/';
 const QQ153_VERSION_PREFIX_MATE='qqbot-version/v162/';
@@ -38,7 +38,7 @@ function qq152HelpKey(name){
  return (name.startsWith('mystery-')?QQ233_MYSTERY_HELP_PREFIX:QQ152_HELP_PREFIX)+name;
 }
 function qq152HelpUrl(origin,name){
- return origin+'/api/qq-bot/help-image/'+name+'?v=398';
+ return origin+'/api/qq-bot/help-image/'+name+'?v=412';
 }
 function qq153VersionFile(spec){
  if(spec.kind!=='version-songs'||spec.theme)return null;
@@ -64,7 +64,7 @@ async function qq149Verify(env,token){
  if(!valid)throw new AppError('图片链接校验失败');
  let spec;try{spec=JSON.parse(qq149B64Decode(payload));}catch{throw new AppError('图片链接已损坏');}
  if(!(Number(spec.exp)>Date.now()))throw new AppError('图片链接已过期，请重新查询');
- const validKind=typeof isValidRenderKind==='function'?isValidRenderKind(spec.kind):['level','constants','b50','combo','op','category','song','song-chart','version-songs','version-trophy','help','game-lens','game-chartle','random-penguin'].includes(spec.kind);
+ const validKind=typeof isValidRenderKind==='function'?isValidRenderKind(spec.kind):['level','constants','b50','combo','op','category','song','song-chart','version-songs','version-trophy','help','game-lens','game-chartle','random-penguin','challenge-board'].includes(spec.kind);
  if(!validKind)throw new AppError('图片类型无效');
  return spec;
 }
@@ -236,7 +236,7 @@ async function qq232BuildRenderData(env,spec,reqMemo=null){
   }
   account={...effectiveAccount,scores:qq255CompactScores(effectiveAccount.scores)};
  }else{
-  const allowPublic=typeof isPublicRenderKind==='function'?isPublicRenderKind(spec.kind):['constants','song','song-chart','version-songs','help','game-lens','game-chartle','random-penguin'].includes(spec.kind);
+  const allowPublic=typeof isPublicRenderKind==='function'?isPublicRenderKind(spec.kind):['constants','song','song-chart','version-songs','help','game-lens','game-chartle','random-penguin','challenge-board'].includes(spec.kind);
   if(!allowPublic)throw new AppError('请先绑定并同步可用成绩');
   account={key:'qq-public',player:{name:'DeepChuni',friend_code:''},scores:[],preferences:{},region:spec.region||'cn',empty:false,time:Date.now()};
  }
@@ -293,6 +293,10 @@ async function qq232BuildRenderData(env,spec,reqMemo=null){
  if(spec.kind==='combo'){
   const ov222=await qq222LoadAliasOverrides(env,reqMemo);
   creatorOverrides=ov222?.creators||{items:{}};
+ }
+ if(spec.kind==='challenge-board'){
+  const {viewerId,...publicSpec}=spec;
+  return {spec:publicSpec,account,userTheme,challengeBoards:await challengeBoardRenderData(env,spec)};
  }
  return {spec,account,userTheme,...(songInfo?{songInfo}:{}),...(creatorOverrides?{creatorOverrides}:{})};
 }
@@ -489,7 +493,7 @@ function qq149ScopeCaption(spec){
  return regLabel+' · '+verDisplay;
 }
 function qq149Caption(spec){
- if(spec.kind==='help'||spec.kind==='random-penguin')return {title:'',content:''};
+ if(spec.kind==='help'||spec.kind==='random-penguin'||spec.kind==='challenge-board')return {title:'',content:''};
  const scopeCaption=qq149ScopeCaption(spec);
  if(spec.kind==='game-lens'){
   if(spec.reveal){

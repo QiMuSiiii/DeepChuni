@@ -216,6 +216,7 @@ async function renderViaRemoteService(env, preloadedData, opts = {}) {
   userTheme: preloadedData?.userTheme || '',
   ...(preloadedData?.songInfo ? { songInfo: preloadedData.songInfo } : {}),
   ...(preloadedData?.creatorOverrides ? { creatorOverrides: preloadedData.creatorOverrides } : {}),
+  ...(preloadedData?.challengeBoards ? { challengeBoards: preloadedData.challengeBoards } : {}),
   maxBytes,
   timeoutMs: budgetMs,
   ...(expectedAssetRev ? { expectedAssetRev } : {})

@@ -1058,8 +1058,8 @@ function drawTitle(canvas,id,options={}) {
    })
  }
  if(label){
-    const sans='"Noto Sans SC","Source Han Sans SC","Microsoft YaHei","PingFang SC",sans-serif';
-    const serif='"Noto Serif SC","Source Han Serif SC","Songti SC","Microsoft YaHei",serif';
+    const sans='"Noto Sans SC","Source Han Sans SC","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';
+    const serif='"Noto Serif SC","Source Han Serif SC","Songti SC","Microsoft YaHei","Noto Sans CJK SC",serif';
     const family=classic?serif:sans,wt=classic?900:850;
     let size=letterSize+(small?1:0),space=chars<=4?4.3:chars<=6?2.45:chars<9?1.3:.1;
     const prepare=()=>{g.font=wt+' '+size+'px '+family;if('letterSpacing'in g)g.letterSpacing=space+'px'};
@@ -1861,8 +1861,8 @@ function drawTitleTypography(ctx, state) {
   const badgeText = String(badge || '').trim();
   if (!label && !badgeText) return;
 
-  const sans = '"Noto Sans SC","PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif';
-  const serif = '"Noto Serif SC","Songti SC","STSong","Microsoft YaHei",serif';
+  const sans = '"Noto Sans SC","PingFang SC","Microsoft YaHei","Hiragino Sans GB","Noto Sans CJK SC",sans-serif';
+  const serif = '"Noto Serif SC","Songti SC","STSong","Microsoft YaHei","Noto Sans CJK SC",serif';
   const fontFamily = style.serif ? serif : sans;
   const weight = style.serif ? 900 : 800;
   const baseFontSize = W > 640 ? (small ? 33 : 35) : (small ? 31 : 33);
@@ -2819,8 +2819,8 @@ function drawGeminiShopTitle(canvas,sid,tier,text,options={}){
  }
 
  if(label){
-  const sans='"Noto Sans SC","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
-  const serif='"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","Microsoft YaHei",serif';
+  const sans='"Noto Sans SC","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+  const serif='"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","Microsoft YaHei","Noto Sans CJK SC",serif';
   const useSerif=art.serif&&!(sid===7&&tier===1);
   const family=useSerif?serif:sans,weight=useSerif?900:800;
   const baseSize=30.5,maxW=608-216,space=chars<=4?3.0:chars<=7?1.5:0.3;
@@ -3362,7 +3362,21 @@ function renderSiteTrophyHtml(it,{compact=false,dense=false}={}){
  return renderPrismSiteTrophy(spec,{compact,dense});
 }
 
+// Draws one site trophy on a canvas of its own, for pictures. Same resolution and artwork as renderSiteTrophyHtml.
+function drawSiteTrophyCanvas(it){
+ const spec=it&&resolveSiteTrophySpec(it);
+ if(!spec)return null;
+ const canvas=document.createElement('canvas');
+ // A canvas outside the page has no language, and Noto CJK then draws Japanese glyphs.
+ canvas.lang=/[\u3040-\u30ff]/.test(it.name||'')?'ja':'zh-CN';
+ if(spec.theme==='xmas')Object.assign(canvas.dataset,{xmasStyle:spec.xmasStyle,xmasTier:spec.xmasTier,xmasText:spec.xmasText});
+ else if(spec.theme==='shop-gm')Object.assign(canvas.dataset,{shopGm:spec.gmIndex,prismText:spec.prismText});
+ else Object.assign(canvas.dataset,{prismId:spec.prismId,prismTier:spec.prismTier,prismText:spec.prismText,...(spec.shopCgId?{shopCg:spec.shopCgId}:{})});
+ return (spec.theme==='xmas'?paintXmasCanvas(canvas):paintPrismCanvas(canvas))?canvas:null;
+}
+
 if(typeof window!=='undefined'){
+ window.drawSiteTrophyCanvas=drawSiteTrophyCanvas;
  window.dcCollectibleFxClass=dcCollectibleFxClass;
  window.resolveSiteTrophySpec=resolveSiteTrophySpec;
  window.renderSiteTrophyHtml=renderSiteTrophyHtml;
