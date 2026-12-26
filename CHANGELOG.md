@@ -1,3 +1,15 @@
+# v413 · 当期课题排行榜与通关墙统一显示游戏玩家名
+
+2026-12-26，基于 v412。
+
+- 变更：
+  - **当期课题排行榜、活动中心通关墙与 QQ「课题榜」统一显示游戏玩家名**：`src/challenges-server.js` 的 `challengeWallPlayerSources()` 与 `challengeBoard()` 改为与 OP / Rating / 单曲 / 角色等级排行榜一致的数据源选取与玩家名优先级（排除 `manual` 源、优先国服主数据源，按「数据源自定义显示名 → 同步的游戏玩家名（`summary_meta` / `payload`）→ 网站账号显示名 → 用户名」回退），匿名或勾选隐藏昵称时仍按原规则显示角色匿名名且不泄露任何源名称。
+  - **回归测试补强**：在 `tests/challenge-leaderboard-board.mjs`、`tests/challenge-clear-wall-browser.mjs` 与 `tests/qqbot-challenge-board.mjs` 中补充同步玩家名、数据源自定义名称、`payload` 回退、私服/国服多源优先、未绑定回退及匿名隐私隔离断言。
+- 验证：
+  - `node scripts/build.mjs`、`node scripts/build-cloudflare.mjs`、`node scripts/package-selfhost.mjs`、`node scripts/verify-release.mjs`、`npm run dx:doctor`、`node scripts/debt-check.mjs` 全部通过；`challenge-leaderboard-board`、`challenge-leaderboard-avatar`、`challenge-leaderboard-privacy`、`qqbot-challenge-board`、`collectibles-shop-challenges`、`challenge-clear-wall-browser`、`challenge-leaderboard-browser` 全部通过。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站，同步合入 `dev` 后由 `Deploy Dev` 自动发布测试站。无数据库迁移，NoneBot 插件无需更新。
+- 已知限制：无新增。
+
 # v412 · 机器人新增「课题榜」图片
 
 2026-12-26，基于 v411。

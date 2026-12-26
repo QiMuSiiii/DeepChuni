@@ -755,6 +755,12 @@ async function hydrateChallengeRewards(env,challenges,vault=null){
  for(const tier of tiers)tier.collectibles=tier.collectibleIds.map(id=>byId.get(id)).filter(Boolean);
 }
 
+function challengeWallPickText(...vals){
+ for(const value of vals){
+  if(typeof value==='string'&&value.trim())return value;
+ }
+ return null;
+}
 function challengeWallPickMetric(...vals){
  for(const value of vals){
   if(value===null||value===undefined||value==='')continue;
@@ -782,9 +788,11 @@ async function challengeWallPlayerSources(env,userIds){
  const [{maxOp:liveMaxOp},sourcesRes]=await Promise.all([
   typeof ensureCnStandardCatalog107==='function'?ensureCnStandardCatalog107(env).catch(()=>({maxOp:0})):Promise.resolve({maxOp:0}),
   env.DB.prepare(`SELECT s.id,s.user_id,s.provider,s.synced_at,u.active_source_id,
-  json_object('avatar',json_extract(s.preferences,'$.avatar'),'quickSyncPriority',json_extract(s.preferences,'$.quickSyncPriority'),
+  json_object('avatar',json_extract(s.preferences,'$.avatar'),'displayName',json_extract(s.preferences,'$.displayName'),
+   'quickSyncPriority',json_extract(s.preferences,'$.quickSyncPriority'),
    'trophyId',json_extract(s.preferences,'$.trophyId'),'trophyDisplay',json_extract(s.preferences,'$.trophyDisplay')) preferences,
   CASE WHEN json_extract(s.preferences,'$.avatarData') LIKE 'data:image/%;base64,%' THEN 1 ELSE 0 END custom_avatar,
+  CASE WHEN json_extract(s.summary_meta,'$.player.name') IS NULL THEN json_extract(s.payload,'$.player.name') END AS payload_player_name,
   COALESCE(json_extract(s.summary_meta,'$.player.characterId'),json_extract(s.payload,'$.player.character.id'),json_extract(s.payload,'$.player.characterId')) AS equipped_character_id,
   COALESCE(json_extract(s.summary_meta,'$.player.characterName'),json_extract(s.payload,'$.player.character.name')) AS character_name,
   CASE WHEN json_extract(s.summary_meta,'$.cnOp') IS NULL THEN json_extract(s.payload,'$.meta.cnOp') END AS payload_cn_op,
@@ -793,24 +801,27 @@ async function challengeWallPlayerSources(env,userIds){
   CASE WHEN json_extract(s.summary_meta,'$.cnRating') IS NULL THEN json_extract(s.payload,'$.meta.cnRating') END AS payload_cn_rating,
   s.summary_meta
   FROM sources s JOIN users u ON u.id=s.user_id
-  WHERE s.user_id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(userIds)).all()
+  WHERE s.user_id IN (SELECT value FROM json_each(?)) AND s.provider!='manual'`).bind(JSON.stringify(userIds)).all()
  ]);
  const byUser=new Map();
  for(const s of sourcesRes.results||[]){
   let meta={},pref={};
   try{meta=JSON.parse(s.summary_meta||'{}');}catch{}
   try{pref=JSON.parse(s.preferences||'{}');}catch{}
-  const item={...s,meta,pref,priority:pref?.quickSyncPriority?1:0,syncedAt:Number(s.synced_at)||0};
+  const foreignRegion=s.provider==='direct'&&/^(?:jp|intl)/.test(meta?.jsonCatalog||'')?meta.jsonCatalog:null;
+  const item={...s,meta,pref,foreignRegion,priority:pref?.quickSyncPriority?1:0,syncedAt:Number(s.synced_at)||0};
   if(!byUser.has(s.user_id))byUser.set(s.user_id,[]);
   byUser.get(s.user_id).push(item);
  }
+ const isPriv=typeof isPrivateCardProvider==='function'?isPrivateCardProvider:p=>p==='rinnet'||p==='shironet'||p==='munet';
  for(const userId of userIds){
   const list=byUser.get(userId)||[];
   if(!list.length)continue;
   const activeId=list[0].active_source_id;
   list.sort((a,b)=>(a.id===activeId?-1:b.id===activeId?1:0)||(b.priority-a.priority)||(b.syncedAt-a.syncedAt)||String(a.id).localeCompare(String(b.id)));
-  const s=list[0];
+  const s=list.find(x=>!isPriv(x.provider)&&!x.foreignRegion)||list[0];
   players.set(userId,{
+   name:challengeWallPickText(s.pref?.displayName,s.meta?.player?.name,s.payload_player_name),
    avatar:resolveLeaderboardSourceAvatarUrl(s,s.pref,s.meta),
    board:challengeWallBoardFromSource(s,Number(liveMaxOp)||0),
    ...leaderboardPlayerDetails(s.pref,s.meta?.player)
@@ -882,7 +893,7 @@ async function challengeBoard(env,challengeId,currentUser=null){
   const settings=privacy.get(r.user_id),anonymous=visibility==='anonymous';
   const equipped=publicCollectibleSlots(equipment.get(r.user_id),settings,visibility);
   const character=avatarById.get(settings?.avatarId)||avatarById.get(DEFAULT_AVATAR_ID);
-  const displayName=anonymous||settings?.hideName?(character?.name||'大肥鹅')+'【匿名】':r.display_name||r.username;
+  const displayName=anonymous||settings?.hideName?(character?.name||'大肥鹅')+'【匿名】':(challengeWallPickText(player?.name,r.display_name,r.username)||'玩家');
   const hideAvatar=anonymous||settings?.hideAvatar;
   const fallback=hideAvatar?(character?.id||DEFAULT_AVATAR_ID):null;
   const playerAvatar=hideAvatar?'/theme/'+encodeURIComponent(fallback)+'?head=1':(player?.avatar||'/theme/'+encodeURIComponent(DEFAULT_AVATAR_ID)+'?head=1');
