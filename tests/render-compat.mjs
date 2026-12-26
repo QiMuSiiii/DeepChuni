@@ -156,7 +156,16 @@ try {
     }
   };
 
-  // 1. Test ALL 14 image kinds + diverse themes + live creatorOverrides forwarding
+  const CHALLENGE_BOARD = {
+    no: 1, title: '祈りの課題 Set', startsAt: 1765252800000, endsAt: null, pickCount: 1, total: 2, own: null,
+    songs: [{ id: complexSong.id, difficulty: 3, title: complexSong.title, level: '15', constant: 15 }],
+    rows: [
+      { rank: 1, name: '祈☆鳥の詩', avatar: '/theme/avatar-blue-whale-reference?head=1', frame: '', board: 'rainbow', score: 1009900, tier: 'SSS+', trophy: { id: 'xmas-crimson-holly-6', type: 'site_trophy', name: 'Holy Illumination', plateTone: 'xmas-crimson-holly-6' }, isMe: true },
+      { rank: 2, name: '大肥鹅【匿名】', avatar: '/theme/avatar-blue-whale-reference?head=1', frame: '', board: 'none', score: null, tier: 'S', trophy: null, isMe: false }
+    ]
+  };
+
+  // 1. Test ALL 15 image kinds + diverse themes + live creatorOverrides forwarding
   const kindCases = [
     { name: 'b50-xvx', payload: { spec: { kind: 'b50', region: 'jp', version: 25000, theme: 'xvx' }, account } },
     { name: 'b50-mystery-customcard', payload: { spec: { kind: 'b50', mixed: true, mode: 'mixed50', sheetCount: 50, region: 'jp', version: 25000, theme: 'mystery' }, account } },
@@ -175,9 +184,11 @@ try {
     { name: 'help-mystery', payload: { spec: { kind: 'help', group: true, region: 'cn', version: 24527, theme: 'mystery' } } },
     { name: 'game-lens-new', payload: { spec: { kind: 'game-lens', jacket: complexSong.id, zoomPct: 30, cx: 0.5, cy: 0.5, clues: ['BPM 200', 'ORIGINAL'], theme: 'new' } } },
     { name: 'game-chartle-reveal', payload: { spec: { kind: 'game-chartle', reveal: true, won: true, attempts: 2, visibleMeasures: 4, songTitle: complexSong.title, songMeta: { title: complexSong.title, artist: complexSong.artist, jacket: complexSong.id, genre: complexSong.genre, versionName: 'X-VERSE-X', masLevel: '15', masConst: 15.0, bpm: complexSong.bpm || 200, masNotes: 2500, designer: 'Test' }, theme: 'xvx' } } },
+    { name: 'challenge-board-mate', expectedTotal: 2, payload: { spec: { kind: 'challenge-board', running: 1, detail: false, region: 'cn', version: 24527, theme: 'mate' }, challengeBoards: [CHALLENGE_BOARD] } },
     { name: 'random-penguin-xvx', expectedTotal: 7, payload: { spec: { kind: 'random-penguin', outfit: { wear: 2100001, head: 1200001, face: 1300001, skin: 1400001, item: 1500001, front: 1600001, back: 1700001 }, parts: [{ key: 'wear', label: '服装', en: 'WEAR', id: 2100001, name: 'Tシャツ「CHUNITHM」' }, { key: 'head', label: '头饰', en: 'HEAD', id: 1200001, name: 'ノーマル' }, { key: 'face', label: '脸部', en: 'FACE', id: 1300001, name: 'ノーマル' }, { key: 'skin', label: '鞋套', en: 'SKIN', id: 1400001, name: 'ノーマル' }, { key: 'item', label: '手持', en: 'ITEM', id: 1500001, name: 'ノーマル' }, { key: 'front', label: '前景', en: 'FRONT', id: 1600001, name: 'ノーマル' }, { key: 'back', label: '背景', en: 'BACK', id: 1700001, name: 'ノーマル' }], theme: 'xvx' } } }
   ];
 
+  // A board that reaches the page empty is refused, so this case also proves the service forwards challengeBoards.
   const coveredKinds = new Set();
   const coveredThemes = new Set();
   const report = [];

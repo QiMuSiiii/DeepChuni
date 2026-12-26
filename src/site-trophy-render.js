@@ -3362,7 +3362,19 @@ function renderSiteTrophyHtml(it,{compact=false,dense=false}={}){
  return renderPrismSiteTrophy(spec,{compact,dense});
 }
 
+// Draws one site trophy on a canvas of its own, for pictures. Same resolution and artwork as renderSiteTrophyHtml.
+function drawSiteTrophyCanvas(it){
+ const spec=it&&resolveSiteTrophySpec(it);
+ if(!spec)return null;
+ const canvas=document.createElement('canvas');
+ if(spec.theme==='xmas')Object.assign(canvas.dataset,{xmasStyle:spec.xmasStyle,xmasTier:spec.xmasTier,xmasText:spec.xmasText});
+ else if(spec.theme==='shop-gm')Object.assign(canvas.dataset,{shopGm:spec.gmIndex,prismText:spec.prismText});
+ else Object.assign(canvas.dataset,{prismId:spec.prismId,prismTier:spec.prismTier,prismText:spec.prismText,...(spec.shopCgId?{shopCg:spec.shopCgId}:{})});
+ return (spec.theme==='xmas'?paintXmasCanvas(canvas):paintPrismCanvas(canvas))?canvas:null;
+}
+
 if(typeof window!=='undefined'){
+ window.drawSiteTrophyCanvas=drawSiteTrophyCanvas;
  window.dcCollectibleFxClass=dcCollectibleFxClass;
  window.resolveSiteTrophySpec=resolveSiteTrophySpec;
  window.renderSiteTrophyHtml=renderSiteTrophyHtml;

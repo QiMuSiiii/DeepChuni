@@ -513,7 +513,8 @@ export async function createRenderService(opts = {}) {
             account: payload?.account || null,
             userTheme: payload?.userTheme || '',
             ...(payload?.songInfo ? { songInfo: payload.songInfo } : {}),
-            ...(payload?.creatorOverrides ? { creatorOverrides: payload.creatorOverrides } : {})
+            ...(payload?.creatorOverrides ? { creatorOverrides: payload.creatorOverrides } : {}),
+            ...(payload?.challengeBoards ? { challengeBoards: payload.challengeBoards } : {})
           };
 
           const { bytes, meta } = await pool.enqueue({

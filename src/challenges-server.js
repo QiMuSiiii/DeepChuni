@@ -849,7 +849,9 @@ function challengeWallTierTrophy(ch,completionRow,grantedTierIds=null){
  return null;
 }
 
-async function challengeClearWall(env,challengeId,currentUser=null){
+// The published board of one challenge, for the site's clear wall and the QQ picture. Every leaderboard privacy
+// setting is applied here. `ownName` is false when the current user is listed under a hidden name.
+async function challengeBoard(env,challengeId,currentUser=null){
  const {settings:privacy}=await leaderboardPrivacy(env);
  const mode=id=>leaderboardBoardMode(privacy.get(id),'challenge');
  const excluded=[...privacy.keys()].filter(id=>mode(id)==='off');
@@ -893,7 +895,66 @@ async function challengeClearWall(env,challengeId,currentUser=null){
    bestScore:r.best_score,firstClearAt:r.first_clear_at,bestUpdatedAt:r.best_updated_at,clearedTierCount:r.cleared_tier_count,
    highestTierId:r.tier_id||null,highestTierName:r.tier_name,highestTierTrophy,equipped};
  });
+ const own=currentUser?.id?privacy.get(currentUser.id):null;
+ return {challenge:ch,entries,ownName:mode(currentUser?.id)==='public'&&!own?.hideName};
+}
+async function challengeClearWall(env,challengeId,currentUser=null){
+ const {entries}=await challengeBoard(env,challengeId,currentUser);
  return json({ok:true,challengeId,entries},200,{'Cache-Control':'private, no-store, no-cache, must-revalidate','Vary':'Cookie'});
+}
+
+// QQ bot 「课题榜」: running challenges are numbered in the order of the site's list.
+const CHALLENGE_BOARD_OVERVIEW_ROWS=10,CHALLENGE_BOARD_DETAIL_ROWS=50,CHALLENGE_BOARD_MAX=6;
+async function runningChallenges(env,now=Date.now()){
+ await ensureChallengesSchema(env);
+ const rows=(await env.DB.prepare(`SELECT * FROM dev_challenges WHERE status='active' AND (starts_at IS NULL OR starts_at<=?) AND (ends_at IS NULL OR ends_at>?)
+  ORDER BY sort_order ASC,created_at DESC`).bind(now,now).all()).results||[];
+ return rows.map((row,i)=>({...parseChallengeRow(row),no:i+1}));
+}
+async function challengeBoardCommand(env,event,input){
+ if(!isChallengesEnabled(env))return '挑战课题功能暂未开放。';
+ const challenges=await runningChallenges(env);
+ if(!challenges.length)return '现在没有进行中的课题，有新课题时可以再来看。';
+ let theme='';
+ const query=String(input||'').replace(/(?:^|\s)(?:主题|theme)[:=]?\s*(\S+)/i,(all,name)=>{
+  theme=Object.hasOwn(QQ151_THEME_MAP,name.toLowerCase())?QQ151_THEME_MAP[name.toLowerCase()]:'';
+  return theme?' ':all;
+ }).trim();
+ let picked=challenges;
+ if(query){
+  const fold=text=>String(text||'').normalize('NFKC').toLowerCase().replace(/\s+/g,''),key=fold(query);
+  picked=/^\d{1,2}$/.test(query)?challenges.filter(ch=>ch.no===Number(query)):challenges.filter(ch=>fold(ch.title).includes(key));
+  if(!picked.length&&!/^\d+$/.test(query))picked=challenges.filter(ch=>fold(globalThis.DeepRichText.htmlToPlain(ch.description)).includes(key));
+  if(!picked.length)return ['没有找到这个课题。进行中的课题：',...challenges.map(ch=>`${ch.no}. ${ch.title}`),'发「课题榜 编号」查看。'].join('\n');
+ }
+ const viewer=await qq154LookupLinkMemo(env.DB,event).catch(()=>null);
+ return qq149ImageResult({
+  kind:'challenge-board',
+  boards:picked.slice(0,CHALLENGE_BOARD_MAX).map(({id,no})=>({id,no})),
+  running:challenges.length,
+  detail:Boolean(query)&&picked.length===1,
+  group:Boolean(event.group),
+  ...(viewer?.user_id?{viewerId:viewer.user_id}:{}),
+  region:'cn',version:24527,
+  ...(theme?{theme}:{})
+ });
+}
+// What the renderer needs to draw the picture. In a group the asker's own row is marked only when
+// it is listed under their real name; marking an anonymous row would reveal who it is.
+async function challengeBoardRenderData(env,spec){
+ const rowLimit=spec.detail?CHALLENGE_BOARD_DETAIL_ROWS:CHALLENGE_BOARD_OVERVIEW_ROWS;
+ const boards=await Promise.all(spec.boards.map(async({id,no})=>{
+  const {challenge,entries,ownName}=await challengeBoard(env,id,spec.viewerId?{id:spec.viewerId}:null);
+  if(!challenge)return null;
+  const showOwn=!spec.group||ownName;
+  const row=e=>({rank:e.rank,name:e.displayName,avatar:e.avatarUrl,frame:e.equipped?.avatar_frame?.assetUrl||'',board:e.board,score:e.bestScore,
+   tier:e.highestTierName,trophy:e.highestTierTrophy,isMe:showOwn&&e.isMe});
+  const own=showOwn?entries.find(e=>e.isMe&&e.rank>rowLimit):null;
+  return {no,title:challenge.title,startsAt:challenge.startsAt,endsAt:challenge.endsAt,pickCount:challenge.pickCount,
+   songs:challenge.songs.map(({id:songId,difficulty,title,level,constant})=>({id:songId,difficulty,title,level,constant})),
+   total:entries.length,rows:entries.slice(0,rowLimit).map(row),own:own?row(own):null};
+ }));
+ return boards.filter(Boolean);
 }
 
 async function listChallengesForPlayer(env,user){
