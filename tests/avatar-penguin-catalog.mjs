@@ -60,13 +60,14 @@ try {
   const pgBaseRes = await fetch(server.url + '/penguin-asset/base/hair?v=244');
   assert.equal(pgBaseRes.status, 200);
 
-  // Verify trophy guide includes post-10/8 quests
+  // Verify trophy guide includes post-10/8 quests and eligible original character names
   const tgRes = await fetch(server.url + '/asset/trophy-guide158');
   assert.equal(tgRes.status, 200);
   const tgData = await tgRes.json();
-  for (const tName of ['P丸様。', '僕3歳と言っていたんですけど、全然成人してます', 'Be my Valentine!', 'マガミ']) {
+  for (const tName of ['P丸様。', '僕3歳と言っていたんですけど、全然成人してます', 'Be my Valentine!']) {
     assert.ok(tgData.items.some(x => x.n === tName), `Missing post-10/8 trophy: ${tName}`);
   }
+  assert.ok((tgData.characterRule?.eligible?.['150'] || []).includes('マガミ'), 'Missing post-10/8 eligible character: マガミ');
 } finally {
   await server.close();
 }
