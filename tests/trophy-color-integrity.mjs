@@ -24,7 +24,15 @@ const mustMatch = [
   [9618, 'platina', undefined], // キャラ Lv.150 (was wrongly ultima)
   [9673, 'rainbow', undefined], // キャラ Lv.200 (was wrongly ultima)
   [10128, 'ultima', 'aj-ult'],  // ULTIMA AJ (was wrongly image)
-  [10571, 'platina', undefined] // Jade - 200days of Mate
+  [10571, 'platina', undefined], // Jade - 200days of Mate
+  [4207, 'platina', undefined], // 4th全勤王 (live LXNS updated to platina)
+  [9034412, 'platina', undefined], // Over the Rainbow †Mate PLUS†
+  [9034413, 'platina', undefined], // Beyond the Rainbow ††Mate PLUS††
+  [9034405, 'silver', undefined],  // 超かぐや姫！ 1/5
+  [9034406, 'platina', undefined], // 超かぐや姫！ 2/5
+  [9034407, 'platina', undefined], // 超かぐや姫！ 3/5
+  [9034408, 'platina', undefined], // 超かぐや姫！ 4/5
+  [9034409, 'platina', undefined]  // 超かぐや姫！ 5/5
 ];
 for (const [id, wantColor, wantGroup] of mustMatch) {
   const hit = byId.get(id);
@@ -40,8 +48,38 @@ for (const t of cat) {
   if (t.group === 'aj-ult') assert.equal(t.color, 'ultima', `ULTIMA AJ trophy #${t.id} (${t.name}) must be ultima`);
 }
 const guideFixed = new Map(guide.items.map(it => [it.n, it.r]));
-for (const [nm, want] of [['タコピーの原罪', 'silver'], ['しな×スパ', 'gold'], ['いつだって救われたいので…', 'platina'], ['Indigo - 300days of Mate', 'platina']]) {
+for (const [nm, want] of [
+  ['タコピーの原罪', 'silver'],
+  ['しな×スパ', 'gold'],
+  ['いつだって救われたいので…', 'platina'],
+  ['Indigo - 300days of Mate', 'platina'],
+  ['4th全勤王', 'platina'],
+  ['Over the Rainbow †Mate PLUS†', 'platina'],
+  ['Beyond the Rainbow ††Mate PLUS††', 'platina'],
+  ['『第四回 天下一音ゲ祭』 ファイナリスト', 'rainbow'],
+  ['『第五回 天下一音ゲ祭』 ファイナリスト', 'rainbow'],
+  ['頭の中に爆弾が！', 'silver'],
+  ['introductory chapter', 'silver'],
+  ['ONGEKI RATING MASTER', 'platina'],
+  ['『KING of Performai The 7th』 チャンピオン', 'image']
+]) {
   assert.equal(guideFixed.get(nm), want, `trophy-guide158 ${nm} rarity must be ${want}`);
+}
+for (const it of guide.items) {
+  if (it.id != null && byId.has(it.id)) {
+    assert.equal(it.r, byId.get(it.id).color, `trophy-guide158 #${it.id} (${it.n}) rarity must match catalog109`);
+  }
+}
+const intel = JSON.parse(fs.readFileSync(path.join(root, 'src/song-intel158.json'), 'utf8'));
+for (const bucket of Object.values(intel.chunks || {})) {
+  for (const [sid, entry] of Object.entries(bucket || {})) {
+    for (const tr of (entry?.trophies || [])) {
+      assert.ok(tr.r, `song-intel158 #${sid} (${tr.n}) must specify rarity`);
+      if (tr.id != null && byId.has(tr.id)) {
+        assert.equal(tr.r, byId.get(tr.id).color, `song-intel158 #${sid} trophy #${tr.id} (${tr.n}) rarity must match catalog109`);
+      }
+    }
+  }
 }
 
 // 3. Zero undecoded HTML entities across ALL src/*.json data files
@@ -84,6 +122,8 @@ assert.equal(silverNoCross?.color, 'silver', 'Explicit source color must NEVER b
 assert.notEqual(sandbox.resolveTrophyColor108({ name: 'ゲスの極み', color: '' }), 'rainbow');
 assert.notEqual(sandbox.resolveTrophyColor108({ name: '神っぽいな', color: '' }), 'rainbow');
 assert.equal(sandbox.resolveTrophyColor108({ name: 'CHUNITHM NEW ログイン300日達成！', color: '' }), 'rainbow');
+assert.equal(sandbox.resolveTrophyColor108({ id: 3115, name: '『KING of Performai 2020』 チャンピオン', color: 'image' }), 'rainbow');
+assert.equal(sandbox.resolveTrophyColor108({ name: 'KOP7th International ver. CHAMPION', color: 'special' }), 'rainbow');
 
 // 6. All 15 official CHUNITHM-NET honor_bg_* / honor_block_* classes & legacy AJ self-healing
 const songCatalog = JSON.parse(fs.readFileSync(path.join(root, 'src/catalog-24000.json'), 'utf8'));

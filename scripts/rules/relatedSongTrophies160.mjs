@@ -6,8 +6,10 @@ function clean(text) {
     .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/\s*\*\d+\b/g, '').replace(/\s*※$/, '').trim();
 }
 
-const nameKey = text => clean(text).normalize('NFKC').replace(/の試練を越えし者/g, 'の試練を超えし者')
-  .replace(/[\s・･.…「」『』!！?？]/g, '');
+const nameKey = text => clean(text).normalize('NFKC').toLowerCase()
+  .replace(/の試練を越えし者/g, 'の試練を超えし者')
+  .replace(/✕/g, '×')
+  .replace(/[\s\u3000・･.…⋯—―─━\-－~〜～'’"“”「」『』!！?？]+/g, '');
 
 export function routineSongAj(trophy, song) {
   if (nameKey(trophy.n) !== nameKey(song.title)) return false;

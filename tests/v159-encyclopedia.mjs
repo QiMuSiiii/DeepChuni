@@ -44,9 +44,23 @@ for (const [rank, names] of Object.entries(eligible)) {
   assert.ok(!names.includes('NAOKI'));
   assert.ok(guide.items.every(it => it.cj !== 'キャラクター『' + it.n + '』/キャラクターランク ' + rank + '/プレイ'));
 }
-assert.ok(guide.items.every(it => it.r !== 'ultima' && it.r !== 'black'));
+assert.ok(guide.items.every(it => it.r !== 'ultima' && it.r !== 'black' && it.r !== 'copper'));
+assert.ok(guide.items.every(it => !/※\d*$/.test(it.n)), 'No trophy guide title should retain trailing Wiki ※ marker');
+const guideIds = guide.items.filter(it => it.id != null).map(it => it.id);
+assert.equal(new Set(guideIds).size, guideIds.length, 'Official trophy IDs in guide must be unique');
 for (const title of ['人生のパートナー','真・神推し']) assert.ok(guide.items.some(it => it.n === title));
+assert.ok(guide.items.some(it => it.id === 1580 && it.n === ':-)'), 'Symbol-only trophy :-) (#1580) must be preserved');
+const cainTrials = guide.items.filter(it => /創始者 カイン.*試練/.test(it.n));
+assert.equal(cainTrials.length, 1, 'Trial trophy must be merged into one canonical entry');
+assert.equal(cainTrials[0].id, 9267);
+assert.equal(cainTrials[0].n, '『創始者 カイン』の試練を超えし者');
+assert.match(cainTrials[0].cz, /MASTER.*SSS\+/);
+assert.ok(eligible['150'].includes('エイリィ・紅牙・ストレジア') && eligible['150'].includes('神城 千華'));
+assert.ok(!eligible['150'].includes('かぐや') && !guide.items.some(it => it.n === 'かぐや' && it.c === 'chara'));
 assert.ok(guide.items.some(it => it.r === 'special' && it.n.startsWith('フェニックスドレス')));
-assert.ok(guide.items.some(it => it.r === 'special' && it.n.includes('KING of Performai')));
+assert.ok(guide.items.some(it => it.r === 'special' && /^KOP\d+th International ver\./.test(it.n)));
+assert.equal(guide.items.filter(it => it.r === 'image' && it.id > 0 && it.n.includes('KING of Performai')).length, 12);
+assert.ok(guide.items.some(it => it.r === 'rainbow' && it.n.includes('KING of Performai') && it.n.includes('(maimai)')));
+assert.ok(guide.items.some(it => it.r === 'platina' && it.n.includes('KING of Performai') && it.n.includes('(オンゲキ)')));
 assert.equal(guide.count, guide.items.length);
 console.log('Verified', ids.size, 'song IDs,', intel.index.count, 'index rows,', guide.count, 'guide entries and both eligibility lists.');
