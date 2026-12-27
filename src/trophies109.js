@@ -25,7 +25,7 @@ function reconcileSlotTrophy301(byId,t){
   const hit=byId.get(tid);
   if(hit){
    const color=hit.color||t.color||'normal';
-   return {...t,name:hit.name||t.name,color,group:hit.group||trophyGroup109({...hit,name:hit.name||t.name,color}),...(hit.art?{art:hit.art}:{})};
+   return {...t,id:hit.id,name:hit.name||t.name,color,group:hit.group||trophyGroup109({...hit,name:hit.name||t.name,color}),...(hit.art?{art:hit.art}:{})};
   }
  }
  return t;
@@ -89,6 +89,7 @@ function getTrophyCatalogIndex300(catalog){
   if(!t||t.name==null)continue;
   const idNum=Number(t.id);
   if(Number.isSafeInteger(idNum))byId.set(idNum,t);
+  if(Number.isSafeInteger(t.legacyId))byId.set(t.legacyId,t);
   const nk=String(t.name).normalize('NFKC').trim(),ck=nk.replace(/\s+/g,''),col=normCol(t.color||'normal');
   if(!byName.has(nk))byName.set(nk,t);
   if(!byNameList.has(nk))byNameList.set(nk,[]);

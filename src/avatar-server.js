@@ -36,6 +36,8 @@ async function avatarImageResponse(request,id,ctx,security,env={},opts={}){
  const mid=Boolean(!head&&opts?.mid);
  const item=avatarById.get(id);
  const isR2V244=Boolean(item?.r2V244===1);
+ // Keep saved avatar IDs stable when a previously unnumbered character gets HDD artwork.
+ const assetId=item?.r2AssetId||id;
  const isHddFull216=Boolean(!isR2V244&&item?.fullBodyR2==='v216');
  const isWikiFull212=Boolean(!isR2V244&&!isHddFull216&&item?.image&&item.image.includes('static.wikitide.net'));
  const isLxnsOnly212=Boolean(!isR2V244&&!isHddFull216&&item?.kind==='game'&&item?.image&&item.image.includes('assets2.lxns.net/chunithm/character/'));
@@ -47,10 +49,10 @@ async function avatarImageResponse(request,id,ctx,security,env={},opts={}){
   ?(id+(head?'#h244':mid?'#m244':'#f244'))
   :(head?(id+'#head'):(isHddFull216?(id+'#full216'):isWikiFull212?(id+'#wiki212'):id));
  const r2Key=isR2V244
-  ?(head?('public-assets/avatars-head-v244/'+id):mid?('public-assets/avatars-mid-v244/'+id):('public-assets/avatars-full-v244/'+id))
+  ?(head?('public-assets/avatars-head-v244/'+assetId):mid?('public-assets/avatars-mid-v244/'+assetId):('public-assets/avatars-full-v244/'+assetId))
   :(head?('public-assets/avatars-head-v2/'+id):(isHddFull216?('public-assets/avatars-full-v216/'+id):isWikiFull212?('public-assets/avatars-wiki-v212/'+id):('public-assets/avatars/'+id)));
  const altR2Key210=isR2V244
-  ?(head?('public-assets/avatars-head-v2/'+id):('public-assets/avatars-full-v216/'+id))
+  ?(assetId!==id?'public-assets/avatars-'+(head?'head':mid?'mid':'full')+'-v244/'+id:head?('public-assets/avatars-head-v2/'+id):('public-assets/avatars-full-v216/'+id))
   :(isLxnsOnly212?(head?('public-assets/avatars/'+id):('public-assets/avatars-head-v2/'+id)):null);
  const framingHeader=head?{'X-Avatar-Framing':'headshot'}:(mid?{'X-Avatar-Framing':'mid'}:{});
  const cacheCtl=isR2V244?'public,max-age=604800,immutable':'public,max-age=86400';
@@ -58,7 +60,7 @@ async function avatarImageResponse(request,id,ctx,security,env={},opts={}){
  const cached=avatarImageCache.get(memKey);if(cached&&Date.now()-cached.time<86400000)return make(cached);
  const cache=globalThis.caches?.default;
  const verTag=isR2V244?(head?'244-head':mid?'244-mid':'244-full'):(head?'138-head-v2':isHddFull216?'216-full-v1':isWikiFull212?'212-wiki-v2':'49');
- const cacheKey=new Request(new URL('/theme/'+encodeURIComponent(id)+'?avatar='+verTag,request.url));
+ const cacheKey=new Request(new URL('/theme/'+encodeURIComponent(assetId)+'?avatar='+verTag,request.url));
  if(cache){try{const hit=await cache.match(cacheKey);if(hit)return hit;}catch{}}
  if(env?.SOCIAL_IMAGES){
   try{

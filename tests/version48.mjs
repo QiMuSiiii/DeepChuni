@@ -18,23 +18,30 @@ const response=await worker.fetch(new Request('https://test.local/api/catalog/qu
 assert.equal(response.status,200);
 context.jp=await response.json();context.jp.meta.queryKey='jp:25500';
 run('baseCatalog=native;catalog=native;trophyData=trophies;queryCatalogCache.set("jp:25500",jp);');
-for(const [region,count] of [['cn',57],['jp',63]]){
+for(const [region,count] of [['cn',57],['jp',66]]){
  context.region=region;run('libraryRegion=region;');
  const all=run('activeVersionTrophies()');assert.equal(all.length,count);
  const names=new Set(all.map(t=>t.name.split(' of ')[1]));
  assert.equal(names.has('X-VERSE'),region==='jp');assert.equal(names.has('X-VERSE-X'),region==='jp');
- assert.equal(names.has('VERSE'),true);assert.equal(names.has('MATE'),false);
+ assert.equal(names.has('VERSE'),true);assert.equal(names.has('Mate'),region==='jp');
+ assert.equal(names.has('Mate PLUS'),false);
 }
 run('libraryRegion="jp";');
-for(const version of [24000,24500]){
+for(const version of [24000,24500,25000]){
  context.version=version;
- const group=run('activeVersionTrophies().filter(t=>t.id.startsWith?.("jp-progress-"+version))');
+ const group=version===25000?run('activeVersionTrophies().filter(t=>t.name.endsWith(" of Mate"))'):run('activeVersionTrophies().filter(t=>t.id.startsWith?.("jp-progress-"+version))');
  const expected=context.jp.songs.filter(s=>s.version===version&&!s.disabled);
  assert.equal(group.length,3);assert.ok(expected.length>40);
  for(const trophy of group){
   context.trophy=trophy;
+  if(version===25000){
+   const id={Spirit:10905,Tribute:10906,Legend:10907}[trophy.name.split(" ")[0]];
+   assert.equal(trophy.id,id);assert.equal(trophy.art,"trophy-"+id);assert.equal(trophy.region,"jp");
+   assert.match(run("versionTrophyArt(trophy)"),/<img class="trophy-sticker"/);
+  }else{
   assert.equal(trophy.progressOnly,true);assert.match(trophy.art,/^trophy-xversex?-(spirit|tribute|legend)$/);
   assert.match(run('versionTrophyArt(trophy)'),/<img class="trophy-sticker version-title-crop"/);
+  }
   const art=await worker.fetch(new Request('https://test.local/theme/'+trophy.art),{});
   assert.equal(art.status,200);assert.equal(art.headers.get('Content-Type'),'image/webp');assert.ok((await art.arrayBuffer()).byteLength>1000);
   assert.deepEqual(new Set(trophy.required[0].songs.map(s=>s.id)),new Set(expected.map(s=>s.id)));
@@ -60,11 +67,17 @@ assert.match(fields.get('#trophyProgress').innerHTML,/jp-progress-24500-legend/)
 assert.doesNotMatch(fields.get('#trophyProgress').innerHTML,/\/game-art\/trophy\/NaN/);
 assert.match(fields.get('#trophySongProgress').innerHTML,/BASIC–MASTER/);
 assert.match(fields.get('#trophySongProgress').innerHTML,/全难度/);
+run('trophyVersionName="Mate";renderVersionPage();');
+assert.match(fields.get('#trophyProgress').innerHTML,/trophy-10907/);
+assert.match(fields.get('#trophySongProgress').innerHTML,/全难度/);
+assert.doesNotMatch(fields.get('#trophySongProgress').innerHTML,/ULTIMA · 黑谱/);
+run('trophyVersionName="X-VERSE-X";');
 // The international region counts its own songs; some Japanese ones never reached it.
 const intl=await worker.fetch(new Request('https://test.local/api/catalog/query?region=intl&constantVersion=25000'),{});
 context.intl=await intl.json();context.intl.meta.queryKey='intl:25000';
 run('libraryRegion="intl";queryCatalogCache.set("intl:25000",intl);renderVersionPage();');
 assert.match(fields.get('#versionPage').innerHTML,/<option value="intl" selected>国际服/);
+assert.equal(run('activeVersionTrophies().length'),63);
 assert.match(fields.get('#trophySongProgress').innerHTML,/按国际服 MATE 曲库统计/);
 assert.deepEqual(new Set(run('activeVersionTrophies().find(t=>t.id==="jp-progress-24500-legend").required[0].songs.map(s=>s.id)')),
  new Set(context.intl.songs.filter(s=>s.version===24500&&!s.disabled).map(s=>s.id)));

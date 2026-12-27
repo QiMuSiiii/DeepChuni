@@ -196,6 +196,37 @@
     display: none;
   }
 
+  .map-art-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+    gap: 12px;
+    padding-block: 8px 16px;
+  }
+
+  .map-art-link {
+    display: grid;
+    max-width: 288px;
+    min-width: 0;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--ds-ink);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .map-art-link img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 576 / 228;
+    object-fit: contain;
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-subrail-bg);
+  }
+
+  .map-art-link[href^="/game-art/mate-plus/"] img {
+    aspect-ratio: 16 / 9;
+  }
+
   /* 段位认定 uses the same fold; its three songs stay beside the name. */
   .course-item > summary {
     flex-wrap: nowrap;

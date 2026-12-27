@@ -1106,5 +1106,17 @@
   "art-xverse-logo": {
     "file": "theme45/art-xverse-logo.png",
     "type": "image/png"
+  },
+  "trophy-10905": {
+    "file": "trophies/trophy-10905.webp",
+    "type": "image/webp"
+  },
+  "trophy-10906": {
+    "file": "trophies/trophy-10906.webp",
+    "type": "image/webp"
+  },
+  "trophy-10907": {
+    "file": "trophies/trophy-10907.webp",
+    "type": "image/webp"
   }
 }

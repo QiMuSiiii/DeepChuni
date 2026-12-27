@@ -367,7 +367,7 @@ async function init(){
   const useSingleCnBoot=libraryRegion==='cn'&&Number(constantVersion)===24527&&typeof fetchQueryCatalog==='function';
   const preloadQuery=typeof fetchQueryCatalog==='function'?fetchQueryCatalog(libraryRegion,constantVersion).catch(err=>{if(useSingleCnBoot)throw err;return null;}):Promise.resolve(null);
   const fastCatTask=useSingleCnBoot?Promise.resolve(null):api('/api/catalog?fast=1');
-  const [data,,trophiesRes,qData]=await Promise.all([fastCatTask,refreshSession(),api('/api/profile-trophies').catch(()=>null),preloadQuery]);
+  const [data,,trophiesRes,qData]=await Promise.all([fastCatTask,refreshSession(),api('/api/profile-trophies',{cache:'no-cache'}).catch(()=>null),preloadQuery]);
   const cnBaseFromQuery=useSingleCnBoot&&qData?{...qData,meta:{...qData.meta,version:Number(qData.meta?.availabilityVersion||24000),requestedVersion:Number(qData.meta?.availabilityVersion||24000)}}:null;
   catalog=useSingleCnBoot?cnBaseFromQuery:data;if(cnBaseFromQuery&&typeof baseCatalog!=='undefined')baseCatalog=cnBaseFromQuery;if(trophiesRes?.trophies)trophyData=trophiesRes.trophies;if(qData?.songs){queryCatalog=qData;queryBusy=false;queryError='';activeQueryKey=libraryRegion+':'+constantVersion;}
   makeCharts();setupFilters();if(tab==='all')tab='profile';/* 'all' until a tab is tapped */calculator();if(!document.body.dataset.controlsReady){installFeatureControls();document.body.dataset.controlsReady='1';}

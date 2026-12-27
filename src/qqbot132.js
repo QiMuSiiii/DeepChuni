@@ -3652,9 +3652,10 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   if(!parsed){
    return '用法 · 版本称号 <版本> [Legend/Tribute/Spirit] [紫/红/黄/绿/全难度] [国服/日服]\n例如：版本称号 origin ｜ 版本称号 verse tribute ｜ legend sun plus ｜ spirit 失乐园';
   }
-  if(parsed.ver.version>24500){
-   return `目前版本称号进度支持 ORIGIN ～ VERSE（国服）与 ORIGIN ～ X-VERSE-X（日服），暂不含 ${parsed.ver.label}。`;
+  if(parsed.ver.version>25000){
+   return `目前版本称号进度支持 ORIGIN ～ VERSE（国服）、ORIGIN ～ X-VERSE-X（国际服）与 ORIGIN ～ MATE（日服），暂不含 ${parsed.ver.label}。`;
   }
+  if(parsed.ver.version===25000&&parsed.region==='intl')return 'MATE 版本称号目前仅开放日服进度，请使用「版本称号 mate 日服」。';
   const player=await qq132Player(env,event,parsed.sourceSpec,{metaOnly:true});
   const sourceRegion=player?.data?.jsonCatalog||player?.data?.meta?.jsonCatalog;
   let targetRegion=parsed.region||(['jp','jp_all'].includes(sourceRegion)?'jp':'cn');

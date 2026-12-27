@@ -3741,7 +3741,7 @@ self.addEventListener('fetch',e=>{
    };
    const resolveTrophySlotPref297=async(idKey,dispKey)=>{
     const rawId=Object.hasOwn(pref,idKey)?(pref[idKey]!==null&&pref[idKey]!==''?Number(pref[idKey]):null):(previousPreferences[idKey]??null);
-    const nextId=Number.isFinite(rawId)?rawId:null;
+    const nextId=Number.isFinite(rawId)?(ownedTrophyCatalogById299().get(rawId)?.id??rawId):null;
     if(nextId===null||nextId===0)return {id:nextId,display:null};
     const unchanged=previousPreferences[idKey]!=null&&Number(previousPreferences[idKey])===nextId;
     if(unchanged){const prevDisp=previousPreferences[dispKey]||null;return {id:nextId,display:prevDisp&&typeof reconcileTrophyWithCatalog299==='function'?reconcileTrophyWithCatalog299(prevDisp,payload?.scores):prevDisp};}
@@ -4047,6 +4047,11 @@ self.addEventListener('fetch',e=>{
   if(['uni-chibi','avatar-blue-whale','avatar-starlight'].includes(id))return new Response('Not found',{status:404});
   const themeAliases={'irodori-sd-02':'irodori-sd-04','irodori-sd-01':'irodori-sd-03'};
   if(themeAliases[id])id=themeAliases[id];
+  const numericAvatar=/^character-(\d+)$/.exec(id);
+  if(numericAvatar&&!avatarById.has(id)){
+   const mapped=avatarByGameId.get(Number(numericAvatar[1]));
+   if(mapped?.r2AssetId===id)id=mapped.id;
+  }
   const a=THEME_ASSETS[id],download=u.searchParams.get('download')==='1',wantHead=u.searchParams.get('head')==='1'&&!download,wantMid=u.searchParams.get('mid')==='1'&&!download&&!wantHead;
   const avMeta244=typeof avatarById!=='undefined'?avatarById.get(id):null;
   if(wantHead){
@@ -4091,10 +4096,24 @@ self.addEventListener('fetch',e=>{
    return new Response(Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)),{headers:{...security,'ETag':etag,'Content-Type':a.type,'Cache-Control':cacheCtl}});
   }
  }
+ // Only serve indexed public sheets. These have no upstream numeric game-art ID.
+ const sheet=path.match(/^\/game-art\/mate-plus\/(CHU_UI_[A-Za-z0-9_]{1,70})$/);
+ if(sheet&&MAPS_DATA.interfaceArt?.some(a=>a.id===sheet[1])){
+  const obj=await env?.SOCIAL_IMAGES?.get('public-assets/game-art/mate-plus/'+sheet[1]);
+  if(!obj)return new Response('Not found',{status:404});
+  return new Response(obj.body||await obj.arrayBuffer(),{headers:{...security,'Content-Type':'image/webp','Cache-Control':'public,max-age=604800'}});
+ }
  const art=path.match(/^\/(jacket|game-art\/(character|trophy|plate|icon))\/(\d{1,7})$/);
  if(art?.[1]==='jacket')return await jacketResponse(request,art[3],ctx,env);
  if(art){
   const kind=art[2]||'jacket';
+  if(kind==='character'){
+   const avatar=avatarByGameId.get(Number(art[3]));
+   if(avatar?.r2AssetId){
+    const head=await avatarImageResponse(request,avatar.id,ctx,security,env,{head:true});
+    if(head?.ok)return head;
+   }
+  }
   if(kind==='trophy'){const bundled=THEME_ASSETS['trophy-'+art[3]];if(bundled){const a=bundled;return new Response(Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)),{headers:{...security,'Content-Type':a.type,'Cache-Control':'public,max-age=604800'}});}}
   const cache=globalThis.caches?.default,cacheKey=new Request(new URL('/game-art/'+kind+'/'+art[3],request.url).href);
   if(cache){try{const hit=await cache.match(cacheKey);if(hit)return hit;}catch{}}
