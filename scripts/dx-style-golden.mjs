@@ -225,6 +225,16 @@ export function snapshotStyles({ props, mask }) {
       const box = [round(r.left + sx), round(r.top + sy), round(r.width), round(r.height)].join(',');
       out[key] = masked ? { box, masked: true } : { tag: el.tagName.toLowerCase(), cls: typeof el.className === 'string' ? el.className.trim() : '', box, v: read(cs) };
       if (!masked) {
+        // Chromium sometimes reports 0px for a centered auto margin (#160).
+        // Compare the computed keyword and the actual box independently. Explicit
+        // margins still use resolved pixels, even when they match today's centering.
+        if (el.matches('main.wrap > .layout') && el.computedStyleMap) {
+          const style = el.computedStyleMap();
+          for (const prop of ['margin-left', 'margin-right']) {
+            const index = props.indexOf(prop);
+            if (index >= 0 && style.get(prop)?.value === 'auto') out[key].v[index] = intern('auto');
+          }
+        }
         for (const pseudo of ['::before', '::after', ...(el.tagName === 'DIALOG' && el.open ? ['::backdrop'] : [])]) {
           const ps = getComputedStyle(el, pseudo);
           if (pseudo === '::backdrop' || (ps.content !== 'none' && ps.content !== 'normal' && ps.display !== 'none')) out[key + pseudo] = { v: read(ps) };

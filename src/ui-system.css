@@ -84,6 +84,17 @@
 }
 
 @layer components {
+  /* Keep headings legible over scrolling artwork without changing row geometry. */
+  html:not([data-ui-style="clean"]) :is(#calculatorPage .calc-title-group > h2, #listHeader #listTitle) {
+    background-color: var(--ds-surface);
+    border-radius: 3px;
+    box-shadow: 0 0 0 3px var(--ds-surface);
+    color: var(--ds-ink);
+  }
+  html:not([data-ui-style="clean"]) #listHeader #listTitle small {
+    color: var(--ds-ink-2);
+  }
+
   /* --------------------------------------------------------------------------
      1. Workspace Heading & Primary Navigation Tabs
      -------------------------------------------------------------------------- */
