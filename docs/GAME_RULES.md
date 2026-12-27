@@ -129,7 +129,9 @@ VERSE 起 = (Best 30 旧曲 + New 20 新曲) ÷ 50，两框不重叠；旧曲新
 
 区服配置唯一来源：`REGION_PROFILES`。国服在公告日 07:00（UTC+8）上线，国际服在公告日 07:00（JST）上线，日服在导入数据后立即生效。曲库更新流程见 `docs/CATALOG_UPDATE.md`。
 
-国服版本进度只到 VERSE。国际服与日服另含 X-VERSE 与 X-VERSE-X，各按本区曲库统计。日服自 MATE PLUS 起可查询 MATE 三档称号（10905–10907）。仅统计 MATE 本代在收录的 BASIC 至 MASTER 谱面，排除 ULTIMA、WORLD'S END、删除曲和 MATE PLUS 新曲。Spirit 要求全部达到 S，Tribute 要求全部达到 SSS，Legend 要求全部达到 ALL JUSTICE，以上均含更高达成。Forever 系列另列于称号图鉴。历史六版定数选择维持不变。
+国服版本进度沿用国服称号清单，截止 VERSE。国际服与日服的所有版本均按本区当前在收录的 BASIC 至 MASTER 谱面统计，排除 ULTIMA、WORLD'S END、删除曲与停用谱面。按普通谱面的收录版本归属，谱面未标版本时才回退到曲目版本。例如 #242 Garakuta Doll Play (sasakure.UK clutter remix) 的普通谱面属于 MATE，早期的 WE #8024 单独记录。切换历史定数不改变版本称号的曲目范围。
+
+国际服称号进度截止 X-VERSE-X。日服自 MATE PLUS 起可查询 MATE 三档称号（10905–10907），不含 MATE PLUS 新曲。Spirit 要求全部达到 S，Tribute 要求全部达到 SSS，Legend 要求全部达到 ALL JUSTICE，以上均含更高达成。Forever 系列另列于称号图鉴。历史六版定数选择维持不变。
 
 版本称号的完成度按已同步成绩与称号条件估算，不代表玩家已获得该称号。当前佩戴的称号以同步到的玩家资料为准。
 

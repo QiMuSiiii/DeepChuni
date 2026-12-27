@@ -179,6 +179,7 @@
 
 ### 3. 版本牌子进度条件：`src/profile-trophies.json`
 - **用途**：仅在新增或调整版本制霸牌（`Spirit of ...` / `Tribute of ...` / `Legend of ...`）的收录曲目时修改。
+- **区服范围**：共用称号的静态曲目清单对应国服。日服和国际服的进度及导图由 `src/refactor-domain.js` 的 `versionProgressTrophies` 按各区在库普通谱面生成。更新日服专属称号的静态清单时，以 BASIC 至 MASTER 的谱面版本为准，不能只看歌曲版本。用 `node tests/version48.mjs` 逐谱比对，用 `node tests/mate-plus-collection.mjs` 核验 MATE 基础清单。
 - **格式**：编辑 `trophies` 数组中的对应对象：
 
 ```json

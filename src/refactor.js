@@ -1531,13 +1531,14 @@ function versionProgressSource(){
  const base=plateRegionBase();
  if(base==='cn')return baseCatalog||catalog;
  const cached=key=>queryCatalogCache.get(key)||(queryCatalog?.meta?.queryKey===key?queryCatalog:null);
- return cached(base+':'+defaultConstantVersion(base))||cached(base+':25000');
+ return cached(base+':'+defaultConstantVersion(base));
 }
 function ensureVersionProgressSource(){
  const base=plateRegionBase(),version=defaultConstantVersion(base);
- if(base==='cn'||queryCatalogCache.has(base+':'+version)||versionCatalogPending||versionCatalogError)return;
+ if(base==='cn'||versionProgressSource()||versionCatalogPending||versionCatalogError)return;
  versionCatalogPending=fetchQueryCatalog(base,version).catch(error=>{if(plateRegionBase()===base)versionCatalogError=error.message;}).finally(()=>{
   versionCatalogPending=null;if(tab==='versions')renderVersionPage();
+  else if(tab==='profile'&&current&&homeTitleGoalId()!=null)renderHomeNextGoals();
  });
 }
 let versionTrophyCatalog=null,versionPlayerSnapshot=null;
