@@ -344,6 +344,12 @@ async function captureState(side, state, mask, shotFile) {
   const reached = !state.ready || await page.evaluate((sel) => !!document.querySelector(sel), state.ready);
   // The clock stays paused from here to the screenshot, so the frozen text is not rewritten.
   if (FREEZE_TEXT.length) await page.evaluate((sel) => { for (const el of document.querySelectorAll(sel)) el.textContent = el.textContent.replace(/\d/g, '0'); }, FREEZE_TEXT.join(','));
+  // Animation finalization and text masking can invalidate auto margins (#160).
+  // Flush layout and let Chromium commit the frame before reading resolved values.
+  await page.evaluate(async () => {
+    void document.documentElement.offsetWidth;
+    await window.__sgFrame(2);
+  });
   // Serialised in the page and passed on as one string: Playwright's structured transfer of the
   // object (hundreds of thousands of values) would cost this process a few hundred MiB.
   const snap = await page.evaluate(`JSON.stringify((${snapshotStyles})(${JSON.stringify({ props: PROPS, mask })}))`);
