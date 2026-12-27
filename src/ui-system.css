@@ -104,7 +104,7 @@
     gap: 0 24px;
   }
 
-  .map-item {
+  :is(.map-item, .map-art-gallery) {
     min-width: 0;
     border-top: 1px solid var(--ds-border-2);
   }
@@ -118,7 +118,7 @@
     padding-bottom: 8px;
   }
 
-  .map-item > summary {
+  :is(.map-item, .map-art-gallery) > summary {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -129,11 +129,11 @@
     cursor: pointer;
   }
 
-  .map-item > summary::-webkit-details-marker {
+  :is(.map-item, .map-art-gallery) > summary::-webkit-details-marker {
     display: none;
   }
 
-  .map-item > summary::after {
+  :is(.map-item, .map-art-gallery) > summary::after {
     content: "";
     flex: none;
     width: 6px;
@@ -144,17 +144,17 @@
     transform: rotate(45deg);
   }
 
-  .map-item[open] > summary::after {
+  :is(.map-item, .map-art-gallery)[open] > summary::after {
     margin-bottom: -3px;
     transform: rotate(225deg);
   }
 
-  .map-item > summary > span {
+  :is(.map-item, .map-art-gallery) > summary > span {
     flex: 1;
     min-width: 0;
   }
 
-  .map-item > summary b {
+  :is(.map-item, .map-art-gallery) > summary b {
     display: block;
     color: var(--ds-ink);
     font-size: 14px;
@@ -163,7 +163,7 @@
     overflow-wrap: anywhere;
   }
 
-  .map-item > summary small {
+  :is(.map-item, .map-art-gallery) > summary small {
     color: var(--ds-ink-2);
     font-size: 12px;
     line-height: 1.5;
@@ -386,7 +386,7 @@
     white-space: nowrap;
   }
 
-  .map-item > h5 {
+  :is(.map-item, .map-art-gallery) > h5 {
     display: flex;
     justify-content: space-between;
     margin: 0;

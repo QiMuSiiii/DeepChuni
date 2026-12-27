@@ -1439,7 +1439,7 @@ function mapArtLink(item,kind){
 function mapArtGallery({namePlates,interfaceArt}){
  const groups=[['plate','姓名框',namePlates],['mate-plus','界面图集',interfaceArt]].filter(([, ,items])=>items?.length);
  if(!groups.length)return '';
- return `<details class="map-item map-art-gallery"><summary><span><b>MATE PLUS 收藏图鉴</b><small>${groups.map(([,label,items])=>label+' '+items.length).join(' · ')}</small></span></summary>${groups.map(([kind,label,items])=>`<h5>${label}</h5><div class="map-art-grid">${items.map(item=>mapArtLink(item,kind)).join('')}</div>`).join('')}</details>`;
+ return `<details class="map-art-gallery"><summary><span><b>MATE PLUS 收藏图鉴</b><small>${groups.map(([,label,items])=>label+' '+items.length).join(' · ')}</small></span></summary>${groups.map(([kind,label,items])=>`<h5>${label}</h5><div class="map-art-grid">${items.map(item=>mapArtLink(item,kind)).join('')}</div>`).join('')}</details>`;
 }
 
 function renderMapExplorerInto107(container,opts={}){
