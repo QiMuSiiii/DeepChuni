@@ -432,10 +432,15 @@ function homeTitleRemainingText(entries){
 }
 function homeTitleGoalHtml(all){
  if(!trophyData?.length)return '';
- const selected=homeTitleGoalId(),chosen=selected==null?null:trophyData.find(t=>Number(t.id)===selected);
+ const selected=homeTitleGoalId(),regional=plateRegionBase()!=='cn';
+ if(selected!=null&&regional&&!versionProgressSource()){
+  ensureVersionProgressSource();
+  return `<aside class="home-title-goal is-empty"><p class="home-title-hint" role="status">${versionCatalogError?'称号曲库暂时无法读取':'正在读取称号进度…'}</p></aside>`;
+ }
+ const chosen=selected==null?null:activeVersionTrophies().find(t=>Number(t.id)===selected);
  if(!chosen||(chosen.region&&chosen.region!==plateRegionBase()))return `<aside class="home-title-goal is-empty"><p class="home-title-hint"><span>未设置称号目标</span><button class="home-title-more" type="button" data-home-title-open="">去「收藏品进度」设置</button></p></aside>`;
  const head=`<div class="home-title-head"><span>称号目标</span><button class="home-title-more" type="button" data-home-title-open="${chosen.id}">更换</button></div>`;
- const goal={t:chosen,p:titleAchievement(chosen,all)};
+ const goal={t:chosen,p:regional?versionAchievement(chosen):titleAchievement(chosen,all)};
  const {t,p}=goal,pct=p.total?Math.round(p.complete/p.total*1000)/10:0;
  const todo=p.entries.filter(e=>!e.achieved).map(e=>({e,n:homeTitleEntryNeed(e)})).sort((a,b)=>((Number(b.e.constant)||0)-(Number(a.e.constant)||0))||(b.e.level_index-a.e.level_index)||(a.n.gap-b.n.gap)).slice(0,5);
  const summary='<span>'+(p.achieved?'已全部达成':homeTitleRemainingText(p.entries))+'</span>';

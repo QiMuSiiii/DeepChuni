@@ -3658,7 +3658,8 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   if(parsed.ver.version===25000&&parsed.region==='intl')return 'MATE 版本称号目前仅开放日服进度，请使用「版本称号 mate 日服」。';
   const player=await qq132Player(env,event,parsed.sourceSpec,{metaOnly:true});
   const sourceRegion=player?.data?.jsonCatalog||player?.data?.meta?.jsonCatalog;
-  let targetRegion=parsed.region||(['jp','jp_all'].includes(sourceRegion)?'jp':'cn');
+  let targetRegion=parsed.region||parseLibraryRegion164(sourceRegion).base;
+  if(parsed.ver.version===25000&&!parsed.region)targetRegion='jp';
   if(parsed.ver.version>=24000&&targetRegion==='cn'){
    if(parsed.region==='cn')return `国服版本称号进度目前仅开放至 VERSE；查询 ${parsed.ver.label} 称号进度请改为日服（例如「版本称号 ${parsed.ver.label.toLowerCase()} 日服」）。`;
    targetRegion='jp';
@@ -3672,7 +3673,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
    trophyTier:parsed.trophyTier,
    songVersion:parsed.ver.version,
    viewDiff:parsed.viewDiff,
-   region:targetRegion==='intl'?'jp':targetRegion,
+   region:targetRegion,
    version:constVer,
    sourceId:String(player?.id||''),
    ...(player?.mergeStrategy?{mergeStrategy:player.mergeStrategy,mergeSourceIds:player.mergeSourceIds}:{}),

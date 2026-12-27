@@ -148,7 +148,7 @@ const RENDER_IMAGE_REGISTRY = Object.freeze({
   retentionHours: 24,
   defaultTimeoutMs: 25000,
   maxTimeoutMs: 35000,
-  cacheDeps: Object.freeze(['catalog-24000', 'deleted-songs-jp', 'region-availability164', 'profile-trophies'])
+  cacheDeps: Object.freeze(['catalog-24000', 'deleted-songs-jp', 'region-availability164', 'history-snapshots', 'profile-trophies'])
  }),
  help: Object.freeze({
   kind: 'help',

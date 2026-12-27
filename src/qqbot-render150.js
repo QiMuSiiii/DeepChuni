@@ -1703,13 +1703,13 @@ async function qq164BrowserVersionTrophy(spec,region,version,resolvedTheme){
    else if(Array.isArray(td))trophyData=td;
   }catch{}
  }
- const verRegion=region==='cn'?'cn':'jp';
+ const verRegion=parseLibraryRegion164(region).base;
  const trophies=typeof versionProgressTrophies==='function'?versionProgressTrophies(trophyData||[],queryCatalog,verRegion):[];
  const tier=String(spec.trophyTier||'Legend');
  const verName=String(spec.trophyVersionName||'ORIGIN');
  const fullName=tier+' of '+verName;
  const trophy=trophies.find(t=>t.name.toLowerCase()===fullName.toLowerCase());
- if(!trophy)throw Error(`未找到 ${fullName} 称号进度（当前曲库：${region==='cn'?'国服':'日服'}）`);
+ if(!trophy)throw Error(`未找到 ${fullName} 称号进度（当前曲库：${shareExportRegionLabel108(region)}）`);
 
  const progress=typeof titleAchievement==='function'?titleAchievement(trophy,rows):null;
  if(!progress||!progress.entries.length)throw Error(`${fullName} 在当前曲库暂无要求谱面`);

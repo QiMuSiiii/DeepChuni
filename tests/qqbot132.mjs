@@ -426,6 +426,12 @@ try{
  assert.equal(await command('legend mate'),'日服 · MATE PLUS');
  assert.equal(env.__lastRenderSpec?.trophyVersionName,'MATE');
  assert.equal(env.__lastRenderSpec?.songVersion,25000);
+ assert.equal(env.__lastRenderSpec?.region,'jp');
+ assert.equal(await command('spirit verse 国际服'),'国际服 · MATE');
+ assert.equal(env.__lastRenderSpec?.kind,'version-trophy');
+ assert.equal(env.__lastRenderSpec?.region,'intl');
+ assert.equal(env.__lastRenderSpec?.version,25000);
+ assert.match(await command('legend mate 国际服'),/仅开放日服/);
  assert.equal(await command('ds 14+ 国际服'),'国际服 · MATE');
  assert.equal(env.__lastRenderSpec?.kind,'constants');
  assert.equal(await command('help 主题:air'),undefined);
