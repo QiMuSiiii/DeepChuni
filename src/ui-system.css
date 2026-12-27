@@ -5543,6 +5543,13 @@
     filter: blur(2px);
   }
 
+  /* The progress card has a fixed height. Keep its mask and face in the same contain box. */
+  .ver-trophy-fx108.ver-fx-sticker[style*="--ver-mask"]::before,
+  .ver-trophy-fx108.ver-fx-sticker .ver-fx-aura108[style*="--ver-mask"] {
+    inset: 0;
+    transform: none;
+  }
+
   .ver-trophy-fx108 .ver-fx-chroma108 {
     display: none;
   }

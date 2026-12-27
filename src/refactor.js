@@ -714,7 +714,8 @@ function wrapVersionTrophyFx108(imgHtml, tier, variant = 'plate', srcUrl = '') {
         ? '<span class="ver-fx-sparks108" aria-hidden="true"><i></i><i></i><i></i></span>'
         : '';
   const chroma = fx === 'legend' ? `<span class="ver-fx-chroma108" aria-hidden="true"${maskStyle}></span>` : '';
-  return `<span class="ver-trophy-fx108 ver-fx-${esc(fx)} ver-fx-${esc(variant)}"${fxAttr}${maskStyle}>` +
+  const stickerClass = variant === 'sticker' ? ' trophy-sticker' : '';
+  return `<span class="ver-trophy-fx108 ver-fx-${esc(fx)} ver-fx-${esc(variant)}${stickerClass}"${fxAttr}${maskStyle}>` +
     `<span class="ver-fx-aura108" aria-hidden="true"${maskStyle}></span>` +
     chroma +
     `<span class="ver-fx-body108">${imgHtml}<span class="ver-fx-sweep108" aria-hidden="true"${maskStyle}></span></span>` +
@@ -1576,9 +1577,11 @@ function versionProgressRows(){
 function versionTrophyArt(t,achieved=false){
   if(t.progressOnly&&!t.art)return `<span class="trophy-art-fallback"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.name):''}>${esc(t.name)}</span>`;
   const srcUrl=t.art?themeURL(t.art):'/game-art/trophy/'+Number(t.id);
-  const imgHtml=`<img class="trophy-sticker${t.progressOnly?' version-title-crop':''}" src="${srcUrl}" alt="${esc(t.name)} 称号贴图" width="280" height="40" loading="lazy" decoding="async">`;
-  if(!achieved)return imgHtml;
-  const verTier=resolveTitleFx108(t);
+  // Size the outer sticker only. A second card margin on the image separates it from the glow.
+  const verTier=achieved?resolveTitleFx108(t):'';
+  const imageClass=verTier?'':` class="trophy-sticker${t.progressOnly?' version-title-crop':''}"`;
+  const imgHtml=`<img${imageClass} src="${srcUrl}" alt="${esc(t.name)} 称号贴图" width="280" height="40" loading="lazy" decoding="async">`;
+  if(!verTier)return imgHtml;
   return wrapVersionTrophyFx108(imgHtml,verTier,'sticker',srcUrl);
 }
 let versionSubTab120='trophies';
