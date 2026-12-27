@@ -225,6 +225,16 @@ export function snapshotStyles({ props, mask }) {
       const box = [round(r.left + sx), round(r.top + sy), round(r.width), round(r.height)].join(',');
       out[key] = masked ? { box, masked: true } : { tag: el.tagName.toLowerCase(), cls: typeof el.className === 'string' ? el.className.trim() : '', box, v: read(cs) };
       if (!masked) {
+        // Chromium sometimes reports 0px for a centered auto margin (#160).
+        // Compare the computed keyword and the actual box independently. Explicit
+        // margins still use resolved pixels, even when they match today's centering.
+        if (el.matches('main.wrap > .layout') && el.computedStyleMap) {
+          const style = el.computedStyleMap();
+          for (const prop of ['margin-left', 'margin-right']) {
+            const index = props.indexOf(prop);
+            if (index >= 0 && style.get(prop)?.value === 'auto') out[key].v[index] = intern('auto');
+          }
+        }
         for (const pseudo of ['::before', '::after', ...(el.tagName === 'DIALOG' && el.open ? ['::backdrop'] : [])]) {
           const ps = getComputedStyle(el, pseudo);
           if (pseudo === '::backdrop' || (ps.content !== 'none' && ps.content !== 'normal' && ps.display !== 'none')) out[key + pseudo] = { v: read(ps) };
@@ -344,12 +354,6 @@ async function captureState(side, state, mask, shotFile) {
   const reached = !state.ready || await page.evaluate((sel) => !!document.querySelector(sel), state.ready);
   // The clock stays paused from here to the screenshot, so the frozen text is not rewritten.
   if (FREEZE_TEXT.length) await page.evaluate((sel) => { for (const el of document.querySelectorAll(sel)) el.textContent = el.textContent.replace(/\d/g, '0'); }, FREEZE_TEXT.join(','));
-  // Animation finalization and text masking can invalidate auto margins (#160).
-  // Flush layout and let Chromium commit the frame before reading resolved values.
-  await page.evaluate(async () => {
-    void document.documentElement.offsetWidth;
-    await window.__sgFrame(2);
-  });
   // Serialised in the page and passed on as one string: Playwright's structured transfer of the
   // object (hundreds of thousands of values) would cost this process a few hundred MiB.
   const snap = await page.evaluate(`JSON.stringify((${snapshotStyles})(${JSON.stringify({ props: PROPS, mask })}))`);

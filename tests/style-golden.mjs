@@ -85,6 +85,17 @@ try {
     const html = (color) => `<body><div id="m" class="x"><span style="color:${color}">a</span></div><p style="color:${color}">b</p><div hidden>c</div></body>`;
     const snap = async (color) => { await page.setContent(html(color)); return expandSnapshot(await page.evaluate(snapshotStyles, { props: PROPS, mask: ['.x'] })); };
     const red = await snap('red'), blue = await snap('blue');
+    const centered = async (margin, width = 208) => {
+      await page.setContent(`<main class="wrap" style="width:${width}px"><div id="layout" class="layout" style="width:100px;height:10px;margin:0 ${margin}"></div></main>`);
+      return expandSnapshot(await page.evaluate(snapshotStyles, { props: PROPS, mask: [] }))['#layout'];
+    };
+    const auto = await centered('auto'), fixed = await centered('54px');
+    assert.equal(auto.box, fixed.box);
+    for (const prop of ['margin-left', 'margin-right']) {
+      assert.equal(auto.v[PROPS.indexOf(prop)], 'auto');
+      assert.equal(fixed.v[PROPS.indexOf(prop)], '54px');
+    }
+    assert.notEqual(auto.box, (await centered('auto', 240)).box);
     await browser.close();
     assert.equal(red['#m'].masked, true);
     assert.ok(!Object.keys(red).some((k) => k.startsWith('#m>')), 'nothing inside a masked element is recorded');
