@@ -6,7 +6,7 @@ const storedAvatarFavorites=read('chuni-avatar-favorites',[]);
 const avatarFavoriteIds=new Set((Array.isArray(storedAvatarFavorites)?storedAvatarFavorites:[]).filter(id=>typeof id==='string'));
 async function ensureAvatarCatalogue(){
  if(avatarCatalogue)return avatarCatalogue;
- if(!avatarCatalogueTask)avatarCatalogueTask=api('/api/avatars?v=244').then(data=>{
+ if(!avatarCatalogueTask)avatarCatalogueTask=api('/api/avatars?v=244',{cache:'no-cache'}).then(data=>{
   if(!Array.isArray(data.avatars)||!data.avatars.length)throw Error('角色目录暂时不可用');
   avatarCatalogue=data;avatarSeriesOptionsCache245=null;avatarLabelsBySeries245=null;
   avatarByIdMap245=new Map(data.avatars.map(a=>[a.id,a]));
@@ -79,7 +79,7 @@ function openAvatarObtainCard245(avatarId){
   root.appendChild(ov);
  }
  const midFn=typeof themeMidURL==='function'?themeMidURL:themeURL;
- const thumbSrc=(a.r2V244===1)?midFn(a.id):themeURL(a.id);
+ const thumbSrc=(a.r2V244===1)?midFn(a.r2AssetId||a.id):themeURL(a.id);
  const obtainTxt=a.obtain||a.detail||'CHUNITHM 游戏内获取';
  const metaParts=[a.seriesName,a.label,a.gameId!=null?'#'+a.gameId:'',a.artist?'画师：'+a.artist:'',a.release?'收录：'+a.release:''].filter(Boolean);
  ov.innerHTML=`
@@ -96,7 +96,7 @@ function openAvatarObtainCard245(avatarId){
     </div>
    </div>
    <div class="av245-obtain-body">${esc(obtainTxt)}</div>
-   <a class="btn small av245-download" href="${esc(themeURL(a.id))}&download=1" download>下载图片</a>
+   <a class="btn small av245-download" href="${esc(themeURL(a.r2AssetId||a.id))}&download=1" download>下载图片</a>
   </div>
  `;
  ov.hidden=false;
@@ -307,8 +307,8 @@ function renderAvatarLibrary(){
  const midFn=typeof themeMidURL==='function'?themeMidURL:themeURL;
  const customPenguinHtml=buildCustomPenguinCardHtml244(selected);
  const cardsHtml=result.items.map((a,idx)=>{
-  const thumbSrc=(a.r2V244===1)?midFn(a.id):themeURL(a.id);
-  const fullSrc=themeURL(a.id);
+  const thumbSrc=(a.r2V244===1)?midFn(a.r2AssetId||a.id):themeURL(a.id);
+  const fullSrc=themeURL(a.r2AssetId||a.id);
   const isFav=avatarFavoriteIds.has(a.id);
   const loadAttr=idx<8?'eager':'lazy';
   return `<article class="avatar-library-card ${selected===a.id?'selected':''}"><button type="button" class="avatar-library-choose" data-choose-avatar="${esc(a.id)}" aria-pressed="${selected===a.id}" aria-label="选择 ${esc(a.name)}"><span class="avatar-library-picture"><img class="avatar-library-art" src="${thumbSrc}" data-full-fallback="${fullSrc}" loading="${loadAttr}" decoding="async" width="180" height="140" alt="${esc(a.name)}"><span class="avatar-image-error" hidden>图片暂不可用</span></span><b title="${esc(a.name)}">${esc(a.name)}</b><small title="${esc(a.seriesName)}">${esc(a.seriesName)}</small></button><button type="button" class="avatar-favorite" data-favorite-avatar="${esc(a.id)}" aria-pressed="${isFav}" aria-label="收藏 ${esc(a.name)}">${isFav?'★':'☆'}</button><button type="button" class="av245-obtain-btn avatar-retry" data-retry-avatar="${esc(a.id)}" hidden>重试图片</button><button type="button" class="av245-obtain-btn" data-show-obtain245="${esc(a.id)}">获取方式</button></article>`;

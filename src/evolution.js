@@ -433,7 +433,7 @@ function homeTitleRemainingText(entries){
 function homeTitleGoalHtml(all){
  if(!trophyData?.length)return '';
  const selected=homeTitleGoalId(),chosen=selected==null?null:trophyData.find(t=>Number(t.id)===selected);
- if(!chosen)return `<aside class="home-title-goal is-empty"><p class="home-title-hint"><span>未设置称号目标</span><button class="home-title-more" type="button" data-home-title-open="">去「收藏品进度」设置</button></p></aside>`;
+ if(!chosen||(chosen.region&&chosen.region!==plateRegionBase()))return `<aside class="home-title-goal is-empty"><p class="home-title-hint"><span>未设置称号目标</span><button class="home-title-more" type="button" data-home-title-open="">去「收藏品进度」设置</button></p></aside>`;
  const head=`<div class="home-title-head"><span>称号目标</span><button class="home-title-more" type="button" data-home-title-open="${chosen.id}">更换</button></div>`;
  const goal={t:chosen,p:titleAchievement(chosen,all)};
  const {t,p}=goal,pct=p.total?Math.round(p.complete/p.total*1000)/10:0;

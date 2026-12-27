@@ -46,7 +46,7 @@ const DATASETS = [
   { id: 'courses', src: 'src/courses.json', label: '段位课程表' },
   { id: 'maps', src: 'src/maps.json', label: '地图解锁数据' },
   { id: 'jacket-index', src: 'src/jacket-index.json', label: '曲绘远程索引表' },
-  { id: 'penguin-wardrobe244', src: 'src/penguin-wardrobe244.json', label: '企鹅换装部位目录 (823件)' }
+  { id: 'penguin-wardrobe244', src: 'src/penguin-wardrobe244.json', label: '企鹅换装部位目录' }
 ];
 
 const args = process.argv.slice(2);

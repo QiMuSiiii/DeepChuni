@@ -104,7 +104,7 @@
     gap: 0 24px;
   }
 
-  .map-item {
+  :is(.map-item, .map-art-gallery) {
     min-width: 0;
     border-top: 1px solid var(--ds-border-2);
   }
@@ -118,7 +118,7 @@
     padding-bottom: 8px;
   }
 
-  .map-item > summary {
+  :is(.map-item, .map-art-gallery) > summary {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -129,11 +129,11 @@
     cursor: pointer;
   }
 
-  .map-item > summary::-webkit-details-marker {
+  :is(.map-item, .map-art-gallery) > summary::-webkit-details-marker {
     display: none;
   }
 
-  .map-item > summary::after {
+  :is(.map-item, .map-art-gallery) > summary::after {
     content: "";
     flex: none;
     width: 6px;
@@ -144,17 +144,17 @@
     transform: rotate(45deg);
   }
 
-  .map-item[open] > summary::after {
+  :is(.map-item, .map-art-gallery)[open] > summary::after {
     margin-bottom: -3px;
     transform: rotate(225deg);
   }
 
-  .map-item > summary > span {
+  :is(.map-item, .map-art-gallery) > summary > span {
     flex: 1;
     min-width: 0;
   }
 
-  .map-item > summary b {
+  :is(.map-item, .map-art-gallery) > summary b {
     display: block;
     color: var(--ds-ink);
     font-size: 14px;
@@ -163,7 +163,7 @@
     overflow-wrap: anywhere;
   }
 
-  .map-item > summary small {
+  :is(.map-item, .map-art-gallery) > summary small {
     color: var(--ds-ink-2);
     font-size: 12px;
     line-height: 1.5;
@@ -194,6 +194,37 @@
   /* Open, the same pictures stand beside their names below. */
   .map-item[open] .map-pictures {
     display: none;
+  }
+
+  .map-art-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+    gap: 12px;
+    padding-block: 8px 16px;
+  }
+
+  .map-art-link {
+    display: grid;
+    max-width: 288px;
+    min-width: 0;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--ds-ink);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .map-art-link img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 576 / 228;
+    object-fit: contain;
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-subrail-bg);
+  }
+
+  .map-art-link[href^="/game-art/mate-plus/"] img {
+    aspect-ratio: 16 / 9;
   }
 
   /* 段位认定 uses the same fold; its three songs stay beside the name. */
@@ -355,7 +386,7 @@
     white-space: nowrap;
   }
 
-  .map-item > h5 {
+  :is(.map-item, .map-art-gallery) > h5 {
     display: flex;
     justify-content: space-between;
     margin: 0;
@@ -5510,6 +5541,13 @@
 
   body.mobile-render104 .ver-trophy-fx108[style*="--ver-mask"]::before {
     filter: blur(2px);
+  }
+
+  /* The progress card has a fixed height. Keep its mask and face in the same contain box. */
+  .ver-trophy-fx108.ver-fx-sticker[style*="--ver-mask"]::before,
+  .ver-trophy-fx108.ver-fx-sticker .ver-fx-aura108[style*="--ver-mask"] {
+    inset: 0;
+    transform: none;
   }
 
   .ver-trophy-fx108 .ver-fx-chroma108 {

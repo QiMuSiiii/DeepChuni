@@ -26,19 +26,28 @@ const mustMatch = [
   [10128, 'ultima', 'aj-ult'],  // ULTIMA AJ (was wrongly image)
   [10571, 'platina', undefined], // Jade - 200days of Mate
   [4207, 'platina', undefined], // 4th全勤王 (live LXNS updated to platina)
-  [9034412, 'platina', undefined], // Over the Rainbow †Mate PLUS†
-  [9034413, 'platina', undefined], // Beyond the Rainbow ††Mate PLUS††
-  [9034405, 'silver', undefined],  // 超かぐや姫！ 1/5
-  [9034406, 'platina', undefined], // 超かぐや姫！ 2/5
-  [9034407, 'platina', undefined], // 超かぐや姫！ 3/5
-  [9034408, 'platina', undefined], // 超かぐや姫！ 4/5
-  [9034409, 'platina', undefined]  // 超かぐや姫！ 5/5
+  [10695, 'platina', undefined], // Over the Rainbow †Mate PLUS†
+  [10696, 'platina', undefined], // Beyond the Rainbow ††Mate PLUS††
+  [10937, 'silver', undefined],  // 超かぐや姫！ 1/5
+  [10942, 'platina', undefined], // 超かぐや姫！ 2/5
+  [10940, 'platina', undefined], // 超かぐや姫！ 3/5
+  [10938, 'platina', undefined], // 超かぐや姫！ 4/5
+  [10939, 'platina', undefined]  // 超かぐや姫！ 5/5
 ];
 for (const [id, wantColor, wantGroup] of mustMatch) {
   const hit = byId.get(id);
   assert.ok(hit, `Catalog must include trophy #${id}`);
   assert.equal(hit.color, wantColor, `Trophy #${id} (${hit.name}) color must be ${wantColor}, got ${hit.color}`);
   if (wantGroup) assert.equal(hit.group, wantGroup, `Trophy #${id} (${hit.name}) group must be ${wantGroup}, got ${hit.group}`);
+}
+
+const aliased=cat.filter(t=>t.legacyId);
+assert.equal(aliased.length,18);
+for(const t of aliased){
+  assert.ok(!byId.has(t.legacyId));
+  const row=guide.items.find(it=>it.id===t.id);
+  if(t.id>=11083&&t.id<=11093)assert.ok(guide.characterRule.eligible['150'].includes(t.name));
+  else assert.equal(row?.n,t.name);
 }
 
 // 2. Global invariants on trophy-catalog109.json
@@ -202,4 +211,9 @@ const healedClientFallback = JSON.parse(JSON.stringify(
 ));
 assert.equal(healedClientFallback.color, 'platina', 'Client resolveTrophySlot109 must heal stale cached fallback color from catalog');
 
+for(const t of aliased){
+ const prev={id:t.legacyId,name:t.name,color:t.color};
+ assert.equal(sandbox.reconcileTrophyWithCatalog299(prev).id,t.id);
+ assert.deepEqual(Array.from(sandbox.normalizeOwnedTrophies109([prev,t],cat),v=>v.id),[t.id]);
+}
 console.log('trophy-color-integrity: PASS');

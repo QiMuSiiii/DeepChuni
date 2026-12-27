@@ -1422,9 +1422,24 @@ function mapCharacterRow(ch){
  if(!ch)return '';
  return mapRow(mapCharacterImage(ch),`<b>${ch.id?`<button type="button" class="course-row-open" data-map-chara="${esc(ch.id)}" data-map-chara-name="${esc(ch.name)}">${esc(ch.name)}</button>`:`<span>${esc(ch.name)}</span>`}</b><small>解禁角色</small>`);
 }
-function mapRewardRow({reward,taskSong,character}){
+function mapRewardRow({reward,taskSong,character,namePlateId}){
  if(!reward||(taskSong&&reward.includes('ULTIMA'))||(character&&reward.includes('メイト')))return '';
+ if(namePlateId){
+  const plate=mapsCache107.namePlates?.find(p=>p.id===namePlateId);
+  if(plate)return mapArtLink(plate,'plate');
+ }
  return `<p class="map-reward">奖励：${esc(reward)}</p>`;
+}
+
+function mapArtLink(item,kind){
+ const url='/game-art/'+kind+'/'+encodeURIComponent(item.id);
+ return `<a class="map-art-link" href="${url}" target="_blank" rel="noopener" title="查看原图"><img src="${url}" width="${Number(item.width)||576}" height="${Number(item.height)||228}" loading="lazy" decoding="async" alt=""><span>${esc(item.name)}${kind==='plate'?` · #${Number(item.id)}`:''}</span></a>`;
+}
+
+function mapArtGallery({namePlates,interfaceArt}){
+ const groups=[['plate','姓名框',namePlates],['mate-plus','界面图集',interfaceArt]].filter(([, ,items])=>items?.length);
+ if(!groups.length)return '';
+ return `<details class="map-art-gallery"><summary><span><b>MATE PLUS 收藏图鉴</b><small>${groups.map(([,label,items])=>label+' '+items.length).join(' · ')}</small></span></summary>${groups.map(([kind,label,items])=>`<h5>${label}</h5><div class="map-art-grid">${items.map(item=>mapArtLink(item,kind)).join('')}</div>`).join('')}</details>`;
 }
 
 function renderMapExplorerInto107(container,opts={}){
@@ -1485,6 +1500,7 @@ function renderMapExplorerInto107(container,opts={}){
     <input type="search"${idAttr('mapSearchInput107')} data-map-search value="${esc(mapSearch107)}" placeholder="搜索地图、课题曲或角色" aria-label="搜索地图或课题曲">
    </div>
 
+   ${mapArtGallery(mapsCache107)}
    <div class="map-grid107"${idAttr('mapExplorerGrid107')} data-map-grid></div>
    <div class="group-pagination"${idAttr('mapExplorerPager107')} data-map-pager></div>
   `;

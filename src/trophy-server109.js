@@ -24,10 +24,13 @@ function ensureOwnedTrophyCatalogCache299(){
   for(const t of list){
    if(!t)continue;
    if(Number.isSafeInteger(Number(t.id)))byId.set(Number(t.id),t);
+   if(Number.isSafeInteger(t.legacyId))byId.set(t.legacyId,t);
    if(t.name!=null){
     const nk=String(t.name).normalize('NFKC').trim();
     if(!byNameList.has(nk))byNameList.set(nk,[]);
-    byNameList.get(nk).push(t);
+    const candidates=byNameList.get(nk);
+    // Regional titles appear in both the collection catalog and the progress rules.
+    if(!candidates.some(c=>c.id===t.id))candidates.push(t);
    }
   }
   trophyCatalogCache299={ref,profRef,list,byId,byNameList};
@@ -49,7 +52,7 @@ function reconcileTrophyWithCatalog299(t,scores=null){
   if(!cat)return t;
   const color=cat.color||t.color||'normal';
   const group=cat.group||trophyGroup109({...cat,name:cat.name||t.name,color});
-  return {...t,name:cat.name||t.name,color,group,...(cat.art?{art:cat.art}:{})};
+  return {...t,id:cat.id,name:cat.name||t.name,color,group,...(cat.art?{art:cat.art}:{})};
  }
  // Heal legacy negative-ID 'normal' trophies caused by unrecognized honor_bg_master / honor_bg_expert frames
  if((!t.color||t.color==='normal')&&typeof t.name==='string'&&t.name.trim()){
