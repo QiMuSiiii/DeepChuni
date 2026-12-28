@@ -329,11 +329,35 @@ try {
           const del = document.getElementById('includeDeletedWrap164')?.getBoundingClientRect();
           const mgr = document.getElementById('homeQuickManageBtn226')?.getBoundingClientRect();
           const homeBar = document.getElementById('homeSourceBar226');
-          const mrgEl = document.getElementById('mergeControlWrap105');
-          const mrgInHome = Boolean(homeBar && mrgEl && homeBar.contains(mrgEl) && !mrgEl.hidden);
+          const combinedChip = homeBar?.querySelector('.hsb-chip226[data-home-switch226="combined"]');
+          const manualChip = homeBar?.querySelector('.hsb-chip226[data-home-switch226="manual"]');
+          const rCombined = combinedChip?.getBoundingClientRect();
+          const rManual = manualChip?.getBoundingClientRect();
+          const legacyIds = ['mergeControlWrap105', 'mergeStrategy105', 'accountMergeStrategy351', 'pureCnToggle105', 'allScoresModeBtn164', 'scoreScopeWrap164'];
+          const legacyPresent = legacyIds.filter(id => document.getElementById(id));
           document.getElementById('homeQuickManageBtn226')?.click();
-          const acctMergeOpts = [...document.querySelectorAll('#accountMergeStrategy351 [data-merge-opt351]')].map(b => b.textContent.trim());
-          document.getElementById('siteAccountDialog')?.close();
+          const manageDialog = document.getElementById('siteAccountDialog');
+          const acctLegacyMergeOpts = document.querySelectorAll('#siteAccountBody [data-merge-opt351]').length;
+          const planEntry = [...document.querySelectorAll('#siteAccountBody button')].find(b => b.textContent.trim() === '综合设置');
+          if (planEntry) planEntry.click();
+          const planDialog = document.getElementById('sourcePlanDialog');
+          const modeBtns = [...(planDialog?.querySelectorAll('[data-plan-mode]') || [])];
+          const planModeTexts = modeBtns.map(b => b.textContent.trim());
+          const planModeActiveBefore = modeBtns.map(b => b.classList.contains('is-active'));
+          const planModeBefore = modeBtns.map(b => b.getAttribute('aria-pressed'));
+          const fillBtn = modeBtns.find(b => b.dataset.planMode === 'primary_fill');
+          if (fillBtn) fillBtn.click();
+          const planModeActiveAfter = modeBtns.map(b => b.classList.contains('is-active'));
+          const planModeAfter = modeBtns.map(b => b.getAttribute('aria-pressed'));
+          const planBody = planDialog?.querySelector('.insight-body');
+          const planDialogOvf = Math.max(
+            planDialog ? planDialog.scrollWidth - planDialog.clientWidth : 999,
+            planBody ? planBody.scrollWidth - planBody.clientWidth : 999
+          );
+          const openDocOvf = document.documentElement.scrollWidth - window.innerWidth;
+          const planOpen = Boolean(planDialog?.open);
+          planDialog?.close();
+          manageDialog?.close();
           const ov = document.documentElement.scrollWidth - window.innerWidth;
           siteUser = null;
           cloudSources = [];
@@ -344,8 +368,21 @@ try {
             verTop: Math.round(ver?.top || 0), verBottom: Math.round(ver?.bottom || 0), verRight: Math.round(ver?.right || 0),
             delTop: Math.round(del?.top || 0), delBottom: Math.round(del?.bottom || 0), delLeft: Math.round(del?.left || 0),
             mgrW: Math.round(mgr?.width || 0),
-            mrgInHome,
-            acctMergeOpts
+            homeCombinedText: combinedChip?.querySelector('.hsb-chip-txt226')?.textContent?.trim() || '',
+            homeManualText: manualChip?.querySelector('.hsb-chip-txt226')?.textContent?.trim() || '',
+            homeChipsSameRow: Boolean(rCombined && rManual && Math.abs((rCombined.top + rCombined.height / 2) - (rManual.top + rManual.height / 2)) <= 2),
+            homeChipsSameList: Boolean(combinedChip && manualChip && combinedChip.parentElement === manualChip.parentElement),
+            legacyPresent,
+            acctLegacyMergeOpts,
+            planEntryFound: Boolean(planEntry),
+            planOpen,
+            planModeTexts,
+            planModeActiveBefore,
+            planModeBefore,
+            planModeActiveAfter,
+            planModeAfter,
+            planDialogOvf,
+            openDocOvf
           };
         }, { isMobile: vw <= 760, skinMode: skin });
         assert.ok(layout347.ov <= 1, `Zero overflow at ${vw}x${vh} (${skin}), got ${layout347.ov}px`);
@@ -356,8 +393,21 @@ try {
           `曲库 / 定数版本 / 含删除曲 must stay on one single row at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347)}`
         );
         assert.ok(layout347.mgrW >= 78, `管理数据源 (${layout347.mgrW}px) must stay readable at ${vw}x${vh} (${skin})`);
-        assert.equal(layout347.mrgInHome, false, `Homepage must not display 单源/最优/补全 directly at ${vw}x${vh} (${skin})`);
-        assert.deepEqual(layout347.acctMergeOpts, ['单源', '最优', '补全'], `管理数据源 dialog must contain 单源/最优/补全 at ${vw}x${vh} (${skin})`);
+        assert.equal(layout347.homeCombinedText, '综合', `Homepage source bar must show 综合 chip at ${vw}x${vh} (${skin})`);
+        assert.equal(layout347.homeManualText, '手动成绩', `Homepage source bar must show 手动成绩 chip at ${vw}x${vh} (${skin})`);
+        assert.equal(layout347.homeChipsSameRow, true, `综合 and 手动成绩 chips must sit on one row at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347)}`);
+        assert.equal(layout347.homeChipsSameList, true, `综合 and 手动成绩 chips must be listed together at ${vw}x${vh} (${skin})`);
+        assert.deepEqual(layout347.legacyPresent, [], `Legacy account-merge / 仅落雪/水鱼 switches must not exist at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347.legacyPresent)}`);
+        assert.equal(layout347.acctLegacyMergeOpts, 0, `管理数据源 must not contain legacy merge options at ${vw}x${vh} (${skin})`);
+        assert.equal(layout347.planEntryFound, true, `管理数据源 must expose 综合设置 entry at ${vw}x${vh} (${skin})`);
+        assert.equal(layout347.planOpen, true, `综合设置 must open #sourcePlanDialog at ${vw}x${vh} (${skin})`);
+        assert.deepEqual(layout347.planModeTexts, ['最优', '补全'], `综合设置 must expose 最优/补全 toggle at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347.planModeTexts)}`);
+        assert.deepEqual(layout347.planModeActiveBefore, [true, false], `最优 must be active by default at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347)}`);
+        assert.deepEqual(layout347.planModeBefore, ['true', 'false'], `最优 aria-pressed must be true by default at ${vw}x${vh} (${skin})`);
+        assert.deepEqual(layout347.planModeActiveAfter, [false, true], `Clicking 补全 must switch active mode at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347)}`);
+        assert.deepEqual(layout347.planModeAfter, ['false', 'true'], `Clicking 补全 must update aria-pressed at ${vw}x${vh} (${skin})`);
+        assert.ok(layout347.planDialogOvf <= 1, `综合设置 dialog must not overflow at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347)}`);
+        assert.ok(layout347.openDocOvf <= 1, `Zero overflow while 综合设置 dialog is open at ${vw}x${vh} (${skin}), got ${layout347.openDocOvf}px`);
       }
     }
 

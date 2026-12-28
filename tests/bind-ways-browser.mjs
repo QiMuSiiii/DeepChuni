@@ -11,6 +11,21 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(server.url);
   await page.waitForFunction(() => !!siteUser && !!current && !document.body.classList.contains('app-loading'));
+  const retired = await page.evaluate(() => ['bindBtn', 'quickBindTopBtn226'].map((id) => {
+    const el = document.getElementById(id);
+    return { id, present: Boolean(el), hidden: Boolean(el) && getComputedStyle(el).display === 'none' && el.getClientRects().length === 0 };
+  }));
+  assert.deepEqual(retired, [
+    { id: 'bindBtn', present: true, hidden: true },
+    { id: 'quickBindTopBtn226', present: true, hidden: true }
+  ], 'retired bind shortcuts stay in the DOM but hidden');
+  await page.evaluate(() => { renderAccountCenter(); show('siteAccountDialog'); });
+  await page.locator('#siteAccountDialog[open]').waitFor();
+  await page.locator('#accountBind').click();
+  await page.waitForSelector('#bindDialog[open]');
+  assert.equal(await page.locator('#siteAccountDialog').evaluate((d) => d.open), true, '管理数据源 stays open beneath bindDialog');
+  await page.locator('#bindDialog .dialoghead button').first().click();
+  await page.locator('#siteAccountDialog .close').click();
   await page.evaluate(() => show('bindDialog'));
   const dialog = page.locator('#bindDialog'), open = () => dialog.locator('[data-bind-method][open]').evaluateAll((els) => els.map((e) => e.dataset.bindMethod));
   assert.deepEqual(await open(), ['oauth']);

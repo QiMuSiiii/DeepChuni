@@ -700,8 +700,24 @@ async function applyAutoUnlockLocksAfterSync180(sourceId,user,previousScores,nex
  return {autoUnlockedSongs:[],autoUnlockedCharts:[]};
 }
 async function manualScoresFor(user,env){
- if(!user)return [];const row=await env.DB.prepare("SELECT payload FROM sources WHERE user_id=? AND provider='manual' AND friend_code='manual'").bind(user.id).first();
- return row?Object.values(JSON.parse(row.payload).records||{}):[];
+ if(!user)return [];
+ // Read old per-source edits without mutating synced records or requiring a migration.
+ const {results}=await env.DB.prepare(`SELECT provider,
+  CASE WHEN provider='manual' THEN payload ELSE json_extract(preferences,'$._scoreOverrides') END edits
+  FROM sources WHERE user_id=? AND (provider='manual' OR json_type(preferences,'$._scoreOverrides')='object')`).bind(user.id).all();
+ const records=new Map(),removed=new Map();
+ for(const row of results){
+  const data=JSON.parse(row.edits||'{}');
+
+  for(const [key,value] of Object.entries(row.provider==='manual'?data.records||{}:data)){
+   if(row.provider==='manual'&&value?.deleted)removed.set(key,value.updated_at||0);
+   if(!Number.isInteger(value?.score)||value.deleted)continue;
+   const [id,level_index]=key.split(':').map(Number);
+   const record={...value,id,level_index,manual:true};
+   if(!records.has(key)||Number(value.updated_at||value.updatedAt||0)>Number(records.get(key).updated_at||records.get(key).updatedAt||0))records.set(key,record);
+  }
+ }
+ return [...records].filter(([key,r])=>!removed.has(key)||(r.updated_at||r.updatedAt||0)>removed.get(key)).map(([,r])=>r);
 }
 const publicPreviewCache197=new Map();
 async function previewPublicB50_197(request,env){
@@ -3318,14 +3334,16 @@ self.addEventListener('fetch',e=>{
   const catalog=await queryCatalogFor('jp_all',jpManualVer,env),song=catalog.songs.find(s=>s.id===id),diffObj=song?.difficulties.find(x=>x.difficulty===d);if(!diffObj)throw new AppError('该谱面不在日服曲库中');
   const chartNotes=typeof diffObj.notes==='number'?diffObj.notes:diffObj.notes?.total;
   if(typeof isImpossibleVoidScore127==='function'&&isImpossibleVoidScore127(score,chartNotes))throw new AppError('该分数处于谱面物量物理不可达区间，请核对实际分数');
-  const now=Date.now(),record={id,level_index:d,score,full_combo:mark,full_chain:null,manual:true,updated_at:now},key=id+':'+d,payload=JSON.stringify({records:{[key]:record}}),jsonPath='$.records."'+key+'"';
+  const now=Date.now(),record={id,level_index:d,score,full_combo:mark,full_chain:isFullChain(b.full_chain)?b.full_chain:null,manual:true,updated_at:now},key=id+':'+d,payload=JSON.stringify({records:{[key]:record}}),jsonPath='$.records."'+key+'"';
   await env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at) VALUES(?,?,'manual','manual','manual',?,?,?) ON CONFLICT(user_id,provider,friend_code) DO UPDATE SET payload=json_set(sources.payload,?,json(?)),synced_at=excluded.synced_at").bind(crypto.randomUUID(),user.id,await seal({mode:'manual'},env),payload,now,jsonPath,JSON.stringify(record)).run();
   return json({scores:await manualScoresFor(user,env)});
  }
  const manualRoute=path.match(/^\/api\/manual-scores\/(\d+)\/([0-4])$/);
  if(manualRoute&&method==='DELETE'){
-  const user=await session(request,env),jsonPath='$.records."'+Number(manualRoute[1])+':'+Number(manualRoute[2])+'"';
-  await env.DB.prepare("UPDATE sources SET payload=json_remove(payload,?),synced_at=? WHERE user_id=? AND provider='manual' AND friend_code='manual'").bind(jsonPath,Date.now(),user.id).run();return json({scores:await manualScoresFor(user,env)});
+  const user=await session(request,env),key=Number(manualRoute[1])+':'+Number(manualRoute[2]);
+  const record={deleted:true,updated_at:Date.now()},payload=JSON.stringify({records:{[key]:record}});
+  await env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at) VALUES(?,?,'manual','manual','manual',?,?,?) ON CONFLICT(user_id,provider,friend_code) DO UPDATE SET payload=json_set(sources.payload,?,json(?)),synced_at=excluded.synced_at").bind(crypto.randomUUID(),user.id,await seal({mode:'manual'},env),payload,Date.now(),'$.records."'+key+'"',JSON.stringify(record)).run();
+  return json({scores:await manualScoresFor(user,env)});
  }
  if(path==='/api/catalog'){
   const version=Number(u.searchParams.get('version')||versionOf(env));
@@ -3417,12 +3435,23 @@ self.addEventListener('fetch',e=>{
   const user=await session(request,env);
   if(method==='GET')return json({preferences:user.preferences||{}});
   if(method==='PUT'){
-   const b=await body(request,10000),allowed=['shortcuts','cardMetric','sort','sortDirection','hideFriendCode','artTheme','lowMotion','libraryRegion','defaultIncludeDeleted','constantVersion','viewSource','mergeStrategy','pureCnOnly','panelStrength','sceneStrength','penguinOutfit','syncPenguinOutfit','syncWriteLxns','updatedAt'],next={...(user.preferences||{})};
+   const b=await body(request,10000),allowed=['shortcuts','cardMetric','sort','sortDirection','hideFriendCode','artTheme','lowMotion','libraryRegion','defaultIncludeDeleted','constantVersion','viewSource','personalSource','mergeStrategy','pureCnOnly','panelStrength','sceneStrength','penguinOutfit','syncPenguinOutfit','syncWriteLxns','updatedAt'],next={...(user.preferences||{})};
    for(const k of allowed)if(Object.hasOwn(b,k))next[k]=b[k];
    if(Object.hasOwn(b,'libraryRegion')){const normReg=normalizeSavedLibraryRegion(b.libraryRegion);if(normReg)next.libraryRegion=normReg;else delete next.libraryRegion;}
    if(Object.hasOwn(b,'constantVersion')){const normVer=normalizeSavedConstantVersion(b.constantVersion);if(normVer)next.constantVersion=normVer;else delete next.constantVersion;}
    if(Object.hasOwn(b,'updatedAt')){const ts=Math.floor(Number(b.updatedAt));if(Number.isFinite(ts)&&ts>0)next.updatedAt=Math.min(ts,Date.now()+60000);else delete next.updatedAt;}
    if(Object.hasOwn(b,'defaultIncludeDeleted'))next.defaultIncludeDeleted=Boolean(b.defaultIncludeDeleted);
+   if(Object.hasOwn(b,'personalSource')){
+    const choice=b.personalSource,plan=choice?.plan;
+    const validIds=ids=>Array.isArray(ids)&&ids.every(id=>typeof id==='string'&&id.length>0&&id.length<=64)&&new Set(ids).size===ids.length;
+    if(!validIds([choice?.sourceId])||!validIds(plan?.order)||!validIds(plan.enabled)||
+       !plan.enabled.length||!plan.enabled.every(id=>plan.order.includes(id))||
+       !['best','primary_fill'].includes(plan.mode)||!['best','primary_fill','single'].includes(choice.mode))throw new AppError('请检查综合来源与优先级');
+    const enabled=plan.order.filter(id=>plan.enabled.includes(id));
+    const mode=choice.mode==='single'?'single':plan.mode;
+    next.personalSource={mode,sourceId:choice.sourceId,manualOnly:mode==='single'&&choice.manualOnly===true,
+     sourceIds:mode==='single'?[]:enabled,plan:{mode:plan.mode,order:plan.order,enabled}};
+   }
    if(Object.hasOwn(b,'viewSource'))next.viewSource=String(b.viewSource||'').slice(0,64);
    if(Object.hasOwn(b,'syncPenguinOutfit'))next.syncPenguinOutfit=Boolean(b.syncPenguinOutfit);
    if(Object.hasOwn(b,'syncWriteLxns'))next.syncWriteLxns=(String(env?.DEV_SITE||'')==='1'||String(env?.DISABLE_LXNS_WRITEBACK||'')==='1')?false:Boolean(b.syncWriteLxns);

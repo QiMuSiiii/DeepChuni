@@ -1045,7 +1045,7 @@ async function qqSyncHandle(env,event,input,ctx=null){
   if(!hit)return '找不到该数据源。发送「数据源」查看编号，或发送「同步 全部」刷新全部。';
   targets=[hit];
  }else{
-  const saved=prefs?.qqBotSource&&typeof prefs.qqBotSource==='object'?prefs.qqBotSource:{};
+  const saved=personalSourceChoice(prefs,sources,activeSourceId);
   targets=[sources.find(s=>s.id===saved.sourceId)||sources[0]];
  }
  const syncable=targets.filter(s=>!['csv','json'].includes(String(s.provider)));
@@ -1120,7 +1120,7 @@ async function qq132BindingPage(request,env){
    const rawPrimary=String(form.get('primary_source_id')||'');
    const primaryId=validIds.has(rawPrimary)?rawPrimary:(userSources[0]?.id||'');
    const pickedIds=[...new Set(form.getAll('merge_source_ids').map(String).filter(id=>validIds.has(id)))];
-   const finalMergeIds=mode==='single'?[]:(pickedIds.length>=2?(pickedIds.includes(primaryId)?pickedIds:[primaryId,...pickedIds]):[]);
+   const finalMergeIds=mode==='single'?[]:[primaryId,...(pickedIds.length>=2?pickedIds:[...validIds]).filter(id=>id!==primaryId)];
    await qq157SaveBotSourcePref(db,user.id,{mode:userSources.length<2?'single':mode,sourceId:primaryId,sourceIds:finalMergeIds});
    notice='已保存数据源设置：'+(mode==='best'?'合并 · 取最优':mode==='primary_fill'?'合并 · 主源补全':'单源')+'。';
   }
@@ -1155,26 +1155,15 @@ async function qq132BindingPage(request,env){
   const {prefs:botPrefs,activeSourceId}=await qq157ReadUserMeta(db,user.id);
   const userSources=await qq157ListUserSources(db,user.id,activeSourceId);
   if(userSources.length){
-   const saved=botPrefs?.qqBotSource&&typeof botPrefs.qqBotSource==='object'?botPrefs.qqBotSource:{};
-   const curMode=['single','best','primary_fill'].includes(saved.mode)&&userSources.length>=2?saved.mode:'single';
-   const curPrimary=userSources.some(s=>s.id===saved.sourceId)?saved.sourceId:userSources[0].id;
-   const curMergeSet=new Set(Array.isArray(saved.sourceIds)?saved.sourceIds.map(String):[]);
-   const srcLabel=(s,i)=>`#${i+1} ${qqEsc(s.providerLabel)} · ${qqEsc(s.playerName)}`;
-   const srcOptions=userSources.map((s,i)=>`<option value="${qqEsc(s.id)}"${s.id===curPrimary?' selected':''}>${srcLabel(s,i)}${s.scoreCount!=null?` (${s.scoreCount}条)`:''}</option>`).join('');
-   const mergeChecks=userSources.length>=2
-    ?`<div class="qb-src-checks"><span class="qb-src-sub">合并范围（不选则合并全部）</span>${userSources.map((s,i)=>`<label class="qb-src-chk"><input type="checkbox" name="merge_source_ids" value="${qqEsc(s.id)}"${curMergeSet.has(s.id)?' checked':''}><span>${srcLabel(s,i)}</span></label>`).join('')}</div>`
-    :'';
+   const saved=personalSourceChoice(botPrefs,userSources,activeSourceId);
+   const mode=saved.manualOnly?'手动成绩':saved.mode==='best'?'综合 · 最优':saved.mode==='primary_fill'?'综合 · 补全':'单源';
+   const ids=saved.sourceIds?.length?saved.sourceIds:[saved.sourceId||userSources[0].id];
+   const labels=ids.map(id=>id==='manual'?'手动成绩':userSources.find(s=>s.id===id)?.providerLabel).filter(Boolean);
    sourceCardHtml=
     `<section class="qb-card" aria-label="查分数据源">`+
-     `<div class="qb-card-head"><span>查分数据源</span><small class="qb-hide-sm">QQ 内发「数据源」「切源」「合并数据源」同样可改</small></div>`+
-     `<form method="post" class="qb-src-form">`+
-      `<div class="qb-src-grid">`+
-       `<label class="qb-src-field"><span>主数据源</span><select name="primary_source_id">${srcOptions}</select></label>`+
-       `<label class="qb-src-field"><span>查询模式</span><select name="source_mode"><option value="single"${curMode==='single'?' selected':''}>单源</option>${userSources.length>=2?`<option value="best"${curMode==='best'?' selected':''}>合并 · 取最优</option><option value="primary_fill"${curMode==='primary_fill'?' selected':''}>合并 · 主源补全</option>`:''}</select></label>`+
-      `</div>`+
-      mergeChecks+
-      `<button class="qb-btn qb-primary qb-src-save" name="action" value="save_source">保存</button>`+
-     `</form>`+
+     `<div class="qb-card-head"><span>查分数据源</span><small>与网站共用</small></div>`+
+     `<p>${mode}${saved.manualOnly?'':' · '+qqEsc(labels.join(' → '))}</p>`+
+     `<a class="qb-btn qb-primary" href="/">前往首页选择数据源</a>`+
     `</section>`;
   }
  }
@@ -1796,8 +1785,8 @@ function qq157MergeScores(primaryEntry,secondaryEntries=[],strategy='best'){
  for(const sec of secondaryEntries)if(sec&&Array.isArray(sec.scores))pushEntry(sec.scores,false);
  const merged=[];
  for(const list of buckets.values()){
-  const primaryHit=list.find(x=>x.isPrimary&&Number.isInteger(x.row.score));
-  if(strategy==='primary_fill'&&primaryHit){merged.push({...primaryHit.row});continue;}
+  const primaryHit=list.find(x=>(strategy==='ordered_fill'||x.isPrimary)&&Number.isInteger(x.row.score));
+  if((strategy==='ordered_fill'||strategy==='primary_fill')&&primaryHit){merged.push({...primaryHit.row});continue;}
   let bestScore=null,bestCombo=null,bestChain=null;
   for(const item of list){
    const r=item.row;
@@ -1827,13 +1816,14 @@ async function qq157SaveBotSourcePref(db,userId,qqBotSource){
  const row=await db.prepare('SELECT preferences_json FROM users WHERE id=?').bind(userId).first();
  let prefs={};
  try{prefs=JSON.parse(row?.preferences_json||'{}')||{};}catch{}
- const next={...prefs,qqBotSource:{
-  mode:['single','best','primary_fill'].includes(qqBotSource?.mode)?qqBotSource.mode:'single',
-  sourceId:String(qqBotSource?.sourceId||''),
-  sourceIds:Array.isArray(qqBotSource?.sourceIds)?qqBotSource.sourceIds.map(String).filter(Boolean):[]
- }};
- await db.prepare('UPDATE users SET preferences_json=? WHERE id=?').bind(JSON.stringify(next),userId).run();
- return next.qqBotSource;
+ const mode=['best','primary_fill'].includes(qqBotSource.mode)?qqBotSource.mode:'single';
+ const sourceId=qqBotSource.sourceId;
+ const ids=mode==='single'?[]:qqBotSource.sourceIds;
+ const plan=mode==='single'?(prefs.personalSource||prefs.qqBotSource)?.plan:{mode,order:ids,enabled:ids};
+ const choice={mode,sourceId,sourceIds:ids,plan};
+ // Only an explicit QQ command changes the legacy group rank / showcase selection.
+ await db.prepare("UPDATE users SET preferences_json=json_set(COALESCE(preferences_json,'{}'),'$.qqBotSource',json(?),'$.personalSource',json(?),'$.viewSource',?,'$.mergeStrategy',?) WHERE id=?").bind(JSON.stringify({mode,sourceId,sourceIds:ids}),JSON.stringify(choice),sourceId,mode,userId).run();
+ return choice;
 }
 async function qq313SaveDeletedPref(db,userId,enabled){
  const row=await db.prepare('SELECT preferences_json FROM users WHERE id=?').bind(userId).first();
@@ -1983,10 +1973,10 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
  const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,linked.user_id);
  const sources=await qq157ListUserSources(env.DB,linked.user_id,activeSourceId,false);
  if(!sources.length)throw new AppError('已绑定账号，但尚未导入或同步任何成绩源。请先在 DeepChuni 绑定数据源。');
- const saved=prefs?.qqBotSource&&typeof prefs.qqBotSource==='object'?prefs.qqBotSource:{};
+ const saved=personalSourceChoice(prefs,sources,activeSourceId);
  const curPrimaryId=sources.some(s=>s.id===saved.sourceId)?saved.sourceId:sources[0].id;
- const curMode=['single','best','primary_fill'].includes(saved.mode)&&sources.length>=2?saved.mode:'single';
- const curMergeIds=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>sources.some(s=>s.id===id)):[];
+ const curMode=['best','primary_fill'].includes(saved.mode)?saved.mode:'single';
+ const curMergeIds=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>id==='manual'||sources.some(s=>s.id===id)):[];
  const idxLabel=s=>'#'+(sources.findIndex(x=>x.id===s.id)+1)+' '+s.providerLabel+' · '+s.playerName;
  const raw=String(input||'').trim();
 
@@ -1996,13 +1986,13 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
   return '已关闭多源合并，当前 QQ 查分使用单源：'+idxLabel(pri)+'。';
  }
  if(name==='source'&&!raw){
-  const mergedActiveSet=curMode==='single'?new Set():new Set(curMergeIds.length>=2?curMergeIds:sources.map(s=>s.id));
-  const modeDesc=curMode==='single'
+  const mergedActiveSet=curMode==='single'?new Set():new Set(curMergeIds.length?curMergeIds:sources.map(s=>s.id));
+  const modeDesc=saved.manualOnly?'单源 · 手动成绩':curMode==='single'
    ?('单源 · '+idxLabel(sources.find(s=>s.id===curPrimaryId)||sources[0]))
-   :('多源合并（'+(curMode==='primary_fill'?'主源补全':'取最优')+' · '+(curMergeIds.length>=2?curMergeIds.length+' 源':'全部 '+sources.length+' 源')+'，主源 '+idxLabel(sources.find(s=>s.id===curPrimaryId)||sources[0])+'）');
+   :('多源合并（'+(curMode==='primary_fill'?'主源补全':'取最优')+' · '+(curMergeIds.length?curMergeIds.length+' 源':'全部 '+sources.length+' 源')+'，主源 '+idxLabel(sources.find(s=>s.id===curPrimaryId)||sources[0])+'）');
   const lines=sources.map((s,i)=>{
    const marks=[];
-   if(s.id===curPrimaryId)marks.push(curMode==='single'?'当前':'主源');
+   if(!saved.manualOnly&&s.id===curPrimaryId)marks.push(curMode==='single'?'当前':'主源');
    if(mergedActiveSet.has(s.id)&&s.id!==curPrimaryId)marks.push('合并');
    const dt=s.synced_at?new Date(Number(s.synced_at)+8*3600000).toISOString().slice(0,10):'';
    return `${i+1}. ${s.providerLabel} · ${s.playerName}（${s.tagLabel}${s.scoreCount!=null?' · '+s.scoreCount+'条':''}${dt?' · '+dt:''}）${marks.length?' ['+marks.join('/')+']':''}`;
@@ -2010,6 +2000,7 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
   return [
    '我的数据源 · 共 '+sources.length+' 个',
    '当前模式：'+modeDesc,
+   ...(curMode!=='single'&&saved.sourceIds?.length?['顺序：'+saved.sourceIds.map(id=>id==='manual'?'手动成绩':sources.find(s=>s.id===id)?.providerLabel).filter(Boolean).join(' → ')]:[]),
    ...lines,
    '',
    '切源：切源 2 ｜ 切源 水鱼 ｜ 选择数据源 落雪',
@@ -2023,12 +2014,15 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
   }
   const parsed=qq157ParseSourceSpec(sources,raw,curPrimaryId,true);
   if(parsed.error)return parsed.error;
+  if(parsed.mode!=='single'&&!parsed.sourceIds.length){
+   parsed.sourceIds=[parsed.sourceId,...sources.map(s=>s.id).filter(id=>id!==parsed.sourceId)];
+  }
   const savedPref=await qq157SaveBotSourcePref(env.DB,linked.user_id,parsed);
   const pri=sources.find(s=>s.id===savedPref.sourceId)||sources[0];
   if(savedPref.mode==='single'){
    return '已关闭多源合并，当前 QQ 查分使用单源：'+idxLabel(pri)+'。';
   }
-  const joined=(savedPref.sourceIds.length>=2?sources.filter(s=>savedPref.sourceIds.includes(s.id)):sources).map(idxLabel).join(' + ');
+  const joined=(savedPref.sourceIds.length>=2?savedPref.sourceIds.map(id=>sources.find(s=>s.id===id)).filter(Boolean):sources).map(idxLabel).join(' + ');
   const stratTxt=savedPref.mode==='primary_fill'?'主源补全':'取最优';
   return '已开启 QQ 查分多源合并（'+stratTxt+'）：\n'+joined+'\n主源：'+idxLabel(pri)+'\n发送「合并数据源 关闭」可切回单源。';
  }
@@ -2038,12 +2032,13 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
  if(parsed.mode!=='single'&&sources.length<2){
   return '当前账号仅绑定了 1 个数据源（'+idxLabel(sources[0])+'），暂无法合并。';
  }
+ if(parsed.mode!=='single'&&!parsed.sourceIds.length)parsed.sourceIds=[parsed.sourceId,...sources.map(s=>s.id).filter(id=>id!==parsed.sourceId)];
  const savedPref=await qq157SaveBotSourcePref(env.DB,linked.user_id,parsed);
  const pri=sources.find(s=>s.id===savedPref.sourceId)||sources[0];
  if(savedPref.mode==='single'){
   return '已切换 QQ 查分数据源为：'+idxLabel(pri)+(pri.scoreCount!=null?'（'+pri.scoreCount+' 条成绩）':'')+'。';
  }
- const joined=(savedPref.sourceIds.length>=2?sources.filter(s=>savedPref.sourceIds.includes(s.id)):sources).map(idxLabel).join(' + ');
+ const joined=(savedPref.sourceIds.length>=2?savedPref.sourceIds.map(id=>sources.find(s=>s.id===id)).filter(Boolean):sources).map(idxLabel).join(' + ');
  return '已开启 QQ 查分多源合并（'+(savedPref.mode==='primary_fill'?'主源补全':'取最优')+'）：\n'+joined+'\n主源：'+idxLabel(pri)+'。';
 }
 async function qq154LookupLinkMemo(db,event){
@@ -2060,7 +2055,7 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
  const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,linked.user_id);
  const sources=await qq157ListUserSources(env.DB,linked.user_id,activeSourceId,!metaOnly);
  if(!sources.length)throw new AppError('已绑定账号，但尚未导入或同步成绩。请先在 DeepChuni 绑定数据源并同步成绩。');
- const saved=prefs?.qqBotSource&&typeof prefs.qqBotSource==='object'?prefs.qqBotSource:{};
+ const saved=personalSourceChoice(prefs,sources,activeSourceId);
  const defaultPrimaryId=sources.some(s=>s.id===saved.sourceId)?saved.sourceId:sources[0].id;
  let eff;
  let isExplicitOverride=false;
@@ -2070,9 +2065,7 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
   eff=parsed;
   isExplicitOverride=true;
  }else{
-  const savedMode=['single','best','primary_fill'].includes(saved.mode)&&sources.length>=2?saved.mode:'single';
-  const savedIds=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>sources.some(s=>s.id===id)):[];
-  eff={mode:savedMode,sourceId:defaultPrimaryId,sourceIds:savedIds};
+  eff=saved;
  }
  const primary=sources.find(s=>s.id===eff.sourceId)||sources[0];
  const otherSources=sources.filter(s=>s.id!==primary.id);
@@ -2109,88 +2102,29 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
   return !['jp','jp_all','intl','intl_all'].includes(cat);
  };
  const sourceDetectPart=src=>`${src.id}:${src.synced_at||0}:${src.pref?._scoreRevision||0}`;
- if(metaOnly){
-  if(eff.mode!=='single'&&sources.length>=2){
-   const targetSet=eff.sourceIds.length>=2?new Set(eff.sourceIds):null;
-   const secondaries=sources.filter(s=>s.id!==primary.id&&(!targetSet||targetSet.has(s.id)));
-   if(secondaries.length){
-    const participating=[primary,...secondaries];
-    const mergeSourceIds=participating.map(s=>s.id);
-    const allMergedCats=participating.map(metaCatalogOf).filter(Boolean);
-    const mergedJsonCatalog=allMergedCats.includes('jp_all')?'jp_all':allMergedCats.includes('jp')?'jp':allMergedCats.includes('intl_all')?'intl_all':allMergedCats.includes('intl')?'intl':(metaCatalogOf(primary)||null);
-    const allCnArcade=participating.every(isCnArcadeSrc);
-    return {
-     ...primary,
-     data:{...(primary.data||{}),...(mergedJsonCatalog?{jsonCatalog:mergedJsonCatalog}:{})},
-     userPrefs:prefs||{},
-     overridesApplied:false,
-     mergeStrategy:eff.mode,
-     mergeSourceIds,
-     sourceNote:'合并'+mergeSourceIds.length+'源('+(eff.mode==='primary_fill'?'补全':'最优')+')',
-     _allCnArcade:allCnArcade,
-     _mergeSig:mergeSig,
-     _detectSourcesSig:participating.map(sourceDetectPart).join(','),
-     _reqMemo:reqMemo
-    };
-   }
-  }
-  const showSingleTag=isExplicitOverride||(saved.sourceId&&saved.sourceId===primary.id&&sources.length>=2&&primary.id!==sources[0].id);
-  const pCat=metaCatalogOf(primary);
-  return {
-   ...primary,
-   data:{...(primary.data||{}),...(pCat?{jsonCatalog:pCat}:{})},
-   userPrefs:prefs||{},
-   overridesApplied:false,
-   mergeStrategy:'',
-   mergeSourceIds:null,
-   sourceNote:showSingleTag?primary.providerLabel:'',
-   _allCnArcade:isCnArcadeSrc(primary),
-   _mergeSig:mergeSig,
-   _detectSourcesSig:sourceDetectPart(primary),
-   _reqMemo:reqMemo
-  };
- }
- const primaryScores=applyScoreOverrides(primary.data?.scores||[],primary.pref._scoreOverrides);
- if(eff.mode!=='single'&&sources.length>=2){
-  const targetSet=eff.sourceIds.length>=2?new Set(eff.sourceIds):null;
-  const secondaries=sources.filter(s=>s.id!==primary.id&&(!targetSet||targetSet.has(s.id)));
-  if(secondaries.length){
-   const participating=[primary,...secondaries];
-   const mergedScores=qq157MergeScores(
-    {sourceId:primary.id,scores:primaryScores},
-    secondaries.map(s=>({sourceId:s.id,scores:applyScoreOverrides(s.data?.scores||[],s.pref._scoreOverrides)})),
-    eff.mode
-   );
-   const mergeSourceIds=participating.map(s=>s.id);
-   const allMergedCats=participating.map(s=>s.data?.jsonCatalog||s.data?.meta?.jsonCatalog||'');
-   const mergedJsonCatalog=allMergedCats.includes('jp_all')?'jp_all':allMergedCats.includes('jp')?'jp':allMergedCats.includes('intl_all')?'intl_all':allMergedCats.includes('intl')?'intl':(primary.data?.jsonCatalog||primary.data?.meta?.jsonCatalog||null);
-   return {
-    ...primary,
-    data:{...primary.data,...(mergedJsonCatalog?{jsonCatalog:mergedJsonCatalog}:{}),scores:mergedScores},
-    userPrefs:prefs||{},
-    overridesApplied:true,
-    mergeStrategy:eff.mode,
-    mergeSourceIds,
-    sourceNote:'合并'+mergeSourceIds.length+'源('+(eff.mode==='primary_fill'?'补全':'最优')+')',
-    _allCnArcade:participating.every(isCnArcadeSrc),
-    _mergeSig:mergeSig,
-    _detectSourcesSig:participating.map(sourceDetectPart).join(','),
-    _reqMemo:reqMemo
-   };
-  }
- }
- const showSingleTag=isExplicitOverride||(saved.sourceId&&saved.sourceId===primary.id&&sources.length>=2&&primary.id!==sources[0].id);
+ // The same ordered IDs drive text, image payloads and their cache keys.
+ const manualOnly=!isExplicitOverride&&saved.manualOnly;
+ const orderedIds=manualOnly?['manual']:eff.mode==='single'?[primary.id]:
+  eff.sourceIds.length?eff.sourceIds:[primary.id,...otherSources.map(s=>s.id)];
+ const manual=orderedIds.includes('manual')?await manualScoresFor({id:linked.user_id},env):[];
+ const manualStamp=manual.reduce((t,r)=>Math.max(t,r.updated_at||r.updatedAt||0),0);
+ const participants=orderedIds.map(id=>id==='manual'?{id,provider:'manual',synced_at:manualStamp,data:{scores:manual}}:sources.find(s=>s.id===id)).filter(Boolean);
+ if(!participants.length)participants.push(primary);
+ const strategy=manualOnly?'manual':eff.mode==='single'?'':eff.mode;
+ const entries=participants.map(s=>({sourceId:s.id,scores:s.data?.scores||[]}));
+ const scores=metaOnly?undefined:qq157MergeScores(entries[0],entries.slice(1),strategy==='primary_fill'?'ordered_fill':strategy);
+ const cats=participants.map(metaCatalogOf);
+ const cat=['jp_all','jp','intl_all','intl'].find(c=>cats.includes(c))||metaCatalogOf(primary);
+ const showSingleTag=isExplicitOverride||(saved.sourceId===primary.id&&sources.length>=2&&primary.id!==sources[0].id);
  return {
   ...primary,
-  data:{...primary.data,scores:primaryScores},
-  userPrefs:prefs||{},
-  overridesApplied:true,
-  mergeStrategy:'',
-  mergeSourceIds:null,
-  sourceNote:showSingleTag?primary.providerLabel:'',
-  _allCnArcade:isCnArcadeSrc(primary),
+  data:{...(primary.data||{}),...(cat?{jsonCatalog:cat}:{}),...(scores?{scores}:{})},
+  userPrefs:prefs||{},overridesApplied:true,
+  mergeStrategy:strategy,mergeSourceIds:strategy?participants.map(s=>s.id):null,
+  sourceNote:manualOnly?'手动成绩':strategy?'合并'+participants.length+'源('+(strategy==='primary_fill'?'补全':'最优')+')':showSingleTag?primary.providerLabel:'',
+  _allCnArcade:participants.every(isCnArcadeSrc),
   _mergeSig:mergeSig,
-  _detectSourcesSig:sourceDetectPart(primary),
+  _detectSourcesSig:participants.map(sourceDetectPart).join(','),
   _reqMemo:reqMemo
  };
 }

@@ -71,6 +71,13 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true })
 
 const headers = { Origin: server.url };
 const settle = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+const toggleMotion = async page => {
+  await page.locator('#appearanceBtn').click();
+  await page.locator('#appearanceDialog[open]').waitFor();
+  await page.locator('#appearanceDialog #motionBtn').click();
+  await page.locator('#appearanceDialog .close').click();
+  await page.waitForFunction(() => !document.getElementById('appearanceDialog')?.open);
+};
 
 try {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
@@ -143,7 +150,7 @@ try {
       await window.ensureActivityHubChunk198();
     }
     if (document.body.classList.contains('lowmotion')) {
-      document.getElementById('motionBtn')?.click();
+      document.querySelector('#appearanceDialog #motionBtn')?.click();
     }
   });
   await page.waitForFunction(() => typeof window.renderSiteTrophyHtml === 'function', { timeout: 10000 });
@@ -439,9 +446,9 @@ try {
   }
 
   // 2a. body.lowmotion via site toggle button (#motionBtn)
-  await page.locator('#motionBtn').click();
+  await toggleMotion(page);
   await assertAllXmasStopped('body.lowmotion');
-  await page.locator('#motionBtn').click();
+  await toggleMotion(page);
   await settle(page);
 
   // Verify animations resume after turning motion back ON

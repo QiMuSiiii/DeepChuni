@@ -35,6 +35,7 @@ export async function checkHeading(page, signedIn){
    const state=await page.locator('.workspace-heading').evaluate(row=>{
     const title=row.querySelector('h1'),badge=getComputedStyle(title,'::after');
     const report=row.querySelector('#annualReportTopBtn'),box=report.getBoundingClientRect();
+    const topBind=row.querySelector('#quickBindTopBtn226');
     const heading=row.getBoundingClientRect(),h=title.getBoundingClientRect();
     const buttons=[...row.querySelectorAll(':scope > button')].filter(b=>b.offsetWidth);
     const aligned=buttons.every(b=>{
@@ -52,6 +53,7 @@ export async function checkHeading(page, signedIn){
      sameShadow:getComputedStyle(report).boxShadow===getComputedStyle(row.querySelector('#globalSync')).boxShadow,
      right:heading.right-buttons.at(-1).getBoundingClientRect().right,
      ids:buttons.map(b=>b.id),mode:!!row.querySelector('#modeLabel').offsetWidth,
+     bindShortcutHidden:Boolean(topBind)&&getComputedStyle(topBind).display==='none'&&topBind.getClientRects().length===0,
      overflow:Math.max(row.scrollWidth-row.clientWidth,document.documentElement.scrollWidth-innerWidth)
     };
    });
@@ -65,9 +67,10 @@ export async function checkHeading(page, signedIn){
     assert.ok(state.sameShadow,note);
    }
    assert.ok(state.aligned&&state.overflow===0,note);
+   assert.equal(state.bindShortcutHidden,true,note);
    const controls=['annualReportTopBtn'];
    if(!clean)controls.push('appearanceBtn');
-   if(signedIn)controls.push('quickBindTopBtn226','globalSync');
+   if(signedIn)controls.push('globalSync');
    assert.deepEqual(state.ids,controls,note);
    if(signedIn||!clean)assert.ok(Math.abs(state.right)<1,note);
    if(width<=760||signedIn)assert.equal(state.mode,false,note);

@@ -151,7 +151,7 @@ function sourceLoadHelp(e){
  if(e?.status===429)return {title:'操作太频繁',advice:'请等一分钟，再点「重试」。',detail:kept};
  return {title:e?.code==='UPSTREAM_TIMEOUT'?'本站响应太慢':'本站暂时出错',advice:'这不是你的账号、落雪或水鱼的问题。请过几分钟再点「重试」；一直不行，可以把下面的错误代码发到交流群。',detail:kept+'错误代码：'+(e?.code||e?.status||'未知')};
 }
-async function selectSessionPlayer(preferred,linked=false){const shown=current;if(!siteUser){const demoId=typeof preferred==='string'&&preferred.startsWith('demo-')?preferred.slice(5):'sample-rainbow';activate(demoAccount(demoId));return}const local=accounts.find(a=>a.key===preferred&&!a.sourceId&&!a.empty&&canViewAccount(a,siteUser,cloudSources));if(local){activate(local);return}const own=cloudSources.find(s=>'cloud-'+s.id===preferred),source=linked&&own||cloudSources.find(s=>s.id===siteUser.preferences?.viewSource)||own||(quickSyncSourceId&&cloudSources.find(s=>s.id===quickSyncSourceId))||cloudSources[0];if(source){try{await loadCloud(source.id,linked);return}catch(e){if(current!==shown){toast(siteUser?'另一份成绩没有打开：'+sourceLoadHelp(e).title:e.message);return}if(siteUser){activate({...emptyAccount(),loadFailed:{label:sourceProviderLabel(source),...sourceLoadHelp(e),retry:()=>selectSessionPlayer(preferred,linked)}});return}}}activate(siteUser?emptyAccount():demoAccount());}
+async function selectSessionPlayer(preferred,linked=false){const shown=current;if(!siteUser){const demoId=typeof preferred==='string'&&preferred.startsWith('demo-')?preferred.slice(5):'sample-rainbow';activate(demoAccount(demoId));return}const local=accounts.find(a=>a.key===preferred&&!a.sourceId&&!a.empty&&canViewAccount(a,siteUser,cloudSources));if(local){activate(local);return}const own=cloudSources.find(s=>'cloud-'+s.id===preferred),choice=personalSourceChoice(siteUser.preferences,cloudSources,own?.id||quickSyncSourceId),source=linked&&own||cloudSources.find(s=>s.id===choice.sourceId);if(source){try{await loadCloud(source.id,linked);return}catch(e){if(current!==shown){toast(siteUser?'另一份成绩没有打开：'+sourceLoadHelp(e).title:e.message);return}if(siteUser){activate({...emptyAccount(),loadFailed:{label:sourceProviderLabel(source),...sourceLoadHelp(e),retry:()=>selectSessionPlayer(preferred,linked)}});return}}}activate(siteUser?emptyAccount():demoAccount());}
 function profilePlayerName(a=current){
  const demoLabel=demoIdentity(a)?DEMO_HOME_LABELS[a.demoId]:null;
  return a?.preferences?.displayName||(demoLabel?'演示数据 · '+demoLabel:a?.player?.name)||'玩家';
@@ -317,7 +317,7 @@ function render(){
  if(goalKeys&&requested==='records'&&recordsView==='all'){list=rows.filter(r=>goalKeys.has(key(r))).filter(listFilter);const cmp=(a,b)=>compareScoreRows(a,b,$('#sortSelect').value,scoreSortDirection);if(typeof sortRowsWithSearch104==='function')sortRowsWithSearch104(list,$('#searchInput')?.value,cmp);else list.sort(cmp);$('#listTitle').innerHTML='<b>称号条件谱面</b> <small>'+list.length+' 张</small>';renderCards();}
  const quickTarget=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
  const isDirectCurrent237=typeof isCurrentDirectSource237==='function'?isCurrentDirectSource237():(current?.meta?.provider==='DeepChuni 直连'||current?.provider==='direct');
- if(!standalone){renderFilterActions();applyOPModeUI();if(typeof syncOpInversionUI146==='function')syncOpInversionUI146();}renderHealth();$('#globalSync').disabled=syncBusy;$('#globalSync').textContent=syncBusy?'同步中…':siteUser?(isDirectCurrent237?'同步成绩':quickTarget?'同步成绩':(['CSV 导入','JSON 导入'].includes(current.meta?.provider)?'重新导入':'绑定数据源')):'登录后绑定';if($('#quickBindTopBtn226'))$('#quickBindTopBtn226').hidden=!siteUser||$('#globalSync').textContent==='绑定数据源';$('#globalSync').title=syncMessage||(isDirectCurrent237?'当前为直连数据源：点击打开生成微信同步链接引导':quickTarget?`优先同步：${sourceProviderLabel(quickTarget.source)} · ${quickTarget.source.player?.name||quickTarget.source.friend_code}`:'读取数据源已上传的最新成绩');
+ if(!standalone){renderFilterActions();applyOPModeUI();if(typeof syncOpInversionUI146==='function')syncOpInversionUI146();}renderHealth();$('#globalSync').disabled=syncBusy;$('#globalSync').textContent=syncBusy?'同步中…':siteUser?(isDirectCurrent237?'同步成绩':quickTarget?'同步成绩':(['CSV 导入','JSON 导入'].includes(current.meta?.provider)?'重新导入':'绑定数据源')):'登录后绑定';$('#globalSync').title=syncMessage||(isDirectCurrent237?'当前为直连数据源：点击打开生成微信同步链接引导':quickTarget?`优先同步：${sourceProviderLabel(quickTarget.source)} · ${quickTarget.source.player?.name||quickTarget.source.friend_code}`:'读取数据源已上传的最新成绩');
  for(const id of ['listHeader','searchRow','selectedFilters','cards','pagination'])if(standalone||requested==='op')$('#'+id).hidden=true;
 }
 function filteredProgressCharts(){
@@ -776,23 +776,10 @@ function homePrivacyMask(label){
  return `<span class="home-private-mask"><span class="home-private-label">${label}</span><span class="home-private-dots" aria-hidden="true">••••••</span></span>`;
 }
 function homeSourceBarHTML226(){
- const shortProv=s=>typeof sourceProviderShort226==='function'?sourceProviderShort226(s):(s?.provider==='direct'?'直连':s?.provider==='rinnet'?'RinNET':s?.provider==='shironet'?'ShiroNet':s?.provider==='munet'?'MuNET':s?.provider==='fish'?'水鱼':s?.provider==='lxns'?'落雪':String(s?.provider||'').toUpperCase());
  if(!siteUser){
   return `<div class="home-source-bar226 is-guest226" id="homeSourceBar226"><span class="hsb-label226">演示档案</span><div class="hsb-actions226"><button type="button" class="btn small gold hsb-bind226" id="homeQuickBindBtn226">＋ 绑定我的数据源</button></div></div>`;
  }
- if(!cloudSources.length){
-  return `<div class="home-source-bar226 is-guest226" id="homeSourceBar226"><span class="hsb-label226">尚未绑定数据源</span><div class="hsb-actions226"><button type="button" class="btn small gold hsb-bind226" id="homeQuickBindBtn226">＋ 绑定数据源</button></div></div>`;
- }
- const provCounts=new Map();
- for(const s of cloudSources){const p=shortProv(s);provCounts.set(p,(provCounts.get(p)||0)+1);}
- const chips=cloudSources.map(s=>{
-  const isAct=String(current?.sourceId)===String(s.id);
-  const prov=shortProv(s);
-  const nm=String(s.displayName||s.player?.name||'').trim();
-  const label=(provCounts.get(prov)||0)>1&&nm?`${prov} · ${nm}`:prov;
-  return `<button type="button" class="hsb-chip226${isAct?' is-active':''}" data-home-switch226="${esc(s.id)}" aria-pressed="${isAct}" title="${esc((nm||prov)+' · '+sourceProviderLabel(s)+(isAct?'（当前使用）':'（点击切换）'))}"><span class="hsb-dot226 prov-${esc(s.provider)}" aria-hidden="true"></span><span class="hsb-chip-txt226">${esc(label)}</span>${isAct?'<span class="hsb-chk226" aria-hidden="true">✓</span>':''}</button>`;
- }).join('');
- return `<div class="home-source-bar226" id="homeSourceBar226"><div class="hsb-list226" role="group" aria-label="快捷切换数据源">${chips}</div><div class="hsb-actions226"><button type="button" class="hsb-action-btn226" id="homeQuickManageBtn226" title="切换、绑定或解绑数据源">管理数据源</button></div></div>`;
+ return `<div class="home-source-bar226" id="homeSourceBar226">${cloudSources.length?sourcePickerHTML():'<span class="hsb-label226">尚未绑定数据源</span>'}<div class="hsb-actions226"><button type="button" class="hsb-action-btn226" id="homeQuickManageBtn226" title="切换、绑定或解绑数据源">管理数据源</button></div></div>`;
 }
 function wireHomeSourceBar226(){
  const bar=$('#homeSourceBar226');
@@ -801,20 +788,7 @@ function wireHomeSourceBar226(){
  if(bindB)bindB.onclick=()=>show('bindDialog');
  const mgrB=$('#homeQuickManageBtn226');
  if(mgrB)mgrB.onclick=()=>{renderAccountCenter();show('siteAccountDialog');};
- bar.querySelectorAll('[data-home-switch226]').forEach(btn=>{
-  btn.onclick=async()=>{
-   const sid=btn.dataset.homeSwitch226;
-   if(!sid||String(current?.sourceId)===String(sid))return;
-   btn.disabled=true;
-   try{
-    const meta=cloudSources.find(x=>String(x.id)===String(sid));
-    if(typeof window!=='undefined'&&typeof window.syncPureCnForActivatedSource105==='function')window.syncPureCnForActivatedSource105(meta);
-    if(!await loadCloud(sid)){btn.disabled=false;return;}
-    const prov=typeof sourceProviderShort226==='function'?sourceProviderShort226(meta):'数据源';
-    toast(`已切换至 ${prov}${meta?.player?.name?' · '+meta.player.name:''}`);
-   }catch(err){toast(err?.message||'切换数据源失败');btn.disabled=false;}
-  };
- });
+ if(bar.querySelector('[data-source-plan]'))wireSourcePicker(bar);
 }
 function renderHome(){if(!current)return;if(current.loadFailed){const {label,title,advice,detail,retry}=current.loadFailed;$('#profilePage').innerHTML=`<article class="account-empty" role="alert"><h2>${esc(siteUser.display_name)}</h2><p><b>「${esc(label)}」的成绩没有打开：${esc(title)}</b></p><p>${esc(advice)}</p>${detail?`<p class="note">${esc(detail)}</p>`:''}<div class="account-empty-actions"><button class="btn gold" id="retrySourceBtn" type="button">重试</button><button class="btn" id="manageSourceBtn" type="button">管理数据源</button></div></article>`;$('#retrySourceBtn').onclick=async e=>{e.target.disabled=true;e.target.textContent='正在读取…';await retry();};$('#manageSourceBtn').onclick=()=>{renderAccountCenter();show('siteAccountDialog');};return;}if(current.empty){$('#profilePage').innerHTML=`<article class="account-empty"><h2>${esc(siteUser.display_name)}</h2><p>已登录，尚未绑定玩家数据源。</p><p>绑定落雪、水鱼，或用直连同步一次，就能看到自己的 Rating、OP 和版本进度。</p><div class="account-empty-actions"><button class="btn gold" id="emptyBind" type="button">＋ 绑定数据源</button><button class="btn" id="emptyToolbox" type="button">工具箱</button></div></article>`;$('#emptyBind').onclick=()=>show('bindDialog');$('#emptyToolbox').onclick=()=>{if(typeof openToolboxDialog==='function')openToolboxDialog(false);};return;}const p=current.player,pref=preferences(),metrics=profileScopedMetrics(),localOP=metrics?.op,recalculated=metrics?.rating,t=selectedTrophy109(trophyData,pref,p),theoretical=isTheoreticalDemo(current);
  const isPreview197=Boolean(current.previewOnly);
@@ -1500,12 +1474,11 @@ const cePicker120=(f,label)=>`<div class="pe238-ce" role="group" aria-label="${l
   btn.onclick=async()=>{
    const sid=btn.dataset.profileSwitchSource;
    if(!sid)return;
-   if(String(current?.sourceId)===String(sid)){toast('当前已在使用该数据源');return;}
+   if(personalView()==='single'&&String(current?.sourceId)===String(sid)){toast('当前已在使用该数据源');return;}
    btn.disabled=true;
    try{
     const meta=cloudSources.find(x=>String(x.id)===String(sid));
-    if(typeof window!=='undefined'&&typeof window.syncPureCnForActivatedSource105==='function')window.syncPureCnForActivatedSource105(meta);
-    if(!await loadCloud(sid)){btn.disabled=false;return;}
+    if(!await choosePersonalSource(sid)){btn.disabled=false;return;}
     const prov=typeof sourceProviderShort226==='function'?sourceProviderShort226(meta):'数据源';
     toast(`已切换数据源：${prov}${meta?.player?.name?' · '+meta.player.name:''}`);
     profileEditor();

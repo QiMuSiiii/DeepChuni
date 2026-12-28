@@ -51,7 +51,10 @@ async function visitor(name,modes){
  const open=async(done='已读取当前档案')=>{await page.evaluate(()=>window.openAnnualReportDialog());await status(done);return read();};
  const close=()=>page.evaluate(()=>document.querySelector('#annualReportDialog').close());
  const use=async id=>{await page.evaluate(id=>loadCloud(id),id);await page.waitForFunction(id=>current.sourceId===id,id);};
- const strategy=m=>page.evaluate(m=>{renderAccountCenter();document.querySelector(`[data-merge-opt351="${m}"]`).click();},m);
+ const strategy=m=>page.evaluate(m=>{
+  const order=[current.sourceId,...cloudSources.map(s=>s.id).filter(id=>id!==current.sourceId)];
+  return choosePersonalSource(m==='single'?current.sourceId:'combined',{order,enabled:order,mode:m==='primary_fill'?m:'best'});
+ },m);
  // The report must agree with what the home page shows, whatever the numbers are.
  const agrees=(r,note)=>assert.deepEqual([r.rating,r.counts.played,r.counts.sssp,r.counts.aj],[r.home.rating,r.home.played,r.home.sssp,r.home.aj],'Same as the home page '+note);
  return {ctx,page,post,user,ids,requests,visit,ready,status,read,open,close,use,strategy,agrees};
@@ -90,10 +93,19 @@ async function strategies(){
    await close();
   }
  }
+ // A plan that includes manual scores keeps the report's growth: manual scores have no history of their own.
+ await use(ids.personal);
+ await page.evaluate(mode=>{const order=[current.sourceId,...cloudSources.map(s=>s.id).filter(id=>id!==current.sourceId),'manual'];return choosePersonalSource('combined',{order,enabled:order,mode});},'best');
+ await page.waitForFunction(n=>document.querySelector('#sqStatPlayed').textContent===String(n),merged('best',late.lxns,late.fish).length);
+ const manualOp=await page.evaluate(lists=>lists.map(list=>calculateOP(rowsForCharts(chartsForCatalog(queryCatalog),list,preferences(),queryCatalog.meta.version,queryCatalog),true).op),[merged('best',early.lxns,early.fish),merged('best',late.lxns,late.fish)].map(list=>list.map(v=>({id:v.chart.id,level_index:3,score:v.score,full_combo:v.mark}))));
+ const manualReport=await open();
+ assert.ok(manualReport.source.includes('手动成绩'),'The report names manual scores in the plan: '+manualReport.source);
+ assert.ok(manualOp[1]>manualOp[0]&&Math.abs(manualReport.growth-(manualOp[1]-manualOp[0]))<.011,'Growth stays when the plan includes manual scores: '+JSON.stringify([manualReport.growth,manualOp]));
+ await close();
  // After a sync the report opened before shows the new profile, and so does the other source that merges it.
  up.set('fish:'+name,synced);await calm();await strategy('best');await page.evaluate(id=>syncCloud(id),ids.fish);await page.waitForFunction(id=>current.sourceId===id&&!syncBusy,ids.fish);
  let r=await open();assert.deepEqual(r.counts,counted(merged('best',synced,late.lxns)));agrees(r,'after a sync');await close();
- await use(ids.personal);await page.waitForFunction(n=>document.querySelector('#sqStatSssp').textContent===String(n),counted(merged('best',late.lxns,synced)).sssp);
+ await use(ids.personal);await strategy('best');await page.waitForFunction(n=>document.querySelector('#sqStatSssp').textContent===String(n),counted(merged('best',late.lxns,synced)).sssp);
  r=await open();assert.deepEqual(r.counts,counted(merged('best',late.lxns,synced)));agrees(r,'merged after a sync');
  // The source chosen last opens on every device, also on one that showed another before.
  const other=await browser.newContext({storageState:{cookies:await ctx.cookies(),origins:[{origin:URLS,localStorage:[{name:'chuni-active',value:'cloud-'+ids.fish}]}]}}),fresh=await other.newPage();
@@ -180,7 +192,13 @@ async function range(){
  await page.evaluate(id=>window.idbCache105.invalidateSource(id),card);r=await open('正在读取RinNET的成绩');assert.deepEqual(r.order,arranged);assert.ok(['rating','plays'].every(k=>r.picks[k].endsWith('| jp')),'What only the card has stays meanwhile '+JSON.stringify(r.picks));
  release();await settled();r=await read();assert.deepEqual(r.order,arranged);
  // 管理数据源 opens on top of the report, and the numbers follow what is changed there.
- await page.locator('[data-ar-action="sources"]').click();await page.locator('#siteAccountDialog[open] [data-merge-opt351="best"]').click();await page.keyboard.press('Escape');
+ await page.locator('[data-ar-action="sources"]').click();await page.locator('#siteAccountDialog[open] #accountMergeSection351 button').click();
+ await page.locator('#sourcePlanDialog [data-plan-mode="best"]').click();
+ await page.locator('#sourcePlanDialog .source-plan-row').filter({hasText:'手动成绩'}).locator('input').uncheck();
+ await page.locator('#sourcePlanDialog [data-plan-save]').click();
+ await page.locator('#sourcePlanDialog').waitFor({state:'hidden'});
+ assert.ok(await page.locator('#siteAccountDialog').evaluate(d=>d.open));
+ await page.keyboard.press('Escape');
  await page.waitForFunction(()=>!document.querySelector('#siteAccountDialog').open&&document.querySelector('.ar-source')?.textContent.startsWith('落雪 · 最优（含RinNET）'));assert.ok(await page.locator('#annualReportDialog').evaluate(d=>d.open));
  await settled();r=await read();agrees(r,'after merging the card');assert.equal(r.counts.played,own.length+1,'Songs CN does not have stay out of the numbers');
  await ctx.close();

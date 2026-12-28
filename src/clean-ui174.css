@@ -570,8 +570,7 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .workspace-heading #modeLabel:empty {
   display: none !important;
 }
-body[data-ui-style="clean"] .workspace-heading > #quickBindTopBtn226,
-body[data-ui-style="clean"] .workspace-heading > #quickBindTopBtn226[hidden] + #globalSync {
+body[data-ui-style="clean"] .workspace-heading > #globalSync {
   margin-left: auto;
 }
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .workspace-heading .btn {

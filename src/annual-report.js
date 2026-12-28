@@ -251,23 +251,25 @@ function boundSources(){
  return [...cloudSources.filter(own),...cloudSources.filter(s=>!own(s))];
 }
 function scoreSource(){
- const {strategy,pureCn,merged,held:copies,failed,fetching,stampOf,nameOf}=window.scoreSources();
+ const {strategy,merged,held:copies,failed,fetching,stampOf,nameOf}=window.scoreSources();
  const read=s=>{
-  const id=String(s.id),own=id===String(current?.sourceId),held=copies.get(id),data=own?current:held?.data,name=nameOf(s);
-  const state=own||held?.stamp===stampOf(s)?'ready':failed.has(id)&&!fetching.has(id)?'failed':'loading';
+  const id=String(s.id),own=id===String(current?.sourceId),held=copies.get(id),data=id==='manual'?{scores:manualScores}:own?current:held?.data,name=nameOf(s);
+  const state=id==='manual'||own||held?.stamp===stampOf(s)?'ready':failed.has(id)&&!fetching.has(id)?'failed':'loading';
   const catalog=s.jsonCatalog||data?.jsonCatalog||data?.meta?.jsonCatalog,twin=cloudSources.filter(v=>v.provider===s.provider).length>1&&s.player?.name;
   return {id,source:s,name:name+(twin?`（${twin}）`:''),provider:s.provider,mode:s.mode,state,player:data?.player,scores:data?.scores,
    region:catalog?parseLibraryRegion164(catalog).base:['rinnet','shironet','munet'].includes(s.provider)?'jp':'cn'};
  },list=merged.map(read),all=boundSources().map(read),on=all.filter(s=>!draft?.sourcesOff.includes(s.id));
  // Ratings, levels and records of another region are on another scale, so only those of the same one fill in.
+ // The profile belongs to the first bound source in the order; manual scores can lead the order without owning it.
  // `chosen` are the sources of 年度之最: all of them, except those the player left out.
- return {strategy:list.length>1?strategy:'single',pureCn,list,same:list.filter(s=>s.region===list[0].region),all,chosen:on.length?on:all};
+ const profile=list.find(s=>s.id!=='manual')||list[0];
+ return {strategy:list.length>1?strategy:'single',list,same:profile?list.filter(s=>s.region===profile.region):[],all,chosen:on.length?on:all};
 }
 const STRATEGIES={single:'单源',best:'最优',primary_fill:'补全'};
 function sourceLabel(){
- const {strategy,pureCn,list:[own,...others]}=scoreSource();
+ const {strategy,list}=scoreSource(),own=list.find(s=>s.id!=='manual')||list[0],others=own?list.filter(s=>s!==own):[];
  if(!own)return current?.demo||!siteUser?'演示档案':'本地档案';
- return [own.name,STRATEGIES[strategy]+(others.length?`（含${others.map(s=>s.name).join('、')}）`:''),pureCn&&'仅落雪/水鱼'].filter(Boolean).join(' · ');
+ return [own.name,STRATEGIES[strategy]+(others.length?`（含${others.map(s=>s.name).join('、')}）`:'')].filter(Boolean).join(' · ');
 }
 const catalogLabel=()=>regionDisplayLabel164(libraryRegion)+' '+versionLabel(CONSTANT_VERSIONS.find(v=>v.version===Number(constantVersion)));
 const rangeLabel=()=>sourceLabel()+' · '+catalogLabel();
@@ -281,8 +283,7 @@ const rangeReady=()=>scoreSource().chosen.every(s=>s.state==='ready')&&awayRegio
 // The best of the chosen sources for every chart. `at(sourceId,scores)` replaces what each of them holds.
 function bestScores(chosen,at){
  const entries=window.scoreSources().entries(chosen.map(s=>s.source),current,current.scores||[],at),merged=entries.length>1?mergeMultiSourceScores(entries[0],entries.slice(1),'best'):entries[0]?.scores||[];
- const all=manualScores?.length?mergeManualScores(merged,manualScores):merged;
- return chosen.some(s=>s.id===String(current.sourceId))?applyScoreOverrides(all,scoreOverridesFor(current)):all;
+ return merged;
 }
 let lastBest={key:[]};
 const sameKey=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
@@ -383,7 +384,7 @@ function monthlyRatings(official,saved){
 // the year is measured in stretches from one start to the next, each with the sources known in it. Plays that reached
 // two of them count once, and only charts of the profile or the range can appear.
 const lastGrowth={};
-const homeGrowth=saved=>yearGrowth('home',scoreSource().list,typeof profileScopedRows==='function'&&profileScopedRows(),saved,
+const homeGrowth=saved=>yearGrowth('home',scoreSource().list.filter(s=>s.id!=='manual'),typeof profileScopedRows==='function'&&profileScopedRows(),saved,
  at=>rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(current.scores||[],current,at),preferences(),queryCatalog.meta.version,queryCatalog));
 function rangeGrowth(saved){
  const {chosen}=scoreSource();
@@ -523,7 +524,7 @@ async function refresh(again=false){
  };
  const growthURL=(s,query)=>'/api/sources/'+encodeURIComponent(s.id)+'/growth?'+query;
  const jobs=[read('summary',YEAR+' 年记录','/api/annual/summary?year='+YEAR,d=>d?.hasData&&(d.year==null||String(d.year)===YEAR)?d.summary:null),
-  ...sources.map(s=>read(s.id,YEAR+' 年记录',growthURL(s,'kind=annual&year='+YEAR),d=>({record:d?.record||null,older:d?.older||null})))];
+  ...sources.filter(s=>s.id!=='manual').map(s=>read(s.id,YEAR+' 年记录',growthURL(s,'kind=annual&year='+YEAR),d=>({record:d?.record||null,older:d?.older||null})))];
  // 中二节奏2026 is over: once its history was read, it does not change any more.
  if(lxns&&!saved['history:'+lxns.id])jobs.push(read('history:'+lxns.id,'落雪的 Rating 历史',growthURL(lxns,'kind=trend&version=23000'),d=>{
   const points=(Array.isArray(d?.data)?d.data:d?.data?.trend||[]).map(p=>({time:Date.parse(p.date),value:Number(p.rating)})).filter(p=>Number.isFinite(p.time)&&p.value>0).sort((a,b)=>a.time-b.time);

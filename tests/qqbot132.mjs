@@ -574,6 +574,10 @@ try{
  const tempFishCf=await command('cf '+testSongId+' MAS 源:水鱼');
  assert.match(tempFishCf,/1,009,876/);
  assert.match(await command('数据源'),/主源补全/);
+ const shared=JSON.parse((await db.prepare('SELECT preferences_json FROM users WHERE id=?').bind(account).first()).preferences_json);
+ assert.equal(shared.viewSource,'source-a');
+ assert.deepEqual(shared.personalSource.plan.enabled,['source-a','qq-src-fish']);
+ assert.equal(shared.personalSource.plan.mode,'primary_fill');
  // Verify /api/qq-bot/render-data merges user's sources AND enforces strict cross-tenant isolation
  await db.prepare("INSERT INTO users(id,username,display_name,password_hash,password_salt,created_at) VALUES('other-tenant-u','other-tenant-u','Other','h','s',1)").run();
  await db.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at) VALUES('other-tenant-s','other-tenant-u','fish','fish','other-fc','{}',?,1)").bind(JSON.stringify({player:{name:'Evil'},scores:[{id:999,level_index:3,score:1010000,full_combo:'alljusticecritical'}]})).run();

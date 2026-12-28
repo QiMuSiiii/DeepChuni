@@ -6,7 +6,15 @@ const names=['domain.js','app.js','features.js','refactor-domain.js','refactor.j
 const [domain,app,features,rules,ui]=await Promise.all(names.map(n=>readFile('src/'+n,'utf8')));
 const fields=new Map();for(const selector of ['#bindDialog','#siteAccountDialog'])fields.set(selector,{opened:0,showModal(){this.opened++}});
 const c=vm.createContext({console,localStorage:{getItem:()=>null},setTimeout,clearTimeout,document:{querySelector:s=>fields.get(s)||null,querySelectorAll:()=>[],addEventListener:()=>{}}});
-vm.runInContext(domain+'\n'+pageScripts(['app.js'])+'\n'+features+'\n'+rules+'\n'+ui.replace('\ninit();',''),c);const run=s=>vm.runInContext(s,c);
+vm.runInContext(domain+'\n'+pageScripts(['score-domain.js','app.js'])+'\n'+features+'\n'+rules+'\n'+ui.replace('\ninit();',''),c);const run=s=>vm.runInContext(s,c);
+const pick=(prefs)=>JSON.parse(run('JSON.stringify(personalSourceChoice('+JSON.stringify(prefs)+',[{id:"a"},{id:"b"},{id:"c"}],"a"))'));
+assert.deepEqual(pick({mergeStrategy:'best',viewSource:'b'}).sourceIds,['b','a','c']);
+assert.deepEqual(pick({qqBotSource:{mode:'best',sourceId:'a',sourceIds:['c','b']}}).sourceIds,['a','c','b']);
+const plan={mode:'primary_fill',order:['manual','c','a','b'],enabled:['manual','c','b']};
+const choice=pick({personalSource:{mode:'primary_fill',sourceId:'c',plan}});
+assert.deepEqual(choice.sourceIds,['manual','c','b']);
+assert.equal(choice.sourceId,'c');
+assert.deepEqual(pick({personalSource:{mode:'single',sourceId:'b',plan}}).plan,plan);
 c.user={id:'owner',display_name:'Fixture'};c.sources=[{id:'owned-source'}];c.owned={key:'cloud-owned-source',sourceId:'owned-source'};
 assert.equal(run("canViewAccount({key:'demo-perfect'},null,[])"),true);
 assert.equal(run('canViewAccount(owned,null,sources)'),false);

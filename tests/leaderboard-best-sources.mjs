@@ -72,6 +72,15 @@ try{
   const err=await call(path,'PATCH',{bestAcrossSources:bad},400);
   assert.match(JSON.stringify(err),/同步源取值设置无效/);
  }
+ // A personal plan may start with manual scores and omit the active source.
+ const order=['manual','Fish','Rin'];
+ await call('/api/account/preferences','PUT',{viewSource:'Fish',personalSource:{
+  sourceId:'Fish',mode:'primary_fill',sourceIds:order,plan:{mode:'primary_fill',order,enabled:order}
+ }});
+ assert.equal((await DB.prepare('SELECT active_source_id FROM users WHERE id=?').bind(uid).first()).active_source_id,'Active');
+ const prefs=JSON.parse((await DB.prepare('SELECT preferences_json FROM users WHERE id=?').bind(uid).first()).preferences_json);
+ assert.deepEqual(prefs.personalSource.sourceIds,order);
+ assert.equal(prefs.qqBotSource,undefined,'web plans must not change the group leaderboard source');
  await defaults();
  assert.equal(await check(song,'Active','score',1005000,'lxns'),'memory');
  assert.ok(await snapshots()>=7);

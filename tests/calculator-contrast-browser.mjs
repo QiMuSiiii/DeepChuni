@@ -10,7 +10,7 @@ await fs.mkdir(outDir, { recursive: true });
 const headers = { Origin: server.url };
 
 try {
-  // Register a logged-in Direct-sync user so #quickBindTopBtn226 ("绑定数据源") is shown in .workspace-heading
+  // Register a logged-in Direct-sync user so the signed-in heading controls are shown.
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const reg = await ctx.request.post(server.url + '/api/auth/register', {
     headers,
@@ -113,7 +113,7 @@ try {
         };
       };
       const targets = [
-        '#quickBindTopBtn226',
+        '#globalSync',
         '#calculatorPage .calc-workbench-head h2',
         '#calculatorPage #calcScopePill',
         '#calculatorPage #toleranceToolButton',
@@ -221,23 +221,22 @@ try {
     await page.setViewportSize({ width, height });
     const geo = await page.evaluate(() => {
       const bindBtn = document.getElementById('quickBindTopBtn226');
-      const bindRect = bindBtn?.getBoundingClientRect();
       const heading = document.querySelector('.workspace-heading');
       const sync = document.getElementById('globalSync').getBoundingClientRect();
       const edge = heading.getBoundingClientRect().right - parseFloat(getComputedStyle(heading).paddingRight);
       return {
         overflowX: document.documentElement.scrollWidth <= innerWidth + 1,
-        bindVisible: Boolean(bindRect && bindRect.width > 40 && bindRect.right <= innerWidth + 1),
-        aligned: Math.abs(edge - sync.right) < 1 && Math.abs(sync.left - bindRect.right - parseFloat(getComputedStyle(heading).columnGap)) < 1
+        bindShortcutHidden: Boolean(bindBtn) && getComputedStyle(bindBtn).display === 'none' && bindBtn.getClientRects().length === 0,
+        aligned: Math.abs(edge - sync.right) < 1
       };
     });
-    assert.deepEqual(geo, { overflowX: true, bindVisible: true, aligned: true }, `Calculator & topbar fit at ${width}x${height}`);
+    assert.deepEqual(geo, { overflowX: true, bindShortcutHidden: true, aligned: true }, `Calculator & topbar fit at ${width}x${height}`);
   }
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: `${outDir}/desktop-paradiselost-calculator.png` });
 
   assert.deepEqual(pageErrors, []);
-  console.log('PASS calculator-contrast-browser: WCAG >= 4.5:1 across paradiselost/star/origin/clean-dark/xvx/mate, #quickBindTopBtn226 legibility, and 6 viewports.');
+  console.log('PASS calculator-contrast-browser: WCAG >= 4.5:1 across paradiselost/star/origin/clean-dark/xvx/mate, #globalSync legibility, and 6 viewports.');
 } finally {
   await browser.close();
   await server.close();

@@ -92,6 +92,8 @@ async function testServerFeatures() {
   assert.equal(/<script(?![^>]*\bsrc=)/i.test(dsHtml), false, '/docs/direct-sync must have zero inline script');
   assert.equal(/\bonclick=/i.test(dsHtml), false, '/docs/direct-sync must have zero inline onclick');
   assert.equal(dsHtml.includes('原生直连'), false, '/docs/direct-sync must not say 原生直连');
+  assert.ok(dsHtml.includes('管理数据源'), '/docs/direct-sync must point to 管理数据源');
+  assert.equal(dsHtml.includes('点击顶部'), false, '/docs/direct-sync must not mention the removed top bind shortcut');
 
   const dsJsRes = await workerApp.fetch(new Request('https://deepchuni.xyz/docs/direct-sync.js'), env, ctx);
   assert.equal(dsJsRes.status, 200);
@@ -100,6 +102,9 @@ async function testServerFeatures() {
   const homeHtml = await (await workerApp.fetch(new Request('https://deepchuni.xyz/'), env, ctx)).text();
   assert.equal(homeHtml.includes('原生直连'), false, 'Home HTML must not contain 原生直连');
   assert.ok(homeHtml.includes('/docs/direct-sync'), 'Home HTML bind dialog must link /docs/direct-sync');
+  assert.match(homeHtml, /<button[^>]*id="quickBindTopBtn226"[^>]*\bhidden\b/, 'home top bind shortcut stays in the DOM, hidden for startup scripts');
+  assert.match(homeHtml, /<button[^>]*id="bindBtn"[^>]*\bhidden\b/, 'header bind shortcut stays in the DOM, hidden for startup scripts');
+  assert.ok(homeHtml.includes('登录后打开「管理数据源」'), 'help dialog points binding to 管理数据源');
   const appJs = await (await workerApp.fetch(new Request('https://deepchuni.xyz/app.js'), env, ctx)).text();
   assert.equal(appJs.includes('原生直连'), false, 'app.js must not contain 原生直连');
 

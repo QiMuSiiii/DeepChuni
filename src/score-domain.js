@@ -1,3 +1,20 @@
+// The website and personal bot queries share this view. Never use it for leaderboard selection.
+function personalSourceChoice(prefs,sources,fallbackId){
+ const saved=prefs?.personalSource||prefs?.qqBotSource||{},ids=sources.map(s=>s.id);
+ const primary=[saved.sourceId,prefs?.viewSource,fallbackId,...ids].find(id=>ids.includes(id));
+ const mode=['best','primary_fill'].includes(saved.mode||prefs?.mergeStrategy)?saved.mode||prefs.mergeStrategy:'single';
+ const plan=saved.plan,all=[...ids,'manual'];
+ // Old QQ selections had an implicit primary and an empty list meant all bound sources.
+ const legacy=saved.sourceIds?.length>=2?saved.sourceIds:ids;
+ const previous=plan?.order||[primary,...legacy];
+ const order=[...new Set([...previous,...all])].filter(id=>all.includes(id));
+ const enabled=order.filter(id=>plan?plan.enabled.includes(id):previous.includes(id)||(!saved.mode&&!prefs?.mergeStrategy));
+ if(!enabled.length&&primary)enabled.push(primary);
+ const sourceId=mode==='single'?primary:enabled.find(id=>id!=='manual')||primary;
+ return {mode,sourceId,sourceIds:mode==='single'?[]:enabled,manualOnly:saved.manualOnly===true,
+  plan:{order,enabled,mode:(plan?.mode||mode)==='primary_fill'?'primary_fill':'best'}};
+}
+
 // Shared by the browser and server; explicit corrections always follow best-score merges.
 function equippedCharacterLevel(player){
  const level=player?.character?.level;

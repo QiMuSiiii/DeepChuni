@@ -26,6 +26,13 @@ try {
     await page.locator('#guestDemoPreset').selectOption(id);
     await ready(id);
   };
+  const toggleMotion = async () => {
+    await page.locator('#appearanceBtn').click();
+    await page.locator('#appearanceDialog[open]').waitFor();
+    await page.locator('#appearanceDialog #motionBtn').click();
+    await page.locator('#appearanceDialog .close').click();
+    await page.waitForFunction(() => !document.getElementById('appearanceDialog')?.open);
+  };
 
   await page.goto(server.url);
   await ready('sample-rainbow');
@@ -109,13 +116,13 @@ try {
   };
 
   // A. body.lowmotion via #motionBtn
-  await page.locator('#motionBtn').click();
+  await toggleMotion();
   await page.waitForFunction(() => document.body.classList.contains('lowmotion'));
   await checkMotionStopped('body.lowmotion kiwami');
   if (shotDir) {
     await page.locator('.player-home.compact-profile').screenshot({ path: path.join(shotDir, 'lowmotion-kiwami.png') });
   }
-  await page.locator('#motionBtn').click();
+  await toggleMotion();
   await page.waitForFunction(() => !document.body.classList.contains('lowmotion'));
 
   // B. [data-low-motion="1"] on documentElement and body
