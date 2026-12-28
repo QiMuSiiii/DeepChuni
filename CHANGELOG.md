@@ -1,3 +1,22 @@
+# v419 · 简化首页入口，统一网站与 QQ 个人成绩来源
+
+2026-12-29，基于 v418。
+
+- 变更：
+  - **统一个人成绩来源**：首页数据源栏、乐曲成绩与分类 OP 使用同一套来源选择（综合 / 各绑定来源 / 手动成绩）。「综合设置」可勾选参与来源、上下移动或拖动调整顺序，并在「最优」「补全」之间切换；第一份勾选的绑定来源提供玩家资料。「最优」对每张谱面分别取最高分、最高达成灯和最高 FULL CHAIN；「补全」按顺序采用第一份有分数的完整记录及其标记。
+  - **手动成绩与原始成绩分开**：登录用户编辑成绩改为保存到独立的手动成绩，不再修改原始来源；删除写入删除标记并保留原始来源，支持保存 FULL CHAIN。历史有效改分（`_scoreOverrides`）与旧手动记录按谱面读取最近一条，旧数据保留，不执行数据库迁移。综合顺序与手动成绩不参与排行榜选源；网页保存不修改 `active_source_id`、群榜来源或排行榜偏好。
+  - **网站与 QQ 共用个人选源**：个人选择保存为 `personalSource`，个人 QQ 查分与网站读取同一份配置；一次性指定来源的指令不回写。旧 QQ 命令（数据源 / 切源 / 合并数据源 / 取消合并）仍可设置群榜来源 `qqBotSource`，网页保存不覆盖该选择。QQ 绑定页改为展示当前来源并引导到首页选择；手动成绩纳入 QQ 渲染与缓存指纹。
+  - **首页与绑定入口收敛**：隐藏顶部「绑定数据源」快捷入口，已登录账号在「管理数据源」中绑定或导入，游客保留首次引导；动效开关移入外观设置；移除「含导入/手动」「仅落雪/水鱼」开关和旧「多个数据源」下拉。同步更新直连手册中的入口说明与 `docs/GAME_RULES.md` 的「个人成绩来源」规则。
+- 验证：
+  - 本地通过三端构建（`build.mjs`、`build:cloudflare`、`package:selfhost`）、`verify-release`、`dx:doctor` 与 `debt-check`。GitHub Actions 的构建/卫生/全部 Node 测试、4 个浏览器测试分片、渲染服务测试、workerd 运行时、3 个样式比对分片、结构债务门禁与 `CI result` 全部通过。
+  - 新增与更新测试覆盖：综合方案解析与补全顺序（`player14`、`v105_features`）、网页方案与榜单/`active_source_id` 隔离（`leaderboard-best-sources`）、手动成绩不替换原始成绩并在切换后生效（`sign-in-browser`）、网站与 QQ 个人选源同步及旧命令（`qqbot132`）、综合设置弹窗与 320/375/1440 视口（`munet-private-card-browser`、`mate-plus-full-sync`）、年度报告选源与综合方案含手动成绩时的口径/OP 增长（`annual-report-sources-browser`）、绑定入口与弹窗层级（`bind-ways-browser`、`recent-plays-lxns-writeback-browser`）、动效入口迁移与控件对比度（`motion89-browser`、`motion-off-browser`、`performance104-browser`、`official-plate-colors-browser`、`xmas-trophies-browser`、`v142-grand-visual-hierarchy-browser`、`calculator-contrast-browser`）等。
+- 部署：
+  - 合入 `main` 后由 `Auto Deploy Production` 自动部署至 Cloudflare Workers 与渲染服务，无需数据库迁移，不删除旧成绩或改分数据。NoneBot 插件无需更新。
+- 已知限制：
+  - 旧「仅落雪/水鱼」「含导入/手动」开关移除，存档中的 `pureCnOnly` 偏好不再生效；需要相同范围时在「综合设置」中取消勾选其他来源或手动成绩。
+  - 原始来源视图不再叠加手动成绩与历史改分；历史有效改分、旧手动记录及 QQ「传分 / update」归入「手动成绩」，需在来源栏选择「手动成绩」或在「综合设置」中勾选后才参与个人 QQ 查分与网站统计。QQ 指令无法勾选手动成绩，单源模式不包含手动成绩；旧版标记删除的改分不再隐藏原始来源成绩（旧数据保留）。
+  - 年度报告的「年度之最」仍按已绑定数据源统计，不包含手动成绩；「综合设置」中手动成绩默认勾选，不需要时请取消。
+
 # v418 · 修复收录版本按首发时期归属，成长记录与战报图支持按日汇总
 
 2026-12-28，基于 v417。
