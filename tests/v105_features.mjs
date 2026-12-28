@@ -85,6 +85,12 @@ assert.equal(parsedJson.scores.some(s => s.id === 10 && s.score === 0), false, '
 assert.equal(parsedJson.scores.find(s => s.id === 11).full_chain, 'fullchain');
 assert.equal(parsedJson.scores.find(s => s.id === 12).full_chain, 'fullchain2');
 
+const orderedSources=[{sourceId:'earlier',scores:[{id:3,level_index:3,score:1001000}]},{sourceId:'later',scores:[{id:3,level_index:3,score:1009000,full_combo:'alljustice'}]}];
+const ordered=domCtx.mergeMultiSourceScores([],orderedSources,'ordered_fill');
+assert.equal(ordered[0].score,1001000);
+assert.equal(ordered[0].full_combo,undefined);
+assert.equal(domCtx.mergeMultiSourceScores([],orderedSources.reverse(),'ordered_fill')[0].score,1009000);
+
 // 4. Multi-source score merge (independent best score + lamp + primary_fill; Platinum fullchain beats Gold fullchain2)
 const mergedBest = domCtx.mergeMultiSourceScores(
   { sourceId: 's1', sourceName: '落雪', sourceTag: 'cn_arcade', scores: [{ id: 1, level_index: 3, score: 1008500, full_combo: 'fullcombo', full_chain: 'fullchain2' }] },

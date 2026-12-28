@@ -1635,7 +1635,7 @@ details.faq p{margin:8px 0 2px;font-size:.84375rem;color:var(--ink-2)}
    <p class="muted">无需注册第三方查分器，无需在手机安装任何根证书。一次微信授权即可自动抓取全 6 难度成绩（含 WORLD'S END 与 0 分）、全部角色真实等级 RANK 与全量已拥有称号，并参与全站排行榜与群体统计。</p>
    <div class="steps3">
     <div class="step-box"><span class="step-num">1</span><b>配置同步代理（10 秒）</b><small>将手机/电脑代理指向 <code>proxy.deepchuni.xyz:8080</code>，或一键导入 Clash / 小火箭分流配置。</small></div>
-    <div class="step-box"><span class="step-num">2</span><b>微信点开直连链接</b><small>在 DeepChuni 绑定弹窗生成 10 分钟一次性链接，发给「文件传输助手」并在微信内点开。</small></div>
+    <div class="step-box"><span class="step-num">2</span><b>微信点开直连链接</b><small>在 DeepChuni「管理数据源」的直连绑定里生成 10 分钟一次性链接，发给「文件传输助手」并在微信内点开。</small></div>
     <div class="step-box"><span class="step-num">3</span><b>关闭代理回站看分</b><small>微信页面提示同步完成后关闭代理（切回原网络），刷新主站即可看到全部最新成绩与收藏品。</small></div>
    </div>
    <div class="copy-row">
@@ -1724,17 +1724,17 @@ details.faq p{margin:8px 0 2px;font-size:.84375rem;color:var(--ink-2)}
    <div class="tab-panel" role="tabpanel" data-ds-panel="pc" hidden>
     <h3>Windows / macOS · PC 微信本机同步器</h3>
     <ol>
-     <li>登录 DeepChuni 主站 → 点击顶部 <strong>「绑定数据源」</strong> → 展开直连卡片下方的 <strong>「国服，用电脑微信」</strong>。</li>
+     <li>登录 DeepChuni 主站 → 打开 <strong>「管理数据源」</strong> → 点 <strong>「＋ 绑定数据源 / 导入成绩」</strong> → 展开直连卡片下方的 <strong>「国服，用电脑微信」</strong>。</li>
      <li>生成同步密钥，并下载开源客户端 <code>deepchuni-sync</code>（仅监听华立域名，同步完成后自动还原系统代理）。</li>
      <li>运行客户端并在 PC 微信打开中二节奏公众号查分入口，等待页面顶部进度条走满即自动推送回 DeepChuni。</li>
-     <li>如不想运行代理，也可直接在浏览器保存 CHUNITHM-NET 网页 HTML，在绑定弹窗多文件上传导入。</li>
+     <li>如不想运行代理，也可直接在浏览器保存 CHUNITHM-NET 网页 HTML，在「管理数据源」的直连绑定里多文件上传导入。</li>
     </ol>
    </div>
 
    <div class="tab-panel" role="tabpanel" data-ds-panel="intl" hidden>
     <h3>日服（CHUNITHM-NET JP）与国际服（International）</h3>
     <ol>
-     <li>登录 DeepChuni 主站 → <strong>「绑定数据源」</strong> → 展开直连卡片下方的 <strong>「日服、国际服」</strong>，点击复制脚本。</li>
+     <li>登录 DeepChuni 主站 → 打开 <strong>「管理数据源」</strong> → 点 <strong>「＋ 绑定数据源 / 导入成绩」</strong> → 展开直连卡片下方的 <strong>「日服、国际服」</strong>，点击复制脚本。</li>
      <li>在手机或电脑浏览器登录官方 CHUNITHM-NET 页面，通过书签栏或控制台运行脚本，即可把全难度成绩与收藏品直推回 DeepChuni。</li>
      <li>导入后可在主站顶部「设置」把曲库切换为 <strong>日服</strong> 或 <strong>国际服</strong>，Rating 与 OP 会按对应曲库自动重算。</li>
     </ol>
@@ -1779,7 +1779,7 @@ details.faq p{margin:8px 0 2px;font-size:.84375rem;color:var(--ink-2)}
    </details>
    <details class="faq">
     <summary>使用直连会覆盖我原来的落雪 / 水鱼成绩吗？</summary>
-    <p>不会。直连会在你的 DeepChuni 账号下保存为独立数据源（标记为「直连」），与落雪/水鱼完全共存，你可以随时在主页顶栏或账号中心一键切换；同一好友码在全站榜与群体统计中会自动去重，只保留最新一份样本。</p>
+    <p>不会。直连会在你的 DeepChuni 账号下保存为独立数据源（标记为「直连」），与落雪/水鱼完全共存，你可以随时在主页的数据源栏或「管理数据源」中切换；同一好友码在全站榜与群体统计中会自动去重，只保留最新一份样本。</p>
    </details>
   </section>
  </main>

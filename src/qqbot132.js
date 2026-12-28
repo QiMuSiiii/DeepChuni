@@ -1796,7 +1796,7 @@ function qq157MergeScores(primaryEntry,secondaryEntries=[],strategy='best'){
  for(const sec of secondaryEntries)if(sec&&Array.isArray(sec.scores))pushEntry(sec.scores,false);
  const merged=[];
  for(const list of buckets.values()){
-  const primaryHit=list.find(x=>x.isPrimary&&Number.isInteger(x.row.score));
+  const primaryHit=list.find(x=>(strategy==='primary_fill'||x.isPrimary)&&Number.isInteger(x.row.score));
   if(strategy==='primary_fill'&&primaryHit){merged.push({...primaryHit.row});continue;}
   let bestScore=null,bestCombo=null,bestChain=null;
   for(const item of list){
@@ -1827,13 +1827,13 @@ async function qq157SaveBotSourcePref(db,userId,qqBotSource){
  const row=await db.prepare('SELECT preferences_json FROM users WHERE id=?').bind(userId).first();
  let prefs={};
  try{prefs=JSON.parse(row?.preferences_json||'{}')||{};}catch{}
- const next={...prefs,qqBotSource:{
-  mode:['single','best','primary_fill'].includes(qqBotSource?.mode)?qqBotSource.mode:'single',
-  sourceId:String(qqBotSource?.sourceId||''),
-  sourceIds:Array.isArray(qqBotSource?.sourceIds)?qqBotSource.sourceIds.map(String).filter(Boolean):[]
- }};
- await db.prepare('UPDATE users SET preferences_json=? WHERE id=?').bind(JSON.stringify(next),userId).run();
- return next.qqBotSource;
+ const mode=['best','primary_fill'].includes(qqBotSource.mode)?qqBotSource.mode:'single';
+ const sourceId=qqBotSource.sourceId;
+ const ids=mode==='single'?[]:qqBotSource.sourceIds;
+ const plan=mode==='single'?prefs.qqBotSource?.plan:{mode,order:ids,enabled:ids};
+ const choice={mode,sourceId,sourceIds:ids,plan};
+ await db.prepare("UPDATE users SET preferences_json=json_set(COALESCE(preferences_json,'{}'),'$.qqBotSource',json(?),'$.viewSource',?,'$.mergeStrategy',?) WHERE id=?").bind(JSON.stringify(choice),sourceId,mode,userId).run();
+ return choice;
 }
 async function qq313SaveDeletedPref(db,userId,enabled){
  const row=await db.prepare('SELECT preferences_json FROM users WHERE id=?').bind(userId).first();
@@ -1997,7 +1997,7 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
  }
  if(name==='source'&&!raw){
   const mergedActiveSet=curMode==='single'?new Set():new Set(curMergeIds.length>=2?curMergeIds:sources.map(s=>s.id));
-  const modeDesc=curMode==='single'
+  const modeDesc=saved.manualOnly?'单源 · 手动成绩':curMode==='single'
    ?('单源 · '+idxLabel(sources.find(s=>s.id===curPrimaryId)||sources[0]))
    :('多源合并（'+(curMode==='primary_fill'?'主源补全':'取最优')+' · '+(curMergeIds.length>=2?curMergeIds.length+' 源':'全部 '+sources.length+' 源')+'，主源 '+idxLabel(sources.find(s=>s.id===curPrimaryId)||sources[0])+'）');
   const lines=sources.map((s,i)=>{
@@ -2010,6 +2010,7 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
   return [
    '我的数据源 · 共 '+sources.length+' 个',
    '当前模式：'+modeDesc,
+   ...(curMode!=='single'&&saved.sourceIds?.length?['顺序：'+saved.sourceIds.map(id=>id==='manual'?'手动成绩':sources.find(s=>s.id===id)?.providerLabel).filter(Boolean).join(' → ')]:[]),
    ...lines,
    '',
    '切源：切源 2 ｜ 切源 水鱼 ｜ 选择数据源 落雪',
@@ -2023,6 +2024,9 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
   }
   const parsed=qq157ParseSourceSpec(sources,raw,curPrimaryId,true);
   if(parsed.error)return parsed.error;
+  if(parsed.mode!=='single'&&!parsed.sourceIds.length){
+   parsed.sourceIds=[parsed.sourceId,...sources.map(s=>s.id).filter(id=>id!==parsed.sourceId)];
+  }
   const savedPref=await qq157SaveBotSourcePref(env.DB,linked.user_id,parsed);
   const pri=sources.find(s=>s.id===savedPref.sourceId)||sources[0];
   if(savedPref.mode==='single'){
@@ -2070,8 +2074,8 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
   eff=parsed;
   isExplicitOverride=true;
  }else{
-  const savedMode=['single','best','primary_fill'].includes(saved.mode)&&sources.length>=2?saved.mode:'single';
-  const savedIds=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>sources.some(s=>s.id===id)):[];
+  const savedMode=['best','primary_fill'].includes(saved.mode)?saved.mode:'single';
+  const savedIds=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>id==='manual'||sources.some(s=>s.id===id)):[];
   eff={mode:savedMode,sourceId:defaultPrimaryId,sourceIds:savedIds};
  }
  const primary=sources.find(s=>s.id===eff.sourceId)||sources[0];
@@ -2109,88 +2113,29 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
   return !['jp','jp_all','intl','intl_all'].includes(cat);
  };
  const sourceDetectPart=src=>`${src.id}:${src.synced_at||0}:${src.pref?._scoreRevision||0}`;
- if(metaOnly){
-  if(eff.mode!=='single'&&sources.length>=2){
-   const targetSet=eff.sourceIds.length>=2?new Set(eff.sourceIds):null;
-   const secondaries=sources.filter(s=>s.id!==primary.id&&(!targetSet||targetSet.has(s.id)));
-   if(secondaries.length){
-    const participating=[primary,...secondaries];
-    const mergeSourceIds=participating.map(s=>s.id);
-    const allMergedCats=participating.map(metaCatalogOf).filter(Boolean);
-    const mergedJsonCatalog=allMergedCats.includes('jp_all')?'jp_all':allMergedCats.includes('jp')?'jp':allMergedCats.includes('intl_all')?'intl_all':allMergedCats.includes('intl')?'intl':(metaCatalogOf(primary)||null);
-    const allCnArcade=participating.every(isCnArcadeSrc);
-    return {
-     ...primary,
-     data:{...(primary.data||{}),...(mergedJsonCatalog?{jsonCatalog:mergedJsonCatalog}:{})},
-     userPrefs:prefs||{},
-     overridesApplied:false,
-     mergeStrategy:eff.mode,
-     mergeSourceIds,
-     sourceNote:'合并'+mergeSourceIds.length+'源('+(eff.mode==='primary_fill'?'补全':'最优')+')',
-     _allCnArcade:allCnArcade,
-     _mergeSig:mergeSig,
-     _detectSourcesSig:participating.map(sourceDetectPart).join(','),
-     _reqMemo:reqMemo
-    };
-   }
-  }
-  const showSingleTag=isExplicitOverride||(saved.sourceId&&saved.sourceId===primary.id&&sources.length>=2&&primary.id!==sources[0].id);
-  const pCat=metaCatalogOf(primary);
-  return {
-   ...primary,
-   data:{...(primary.data||{}),...(pCat?{jsonCatalog:pCat}:{})},
-   userPrefs:prefs||{},
-   overridesApplied:false,
-   mergeStrategy:'',
-   mergeSourceIds:null,
-   sourceNote:showSingleTag?primary.providerLabel:'',
-   _allCnArcade:isCnArcadeSrc(primary),
-   _mergeSig:mergeSig,
-   _detectSourcesSig:sourceDetectPart(primary),
-   _reqMemo:reqMemo
-  };
- }
- const primaryScores=applyScoreOverrides(primary.data?.scores||[],primary.pref._scoreOverrides);
- if(eff.mode!=='single'&&sources.length>=2){
-  const targetSet=eff.sourceIds.length>=2?new Set(eff.sourceIds):null;
-  const secondaries=sources.filter(s=>s.id!==primary.id&&(!targetSet||targetSet.has(s.id)));
-  if(secondaries.length){
-   const participating=[primary,...secondaries];
-   const mergedScores=qq157MergeScores(
-    {sourceId:primary.id,scores:primaryScores},
-    secondaries.map(s=>({sourceId:s.id,scores:applyScoreOverrides(s.data?.scores||[],s.pref._scoreOverrides)})),
-    eff.mode
-   );
-   const mergeSourceIds=participating.map(s=>s.id);
-   const allMergedCats=participating.map(s=>s.data?.jsonCatalog||s.data?.meta?.jsonCatalog||'');
-   const mergedJsonCatalog=allMergedCats.includes('jp_all')?'jp_all':allMergedCats.includes('jp')?'jp':allMergedCats.includes('intl_all')?'intl_all':allMergedCats.includes('intl')?'intl':(primary.data?.jsonCatalog||primary.data?.meta?.jsonCatalog||null);
-   return {
-    ...primary,
-    data:{...primary.data,...(mergedJsonCatalog?{jsonCatalog:mergedJsonCatalog}:{}),scores:mergedScores},
-    userPrefs:prefs||{},
-    overridesApplied:true,
-    mergeStrategy:eff.mode,
-    mergeSourceIds,
-    sourceNote:'合并'+mergeSourceIds.length+'源('+(eff.mode==='primary_fill'?'补全':'最优')+')',
-    _allCnArcade:participating.every(isCnArcadeSrc),
-    _mergeSig:mergeSig,
-    _detectSourcesSig:participating.map(sourceDetectPart).join(','),
-    _reqMemo:reqMemo
-   };
-  }
- }
- const showSingleTag=isExplicitOverride||(saved.sourceId&&saved.sourceId===primary.id&&sources.length>=2&&primary.id!==sources[0].id);
+ // The same ordered IDs drive text, image payloads and their cache keys.
+ const manualOnly=!isExplicitOverride&&saved.manualOnly;
+ const orderedIds=manualOnly?['manual']:eff.mode==='single'?[primary.id]:
+  eff.sourceIds.length?eff.sourceIds:[primary.id,...otherSources.map(s=>s.id)];
+ const manual=orderedIds.includes('manual')?await manualScoresFor({id:linked.user_id},env):[];
+ const manualStamp=manual.reduce((t,r)=>Math.max(t,r.updated_at||r.updatedAt||0),0);
+ const participants=orderedIds.map(id=>id==='manual'?{id,provider:'manual',synced_at:manualStamp,data:{scores:manual}}:sources.find(s=>s.id===id)).filter(Boolean);
+ if(!participants.length)participants.push(primary);
+ const strategy=manualOnly?'manual':eff.mode==='single'?'':eff.mode;
+ const entries=participants.map(s=>({sourceId:s.id,scores:s.data?.scores||[]}));
+ const scores=metaOnly?undefined:qq157MergeScores(entries[0],entries.slice(1),strategy);
+ const cats=participants.map(metaCatalogOf);
+ const cat=['jp_all','jp','intl_all','intl'].find(c=>cats.includes(c))||metaCatalogOf(primary);
+ const showSingleTag=isExplicitOverride||(saved.sourceId===primary.id&&sources.length>=2&&primary.id!==sources[0].id);
  return {
   ...primary,
-  data:{...primary.data,scores:primaryScores},
-  userPrefs:prefs||{},
-  overridesApplied:true,
-  mergeStrategy:'',
-  mergeSourceIds:null,
-  sourceNote:showSingleTag?primary.providerLabel:'',
-  _allCnArcade:isCnArcadeSrc(primary),
+  data:{...(primary.data||{}),...(cat?{jsonCatalog:cat}:{}),...(scores?{scores}:{})},
+  userPrefs:prefs||{},overridesApplied:true,
+  mergeStrategy:strategy,mergeSourceIds:strategy?participants.map(s=>s.id):null,
+  sourceNote:manualOnly?'手动成绩':strategy?'合并'+participants.length+'源('+(strategy==='primary_fill'?'补全':'最优')+')':showSingleTag?primary.providerLabel:'',
+  _allCnArcade:participants.every(isCnArcadeSrc),
   _mergeSig:mergeSig,
-  _detectSourcesSig:sourceDetectPart(primary),
+  _detectSourcesSig:participants.map(sourceDetectPart).join(','),
   _reqMemo:reqMemo
  };
 }

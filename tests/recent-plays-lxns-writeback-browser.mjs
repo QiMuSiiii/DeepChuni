@@ -360,10 +360,13 @@ async function main() {
         assert.ok(overflow <= 2, `No horizontal overflow at ${w}x${h}, got ${overflow}px`);
       }
 
-      // Open bindDialog and verify Direct Sync LXNS write-back toggle & ready hint
+      // Open bindDialog through 管理数据源 and verify Direct Sync LXNS write-back toggle & ready hint
       await page.setViewportSize({ width: 1280, height: 860 });
-      await page.click('#quickBindTopBtn226');
+      await page.click('#siteAccountBtn');
+      await page.waitForSelector('#siteAccountDialog[open]');
+      await page.click('#accountBind');
       await page.waitForSelector('#bindDialog[open]');
+      assert.equal(await page.locator('#siteAccountDialog').evaluate((d) => d.open), true, '管理数据源 stays open beneath bindDialog');
       await page.waitForFunction(() => document.querySelector('#directSyncLxnsHint')?.textContent?.includes('已就绪'));
       await page.locator('#bindDialog [data-bind-method="direct"]').evaluate((d) => { d.open = true; });
       await snap(page.locator('#bindDialog'), 'bind-lxns-toggle.png');

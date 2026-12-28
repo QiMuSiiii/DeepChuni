@@ -142,6 +142,7 @@ app+='\n'+await readSrc('performance101.js');
 app+='\n'+await readSrc('op-contribution101.js');
 app+='\n'+await readSrc('interface102.js');
 app+='\n'+await readSrc('perf-cache105.js');
+app+='\n'+await readSrc('source-plan.js');
 app+='\n'+await readSrc('features105.js');
 app+='\n'+await readSrc('features107.js');
 app+='\n'+await readSrc('arcade-core151.js');

@@ -2,14 +2,9 @@
 (function(){
 'use strict';
 
-const MERGE_KEY105='chuni-merge-strategy-105';
-const PURE_CN_KEY105='chuni-pure-cn-105';
 const DEFAULT_INCLUDE_DELETED_KEY313='chuni-default-include-deleted-313';
 const GUEST_TODOS_KEY105='chuni-todos-guest-105';
 
-let mergeStrategy105=read(MERGE_KEY105,'single');
-if(!['single','best','primary_fill'].includes(mergeStrategy105))mergeStrategy105='single';
-let pureCnOnly105=Boolean(read(PURE_CN_KEY105,false));
 let defaultIncludeDeleted313=Boolean(read(DEFAULT_INCLUDE_DELETED_KEY313,false));
 if(defaultIncludeDeleted313&&typeof libraryRegion==='string'&&typeof parseLibraryRegion164==='function'&&typeof composeLibraryRegion164==='function'){
  libraryRegion=composeLibraryRegion164(parseLibraryRegion164(libraryRegion).base,true);
@@ -212,8 +207,6 @@ function collectCloudPrefs105(){
   libraryRegion:typeof libraryRegion==='string'?libraryRegion:'cn',
   defaultIncludeDeleted:Boolean(defaultIncludeDeleted313||(typeof parseLibraryRegion164==='function'&&parseLibraryRegion164(libraryRegion).includeDeleted)),
   constantVersion:Number(typeof constantVersion!=='undefined'?constantVersion:24527)||24527,
-  mergeStrategy:mergeStrategy105,
-  pureCnOnly:Boolean(pureCnOnly105),
   updatedAt:Date.now()
  };
 }
@@ -264,14 +257,6 @@ function applyCloudPreferences105(prefs){
    }
    if(catChanged&&typeof changeQueryCatalog==='function')changeQueryCatalog({persist:false});
   }
-  if(['single','best','primary_fill'].includes(prefs.mergeStrategy)){
-   mergeStrategy105=prefs.mergeStrategy;
-   localStorage.setItem(MERGE_KEY105,JSON.stringify(mergeStrategy105));
-  }
-  if(typeof prefs.pureCnOnly==='boolean'){
-   pureCnOnly105=prefs.pureCnOnly;
-   localStorage.setItem(PURE_CN_KEY105,JSON.stringify(pureCnOnly105));
-  }
   const hasRemoteDel313=typeof prefs.defaultIncludeDeleted==='boolean'||(typeof prefs.libraryRegion==='string'&&typeof parseLibraryRegion164==='function');
   if(hasRemoteDel313){
    const remoteDel=typeof prefs.defaultIncludeDeleted==='boolean'
@@ -302,6 +287,7 @@ function applyCloudPreferences105(prefs){
 // 4. Multi-source score merge + provenance tracking
 function sourceDisplayShort(s){
  if(!s)return '数据源';
+ if(s.provider==='manual')return '手动成绩';
  if(s.provider==='lxns')return '落雪';
  if(s.provider==='fish')return '水鱼';
  if(s.provider==='direct')return '直连';
@@ -310,46 +296,24 @@ function sourceDisplayShort(s){
  if(s.provider==='munet')return 'MuNET';
  return s.provider==='json'?'JSON':s.provider==='csv'?'CSV':'数据源';
 }
-function isCnProberSource164(s){
- if(!s)return false;
- const prov=String(s.provider||'').toLowerCase();
- if(prov==='lxns'||prov==='fish')return true;
- if(prov==='direct'){
-  const jc=String(s.jsonCatalog||s?.meta?.jsonCatalog||'').toLowerCase();
-  return s.sourceTag!=='other'&&jc!=='jp'&&jc!=='jp_all'&&jc!=='intl'&&jc!=='intl_all';
- }
- return false;
-}
 // Changes with every sync, so a copy read before it is not used after it.
 const sourceStamp105=s=>(s.syncedAt||0)+':'+(s.scoreRevision??0);
 function effectiveScoresStamp105(){
  const secParts=[...secondarySources105].map(([id,held])=>id+':'+(held.data?.scores?.length||0)+':'+held.stamp).sort();
- return [mergeStrategy105,pureCnOnly105?1:0,secParts.join(',')].join('~');
+ return [personalView(),personalPlan().mode,personalPlan().enabled.join(','),manualScores.map(r=>r.updated_at).join(','),secParts.join(',')].join('~');
 }
-function syncPureCnForActivatedSource105(meta){
- if(!pureCnOnly105||!meta)return;
- if(!isCnProberSource164(meta)){
-  pureCnOnly105=false;
-  try{localStorage.setItem(PURE_CN_KEY105,'false');}catch{}
-  saveCloudPreferences105({pureCnOnly:false});
- }
-}
-if(typeof window!=='undefined'){
- window.effectiveScoresStamp105=effectiveScoresStamp105;
- window.syncPureCnForActivatedSource105=syncPureCnForActivatedSource105;
-}
-// The sources an account's scores are put together from, its own first. 仅落雪/水鱼 leaves out all others.
+window.effectiveScoresStamp105=effectiveScoresStamp105;
 function scoreParticipants(account=current){
- if(!siteUser||!Array.isArray(cloudSources)||!account?.sourceId&&!pureCnOnly105)return [];
- const all=cloudSources,own=all.find(s=>String(s.id)===String(account?.sourceId));
- const allowed=all.filter(s=>s!==own&&(!pureCnOnly105||isCnProberSource164(s))),first=own&&(!pureCnOnly105||isCnProberSource164(own))?own:pureCnOnly105?allowed.shift():null;
- return first?[first,...(mergeStrategy105==='single'?[]:allowed)]:[];
+ if(!siteUser||!account?.sourceId)return [];
+ const view=personalView(),all=personalSources();
+ const ids=view==='combined'?personalPlan().enabled:view==='manual'?['manual']:[account.sourceId];
+ return ids.map(id=>all.find(s=>s.id===id)).filter(Boolean);
 }
 // `more`: sources that are not merged here, but asked for elsewhere.
 function ensureSecondarySourcesLoaded(more=[]){
  for(const s of new Set([...scoreParticipants(),...more])){
   const id=String(s.id);
-  if(id===String(current?.sourceId)||secondaryFetching105.has(id)||secondarySources105.get(id)?.stamp===sourceStamp105(s))continue;
+  if(id==='manual'||id===String(current?.sourceId)||secondaryFetching105.has(id)||secondarySources105.get(id)?.stamp===sourceStamp105(s))continue;
   // Not again with every redraw when it failed.
   if(Date.now()-(secondaryFailed105.get(id)||0)<30000)continue;
   secondaryFetching105.add(id);
@@ -362,53 +326,30 @@ function ensureSecondarySourcesLoaded(more=[]){
   });
  }
 }
-// What each source holds, with the player's corrections to it. `at(sourceId,scores)` replaces what it holds.
-function scoreEntries(list,account,baseScores,at,strict=false){
+// Personal views use the unmodified source records. Manual edits participate once.
+function scoreEntries(list,account,baseScores,at){
  const entries=[];
  for(const s of list){
-  const own=String(s.id)===String(account?.sourceId),from=own?account:secondarySources105.get(String(s.id))?.data,scores=own?baseScores:from?.scores;
+  const scores=s.id==='manual'?manualScores:s.id===account?.sourceId?baseScores:secondarySources105.get(s.id)?.data?.scores;
   if(!Array.isArray(scores))continue;
-  const held=at?at(s.id,scores):scores;
-  entries.push({sourceId:String(s.id),sourceName:sourceDisplayShort(s),sourceTag:s.sourceTag||'cn_arcade',scores:strict?held:applyScoreOverrides(held,from.scoreOverrides||{})});
+  entries.push({sourceId:s.id,sourceName:sourceDisplayShort(s),sourceTag:s.sourceTag||'cn_arcade',scores:at&&s.id!=='manual'?at(s.id,scores):scores});
  }
  return entries;
 }
-// For the annual report, which loads on demand and puts the sources together in its own way.
-window.scoreSources=()=>({strategy:mergeStrategy105,pureCn:pureCnOnly105,merged:scoreParticipants(),held:secondarySources105,failed:secondaryFailed105,fetching:secondaryFetching105,stampOf:sourceStamp105,nameOf:sourceDisplayShort,entries:scoreEntries,load:ensureSecondarySourcesLoaded});
+window.scoreSources=()=>({strategy:personalView()==='combined'?personalPlan().mode:'single',merged:scoreParticipants(),held:secondarySources105,failed:secondaryFailed105,fetching:secondaryFetching105,stampOf:sourceStamp105,nameOf:sourceDisplayShort,entries:scoreEntries,load:ensureSecondarySourcesLoaded});
 if(typeof effectiveScores==='function'&&typeof mergeMultiSourceScores==='function'){
  const effectiveBase105=effectiveScores;
- // `at(sourceId,scores)` replaces what each source holds, to work out the profile for another moment.
  effectiveScores=function(baseScores=current?.scores||[],account=current,at=null){
-  const provenance=new Map(),list=scoreParticipants(account),strict=pureCnOnly105&&siteUser&&cloudSources?.length;
+  const provenance=new Map();
   if(!at)provenanceMap105=provenance;
+  if(!siteUser||!account?.sourceId)return effectiveBase105(baseScores,account);
   ensureSecondarySourcesLoaded();
-  const entries=scoreEntries(list,account,baseScores,at,strict),own=()=>at&&account?.sourceId?at(account.sourceId,baseScores):baseScores;
-  if(strict&&entries.length<2)return entries[0]?.scores||own();
-  if(entries.length<2)return effectiveBase105(own(),account);
-  const merged=mergeMultiSourceScores(entries[0],entries.slice(1),mergeStrategy105);
+  const entries=scoreEntries(scoreParticipants(account),account,baseScores,at);
+  if(entries.length<2)return entries[0]?.scores||[];
+  const merged=mergeMultiSourceScores(entries[0],entries.slice(1),personalPlan().mode==='primary_fill'?'ordered_fill':'best');
   for(const r of merged)if(r.mergedFromSecondary||r.mergedLampFrom)provenance.set(r.id+':'+r.level_index,{name:r.mergedSourceName,tag:r.mergedSourceTag,lampFrom:r.mergedLampFrom});
-  if(strict)return merged;
-  return applyScoreOverrides(manualScores?.length?mergeManualScores(merged,manualScores):merged,scoreOverridesFor(account));
+  return merged;
  };
-}
-
-const MERGE_HINT={single:'只算正在使用的数据源。',best:'每张谱面取各数据源里最高的分数和标记。',primary_fill:'以正在使用的为主，没打过的谱面用其他数据源补上。'};
-function mergeNote105(){const wrap=$('#mergeControlWrap105');if(wrap)wrap.title=wrap.querySelector('small').textContent=MERGE_HINT[mergeStrategy105];}
-function applyMergeStrategy105(nextVal){
- if(!['single','best','primary_fill'].includes(nextVal))return;
- mergeStrategy105=nextVal;
- try{localStorage.setItem(MERGE_KEY105,JSON.stringify(mergeStrategy105));}catch{}
- saveCloudPreferences105();
- const s1=$('#mergeStrategy105');if(s1&&s1.value!==mergeStrategy105)s1.value=mergeStrategy105;
- mergeNote105();
- document.querySelectorAll('#accountMergeStrategy351 [data-merge-opt351]').forEach(btn=>{
-  const on=btn.dataset.mergeOpt351===mergeStrategy105;
-  btn.classList.toggle('is-active',on);
-  btn.setAttribute('aria-checked',String(on));
- });
- const hint=$('#accountMergeSection351 .account-merge-hint351');if(hint)hint.textContent=MERGE_HINT[mergeStrategy105];
- if(typeof setRows==='function')setRows();
- if(typeof render==='function')render();
 }
 function renderConstantTools105(){
  const tools=$('#constantTools');if(!tools)return;
@@ -448,68 +389,11 @@ function renderConstantTools105(){
  const delChk=delWrap.querySelector('input');
  if(delChk)delChk.checked=Boolean(regInfo164.includeDeleted);
 
- let scopeWrap=$('#scoreScopeWrap164');
- if(!scopeWrap){
-  scopeWrap=document.createElement('div');
-  scopeWrap.id='scoreScopeWrap164';
-  scopeWrap.className='score-scope-switch164';
-  scopeWrap.setAttribute('role','radiogroup');
-  scopeWrap.setAttribute('aria-label','成绩来源筛选');
-  scopeWrap.innerHTML=`
-   <button type="button" class="score-scope-btn164" id="allScoresModeBtn164" role="radio" aria-checked="true" title="显示全部成绩（包含官方同步、私服卡号、CSV/JSON 本地导入及手动编辑记录）">含导入/手动</button>
-   <button type="button" class="score-scope-btn164" id="pureCnToggle105" role="radio" aria-checked="false" title="仅统计来自国服官方同步（落雪 / 水鱼 / DeepChuni 直连）的成绩，不含私服、CSV/JSON 与手动编辑">仅落雪/水鱼</button>
-  `;
-  const applyScoreScope=nextPure=>{
-   if(nextPure&&siteUser&&Array.isArray(cloudSources)&&!cloudSources.some(isCnProberSource164)){
-    toast('当前账号尚未绑定落雪、水鱼或国服直连数据源');
-    return;
-   }
-   pureCnOnly105=Boolean(nextPure);
-   try{localStorage.setItem(PURE_CN_KEY105,JSON.stringify(pureCnOnly105));}catch{}
-   saveCloudPreferences105();
-   if(typeof setRows==='function')setRows();
-   if(typeof render==='function')render();
-  };
-  scopeWrap.querySelector('#allScoresModeBtn164').onclick=()=>applyScoreScope(false);
-  scopeWrap.querySelector('#pureCnToggle105').onclick=()=>applyScoreScope(true);
+ bar.hidden=bar.hidden||tab==='profile'||!siteUser||!cloudSources.length;
+ if(!bar.hidden){
+  bar.innerHTML='<div class="home-source-bar226">'+sourcePickerHTML()+'</div>';
+  wireSourcePicker(bar);
  }
- // 成绩来源与多源合并属于数据源选项：主页放进数据源栏（管理数据源左侧），其余页面留在曲库面板。
- const homeSlot=tab==='profile'&&siteUser&&cloudSources.length?$('#homeSourceBar226 .hsb-actions226'):null;
- if(homeSlot){
-  if(scopeWrap.parentElement!==homeSlot||homeSlot.firstElementChild!==scopeWrap)homeSlot.prepend(scopeWrap);
- }else if(scopeWrap.parentElement!==bar||bar.firstElementChild!==scopeWrap)bar.prepend(scopeWrap);
- // 只有成绩里可能混入导入、手动或其他数据源时，这个切换才会改变结果；已开启时保留以便关闭。
- const scopeRelevant=pureCnOnly105||(regInfo164.base==='cn'&&Boolean(siteUser)&&(
-  cloudSources.some(s=>!isCnProberSource164(s))||
-  manualScores.length>0||
-  (typeof scoreOverridesFor==='function'&&Object.keys(scoreOverridesFor(current)||{}).length>0)));
- scopeWrap.hidden=!scopeRelevant;
- const allBtn=scopeWrap.querySelector('#allScoresModeBtn164');
- const pureBtn=scopeWrap.querySelector('#pureCnToggle105');
- if(allBtn){
-  allBtn.setAttribute('aria-checked',String(!pureCnOnly105));
- }
- if(pureBtn){
-  pureBtn.setAttribute('aria-checked',String(pureCnOnly105));
- }
-
- let mergeWrap=$('#mergeControlWrap105');
- if(!mergeWrap){
-  mergeWrap=document.createElement('label');
-  mergeWrap.id='mergeControlWrap105';
-  mergeWrap.className='merge-control105';
-  mergeWrap.innerHTML='<span>多个数据源</span><select id="mergeStrategy105" aria-label="多个数据源怎么合并"><option value="single">单源</option><option value="best">最优</option><option value="primary_fill">补全</option></select><small></small>';
-  mergeWrap.querySelector('#mergeStrategy105').onchange=e=>applyMergeStrategy105(e.target.value);
- }
- // v351: 主页不再直接显示「单源/最优/补全」（统一收入「管理数据源」弹窗）；仅在乐曲成绩 / 分类 OP 等曲库面板保留快捷切换。
- if(mergeWrap.parentElement!==bar){
-  if(scopeWrap.parentElement===bar)scopeWrap.after(mergeWrap);
-  else bar.append(mergeWrap);
- }
- mergeWrap.hidden=!showMerge||tab==='profile';
- if([...bar.children].every(el=>el.hidden))bar.hidden=true;
- $('#mergeStrategy105').value=mergeStrategy105;
- mergeNote105();
 }
 
 // 5. To-Do Queue (/api/todos + guest fallback)
@@ -3705,26 +3589,12 @@ if(typeof renderAccountCenter==='function'){
    $('#accountAppearanceBtn106').onclick=()=>{$('#appearanceBtn')?.click();};
   }
   const hub=$('#sourceHub79');if(!hub||!siteUser)return;
-  if(Array.isArray(cloudSources)&&cloudSources.length>=2&&!hub.querySelector('#accountMergeSection351')){
-   const qsCard=hub.querySelector('.account-quick-sync95');
-   const mergeCard=document.createElement('div');
-   mergeCard.id='accountMergeSection351';
-   mergeCard.className='account-merge-row351';
-   mergeCard.innerHTML=`
-    <div class="account-merge-head351">
-     <span class="account-merge-label351">几个数据源怎么算</span>
-     <div class="score-scope-switch164 account-merge-switch351" id="accountMergeStrategy351" role="radiogroup" aria-label="多数据源合并策略">
-      <button type="button" class="score-scope-btn164${mergeStrategy105==='single'?' is-active':''}" data-merge-opt351="single" role="radio" aria-checked="${mergeStrategy105==='single'}" title="仅统计当前选中的单个数据源">单源</button>
-      <button type="button" class="score-scope-btn164${mergeStrategy105==='best'?' is-active':''}" data-merge-opt351="best" role="radio" aria-checked="${mergeStrategy105==='best'}" title="跨已绑定数据源按每张谱面取最高分与最高达成灯">最优</button>
-      <button type="button" class="score-scope-btn164${mergeStrategy105==='primary_fill'?' is-active':''}" data-merge-opt351="primary_fill" role="radio" aria-checked="${mergeStrategy105==='primary_fill'}" title="以当前数据源为主，仅用其他数据源补全主源未游玩的谱面">补全</button>
-     </div>
-    </div>
-    <small class="account-merge-hint351">${MERGE_HINT[mergeStrategy105]}</small>`;
-   if(qsCard)qsCard.append(mergeCard);
-   else hub.prepend(mergeCard);
-   mergeCard.querySelectorAll('[data-merge-opt351]').forEach(btn=>{
-    btn.onclick=()=>applyMergeStrategy105(btn.dataset.mergeOpt351);
-   });
+  if(cloudSources.length&&!hub.querySelector('#accountMergeSection351')){
+   const card=document.createElement('div');
+   card.id='accountMergeSection351';card.className='account-merge-row351';
+   card.innerHTML='<button type="button" class="btn small">综合设置</button>';
+   (hub.querySelector('.account-quick-sync95')||hub).append(card);
+   card.querySelector('button').onclick=openSourcePlan;
   }
   const activeId=(typeof session79!=='undefined'&&session79?.activeSourceId)||current?.sourceId||quickSyncSourceId||cloudSources[0]?.id;
   hub.querySelectorAll('.source79-card').forEach(card=>{
@@ -3796,11 +3666,6 @@ if(typeof render==='function'){
 document.addEventListener('change',e=>{
  const el=e.target;
  if(!el)return;
- if((el.id==='regionSelect'||el.id==='libraryRegion')&&el.value!=='cn'&&pureCnOnly105){
-  pureCnOnly105=false;
-  try{localStorage.setItem(PURE_CN_KEY105,'false');}catch{}
-  renderConstantTools105();
- }
  if(['cardMetric','sortSelect','regionSelect'].includes(el.id)||el.matches?.('[data-art-theme-control]')){
   saveCloudPreferences105();
  }

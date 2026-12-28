@@ -492,7 +492,7 @@
     pointer-events: none;
   }
 
-  .workspace-heading :is(#annualReportTopBtn, #appearanceBtn, #quickBindTopBtn226, #globalSync) {
+  .workspace-heading :is(#annualReportTopBtn, #appearanceBtn, #globalSync) {
     min-height: var(--ds-h-md);
     height: var(--ds-h-md);
     border-radius: var(--ds-r-sm);
@@ -569,7 +569,7 @@
       display: none;
     }
 
-    .workspace-heading :is(#annualReportTopBtn, #quickBindTopBtn226, #globalSync) {
+    .workspace-heading :is(#annualReportTopBtn, #globalSync) {
       padding-inline: 10px;
       font-size: 12px;
     }
@@ -616,7 +616,7 @@
   }
 
   @media (max-width: 380px) {
-    .workspace-heading :is(#annualReportTopBtn, #quickBindTopBtn226, #globalSync) {
+    .workspace-heading :is(#annualReportTopBtn, #globalSync) {
       padding-inline: 7px;
     }
   }
@@ -629,17 +629,17 @@
 
   /* Leave room for Clean's five-character 收藏品进度 page title. */
   @media (max-width: 410px) {
-    body[data-ui-style="clean"] .workspace-heading :is(#annualReportTopBtn, #quickBindTopBtn226, #globalSync) {
+    body[data-ui-style="clean"] .workspace-heading :is(#annualReportTopBtn, #globalSync) {
       padding-inline: 5px;
     }
   }
 
   @media (max-width: 359px) {
-    .workspace-heading :is(#annualReportTopBtn, #quickBindTopBtn226, #globalSync) {
+    .workspace-heading :is(#annualReportTopBtn, #globalSync) {
       padding-inline: 6px;
     }
 
-    body[data-ui-style="clean"] .workspace-heading :is(#annualReportTopBtn, #quickBindTopBtn226, #globalSync) {
+    body[data-ui-style="clean"] .workspace-heading :is(#annualReportTopBtn, #globalSync) {
       padding-inline: 3px;
       font-size: 11px;
     }
@@ -2468,6 +2468,39 @@
     white-space: nowrap;
   }
 
+  #appearanceDialog .appearance-motion-field {
+    display: flex;
+    align-items: center;
+    min-height: var(--ds-h-md);
+  }
+
+  #appearanceDialog .appearance-motion-field #motionBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    height: var(--ds-h-md);
+    min-height: var(--ds-h-md);
+    margin: 0;
+    padding: 0 var(--ds-space-3);
+    border-radius: var(--ds-r-sm);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 760px) {
+    #appearanceDialog .appearance-motion-field {
+      min-height: 40px;
+    }
+
+    #appearanceDialog .appearance-motion-field #motionBtn {
+      height: 40px;
+      min-height: 40px;
+    }
+  }
+
   #appearanceDialog .skin-mode-grid200 {
     gap: 8px;
   }
@@ -2838,7 +2871,7 @@
       margin-bottom: 4px;
     }
 
-    .workspace-heading :is(#annualReportTopBtn, #appearanceBtn, #quickBindTopBtn226, #globalSync) {
+    .workspace-heading :is(#annualReportTopBtn, #appearanceBtn, #globalSync) {
       min-height: 26px;
       height: 26px;
       font-size: 12px;
@@ -8772,4 +8805,33 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  /* 顶部绑定入口已收进「管理数据源」；节点保留给启动脚本绑定事件，不再显示。 */
+  #quickBindTopBtn226 {
+    display: none;
+  }
 }
+
+.source-plan-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  cursor: grab;
+}
+.source-plan-row label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+#sourcePlanDialog .source-plan-row .btn { flex: 0 0 36px; width: 36px; min-height: 36px; padding: 0; }
+#sourcePlanDialog .source-plan-row label { display: flex; align-items: center; gap: 6px; }
+#sourcePlanDialog input[type=checkbox] { width: 18px; height: 18px; flex: none; accent-color: var(--ds-accent); }
+#sourcePlanDialog .source-plan-row small { flex: none; }
+#sourcePlanDialog { max-width: min(460px, 96vw); }
+#sourcePlanDialog .insight-body { overflow: auto; max-height: calc(88dvh - 124px); }
+#sourcePlanDialog [data-plan-save] { margin: 8px 4%; width: 92%; }
+#sourcePlanDialog .note { margin: 6px 0; }
+#v105ScopeBar .home-source-bar226 { width: 100%; min-width: 0; margin: 0; }

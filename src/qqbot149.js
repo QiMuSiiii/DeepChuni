@@ -217,22 +217,20 @@ async function qq232BuildRenderData(env,spec,reqMemo=null){
   try{const up=JSON.parse(source.preferences_json||'{}');if(typeof up?.artTheme==='string'&&up.artTheme!=='auto')userTheme=up.artTheme;}catch{}
   const sv=sourceScoreView(source);
   let effectiveAccount={...data,...sv,key:'cloud-'+source.id,sourceId:source.id,time:Date.parse(data?.meta?.readAt)||0,...(profileCard?{profileCard}:{})};
-  if(['best','primary_fill'].includes(spec.mergeStrategy)&&source.user_id&&typeof qq157MergeScores==='function'){
-   const others=(await env.DB.prepare("SELECT id,provider,source_tag,payload,preferences FROM sources WHERE user_id=? AND id!=? AND provider!='manual' ORDER BY synced_at DESC").bind(source.user_id,source.id).all()).results||[];
-   const allowSet=Array.isArray(spec.mergeSourceIds)&&spec.mergeSourceIds.length?new Set(spec.mergeSourceIds.map(String)):null;
-   const secondaryEntries=[];
-   for(const other of others){
-    if(allowSet&&!allowSet.has(String(other.id)))continue;
-    try{
-     const oData=JSON.parse(other.payload||'{}'),oPref=sourcePreferenceData(other);
-     secondaryEntries.push({sourceId:other.id,sourceName:qq157ProviderLabel(other.provider),sourceTag:other.source_tag||'cn_arcade',scores:applyScoreOverrides(oData.scores||[],oPref._scoreOverrides)});
-    }catch{}
+  effectiveAccount.scoreOverrides={};
+  if(['best','primary_fill','manual'].includes(spec.mergeStrategy)&&source.user_id){
+   const entries=new Map([[source.id,{sourceId:source.id,scores:data.scores||[]}]]);
+   const ids=spec.mergeSourceIds;
+   if(spec.mergeStrategy!=='manual'){
+    const others=(await env.DB.prepare("SELECT id,payload FROM sources WHERE user_id=? AND id!=? AND provider!='manual' ORDER BY synced_at DESC").bind(source.user_id,source.id).all()).results||[];
+    for(const other of others){
+     if(ids?.length&&!ids.includes(other.id))continue;
+     entries.set(other.id,{sourceId:other.id,scores:JSON.parse(other.payload||'{}').scores||[]});
+    }
    }
-   if(secondaryEntries.length){
-    const pPref=sourcePreferenceData(source);
-    const primaryEntry={sourceId:source.id,sourceName:qq157ProviderLabel(source.provider),sourceTag:source.source_tag||'cn_arcade',scores:applyScoreOverrides(data.scores||[],pPref._scoreOverrides)};
-    effectiveAccount={...effectiveAccount,scores:qq157MergeScores(primaryEntry,secondaryEntries,spec.mergeStrategy),scoreOverrides:{}};
-   }
+   if(ids?.includes('manual'))entries.set('manual',{sourceId:'manual',scores:await manualScoresFor({id:source.user_id},env)});
+   const ordered=ids?.length?ids.map(id=>entries.get(id)).filter(Boolean):[...entries.values()];
+   if(ordered.length)effectiveAccount.scores=qq157MergeScores(ordered[0],ordered.slice(1),spec.mergeStrategy);
   }
   account={...effectiveAccount,scores:qq255CompactScores(effectiveAccount.scores)};
  }else{
@@ -359,6 +357,10 @@ async function qq232CacheKey(env,spec,reqMemo=null){
      const mRow=await env.DB.prepare("SELECT MAX(synced_at) AS ms, COUNT(*) AS cnt FROM sources WHERE user_id=? AND id!=? AND provider!='manual'").bind(row.user_id,String(spec.sourceId)).first();
      mergeSig=`${mRow?.ms||0}:${mRow?.cnt||0}`;
     }
+   }
+   if(spec.mergeSourceIds?.includes('manual')){
+    const manual=await manualScoresFor({id:row.user_id},env);
+    mergeSig+=':'+await hash(JSON.stringify(manual));
    }
    let cardSig='';
    if(pc)cardSig=String(pc.updatedAt||'')+':'+JSON.stringify(pc.applyTo||{});

@@ -21,9 +21,12 @@ try {
     assert.ok(Math.max(...tops) - Math.min(...tops) <= 4, 'all actions in one line: ' + tops);
   }
   assert.ok(await top(cards.last()) < await top(body.locator('#accountMergeSection351')), 'settings follow the cards');
-  const hint = body.locator('.account-merge-hint351'), before = await hint.innerText();
-  await body.locator('[data-merge-opt351="primary_fill"]').click();
+  await body.locator('#accountMergeSection351 button').click();
+  const hint = page.locator('[data-plan-hint]'), before = await hint.innerText();
+  await page.locator('[data-plan-mode="primary_fill"]').click();
   assert.notEqual(await hint.innerText(), before, 'the note explains the chosen way only');
+  await page.locator('#sourcePlanDialog .dialoghead button').click();
+  assert.ok(await page.locator('#siteAccountDialog').isVisible());
   assert.equal(await body.locator('#openApiCard228').evaluate((d) => d.open), false);
   assert.equal(await body.locator('#passwordForm').count(), 1);
   assert.equal(await page.locator('#siteAccountDialog').evaluate((d) => d.scrollWidth - d.clientWidth), 0);

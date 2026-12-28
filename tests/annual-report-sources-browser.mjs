@@ -51,7 +51,10 @@ async function visitor(name,modes){
  const open=async(done='已读取当前档案')=>{await page.evaluate(()=>window.openAnnualReportDialog());await status(done);return read();};
  const close=()=>page.evaluate(()=>document.querySelector('#annualReportDialog').close());
  const use=async id=>{await page.evaluate(id=>loadCloud(id),id);await page.waitForFunction(id=>current.sourceId===id,id);};
- const strategy=m=>page.evaluate(m=>{renderAccountCenter();document.querySelector(`[data-merge-opt351="${m}"]`).click();},m);
+ const strategy=m=>page.evaluate(m=>{
+  const order=[current.sourceId,...cloudSources.map(s=>s.id).filter(id=>id!==current.sourceId)];
+  return choosePersonalSource(m==='single'?current.sourceId:'combined',{order,enabled:order,mode:m==='primary_fill'?m:'best'});
+ },m);
  // The report must agree with what the home page shows, whatever the numbers are.
  const agrees=(r,note)=>assert.deepEqual([r.rating,r.counts.played,r.counts.sssp,r.counts.aj],[r.home.rating,r.home.played,r.home.sssp,r.home.aj],'Same as the home page '+note);
  return {ctx,page,post,user,ids,requests,visit,ready,status,read,open,close,use,strategy,agrees};

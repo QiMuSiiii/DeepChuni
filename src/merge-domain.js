@@ -19,6 +19,12 @@ function mergeMultiSourceScores(primaryEntry,secondaryEntries=[],strategy='best'
  for(const sec of secondaryEntries)if(sec&&Array.isArray(sec.scores))pushEntry(sec,false);
  const merged=[];
  for(const list of buckets.values()){
+  // The website's ordered plan takes a whole record, including its lamps.
+  if(strategy==='ordered_fill'){
+   const hit=list.find(item=>Number.isInteger(item.row.score));
+   if(hit)merged.push({...hit.row,mergedSourceTag:hit.sourceTag,mergedSourceName:hit.sourceName,mergedFromSecondary:!hit.isPrimary});
+   continue;
+  }
   const primaryHit=list.find(x=>x.isPrimary&&Number.isInteger(x.row.score));
   if(strategy==='primary_fill'&&primaryHit){
    merged.push({...primaryHit.row,mergedSourceTag:primaryHit.sourceTag,mergedSourceName:primaryHit.sourceName});
