@@ -2320,9 +2320,39 @@
     margin: 0 0 12px;
   }
 
+  .growth-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin-bottom: 10px;
+  }
+
+  .growth-group-seg {
+    flex: 0 1 210px;
+    max-width: 220px;
+  }
+
   :is(.growth-ranges, .growth-sources) {
     max-width: 320px;
     margin-bottom: 10px;
+  }
+
+  .growth-toolbar > .growth-sources {
+    margin-bottom: 0;
+  }
+
+  .growth-day-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ds-accent) 14%, transparent);
+    color: var(--ds-accent-ink, var(--ds-accent));
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
   }
 
   .growth-list-title {
