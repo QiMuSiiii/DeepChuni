@@ -575,7 +575,7 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
     display=typeof genreDisplayLabel108==='function'?genreDisplayLabel108(k,region):k;
     sortVal=typeof genreOrderIndex108==='function'?(100-genreOrderIndex108(k)):0;
    }else if(spec.grouping==='版本'){
-    const vNum=Number(row.chartVersion||row.version||0);
+    const vNum=Number(row.songVersion||row.version||0);
     if(!vNum)continue;
     k=String(vNum);
     display=versionTitles.get(vNum)||String(vNum);

@@ -1040,8 +1040,26 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
    if(path==='/api/v1/me/growth'&&method==='GET'){
     const src=await resolveUserSourceRow228(user,u.searchParams.get('sourceId'),env);
     const kind=u.searchParams.get('kind')||'snapshots';
+    const group=u.searchParams.get('group')===''||u.searchParams.get('group')==null?(kind==='daily'?'day':''):String(u.searchParams.get('group'));
     if(typeof readUserUnifiedSnapshots238==='function'){
-     const allItems=await readUserUnifiedSnapshots238(user.id,env,kind==='latest');
+     const allItems=await readUserUnifiedSnapshots238(user.id,env,kind==='latest'||group==='day');
+     if(group==='day'&&typeof buildDailyGrowthGroups==='function'){
+      const groups=buildDailyGrowthGroups(allItems);
+      if(kind==='latest'){
+       const hit=groups[0]||null;
+       if(!hit)return openApiJson228({ok:true,sourceId:src?.id||null,snapshot:null,previous:null,changes:[],total:0,grouped:'day',syncCount:0},200,noStore);
+       return openApiJson228({ok:true,sourceId:src?.id||null,snapshot:{id:hit.id,time:hit.time,firstTime:hit.firstTime,day:hit.day,syncCount:hit.syncCount,grouped:'day',...hit.summary,baseline:hit.baseline,provider:hit.provider},previous:hit.previous,changes:hit.changes.slice(0,200),total:hit.changes.length,day:hit.day,firstTime:hit.firstTime,syncCount:hit.syncCount,grouped:'day'},200,noStore);
+      }
+      const limit=Math.min(60,Math.max(1,Number(u.searchParams.get('limit')||20)||20));
+      const slice=groups.slice(0,limit);
+      return openApiJson228({
+       ok:true,
+       sourceId:src?.id||null,
+       grouped:'day',
+       total:slice.length,
+       points:slice.map(g=>({id:g.id,time:g.time,firstTime:g.firstTime,day:g.day,syncCount:g.syncCount,grouped:'day',...g.summary,baseline:g.baseline,provider:g.provider,changeCount:g.changeCount}))
+      },200,noStore);
+     }
      if(kind==='latest'){
       const hit=allItems[0]||null;
       if(!hit)return openApiJson228({ok:true,sourceId:src?.id||null,snapshot:null,previous:null,changes:[],total:0},200,noStore);

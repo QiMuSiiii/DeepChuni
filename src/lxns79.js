@@ -132,13 +132,20 @@ async function openGrowth79(sourceId){
  const tabs=lxns?[['snapshots','同步记录'],['trend','落雪 Rating'],['heatmap','上传热力图']]:[];
  body.innerHTML='<div class="growth-bar">'+(tabs.length?'<div class="ui-seg growth-tabs107" role="group" aria-label="记录类型">'+tabs.map(([kind,label],i)=>'<button type="button" data-growth-kind="'+kind+'" aria-pressed="'+!i+'">'+label+'</button>').join('')+'</div>':'')+'<div class="growth-acts"><button type="button" class="btn small gold" id="growthLatestReport222" hidden>生成战报图</button>'+annual+'</div></div><div id="growth79Result" role="status"></div>';
  bindAnnual();
- const result=body.querySelector('#growth79Result'),reportBtn=body.querySelector('#growthLatestReport222');let requestVersion=0,shownProvider='';
+ const result=body.querySelector('#growth79Result'),reportBtn=body.querySelector('#growthLatestReport222');let requestVersion=0,shownProvider='',groupMode='day';
+ const utc8Clock=ts=>{const n=Number(ts);if(!Number.isFinite(n)||n<=0)return '';const d=new Date(n+8*3600*1000);return String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');};
+ const formatDayHeading=p=>{
+  const dayLabel=p.day?p.day.replace(/-/g,'/'):new Date(p.time).toLocaleDateString('zh-CN');
+  const firstC=utc8Clock(p.firstTime),lastC=utc8Clock(p.time);
+  const range=(Number(p.syncCount)>1&&firstC&&lastC&&firstC!==lastC)?`${firstC}–${lastC}`:lastC;
+  return range?`${dayLabel} ${range}`:dayLabel;
+ };
  async function load(kind='snapshots',cursor=null){
   const serial=++requestVersion;reportBtn.hidden=true;result.innerHTML='<p class="note">正在读取成长记录…</p>';
   try{
-   const qLimit=kind==='snapshots'?'&limit=60':'';
+   const qLimit=kind==='snapshots'?('&limit=60'+(groupMode==='day'?'&group=day':'')):'';
    const data=await api('/api/sources/'+(kind==='snapshots'?sourceId:lxns.id)+'/growth?kind='+kind+qLimit+(cursor?'&before='+cursor:''));if(serial!==requestVersion||!body.isConnected)return;
-   if(kind==='snapshots'){const show=()=>{
+   if(kind==='snapshots'){const isDaily=groupMode==='day'&&data.grouped==='day';const show=()=>{
     // One source at a time: 落雪 and 水鱼 are rarely equally up to date, so a step between them is no progress or loss.
     const provMap238={lxns:'落雪',fish:'水鱼',direct:'直连',json:'JSON',csv:'CSV',rinnet:'RinNET',shironet:'ShiroNet',munet:'MuNET'};
     const providers=[...new Set(data.points.map(p=>p.provider||''))];
@@ -148,6 +155,7 @@ async function openGrowth79(sourceId){
     const regionOf=p=>p?.region||'cn',region=regionOf(listed[0]);
     const points=listed.filter(p=>regionOf(p)===region).reverse();
     const latest=points.at(-1);
+    const totalSyncs=listed.reduce((sum,p)=>sum+Math.max(1,Number(p.syncCount)||1),0);
     // From the second record on, the chart captions carry these figures.
     const kpiHtml=points.length===1?`<div class="v105-kpis growth-kpis107">
      <article class="v105-kpi"><small>Rating</small><b>${latest.rating!=null?fixed(latest.rating):'—'}</b></article>
@@ -155,25 +163,41 @@ async function openGrowth79(sourceId){
     </div>`:'';
     const historyHtml='<div class="source79-history growth-history-list107">'+listed.map((p,idx)=>{
      const next=listed[idx+1],prev=next&&regionOf(next)===regionOf(p)?next:null;
-     const dRt=prev&&Number.isFinite(p.rating)&&Number.isFinite(prev.rating)?Number(fixed(p.rating))-Number(fixed(prev.rating)):null;
-     const dOp=prev&&!p.partial&&!prev.partial&&Number.isFinite(p.op)&&Number.isFinite(prev.op)?p.op-prev.op:null;
+     const baseRt=isDaily&&Number.isFinite(p.prevRating)?p.prevRating:(prev&&Number.isFinite(prev.rating)?prev.rating:null);
+     const baseOp=isDaily&&!p.partial&&!p.prevPartial&&Number.isFinite(p.prevOp)?p.prevOp:(prev&&!p.partial&&!prev.partial&&Number.isFinite(prev.op)?prev.op:null);
+     const dRt=baseRt!=null&&Number.isFinite(p.rating)?Number(fixed(p.rating))-Number(fixed(baseRt)):null;
+     const dOp=baseOp!=null&&!p.partial&&Number.isFinite(p.op)?p.op-baseOp:null;
      const step=(d,format)=>d!=null&&Math.abs(d)>=0.005?' <em class="'+(d>0?'is-up':'is-down')+'">'+(d>0?'+':'')+format(d)+'</em>':'';
-     return '<article class="growth-snap-row222" data-snap-item222="'+p.id+'"><div class="growth-snap-info"><b>'+new Date(p.time).toLocaleString('zh-CN',{hour12:false,dateStyle:'short',timeStyle:'short'})+'</b><span>'+(p.baseline?'第一次记录':p.changeCount+' 张谱面有更新')+'</span></div><div class="growth-snap-actions222"><button type="button" class="btn small" data-snapshot79="'+p.id+'">明细</button><button type="button" class="btn small" data-snap-report222="'+p.id+'">战报图</button></div><div class="growth-snap-info"><span>Rating <b>'+fixed(p.rating)+'</b>'+step(dRt,fixed)+'</span><span>OP <b>'+(p.partial?'≥ ':'')+opFixed(p.op)+'</b>'+step(dOp,opFixed)+'</span></div></article>';
+     const syncCount=Math.max(1,Number(p.syncCount)||1);
+     const timeText=isDaily?formatDayHeading(p):new Date(p.time).toLocaleString('zh-CN',{hour12:false,dateStyle:'short',timeStyle:'short'});
+     const mergeBadge=isDaily&&syncCount>1?'<span class="growth-day-badge">合并 '+syncCount+' 次同步</span>':'';
+     const metaAttrs=' data-growth-day="'+esc(p.day||'')+'" data-growth-provider="'+esc(p.provider||'')+'" data-growth-region="'+esc(regionOf(p))+'" data-growth-latest="'+(idx===0?'1':'0')+'"';
+     return '<article class="growth-snap-row222" data-snap-item222="'+p.id+'"><div class="growth-snap-info"><b>'+esc(timeText)+'</b>'+mergeBadge+'<span>'+(p.baseline?'第一次记录':p.changeCount+' 张谱面有更新')+'</span></div><div class="growth-snap-actions222"><button type="button" class="btn small" data-snapshot79="'+p.id+'"'+metaAttrs+'>明细</button><button type="button" class="btn small" data-snap-report222="'+p.id+'"'+metaAttrs+'>战报图</button></div><div class="growth-snap-info"><span>Rating <b>'+fixed(p.rating)+'</b>'+step(dRt,fixed)+'</span><span>OP <b>'+(p.partial?'≥ ':'')+opFixed(p.op)+'</b>'+step(dOp,opFixed)+'</span></div></article>';
     }).join('')+'</div>';
     const spanDays=points.length>1?(points.at(-1).time-points[0].time)/86400_000:0,ranges=[7,30,90].filter(d=>d<spanDays);
-    const chartsHtml=points.length>1?`${ranges.length?`<div class="ui-seg growth-ranges" role="group" aria-label="时间范围">${ranges.map(d=>`<button type="button" data-gz-preset="${d}">${d} 天</button>`).join('')}<button type="button" data-gz-preset="all">全部</button></div>`:''}<div class="growth-charts-grid107" id="growthChartsHost222"></div>`:'<div class="source79-empty">'+(points.length?'再同步到一次新成绩后，这里会画出 OP 和 Rating 的变化曲线。':'下一次成功同步后，开始记录你的成长。旧成绩不会被当作今天的新进步。')+'</div>';
-    result.innerHTML=(providers.length>1?'<div class="ui-seg growth-sources" role="group" aria-label="数据源">'+providers.map(v=>'<button type="button" data-growth-source="'+esc(v)+'" aria-pressed="'+(v===shownProvider)+'">'+esc(provMap238[v]||v||'其他')+'</button>').join('')+'</div>':'')+kpiHtml+chartsHtml+(listed.length?'<h3 class="growth-list-title">同步记录 <small>'+(data.nextBefore?'最近 ':'')+listed.length+' 次</small></h3>':'')+historyHtml+(data.nextBefore?'<button type="button" class="btn small" id="olderGrowth79">更早的记录</button>':'');
+    const singleDayHint=isDaily&&latest&&Number(latest.syncCount)>1
+     ?`本日已合并 ${latest.syncCount} 次同步，可直接点击「战报图」生成今日汇总战报；不同日期再有新同步后，这里会画出按日变化曲线。`
+     :'再同步到一次新成绩后，这里会画出 OP 和 Rating 的变化曲线。';
+    const chartsHtml=points.length>1?`${ranges.length?`<div class="ui-seg growth-ranges" role="group" aria-label="时间范围">${ranges.map(d=>`<button type="button" data-gz-preset="${d}">${d} 天</button>`).join('')}<button type="button" data-gz-preset="all">全部</button></div>`:''}<div class="growth-charts-grid107" id="growthChartsHost222"></div>`:'<div class="source79-empty">'+(points.length?singleDayHint:'下一次成功同步后，开始记录你的成长。旧成绩不会被当作今天的新进步。')+'</div>';
+    const groupBar=data.points.length?'<div class="growth-toolbar"><div class="ui-seg growth-group-seg" role="group" aria-label="汇总方式"><button type="button" data-growth-group="day" aria-pressed="'+(groupMode==='day')+'">按日汇总</button><button type="button" data-growth-group="sync" aria-pressed="'+(groupMode==='sync')+'">逐次同步</button></div>'+(providers.length>1?'<div class="ui-seg growth-sources" role="group" aria-label="数据源">'+providers.map(v=>'<button type="button" data-growth-source="'+esc(v)+'" aria-pressed="'+(v===shownProvider)+'">'+esc(provMap238[v]||v||'其他')+'</button>').join('')+'</div>':'')+'</div>':'';
+    const listTitle=isDaily
+     ?`按日汇总 <small>${data.nextBefore?'最近 ':''}${listed.length} 天${totalSyncs>listed.length?` · 共 ${totalSyncs} 次同步`:''}</small>`
+     :`同步记录 <small>${data.nextBefore?'最近 ':''}${listed.length} 次</small>`;
+    result.innerHTML=groupBar+kpiHtml+chartsHtml+(listed.length?'<h3 class="growth-list-title">'+listTitle+'</h3>':'')+historyHtml+(data.nextBefore?'<button type="button" class="btn small" id="olderGrowth79">更早的记录</button>':'');
+    result.querySelectorAll('[data-growth-group]').forEach(b=>b.onclick=()=>{const nextMode=b.dataset.growthGroup==='sync'?'sync':'day';if(nextMode===groupMode)return;groupMode=nextMode;load('snapshots');});
     result.querySelectorAll('[data-growth-source]').forEach(b=>b.onclick=()=>{shownProvider=b.dataset.growthSource;show();});
     result.querySelector('#olderGrowth79')?.addEventListener('click',()=>load('snapshots',data.nextBefore));
-    reportBtn.hidden=!latest;reportBtn.onclick=()=>{if(typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({sourceId,snapshotId:latest.id});};
-    result.querySelectorAll('[data-snapshot79]').forEach(b=>b.onclick=()=>openSnapshot79(sourceId,b.dataset.snapshot79));
-    result.querySelectorAll('[data-snap-report222]').forEach(b=>b.onclick=()=>{if(typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({sourceId,snapshotId:Number(b.dataset.snapReport222)});});
+    reportBtn.hidden=!latest;reportBtn.onclick=()=>{if(typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({sourceId,snapshotId:latest.id,group:isDaily?'day':'sync',day:latest.day||'',provider:latest.provider||'',region:regionOf(latest),isLatest:true});};
+    result.querySelectorAll('[data-snapshot79]').forEach(b=>b.onclick=()=>openSnapshot79(sourceId,b.dataset.snapshot79,1,isDaily?{group:'day',day:b.dataset.growthDay||'',provider:b.dataset.growthProvider||'',region:b.dataset.growthRegion||''}:{group:'sync'}));
+    result.querySelectorAll('[data-snap-report222]').forEach(b=>b.onclick=()=>{if(typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({sourceId,snapshotId:Number(b.dataset.snapReport222),group:isDaily?'day':'sync',day:b.dataset.growthDay||'',provider:b.dataset.growthProvider||'',region:b.dataset.growthRegion||'',isLatest:b.dataset.growthLatest==='1'});});
 
     if(points.length>1){
      const times=points.map(p=>Number(p.time)||0);
      const minAll=Math.min(...times),maxAll=Math.max(...times);
-     const opSeries=points.map(p=>({time:Number(p.time)||0,date:new Date(p.time).toLocaleDateString(),fullDate:new Date(p.time).toLocaleString('zh-CN',{hour12:false}),value:p.partial?null:p.op}));
-     const rtSeries=points.map(p=>({time:Number(p.time)||0,date:new Date(p.time).toLocaleDateString(),fullDate:new Date(p.time).toLocaleString('zh-CN',{hour12:false}),value:p.rating}));
+     const pointDate=p=>isDaily&&p.day?p.day.slice(5).replace('-','/'):new Date(p.time).toLocaleDateString();
+     const pointFullDate=p=>isDaily&&p.day?(p.day+(Number(p.syncCount)>1?` · 合并 ${p.syncCount} 次同步`:'')):new Date(p.time).toLocaleString('zh-CN',{hour12:false});
+     const opSeries=points.map(p=>({time:Number(p.time)||0,date:pointDate(p),fullDate:pointFullDate(p),value:p.partial?null:p.op}));
+     const rtSeries=points.map(p=>({time:Number(p.time)||0,date:pointDate(p),fullDate:pointFullDate(p),value:p.rating}));
      const host=result.querySelector('#growthChartsHost222');
      const paintCharts=range=>{
       const opts={minTime:range==='all'?minAll:Math.max(minAll,maxAll-Number(range)*86400_000),maxTime:Math.max(maxAll,minAll+1)};
@@ -194,19 +218,33 @@ async function openGrowth79(sourceId){
  body.querySelectorAll('[data-growth-kind]').forEach(b=>b.onclick=()=>{body.querySelectorAll('[data-growth-kind]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));load(b.dataset.growthKind);});await load();
 }
 function source79ChartName(id){return (queryCatalog?.songs||baseCatalog?.songs||catalog?.songs||[]).find(s=>s.id===Number(id))?.title||'曲目 #'+id;}
-async function openSnapshot79(sourceId,id,page=1){
- const {dialog,body}=source79Dialog('本次成绩变化明细','snapshot79Dialog');dialog.classList.add('v105-dialog');
+async function openSnapshot79(sourceId,id,page=1,opts={}){
+ const isDaily=opts?.group==='day';
+ const {dialog,body}=source79Dialog(isDaily?'本日成绩变化汇总':'本次成绩变化明细','snapshot79Dialog');dialog.classList.add('v105-dialog');
  try{
-  const data=await api('/api/sources/'+sourceId+'/growth?kind=changes&snapshot='+id+'&page='+page);
-  body.innerHTML='<div class="course-summary-bar107"><span>'+new Date(data.time).toLocaleString('zh-CN',{hour12:false})+' · 共 <b>'+data.total+'</b> 张谱面变化</span><button type="button" class="btn small gold" id="snapGenReport222">生成战报图</button></div><div class="v105-list">'+data.changes.map(r=>{
+  const params=new URLSearchParams({kind:'changes',page:String(page)});
+  if(isDaily){
+   params.set('group','day');
+   if(opts.day)params.set('day',opts.day);
+   else params.set('snapshot',String(id));
+   if(opts.provider)params.set('provider',opts.provider);
+   if(opts.region)params.set('region',opts.region);
+  }else{
+   params.set('snapshot',String(id));
+  }
+  const data=await api('/api/sources/'+sourceId+'/growth?'+params.toString());
+  const headInfo=isDaily&&Number(data.syncCount)>1
+   ?`${esc(data.day||'')} · 合并 <b>${data.syncCount}</b> 次同步 · 共 <b>${data.total}</b> 张谱面变化`
+   :`${isDaily&&data.day?esc(data.day):new Date(data.time).toLocaleString('zh-CN',{hour12:false})} · 共 <b>${data.total}</b> 张谱面变化`;
+  body.innerHTML='<div class="course-summary-bar107"><span>'+headInfo+'</span><button type="button" class="btn small gold" id="snapGenReport222">生成战报图</button></div><div class="v105-list">'+data.changes.map(r=>{
    const diffIdx=Number(r.level_index)||3;
    const delta=(Number.isInteger(r.before)&&Number.isInteger(r.after))?(r.after-r.before):null;
    const deltaTxt=delta!=null?` (${delta>=0?'+':''}${delta.toLocaleString()})`:'';
    return '<article class="course-track105"><img class="course-track-jacket107" src="/jacket/'+r.id+'" width="40" height="40" loading="lazy" decoding="async" alt=""><div class="course-track105-title"><b>'+esc(source79ChartName(r.id))+'</b><small><span class="course-diff-pill107 diff-'+diffIdx+'">'+(DIFF[diffIdx]||'MAS')+'</span> '+({added:'新增记录',removed:'移除 / 不可见',changed:'成绩更新'}[r.kind]||r.kind)+' · <b>'+(r.before==null?'—':r.before.toLocaleString())+' → '+(r.after==null?'—':r.after.toLocaleString())+esc(deltaTxt)+'</b></small></div><div class="course-track-actions105"><span class="v105-chip '+(r.afterMark?'ok':'')+'">'+esc(r.beforeMark||'无')+' → '+esc(r.afterMark||'无')+'</span></div></article>';
   }).join('')+'</div>'+(data.baseline?'<p class="note">这是第一次记录，之后的进步从这里算起。</p>':'')+'<div class="group-pagination"><button type="button" class="btn small" id="snapshotPrev79" '+(page===1?'disabled':'')+'>上一页</button><span>第 '+page+' / '+Math.max(1,Math.ceil(data.total/20))+' 页</span><button type="button" class="btn small" id="snapshotNext79" '+(page*20>=data.total?'disabled':'')+'>下一页</button></div>';
-  body.querySelector('#snapGenReport222')?.addEventListener('click',()=>{if(typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({sourceId,snapshotId:Number(id)});});
-  body.querySelector('#snapshotPrev79').onclick=()=>openSnapshot79(sourceId,id,page-1);
-  body.querySelector('#snapshotNext79').onclick=()=>openSnapshot79(sourceId,id,page+1);
+  body.querySelector('#snapGenReport222')?.addEventListener('click',()=>{if(typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({sourceId,snapshotId:Number(id),...(isDaily?{group:'day',day:data.day||opts.day||'',provider:data.provider||opts.provider||'',region:data.region||opts.region||''}:{group:'sync'})});});
+  body.querySelector('#snapshotPrev79').onclick=()=>openSnapshot79(sourceId,id,page-1,opts);
+  body.querySelector('#snapshotNext79').onclick=()=>openSnapshot79(sourceId,id,page+1,opts);
  }catch(error){body.textContent=error.message;}
 }
 async function openLookup79(){
@@ -225,18 +263,4 @@ function renderLookup79(result,page=1){
  const eqHtml=(eq?.profile_badge&&window.renderProfileBadgeHtml?window.renderProfileBadgeHtml(eq.profile_badge,{dense:true}):'')+(eq?.site_trophy&&window.renderSiteTrophyHtml?window.renderSiteTrophyHtml(eq.site_trophy,{compact:true,dense:true}):'');
  result.innerHTML='<article class="source79-lookup-profile"><b>'+esc(data.player.name)+'</b>'+eqHtml+'<span>Rating '+(Number.isFinite(data.player.rating)?fixed(data.player.rating):'—')+'</span></article><p class="note">'+data.meta.known+' 条有精确分数，'+data.meta.unknown+' 条仅有评级 / 标记。此查询不提供完整全曲 OP。'+(data.cached?' · 显示一分钟内读取的结果':'')+'</p><div class="source79-history">'+records.slice(start,start+20).map(r=>'<article class="source79-record"><strong>'+esc(r.song_name||source79ChartName(r.id))+'</strong><small>'+(DIFF[r.level_index]||'WE')+'</small><b>'+(Number.isInteger(r.score)?r.score.toLocaleString():'精确分数未开放')+'</b><small>'+esc(r.rank||'')+' · '+esc(r.full_combo||'无标记')+'</small></article>').join('')+'</div><div class="source79-actions"><button class="btn" id="lookup79Prev" '+(page===1?'disabled':'')+'>上一页</button><span>'+page+' / '+Math.max(1,Math.ceil(records.length/20))+'</span><button class="btn" id="lookup79Next" '+(start+20>=records.length?'disabled':'')+'>下一页</button></div>';
  result.querySelector('#lookup79Prev').onclick=()=>renderLookup79(result,page-1);result.querySelector('#lookup79Next').onclick=()=>renderLookup79(result,page+1);
-}
-async function openCollections79(sourceId){
- const {body}=source79Dialog('落雪收藏品进度','collections79Dialog'),source=cloudSources.find(s=>s.id===sourceId);if(source?.provider!=='lxns'||source.mode==='developer'){body.innerHTML='<p>请先绑定本人的落雪完整成绩，再查看收藏品进度。</p>';return;}
- body.innerHTML='<div class="source79-lookup"><label>类型<select id="collectionType79"><option value="trophy">称号</option><option value="character">角色</option><option value="plate">名牌版</option><option value="icon">地图头像</option></select></label><label>搜索<input id="collectionSearch79" type="search" placeholder="输入名称"></label><button class="btn" id="collectionFind79">搜索</button></div><div id="collectionList79"></div><div id="collectionDetail79" role="status"></div>';
- let page=1,revision=0;const load=async()=>{const serial=++revision,list=body.querySelector('#collectionList79');list.textContent='正在读取收藏品…';try{const data=await api('/api/collections/lxns?type='+$('#collectionType79').value+'&search='+encodeURIComponent($('#collectionSearch79').value)+'&page='+page);if(serial!==revision||!body.isConnected)return;list.innerHTML='<div class="source79-collection-list">'+data.items.map(c=>'<button class="btn" data-collection79="'+c.id+'">'+esc(c.name)+'</button>').join('')+'</div><div class="source79-actions"><button class="btn" id="collectionPrev79" '+(page===1?'disabled':'')+'>上一页</button><span>'+page+' / '+Math.max(1,Math.ceil(data.total/20))+'</span><button class="btn" id="collectionNext79" '+(page*20>=data.total?'disabled':'')+'>下一页</button></div>';list.querySelector('#collectionPrev79').onclick=()=>{page--;load();};list.querySelector('#collectionNext79').onclick=()=>{page++;load();};list.querySelectorAll('[data-collection79]').forEach(b=>b.onclick=()=>loadCollection(b.dataset.collection79));}catch(error){list.textContent=error.message;}};
- const loadCollection=async id=>{const detail=body.querySelector('#collectionDetail79');detail.textContent='正在读取本人进度…';try{const result=await api('/api/sources/'+sourceId+'/growth?kind=collection&type='+$('#collectionType79').value+'&id='+id),collection=result.data;detail.innerHTML=collection79Markup(collection);}catch(error){detail.textContent=error.message;}};
- body.querySelector('#collectionFind79').onclick=()=>{page=1;load();};body.querySelector('#collectionType79').onchange=()=>{page=1;load();};await load();
-}
-function collection79Markup(collection){
- const rules=Array.isArray(collection?.required)?collection.required:[],rank={sssp:'SSS+',sss:'SSS',ssp:'SS+',ss:'SS',sp:'S+',s:'S'},lamp={alljusticecritical:'AJC',alljustice:'AJ',fullcombo:'FC'},known=rules.length&&rules.every(r=>typeof r.completed==='boolean');
- return '<article class="source79-collection-detail"><h3>'+esc(collection?.name||'收藏品')+'</h3>'+(collection?.level!=null?'<p>角色等级 '+esc(collection.level)+'</p>':'')+(known?'<b>'+rules.filter(r=>r.completed).length+' / '+rules.length+' 组条件完成'+(rules.every(r=>r.completed)?' · 源站记录已满足条件':'')+'</b>':'<p class="note">完成状态以落雪返回为准；未提供的部分保持未知。</p>')+rules.map((r,i)=>{
-  const requirement=[r.difficulties?.length?r.difficulties.map(d=>DIFF[d]||'WE').join(' / '):'任意难度',rank[r.rank]||r.rank,lamp[r.full_combo]||r.full_combo,r.full_chain].filter(Boolean).join(' · '),songs=Array.isArray(r.songs)?r.songs:[],pending=songs.filter(s=>s.completed!==true);
-  return '<details class="source79-collection-rule" '+(i===0?'open':'')+'><summary>条件 '+(i+1)+' · '+esc(requirement)+' · '+(r.completed===true?'已完成':r.completed===false?'未完成':'状态未知')+'</summary>'+(songs.length?'<p>'+songs.filter(s=>s.completed===true).length+' / '+songs.length+' 首已完成</p>'+pending.map(s=>'<p>'+esc(s.title||source79ChartName(s.id))+' · '+(s.completed===false?'未完成':'状态未提供')+(Array.isArray(s.completed_difficulties)&&s.completed_difficulties.length?' · 已完成 '+s.completed_difficulties.map(d=>DIFF[d]||'WE').join('/'):'')+'</p>').join(''):'<p>源站未列出具体曲目。</p>')+'</details>';
- }).join('')+'</article>';
 }

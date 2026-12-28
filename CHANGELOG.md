@@ -1,3 +1,18 @@
+# v418 · 修复收录版本按首发时期归属，成长记录与战报图支持按日汇总
+
+2026-12-28，基于 v417。
+
+- 变更：
+  - **收录版本按曲目首发时期归属**：统一修复成绩列表筛选（`matchesCategory` 及已删曲筛选）、分类浏览按版本分组（`renderCategories`）、单曲详情版本显示（`detailBase` / `organizeDetailDialog223`）、自定义分表版本筛选（`computeCustomB50107`）、随机抽歌（`random68.js`）、QQ 机器人分类 OP 按版本统计（`qqbot-render150.js`）及小游戏猜曲（`games-guess151.js`），使老歌后续追加的 ULTIMA 黑谱归属到曲目原本的收录版本（例如 AMAZON PLUS 曲目 `デンパラダイム` 的 MATE PLUS ULTIMA 不再混入 MATE PLUS 版本筛选），同时完整保留历史版本谱面存在性截断与 B30/N20 分池口径。
+  - **成长记录与战报图按日汇总（UTC+8 自然日）**：在服务端成长记录接口（`source79Growth` 与 `/api/v1/me/growth`）新增 `group=day` 聚合口径，按北京时间自然日与同数据源、同区服合并当日多次同步快照，按时间顺序折叠重复更新谱面的净起止分与点灯变化并剔除净无变动项，同时妥善处理首日建档后当日再次同步的基准对比。成长记录弹窗默认以「按日汇总」展示（含合并同步次数徽标与按日折线图），支持一键切换「逐次同步」；1080px 战报图同步支持按日汇总出图及「仅看单次同步 / 查看本日汇总」一键切换。
+- 验证：
+  - 新增 `tests/song-version-filter.mjs`（验证 `デンパラダイム` ULTIMA 版本筛选、分类、详情、自定义分表与历史截断）与 `tests/daily-growth-report.mjs`（覆盖同日 3 次同步净合并、跨零点北京时间切日、多数据源隔离、首日建档同日再同步边界及 1440×900 / 390×844 浏览器验收与 1080px 战报图切换）。
+  - 通过三端构建校验（`verify-release`、`dx:doctor`、`debt-check`）及全部关联 Node / Playwright 回归测试（`admin-ops-api`、`lxns79`、`lxns79-browser`、`v219-attendance-mvp-latest-sync`、`growth-archive-annual`、`overseas-source-metrics`、`open-api`、`progress`、`legacy-constants119-browser`、`qqbot132`）。
+- 部署：
+  - 合入 `main` 后由 GitHub Actions `Auto Deploy Production` 自动部署至 Cloudflare Workers 与渲染服务，无需数据库迁移。
+- 已知限制：
+  - 成长快照单源仅保留最新 30 条活跃记录及最多 40 条归档记录，超出保留窗口的更早历史不会补造。
+
 # v417 · 改善经典主题标题对比度，稳定样式比对采样
 
 2026-12-27，基于 v416。

@@ -105,7 +105,7 @@ function filterDeletedRows107(){
   if(deletedPlayedOnly107&&!r.played)return false;
   if(f.diff.length&&!f.diff.includes(String(r.level_index)))return false;
   if(f.level.length&&!f.level.includes(r.level))return false;
-  if(f.version.length&&!f.version.includes(String(r.version))&&!f.version.includes(String(r.lastVersion)))return false;
+  if(f.version.length&&!f.version.includes(String(r.songVersion??r.version))&&!f.version.includes(String(r.lastVersion)))return false;
   if(f.genre.length&&!(typeof matchesGenreFilter108==='function'?matchesGenreFilter108(r.genre,f.genre):f.genre.includes(r.genre)))return false;
   if(f.status!=='all'&&(f.status==='played'?!r.played:r.played))return false;
   if((minC||maxC)&&!Number.isFinite(r.constant))return false;
@@ -716,7 +716,7 @@ function computeComboB50Rows107(sourcePool,opts={}){
   const r=applyFitted188(rawR);
   if(!r||!Number.isFinite(r.constant))continue;
   if(s.genre&&!matchComboGenre107(r,s.genre))continue;
-  if(s.version&&String(r.songVersion||r.version)!==String(s.version)&&String(r.chartVersion||r.version)!==String(s.version))continue;
+  if(s.version&&String(r.songVersion??r.version)!==String(s.version))continue;
   if(s.level&&String(r.level)!==String(s.level))continue;
   if(s.constant&&Number.isFinite(Number(s.constant))){
    const qC=Number(s.constant);

@@ -289,7 +289,7 @@ async function archiveSourceSnapshots238(userId,sourceId,provider,env){
 }
 async function readUserUnifiedSnapshots238(userId,env,includeChanges=false){
  const cols=includeChanges?'ss.id,ss.source_id,ss.recorded_at,ss.fingerprint,ss.summary,ss.changes,s.provider':'ss.id,ss.source_id,ss.recorded_at,ss.fingerprint,ss.summary,json_array_length(ss.changes) AS change_count,s.provider';
- const liveRes=await env.DB.prepare(`SELECT ${cols} FROM source_snapshots ss INNER JOIN sources s ON s.id=ss.source_id WHERE s.user_id=? ORDER BY ss.recorded_at DESC, ss.id DESC LIMIT 60`).bind(userId).all().catch(()=>({results:[]}));
+ const liveRes=await env.DB.prepare(`SELECT ${cols} FROM source_snapshots ss INNER JOIN sources s ON s.id=ss.source_id WHERE s.user_id=? ORDER BY ss.recorded_at DESC, ss.id DESC LIMIT 120`).bind(userId).all().catch(()=>({results:[]}));
  const archive=await readUserGrowthArchive238(userId,env);
  const items=[],seen=new Set();
  for(const r of (liveRes.results||[])){
@@ -472,18 +472,170 @@ function earlierSnapshot(items,idx){
  const regionOf=it=>it.summary?.region||'cn';
  return items.slice(idx+1).find(it=>it.provider===items[idx].provider&&regionOf(it)===regionOf(items[idx]))||null;
 }
+function growthUtc8DayKey(ts){
+ const n=Number(ts);
+ if(!Number.isFinite(n)||n<=0)return '';
+ const d=new Date(n+8*3600*1000);
+ return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
+}
+function mergeSnapshotChangesChronological(snapsAsc){
+ const byChart=new Map();
+ for(const snap of snapsAsc){
+  const list=Array.isArray(snap?.changes)?snap.changes:[];
+  for(const ch of list){
+   if(!ch||!Number.isInteger(Number(ch.id))||!Number.isInteger(Number(ch.level_index)))continue;
+   const id=Number(ch.id),levelIndex=Number(ch.level_index),k=id+':'+levelIndex;
+   const before=Number.isInteger(ch.before)?ch.before:null;
+   const after=Number.isInteger(ch.after)?ch.after:null;
+   const beforeMark=ch.beforeMark||null;
+   const afterMark=ch.afterMark||null;
+   if(!byChart.has(k)){
+    byChart.set(k,{id,level_index:levelIndex,before,after,beforeMark,afterMark});
+   }else{
+    const cur=byChart.get(k);
+    cur.after=after;
+    cur.afterMark=afterMark;
+   }
+  }
+ }
+ const merged=[];
+ for(const entry of byChart.values()){
+  if(entry.before===entry.after&&(entry.beforeMark||null)===(entry.afterMark||null))continue;
+  const kind=entry.before==null&&entry.after!=null?'added':entry.before!=null&&entry.after==null?'removed':'changed';
+  merged.push({...entry,kind});
+ }
+ return merged.sort((a,b)=>((b.after??0)-(b.before??0))-((a.after??0)-(a.before??0))||a.id-b.id||a.level_index-b.level_index);
+}
+function buildDailyGrowthGroups(allItems){
+ const regionOf=it=>it.summary?.region||'cn';
+ const buckets=new Map();
+ for(let i=0;i<allItems.length;i++){
+  const it=allItems[i];
+  const day=growthUtc8DayKey(it.time)||`snap-${it.id}`;
+  const provider=String(it.provider||'');
+  const region=regionOf(it);
+  const key=`${day}|${provider}|${region}`;
+  if(!buckets.has(key))buckets.set(key,{day,provider,region,entries:[]});
+  buckets.get(key).entries.push({item:it,idx:i});
+ }
+ const groups=[];
+ for(const b of buckets.values()){
+  const snapsDesc=b.entries.map(e=>e.item);
+  const snapsAsc=snapsDesc.slice().reverse();
+  const latest=snapsDesc[0];
+  const earliestEntry=b.entries[b.entries.length-1];
+  const earliest=earliestEntry.item;
+  const changes=mergeSnapshotChangesChronological(snapsAsc);
+  const prevSnap=earlierSnapshot(allItems,earliestEntry.idx);
+  const startFromEarliestBaseline=snapsAsc.length>1&&Boolean(earliest.summary?.baseline)&&(!Array.isArray(earliest.changes)||earliest.changes.length===0);
+  const previous=startFromEarliestBaseline?earliest.summary:(prevSnap?prevSnap.summary:null);
+  const baseline=snapsAsc.length===1&&Boolean(latest.summary?.baseline);
+  groups.push({
+   day:b.day,
+   provider:b.provider,
+   region:b.region,
+   id:latest.id,
+   time:latest.time,
+   firstTime:earliest.time,
+   syncCount:snapsDesc.length,
+   snapshotIds:snapsDesc.map(s=>s.id),
+   summary:{...latest.summary,provider:b.provider,baseline},
+   baseline,
+   previous,
+   changes,
+   changeCount:changes.length
+  });
+ }
+ groups.sort((a,b)=>(b.time-a.time)||(b.id-a.id));
+ return groups;
+}
+function findDailyGrowthGroup(groups,{day='',snapshotId=null,provider='',region=''}={}){
+ if(Number.isSafeInteger(snapshotId)&&snapshotId>0){
+  const bySnap=groups.find(g=>g.snapshotIds.includes(snapshotId));
+  if(bySnap)return bySnap;
+ }
+ if(day){
+  const normDay=String(day).trim();
+  const prov=String(provider||'').trim();
+  const reg=String(region||'').trim();
+  const exact=groups.find(g=>g.day===normDay&&(!prov||g.provider===prov)&&(!reg||g.region===reg));
+  if(exact)return exact;
+  return groups.find(g=>g.day===normDay)||null;
+ }
+ if(provider||region){
+  const prov=String(provider||'').trim();
+  const reg=String(region||'').trim();
+  const filtered=groups.find(g=>(!prov||g.provider===prov)&&(!reg||g.region===reg));
+  if(filtered)return filtered;
+ }
+ return groups[0]||null;
+}
 async function source79Growth(request,env,url,sourceId){
  const user=await session(request,env),source=await ownedSource(sourceId,user,env),kind=url.searchParams.get('kind')||'snapshots';
- if(kind==='snapshots'){
+ const groupMode=url.searchParams.get('group')===''||url.searchParams.get('group')==null?(kind==='daily'?'day':''):String(url.searchParams.get('group'));
+ if(kind==='snapshots'||kind==='daily'){
   const cursor=Number(url.searchParams.get('before')||Number.MAX_SAFE_INTEGER);if(!Number.isSafeInteger(cursor)||cursor<1)throw new AppError('分页位置无效');
   const rawLimit=Number(url.searchParams.get('limit')||20),limit=Number.isInteger(rawLimit)&&rawLimit>=1?Math.min(60,rawLimit):20;
+  if(groupMode==='day'){
+   const allItems=await readUserUnifiedSnapshots238(user.id,env,true);
+   const groups=buildDailyGrowthGroups(allItems);
+   const filtered=cursor===Number.MAX_SAFE_INTEGER?groups:groups.filter(g=>g.time<cursor);
+   const slice=filtered.slice(0,limit);
+   return {
+    points:slice.map(g=>({
+     id:g.id,
+     time:g.time,
+     firstTime:g.firstTime,
+     day:g.day,
+     syncCount:g.syncCount,
+     snapshotIds:g.snapshotIds,
+     grouped:'day',
+     ...g.summary,
+     baseline:g.baseline,
+     provider:g.provider,
+     changeCount:g.changeCount,
+     prevRating:Number.isFinite(g.previous?.rating)?g.previous.rating:null,
+     prevOp:Number.isFinite(g.previous?.op)?g.previous.op:null,
+     prevPartial:Boolean(g.previous?.partial)
+    })),
+    grouped:'day',
+    nextBefore:filtered.length>limit?slice[slice.length-1].time:null,
+    scope:'本站保存的同步快照按自然日（北京时间）合并汇总（跨数据源与解除源后均永久保留）；更早的 OP 历史不会补造。'
+   };
+  }
   const allItems=await readUserUnifiedSnapshots238(user.id,env,false);
   const filtered=cursor===Number.MAX_SAFE_INTEGER?allItems:allItems.filter(it=>it.time<cursor||it.id<cursor);
   const slice=filtered.slice(0,limit);
-  return {points:slice.map(it=>({id:it.id,time:it.time,...it.summary,provider:it.provider,changeCount:it.changeCount})),nextBefore:filtered.length>limit?slice[slice.length-1].time:null,scope:'本站保存的同步快照（跨数据源与解除源后均永久保留）；更早的 OP 历史不会补造。'};
+  return {points:slice.map(it=>({id:it.id,time:it.time,day:growthUtc8DayKey(it.time),...it.summary,provider:it.provider,changeCount:it.changeCount})),nextBefore:filtered.length>limit?slice[slice.length-1].time:null,scope:'本站保存的同步快照（跨数据源与解除源后均永久保留）；更早的 OP 历史不会补造。'};
  }
  if(kind==='changes'){
-  const id=Number(url.searchParams.get('snapshot')),page=Number(url.searchParams.get('page')||1);if(!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(page)||page<1)throw new AppError('历史记录参数无效');
+  const page=Number(url.searchParams.get('page')||1);if(!Number.isSafeInteger(page)||page<1)throw new AppError('历史记录参数无效');
+  if(groupMode==='day'){
+   const rawDay=String(url.searchParams.get('day')||'').trim();
+   const rawSnap=url.searchParams.get('snapshot');
+   const snapId=rawSnap!=null&&rawSnap!==''?Number(rawSnap):null;
+   if(rawDay&&!/^\d{4}-\d{2}-\d{2}$/.test(rawDay))throw new AppError('日期参数无效');
+   if(!rawDay&&(!Number.isSafeInteger(snapId)||snapId<1))throw new AppError('历史记录参数无效');
+   const allItems=await readUserUnifiedSnapshots238(user.id,env,true);
+   const groups=buildDailyGrowthGroups(allItems);
+   const hit=findDailyGrowthGroup(groups,{day:rawDay,snapshotId:snapId,provider:url.searchParams.get('provider')||'',region:url.searchParams.get('region')||''});
+   if(!hit)throw new AppError('找不到这一天的同步记录',404);
+   return {
+    changes:hit.changes.slice((page-1)*20,page*20),
+    total:hit.changes.length,
+    page,
+    time:hit.time,
+    firstTime:hit.firstTime,
+    day:hit.day,
+    syncCount:hit.syncCount,
+    snapshotIds:hit.snapshotIds,
+    provider:hit.provider,
+    region:hit.region,
+    grouped:'day',
+    baseline:hit.baseline
+   };
+  }
+  const id=Number(url.searchParams.get('snapshot'));if(!Number.isSafeInteger(id)||id<1)throw new AppError('历史记录参数无效');
   let row=await env.DB.prepare('SELECT ss.changes,ss.recorded_at,ss.summary FROM source_snapshots ss INNER JOIN sources s ON s.id=ss.source_id WHERE ss.id=? AND s.user_id=?').bind(id,user.id).first();
   let changes=[],recordedAt=0,summaryObj={};
   if(row){changes=JSON.parse(row.changes||'[]');recordedAt=row.recorded_at;summaryObj=JSON.parse(row.summary||'{}');}
@@ -492,10 +644,38 @@ async function source79Growth(request,env,url,sourceId){
    if(!arch)throw new AppError('找不到这次同步记录',404);
    changes=Array.isArray(arch.changes)?arch.changes:[];recordedAt=Number(arch.time)||0;summaryObj=arch.summary||{};
   }
-  return {changes:changes.slice((page-1)*20,page*20),total:changes.length,page,time:recordedAt,baseline:!!summaryObj.baseline};
+  return {changes:changes.slice((page-1)*20,page*20),total:changes.length,page,time:recordedAt,day:growthUtc8DayKey(recordedAt),baseline:!!summaryObj.baseline};
  }
  if(kind==='latest'||kind==='report'){
-  // Latest or any specific historical snapshot as the authoritative source for Growth/Attendance report.
+  // Latest or any specific historical snapshot (or UTC+8 daily aggregation) as the authoritative source for Growth/Attendance report.
+  if(groupMode==='day'){
+   const rawDay=String(url.searchParams.get('day')||'').trim();
+   const rawSnap=url.searchParams.get('snapshot');
+   const snapId=rawSnap!=null&&rawSnap!==''?Number(rawSnap):null;
+   if(rawDay&&!/^\d{4}-\d{2}-\d{2}$/.test(rawDay))throw new AppError('日期参数无效');
+   if(kind==='report'&&!rawDay&&(!Number.isSafeInteger(snapId)||snapId<1))throw new AppError('历史记录参数无效');
+   const allItems=await readUserUnifiedSnapshots238(user.id,env,true);
+   const groups=buildDailyGrowthGroups(allItems);
+   const hit=kind==='report'
+    ?findDailyGrowthGroup(groups,{day:rawDay,snapshotId:snapId,provider:url.searchParams.get('provider')||'',region:url.searchParams.get('region')||''})
+    :findDailyGrowthGroup(groups,{provider:url.searchParams.get('provider')||'',region:url.searchParams.get('region')||''});
+   if(!hit){
+    if(kind==='report')throw new AppError('找不到这一天的同步记录',404);
+    return {snapshot:null,previous:null,changes:[],total:0,grouped:'day',syncCount:0};
+   }
+   return {
+    snapshot:{id:hit.id,time:hit.time,firstTime:hit.firstTime,day:hit.day,syncCount:hit.syncCount,snapshotIds:hit.snapshotIds,grouped:'day',...hit.summary,baseline:hit.baseline,provider:hit.provider},
+    previous:hit.previous,
+    changes:hit.changes.slice(0,200),
+    total:hit.changes.length,
+    truncated:hit.changes.length>200,
+    day:hit.day,
+    firstTime:hit.firstTime,
+    syncCount:hit.syncCount,
+    snapshotIds:hit.snapshotIds,
+    grouped:'day'
+   };
+  }
   const snapId=kind==='report'?Number(url.searchParams.get('snapshot')):null;
   if(kind==='report'&&(!Number.isSafeInteger(snapId)||snapId<1))throw new AppError('历史记录参数无效');
   const allItems=await readUserUnifiedSnapshots238(user.id,env,true);
@@ -507,7 +687,9 @@ async function source79Growth(request,env,url,sourceId){
   }
   const prevHit=earlierSnapshot(allItems,idx);
   const changes=Array.isArray(hit.changes)?hit.changes:[];
-  return {snapshot:{id:hit.id,time:hit.time,...hit.summary,provider:hit.provider},previous:prevHit?prevHit.summary:null,changes:changes.slice(0,200),total:changes.length,truncated:changes.length>200};
+  const day=growthUtc8DayKey(hit.time);
+  const sameDayCount=allItems.filter(it=>it.provider===hit.provider&&(it.summary?.region||'cn')===(hit.summary?.region||'cn')&&growthUtc8DayKey(it.time)===day).length;
+  return {snapshot:{id:hit.id,time:hit.time,day,sameDayCount,...hit.summary,provider:hit.provider},previous:prevHit?prevHit.summary:null,changes:changes.slice(0,200),total:changes.length,truncated:changes.length>200,day,sameDayCount};
  }
  if(kind==='annual')return annualSourceView(env,source,annual231Year(url.searchParams.get('year')));
  if(source.provider!=='lxns'||source.mode==='developer')throw new AppError('这项历史需要绑定本人的落雪完整成绩',400,'LXNS_HISTORY_SOURCE');

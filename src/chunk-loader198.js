@@ -390,7 +390,8 @@ function organizeDetailDialog223(box,r){
  const diffColor=DIFF_COLORS223[diffIdx]||'#6366f1';
  const diffLabel=DIFF_NAMES223[diffIdx]||"WORLD'S END";
  const officialConst=Number.isFinite(r.origConstant)?r.origConstant:r.constant;
- const verText=(typeof catalog==='object'&&catalog?.versions?.find(v=>v.version===r.version)?.title)||r.version||(isWE?"WORLD'S END":'');
+ const songVer223=r.songVersion??r.version;
+ const verText=(typeof catalog==='object'&&catalog?.versions?.find(v=>v.version===songVer223)?.title)||songVer223||(isWE?"WORLD'S END":'');
  const genreText=r.genre?(typeof genreDisplayLabel108==='function'?genreDisplayLabel108(r.genre):r.genre):'';
 
  // Harvest live DOM nodes so every existing event listener & ID stays 100% intact

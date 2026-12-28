@@ -61,8 +61,8 @@ function openRandomSet(initialCount=null){
    const f=filterState(),accept=snapshotRecordPredicate();page=all.filter(r=>matchesCategory(r,f)&&accept(r));
    body.querySelector('.rnd-page').hidden=page.length===all.length;
   }
-  const newVersions=ratingScope(libraryRegion,constantVersion).newVersions.map(String),isNew=r=>newVersions.includes(String(r.version));
-  const inVersion=!randomSetVersion?()=>true:randomSetVersion==='new'?isNew:randomSetVersion==='old'?r=>!isNew(r):r=>String(r.version)===randomSetVersion;
+  const newVersions=ratingScope(libraryRegion,constantVersion).newVersions.map(String),isNew=r=>newVersions.includes(String(typeof ratingPoolVersion127==='function'?ratingPoolVersion127(r):(r.chartVersion??r.version)));
+  const inVersion=!randomSetVersion?()=>true:randomSetVersion==='new'?isNew:randomSetVersion==='old'?r=>!isNew(r):r=>String(r.songVersion??r.version)===randomSetVersion;
   const inGoal=RANDOM_GOALS[randomSetGoal][1],groups=new Map();
   for(const r of $('#rndPage').checked?page:all){
    if(randomSetDiffs.size&&!randomSetDiffs.has(String(r.level_index))||randomSetLevels.size&&!randomSetLevels.has(randomLevelOf(r))||!inVersion(r)||!inGoal(r))continue;
