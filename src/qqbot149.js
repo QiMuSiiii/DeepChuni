@@ -230,7 +230,7 @@ async function qq232BuildRenderData(env,spec,reqMemo=null){
    }
    if(ids?.includes('manual'))entries.set('manual',{sourceId:'manual',scores:await manualScoresFor({id:source.user_id},env)});
    const ordered=ids?.length?ids.map(id=>entries.get(id)).filter(Boolean):[...entries.values()];
-   if(ordered.length)effectiveAccount.scores=qq157MergeScores(ordered[0],ordered.slice(1),spec.mergeStrategy);
+   if(ordered.length)effectiveAccount.scores=qq157MergeScores(ordered[0],ordered.slice(1),spec.mergeStrategy==='primary_fill'?'ordered_fill':spec.mergeStrategy);
   }
   account={...effectiveAccount,scores:qq255CompactScores(effectiveAccount.scores)};
  }else{

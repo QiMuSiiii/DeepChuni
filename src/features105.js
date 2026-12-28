@@ -300,7 +300,7 @@ function sourceDisplayShort(s){
 const sourceStamp105=s=>(s.syncedAt||0)+':'+(s.scoreRevision??0);
 function effectiveScoresStamp105(){
  const secParts=[...secondarySources105].map(([id,held])=>id+':'+(held.data?.scores?.length||0)+':'+held.stamp).sort();
- return [personalView(),personalPlan().mode,personalPlan().enabled.join(','),manualScores.map(r=>r.updated_at).join(','),secParts.join(',')].join('~');
+ return [personalView(),personalPlan().mode,personalPlan().enabled.join(','),manualScores.map(r=>r.updated_at||r.updatedAt).sort().join(','),secParts.join(',')].join('~');
 }
 window.effectiveScoresStamp105=effectiveScoresStamp105;
 function scoreParticipants(account=current){
@@ -343,6 +343,7 @@ if(typeof effectiveScores==='function'&&typeof mergeMultiSourceScores==='functio
   const provenance=new Map();
   if(!at)provenanceMap105=provenance;
   if(!siteUser||!account?.sourceId)return effectiveBase105(baseScores,account);
+  if(!cloudSources.some(s=>s.id===account.sourceId))return baseScores;
   ensureSecondarySourcesLoaded();
   const entries=scoreEntries(scoreParticipants(account),account,baseScores,at);
   if(entries.length<2)return entries[0]?.scores||[];

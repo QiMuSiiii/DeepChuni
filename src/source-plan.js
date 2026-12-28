@@ -3,19 +3,11 @@ function personalSources(){
  return [...cloudSources,{id:'manual',provider:'manual',displayName:'手动成绩'}];
 }
 function personalPlan(){
- const prefs=siteUser?.preferences||{},saved=prefs.qqBotSource||{};
- const all=personalSources().map(s=>s.id);
- const first=saved.sourceId||prefs.viewSource||current?.sourceId||all[0];
- const plan=saved.plan;
- const previous=plan?.order||[first,...(saved.sourceIds?.length?saved.sourceIds:all)];
- const order=[...new Set([...previous,...all])].filter(id=>all.includes(id));
- const enabled=plan?.enabled?.slice()||(saved.sourceIds?.length?previous:all.filter(id=>id!=='manual'||!prefs.mergeStrategy||manualScores.length));
- if(!enabled.some(id=>all.includes(id)))enabled.push(all[0]);
- return {order,enabled:order.filter(id=>enabled.includes(id)),mode:(plan?.mode||saved.mode||prefs.mergeStrategy)==='primary_fill'?'primary_fill':'best'};
+ return personalSourceChoice(siteUser?.preferences,cloudSources,current?.sourceId).plan;
 }
 function personalView(){
- const prefs=siteUser?.preferences||{},saved=prefs.qqBotSource;
  if(!siteUser)return 'single';
+ const prefs=siteUser.preferences||{},saved=prefs.personalSource||prefs.qqBotSource;
  if(saved?.manualOnly)return 'manual';
  return ['primary_fill','best'].includes(saved?.mode||prefs.mergeStrategy||read('chuni-merge-strategy-105','single'))?'combined':'single';
 }
@@ -28,16 +20,25 @@ async function choosePersonalSource(view,plan=personalPlan()){
  const id=combined?sourcePlanPrimary(plan):manual?current?.sourceId:view;
  if(!owner||!id||!cloudSources.some(s=>s.id===id))return false;
  const choice={mode:combined?plan.mode:'single',sourceId:id,manualOnly:manual,sourceIds:combined?plan.enabled:[],plan};
+ const previous=current,priorPrefs=siteUser.preferences;
  const loaded=current?.sourceId!==id?await loadCloud(id,false):current;
  if(!loaded||siteUser?.id!==owner)return false;
- const patch={qqBotSource:choice,viewSource:id,mergeStrategy:choice.mode,pureCnOnly:false};
+ const patch={personalSource:choice,viewSource:id,mergeStrategy:choice.mode,pureCnOnly:false};
  siteUser.preferences={...siteUser.preferences,...patch};
  setRows();render();
+ let saved=true;
  rememberTask=rememberTask.then(async()=>{
   if(siteUser?.id===owner)await api('/api/account/preferences',{method:'PUT',body:JSON.stringify(patch)});
- }).catch(()=>toast('选源设置未同步，请重新选择'));
+ }).catch(()=>{
+  saved=false;
+  if(siteUser?.id!==owner||siteUser.preferences?.personalSource!==choice)return;
+  siteUser.preferences=priorPrefs;
+  if(previous&&current===loaded&&previous!==loaded)activate(previous,false);
+  else{setRows();render();}
+  toast('保存失败，已恢复原选择');
+ });
  await rememberTask;
- return true;
+ return saved;
 }
 function sourcePickerHTML(){
  const view=personalView(),counts=new Map();

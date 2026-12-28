@@ -1045,7 +1045,7 @@ async function qqSyncHandle(env,event,input,ctx=null){
   if(!hit)return '找不到该数据源。发送「数据源」查看编号，或发送「同步 全部」刷新全部。';
   targets=[hit];
  }else{
-  const saved=prefs?.qqBotSource&&typeof prefs.qqBotSource==='object'?prefs.qqBotSource:{};
+  const saved=personalSourceChoice(prefs,sources,activeSourceId);
   targets=[sources.find(s=>s.id===saved.sourceId)||sources[0]];
  }
  const syncable=targets.filter(s=>!['csv','json'].includes(String(s.provider)));
@@ -1155,7 +1155,7 @@ async function qq132BindingPage(request,env){
   const {prefs:botPrefs,activeSourceId}=await qq157ReadUserMeta(db,user.id);
   const userSources=await qq157ListUserSources(db,user.id,activeSourceId);
   if(userSources.length){
-   const saved=botPrefs?.qqBotSource&&typeof botPrefs.qqBotSource==='object'?botPrefs.qqBotSource:{};
+   const saved=personalSourceChoice(botPrefs,userSources,activeSourceId);
    const mode=saved.manualOnly?'手动成绩':saved.mode==='best'?'综合 · 最优':saved.mode==='primary_fill'?'综合 · 补全':'单源';
    const ids=saved.sourceIds?.length?saved.sourceIds:[saved.sourceId||userSources[0].id];
    const labels=ids.map(id=>id==='manual'?'手动成绩':userSources.find(s=>s.id===id)?.providerLabel).filter(Boolean);
@@ -1785,8 +1785,8 @@ function qq157MergeScores(primaryEntry,secondaryEntries=[],strategy='best'){
  for(const sec of secondaryEntries)if(sec&&Array.isArray(sec.scores))pushEntry(sec.scores,false);
  const merged=[];
  for(const list of buckets.values()){
-  const primaryHit=list.find(x=>(strategy==='primary_fill'||x.isPrimary)&&Number.isInteger(x.row.score));
-  if(strategy==='primary_fill'&&primaryHit){merged.push({...primaryHit.row});continue;}
+  const primaryHit=list.find(x=>(strategy==='ordered_fill'||x.isPrimary)&&Number.isInteger(x.row.score));
+  if((strategy==='ordered_fill'||strategy==='primary_fill')&&primaryHit){merged.push({...primaryHit.row});continue;}
   let bestScore=null,bestCombo=null,bestChain=null;
   for(const item of list){
    const r=item.row;
@@ -1819,9 +1819,10 @@ async function qq157SaveBotSourcePref(db,userId,qqBotSource){
  const mode=['best','primary_fill'].includes(qqBotSource.mode)?qqBotSource.mode:'single';
  const sourceId=qqBotSource.sourceId;
  const ids=mode==='single'?[]:qqBotSource.sourceIds;
- const plan=mode==='single'?prefs.qqBotSource?.plan:{mode,order:ids,enabled:ids};
+ const plan=mode==='single'?(prefs.personalSource||prefs.qqBotSource)?.plan:{mode,order:ids,enabled:ids};
  const choice={mode,sourceId,sourceIds:ids,plan};
- await db.prepare("UPDATE users SET preferences_json=json_set(COALESCE(preferences_json,'{}'),'$.qqBotSource',json(?),'$.viewSource',?,'$.mergeStrategy',?) WHERE id=?").bind(JSON.stringify(choice),sourceId,mode,userId).run();
+ // Only an explicit QQ command changes the legacy group rank / showcase selection.
+ await db.prepare("UPDATE users SET preferences_json=json_set(COALESCE(preferences_json,'{}'),'$.qqBotSource',json(?),'$.personalSource',json(?),'$.viewSource',?,'$.mergeStrategy',?) WHERE id=?").bind(JSON.stringify({mode,sourceId,sourceIds:ids}),JSON.stringify(choice),sourceId,mode,userId).run();
  return choice;
 }
 async function qq313SaveDeletedPref(db,userId,enabled){
@@ -1972,7 +1973,7 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
  const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,linked.user_id);
  const sources=await qq157ListUserSources(env.DB,linked.user_id,activeSourceId,false);
  if(!sources.length)throw new AppError('已绑定账号，但尚未导入或同步任何成绩源。请先在 DeepChuni 绑定数据源。');
- const saved=prefs?.qqBotSource&&typeof prefs.qqBotSource==='object'?prefs.qqBotSource:{};
+ const saved=personalSourceChoice(prefs,sources,activeSourceId);
  const curPrimaryId=sources.some(s=>s.id===saved.sourceId)?saved.sourceId:sources[0].id;
  const curMode=['best','primary_fill'].includes(saved.mode)?saved.mode:'single';
  const curMergeIds=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>id==='manual'||sources.some(s=>s.id===id)):[];
@@ -2054,7 +2055,7 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
  const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,linked.user_id);
  const sources=await qq157ListUserSources(env.DB,linked.user_id,activeSourceId,!metaOnly);
  if(!sources.length)throw new AppError('已绑定账号，但尚未导入或同步成绩。请先在 DeepChuni 绑定数据源并同步成绩。');
- const saved=prefs?.qqBotSource&&typeof prefs.qqBotSource==='object'?prefs.qqBotSource:{};
+ const saved=personalSourceChoice(prefs,sources,activeSourceId);
  const defaultPrimaryId=sources.some(s=>s.id===saved.sourceId)?saved.sourceId:sources[0].id;
  let eff;
  let isExplicitOverride=false;
@@ -2064,9 +2065,7 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
   eff=parsed;
   isExplicitOverride=true;
  }else{
-  const savedMode=['best','primary_fill'].includes(saved.mode)?saved.mode:'single';
-  const savedIds=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>id==='manual'||sources.some(s=>s.id===id)):[];
-  eff={mode:savedMode,sourceId:defaultPrimaryId,sourceIds:savedIds};
+  eff=saved;
  }
  const primary=sources.find(s=>s.id===eff.sourceId)||sources[0];
  const otherSources=sources.filter(s=>s.id!==primary.id);
@@ -2113,7 +2112,7 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
  if(!participants.length)participants.push(primary);
  const strategy=manualOnly?'manual':eff.mode==='single'?'':eff.mode;
  const entries=participants.map(s=>({sourceId:s.id,scores:s.data?.scores||[]}));
- const scores=metaOnly?undefined:qq157MergeScores(entries[0],entries.slice(1),strategy);
+ const scores=metaOnly?undefined:qq157MergeScores(entries[0],entries.slice(1),strategy==='primary_fill'?'ordered_fill':strategy);
  const cats=participants.map(metaCatalogOf);
  const cat=['jp_all','jp','intl_all','intl'].find(c=>cats.includes(c))||metaCatalogOf(primary);
  const showSingleTag=isExplicitOverride||(saved.sourceId===primary.id&&sources.length>=2&&primary.id!==sources[0].id);

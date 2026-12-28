@@ -183,7 +183,13 @@ async function range(){
  await page.evaluate(id=>window.idbCache105.invalidateSource(id),card);r=await open('正在读取RinNET的成绩');assert.deepEqual(r.order,arranged);assert.ok(['rating','plays'].every(k=>r.picks[k].endsWith('| jp')),'What only the card has stays meanwhile '+JSON.stringify(r.picks));
  release();await settled();r=await read();assert.deepEqual(r.order,arranged);
  // 管理数据源 opens on top of the report, and the numbers follow what is changed there.
- await page.locator('[data-ar-action="sources"]').click();await page.locator('#siteAccountDialog[open] [data-merge-opt351="best"]').click();await page.keyboard.press('Escape');
+ await page.locator('[data-ar-action="sources"]').click();await page.locator('#siteAccountDialog[open] #accountMergeSection351 button').click();
+ await page.locator('#sourcePlanDialog [data-plan-mode="best"]').click();
+ await page.locator('#sourcePlanDialog .source-plan-row').filter({hasText:'手动成绩'}).locator('input').uncheck();
+ await page.locator('#sourcePlanDialog [data-plan-save]').click();
+ await page.locator('#sourcePlanDialog').waitFor({state:'hidden'});
+ assert.ok(await page.locator('#siteAccountDialog').evaluate(d=>d.open));
+ await page.keyboard.press('Escape');
  await page.waitForFunction(()=>!document.querySelector('#siteAccountDialog').open&&document.querySelector('.ar-source')?.textContent.startsWith('落雪 · 最优（含RinNET）'));assert.ok(await page.locator('#annualReportDialog').evaluate(d=>d.open));
  await settled();r=await read();agrees(r,'after merging the card');assert.equal(r.counts.played,own.length+1,'Songs CN does not have stay out of the numbers');
  await ctx.close();
