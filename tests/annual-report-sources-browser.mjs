@@ -97,7 +97,7 @@ async function strategies(){
  await use(ids.personal);
  await page.evaluate(mode=>{const order=[current.sourceId,...cloudSources.map(s=>s.id).filter(id=>id!==current.sourceId),'manual'];return choosePersonalSource('combined',{order,enabled:order,mode});},'best');
  await page.waitForFunction(n=>document.querySelector('#sqStatPlayed').textContent===String(n),merged('best',late.lxns,late.fish).length);
- const manualOp=await page.evaluate(lists=>lists.map(list=>calculateOP(rowsForCharts(chartsForCatalog(queryCatalog),list,preferences(),queryCatalog.meta.version,queryCatalog),true).op),[early,late].map(list=>list.map(v=>({id:v.chart.id,level_index:3,score:v.score,full_combo:v.mark}))));
+ const manualOp=await page.evaluate(lists=>lists.map(list=>calculateOP(rowsForCharts(chartsForCatalog(queryCatalog),list,preferences(),queryCatalog.meta.version,queryCatalog),true).op),[merged('best',early.lxns,early.fish),merged('best',late.lxns,late.fish)].map(list=>list.map(v=>({id:v.chart.id,level_index:3,score:v.score,full_combo:v.mark}))));
  const manualReport=await open();
  assert.ok(manualReport.source.includes('手动成绩'),'The report names manual scores in the plan: '+manualReport.source);
  assert.ok(manualOp[1]>manualOp[0]&&Math.abs(manualReport.growth-(manualOp[1]-manualOp[0]))<.011,'Growth stays when the plan includes manual scores: '+JSON.stringify([manualReport.growth,manualOp]));
