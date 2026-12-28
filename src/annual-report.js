@@ -260,12 +260,14 @@ function scoreSource(){
    region:catalog?parseLibraryRegion164(catalog).base:['rinnet','shironet','munet'].includes(s.provider)?'jp':'cn'};
  },list=merged.map(read),all=boundSources().map(read),on=all.filter(s=>!draft?.sourcesOff.includes(s.id));
  // Ratings, levels and records of another region are on another scale, so only those of the same one fill in.
+ // The profile belongs to the first bound source in the order; manual scores can lead the order without owning it.
  // `chosen` are the sources of 年度之最: all of them, except those the player left out.
- return {strategy:list.length>1?strategy:'single',list,same:list.filter(s=>s.region===list[0].region),all,chosen:on.length?on:all};
+ const profile=list.find(s=>s.id!=='manual')||list[0];
+ return {strategy:list.length>1?strategy:'single',list,same:profile?list.filter(s=>s.region===profile.region):[],all,chosen:on.length?on:all};
 }
 const STRATEGIES={single:'单源',best:'最优',primary_fill:'补全'};
 function sourceLabel(){
- const {strategy,list:[own,...others]}=scoreSource();
+ const {strategy,list}=scoreSource(),own=list.find(s=>s.id!=='manual')||list[0],others=own?list.filter(s=>s!==own):[];
  if(!own)return current?.demo||!siteUser?'演示档案':'本地档案';
  return [own.name,STRATEGIES[strategy]+(others.length?`（含${others.map(s=>s.name).join('、')}）`:'')].filter(Boolean).join(' · ');
 }
@@ -382,7 +384,7 @@ function monthlyRatings(official,saved){
 // the year is measured in stretches from one start to the next, each with the sources known in it. Plays that reached
 // two of them count once, and only charts of the profile or the range can appear.
 const lastGrowth={};
-const homeGrowth=saved=>yearGrowth('home',scoreSource().list,typeof profileScopedRows==='function'&&profileScopedRows(),saved,
+const homeGrowth=saved=>yearGrowth('home',scoreSource().list.filter(s=>s.id!=='manual'),typeof profileScopedRows==='function'&&profileScopedRows(),saved,
  at=>rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(current.scores||[],current,at),preferences(),queryCatalog.meta.version,queryCatalog));
 function rangeGrowth(saved){
  const {chosen}=scoreSource();
