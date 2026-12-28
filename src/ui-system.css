@@ -4195,16 +4195,15 @@
     margin-right: 0;
   }
 
-  /* 数据源栏：切换芯片 + 成绩来源 / 多源合并（由 renderConstantTools105 移入）+ 管理数据源。
-     桌面与手机均让「单源/最优/补全」与「管理数据源」严格等宽（手机同列上下对齐）。 */
+  /* 综合方案中的合并方式 */
   .score-scope-switch164 {
-    display: inline-flex;
+    display: flex;
+    width: 100%;
     align-items: center;
-    height: 28px;
-    min-height: 28px;
+    height: 50px;
     box-sizing: border-box;
-    padding: 2px;
-    gap: 2px;
+    padding: 3px;
+    gap: 4px;
     border-radius: 8px;
     background: rgba(15, 23, 42, 0.06);
     border: 1px solid var(--ds-border-2, rgba(14, 165, 233, 0.24));
@@ -4216,8 +4215,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 22px;
-    min-height: 22px;
+    flex: 1 1 0;
+    height: 42px;
+    min-height: 42px;
     padding: 0 8px;
     margin: 0;
     border: 1px solid transparent;
@@ -4226,8 +4226,8 @@
     box-shadow: none;
     color: var(--ds-ink-2, #475569);
     font-family: inherit;
-    font-size: 12px;
-    font-weight: 700;
+    font-size: 16px;
+    font-weight: 800;
     line-height: 1;
     white-space: nowrap;
     box-sizing: border-box;
@@ -4635,10 +4635,7 @@
       font-size: 11px;
     }
 
-    .score-scope-switch164 > .score-scope-btn164 {
-      padding: 0 5px;
-      font-size: 11px;
-    }
+
   }
 
   /* ≥961px pins the CHUNITHM / 底板 corner labels absolutely (arcade-hud141 §16)
@@ -8826,7 +8823,7 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-#sourcePlanDialog .source-plan-row .btn { flex: 0 0 36px; width: 36px; min-height: 36px; padding: 0; }
+#sourcePlanDialog .source-plan-row .btn { flex: 0 0 36px; width: 36px; min-height: 36px; padding: 0; background: transparent; box-shadow: none; }
 #sourcePlanDialog .source-plan-row label { display: flex; align-items: center; gap: 6px; }
 #sourcePlanDialog input[type=checkbox] { width: 18px; height: 18px; flex: none; accent-color: var(--ds-accent); }
 #sourcePlanDialog .source-plan-row small { flex: none; }

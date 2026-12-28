@@ -96,9 +96,9 @@ export const STATES = [
   // The home page with reduced motion switched on from its own button.
   {
     id: 'home-lowmotion',
-    open: `document.querySelector('#appearanceDialog #motionBtn')?.click()`,
+    open: `document.querySelector('#motionBtn')?.click()`,
     ready: 'body.lowmotion',
-    close: `document.querySelector('#appearanceDialog #motionBtn')?.click()`,
+    close: `document.querySelector('#motionBtn')?.click()`,
   },
   // Other built-in demo players: gold board on the OP tab, and the 无底板虹极 rating card on home.
   demo('sample-gold', 'op'),

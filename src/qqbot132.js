@@ -1120,7 +1120,7 @@ async function qq132BindingPage(request,env){
    const rawPrimary=String(form.get('primary_source_id')||'');
    const primaryId=validIds.has(rawPrimary)?rawPrimary:(userSources[0]?.id||'');
    const pickedIds=[...new Set(form.getAll('merge_source_ids').map(String).filter(id=>validIds.has(id)))];
-   const finalMergeIds=mode==='single'?[]:(pickedIds.length>=2?(pickedIds.includes(primaryId)?pickedIds:[primaryId,...pickedIds]):[]);
+   const finalMergeIds=mode==='single'?[]:[primaryId,...(pickedIds.length>=2?pickedIds:[...validIds]).filter(id=>id!==primaryId)];
    await qq157SaveBotSourcePref(db,user.id,{mode:userSources.length<2?'single':mode,sourceId:primaryId,sourceIds:finalMergeIds});
    notice='已保存数据源设置：'+(mode==='best'?'合并 · 取最优':mode==='primary_fill'?'合并 · 主源补全':'单源')+'。';
   }
@@ -1156,25 +1156,14 @@ async function qq132BindingPage(request,env){
   const userSources=await qq157ListUserSources(db,user.id,activeSourceId);
   if(userSources.length){
    const saved=botPrefs?.qqBotSource&&typeof botPrefs.qqBotSource==='object'?botPrefs.qqBotSource:{};
-   const curMode=['single','best','primary_fill'].includes(saved.mode)&&userSources.length>=2?saved.mode:'single';
-   const curPrimary=userSources.some(s=>s.id===saved.sourceId)?saved.sourceId:userSources[0].id;
-   const curMergeSet=new Set(Array.isArray(saved.sourceIds)?saved.sourceIds.map(String):[]);
-   const srcLabel=(s,i)=>`#${i+1} ${qqEsc(s.providerLabel)} · ${qqEsc(s.playerName)}`;
-   const srcOptions=userSources.map((s,i)=>`<option value="${qqEsc(s.id)}"${s.id===curPrimary?' selected':''}>${srcLabel(s,i)}${s.scoreCount!=null?` (${s.scoreCount}条)`:''}</option>`).join('');
-   const mergeChecks=userSources.length>=2
-    ?`<div class="qb-src-checks"><span class="qb-src-sub">合并范围（不选则合并全部）</span>${userSources.map((s,i)=>`<label class="qb-src-chk"><input type="checkbox" name="merge_source_ids" value="${qqEsc(s.id)}"${curMergeSet.has(s.id)?' checked':''}><span>${srcLabel(s,i)}</span></label>`).join('')}</div>`
-    :'';
+   const mode=saved.manualOnly?'手动成绩':saved.mode==='best'?'综合 · 最优':saved.mode==='primary_fill'?'综合 · 补全':'单源';
+   const ids=saved.sourceIds?.length?saved.sourceIds:[saved.sourceId||userSources[0].id];
+   const labels=ids.map(id=>id==='manual'?'手动成绩':userSources.find(s=>s.id===id)?.providerLabel).filter(Boolean);
    sourceCardHtml=
     `<section class="qb-card" aria-label="查分数据源">`+
-     `<div class="qb-card-head"><span>查分数据源</span><small class="qb-hide-sm">QQ 内发「数据源」「切源」「合并数据源」同样可改</small></div>`+
-     `<form method="post" class="qb-src-form">`+
-      `<div class="qb-src-grid">`+
-       `<label class="qb-src-field"><span>主数据源</span><select name="primary_source_id">${srcOptions}</select></label>`+
-       `<label class="qb-src-field"><span>查询模式</span><select name="source_mode"><option value="single"${curMode==='single'?' selected':''}>单源</option>${userSources.length>=2?`<option value="best"${curMode==='best'?' selected':''}>合并 · 取最优</option><option value="primary_fill"${curMode==='primary_fill'?' selected':''}>合并 · 主源补全</option>`:''}</select></label>`+
-      `</div>`+
-      mergeChecks+
-      `<button class="qb-btn qb-primary qb-src-save" name="action" value="save_source">保存</button>`+
-     `</form>`+
+     `<div class="qb-card-head"><span>查分数据源</span><small>与网站共用</small></div>`+
+     `<p>${mode}${saved.manualOnly?'':' · '+qqEsc(labels.join(' → '))}</p>`+
+     `<a class="qb-btn qb-primary" href="/">前往首页选择数据源</a>`+
     `</section>`;
   }
  }
@@ -1985,8 +1974,8 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
  if(!sources.length)throw new AppError('已绑定账号，但尚未导入或同步任何成绩源。请先在 DeepChuni 绑定数据源。');
  const saved=prefs?.qqBotSource&&typeof prefs.qqBotSource==='object'?prefs.qqBotSource:{};
  const curPrimaryId=sources.some(s=>s.id===saved.sourceId)?saved.sourceId:sources[0].id;
- const curMode=['single','best','primary_fill'].includes(saved.mode)&&sources.length>=2?saved.mode:'single';
- const curMergeIds=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>sources.some(s=>s.id===id)):[];
+ const curMode=['best','primary_fill'].includes(saved.mode)?saved.mode:'single';
+ const curMergeIds=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>id==='manual'||sources.some(s=>s.id===id)):[];
  const idxLabel=s=>'#'+(sources.findIndex(x=>x.id===s.id)+1)+' '+s.providerLabel+' · '+s.playerName;
  const raw=String(input||'').trim();
 
@@ -1996,13 +1985,13 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
   return '已关闭多源合并，当前 QQ 查分使用单源：'+idxLabel(pri)+'。';
  }
  if(name==='source'&&!raw){
-  const mergedActiveSet=curMode==='single'?new Set():new Set(curMergeIds.length>=2?curMergeIds:sources.map(s=>s.id));
+  const mergedActiveSet=curMode==='single'?new Set():new Set(curMergeIds.length?curMergeIds:sources.map(s=>s.id));
   const modeDesc=saved.manualOnly?'单源 · 手动成绩':curMode==='single'
    ?('单源 · '+idxLabel(sources.find(s=>s.id===curPrimaryId)||sources[0]))
-   :('多源合并（'+(curMode==='primary_fill'?'主源补全':'取最优')+' · '+(curMergeIds.length>=2?curMergeIds.length+' 源':'全部 '+sources.length+' 源')+'，主源 '+idxLabel(sources.find(s=>s.id===curPrimaryId)||sources[0])+'）');
+   :('多源合并（'+(curMode==='primary_fill'?'主源补全':'取最优')+' · '+(curMergeIds.length?curMergeIds.length+' 源':'全部 '+sources.length+' 源')+'，主源 '+idxLabel(sources.find(s=>s.id===curPrimaryId)||sources[0])+'）');
   const lines=sources.map((s,i)=>{
    const marks=[];
-   if(s.id===curPrimaryId)marks.push(curMode==='single'?'当前':'主源');
+   if(!saved.manualOnly&&s.id===curPrimaryId)marks.push(curMode==='single'?'当前':'主源');
    if(mergedActiveSet.has(s.id)&&s.id!==curPrimaryId)marks.push('合并');
    const dt=s.synced_at?new Date(Number(s.synced_at)+8*3600000).toISOString().slice(0,10):'';
    return `${i+1}. ${s.providerLabel} · ${s.playerName}（${s.tagLabel}${s.scoreCount!=null?' · '+s.scoreCount+'条':''}${dt?' · '+dt:''}）${marks.length?' ['+marks.join('/')+']':''}`;
@@ -2032,7 +2021,7 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
   if(savedPref.mode==='single'){
    return '已关闭多源合并，当前 QQ 查分使用单源：'+idxLabel(pri)+'。';
   }
-  const joined=(savedPref.sourceIds.length>=2?sources.filter(s=>savedPref.sourceIds.includes(s.id)):sources).map(idxLabel).join(' + ');
+  const joined=(savedPref.sourceIds.length>=2?savedPref.sourceIds.map(id=>sources.find(s=>s.id===id)).filter(Boolean):sources).map(idxLabel).join(' + ');
   const stratTxt=savedPref.mode==='primary_fill'?'主源补全':'取最优';
   return '已开启 QQ 查分多源合并（'+stratTxt+'）：\n'+joined+'\n主源：'+idxLabel(pri)+'\n发送「合并数据源 关闭」可切回单源。';
  }
@@ -2042,12 +2031,13 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
  if(parsed.mode!=='single'&&sources.length<2){
   return '当前账号仅绑定了 1 个数据源（'+idxLabel(sources[0])+'），暂无法合并。';
  }
+ if(parsed.mode!=='single'&&!parsed.sourceIds.length)parsed.sourceIds=[parsed.sourceId,...sources.map(s=>s.id).filter(id=>id!==parsed.sourceId)];
  const savedPref=await qq157SaveBotSourcePref(env.DB,linked.user_id,parsed);
  const pri=sources.find(s=>s.id===savedPref.sourceId)||sources[0];
  if(savedPref.mode==='single'){
   return '已切换 QQ 查分数据源为：'+idxLabel(pri)+(pri.scoreCount!=null?'（'+pri.scoreCount+' 条成绩）':'')+'。';
  }
- const joined=(savedPref.sourceIds.length>=2?sources.filter(s=>savedPref.sourceIds.includes(s.id)):sources).map(idxLabel).join(' + ');
+ const joined=(savedPref.sourceIds.length>=2?savedPref.sourceIds.map(id=>sources.find(s=>s.id===id)).filter(Boolean):sources).map(idxLabel).join(' + ');
  return '已开启 QQ 查分多源合并（'+(savedPref.mode==='primary_fill'?'主源补全':'取最优')+'）：\n'+joined+'\n主源：'+idxLabel(pri)+'。';
 }
 async function qq154LookupLinkMemo(db,event){

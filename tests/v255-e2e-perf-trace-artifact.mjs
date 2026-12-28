@@ -567,14 +567,19 @@ try {
   const txt3 = jStep3.reply.find(x => x.type === 'text')?.text || '';
   assert.ok(txt3.includes('日服'), 'Enabling merge with JP JSON source must invalidate detectedJp189 and resolve to 日服, got: ' + txt3);
 
-  // Step 4: Revert to single src-j1, then bump _scoreRevision & inject JP score overrides -> MUST invalidate and detect 日服!
+  // Step 4: Revert to single src-j1, then bump _scoreRevision & inject legacy edits. Only raw scores affect single-source detection.
   dynFixture.user.preferences_json = JSON.stringify({ artTheme: 'xvx' });
   const ovObj = {};
   for (const c of jpOnlyCharts) ovObj[`${c.id}:${c.level_index}`] = { score: c.score, full_combo: c.full_combo };
   dynFixture.sources[0].preferences = JSON.stringify({ _scoreRevision: 2, _scoreOverrides: ovObj });
   const jStep4 = await callJsonB50('m-dyn-4');
   const txt4 = jStep4.reply.find(x => x.type === 'text')?.text || '';
-  assert.ok(txt4.includes('日服'), 'Score override bump (_scoreRevision) must invalidate detectedJp189 and resolve to 日服, got: ' + txt4);
+  assert.ok(txt4.includes('国服'), 'Single-source region must ignore personal edits: ' + txt4);
+  dynFixture.sources[0].payload=JSON.stringify({player:{name:'JsonUser'},scores:jpOnlyCharts});
+  dynFixture.sources[0].preferences=JSON.stringify({_scoreRevision:3});
+  const jStep5=await callJsonB50('m-dyn-5');
+  const txt5=jStep5.reply.find(x=>x.type==='text')?.text||'';
+  assert.ok(txt5.includes('日服'), 'Raw score revision must invalidate detectedJp189 and resolve to 日服: '+txt5);
 
   // 2f. Verify AssetSyncer default cacheTtlMs stays 7d (non-immutable assets do NOT inherit 30d) while maxCacheBytes is 1.5 GiB!
   assert.equal(svc.assetSyncer.maxCacheBytes, 1536 * 1024 * 1024, 'Default disk LRU cap should be 1536 MiB');

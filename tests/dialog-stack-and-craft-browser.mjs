@@ -150,10 +150,8 @@ try {
   assert.equal(craftChecks.sqStatBorder, 0, '.sidebar .sq-stat must be flattened without individual box borders');
   assert.equal(craftChecks.partnerChipBorder, 0, '#partnerMetaChip static hint must not look like a bordered button');
 
-  // The control that merges several sources is named, and says what the choice does.
-  assert.equal(await page.evaluate(() => document.querySelector('#mergeControlWrap105 > span')?.textContent), '多个数据源');
-  assert.match(await page.evaluate(() => document.querySelector('#mergeControlWrap105').title), /数据源/);
-  // It looks like the library and version controls beside it, with no box of its own, in both skins and with motion off.
+  // Guests must have neither obsolete filtering nor hidden sources taking space.
+  assert.equal(await page.locator('#mergeControlWrap105,#scoreScopeWrap164').count(),0);
   for (const [style, width] of [['classic', 1440], ['classic', 375], ['clean', 1440], ['clean', 375]]) {
     await page.setViewportSize({ width, height: 900 });
     const looks = await page.evaluate((name) => {

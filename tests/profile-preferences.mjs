@@ -13,7 +13,7 @@ function element(selector){
 const storage=new Map(),store={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};
 const document={querySelector:element,querySelectorAll:()=>[],getElementById:id=>element('#'+id),createElement:()=>element('new'),addEventListener(){},body:element('body'),documentElement:element('html')};
 const window={addEventListener(){},removeEventListener(){}};
-const {context,run}=frontend(['avatars.js','features.js','refactor-domain.js','trophies109.js','refactor.js'],{before:frontendSupport67,globals:{window,document,localStorage:store,sessionStorage:store,requestAnimationFrame:f=>f(),matchMedia:()=>({matches:false,addEventListener(){}})}});
+const {context,run}=frontend(['avatars.js','features.js','refactor-domain.js','trophies109.js','source-plan.js','refactor.js'],{before:frontendSupport67,globals:{window,document,localStorage:store,sessionStorage:store,requestAnimationFrame:f=>f(),matchMedia:()=>({matches:false,addEventListener(){}})}});
 // The server's answer to a save: what it was sent, as stored.
 const sent=[];
 context.api=async(path,options={})=>{sent.push({path,method:options.method||'GET',body:options.body&&JSON.parse(options.body)});return path.endsWith('/preferences')?{preferences:JSON.parse(options.body)}:{};};

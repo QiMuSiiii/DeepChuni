@@ -96,7 +96,7 @@ async function strategies(){
  // After a sync the report opened before shows the new profile, and so does the other source that merges it.
  up.set('fish:'+name,synced);await calm();await strategy('best');await page.evaluate(id=>syncCloud(id),ids.fish);await page.waitForFunction(id=>current.sourceId===id&&!syncBusy,ids.fish);
  let r=await open();assert.deepEqual(r.counts,counted(merged('best',synced,late.lxns)));agrees(r,'after a sync');await close();
- await use(ids.personal);await page.waitForFunction(n=>document.querySelector('#sqStatSssp').textContent===String(n),counted(merged('best',late.lxns,synced)).sssp);
+ await use(ids.personal);await strategy('best');await page.waitForFunction(n=>document.querySelector('#sqStatSssp').textContent===String(n),counted(merged('best',late.lxns,synced)).sssp);
  r=await open();assert.deepEqual(r.counts,counted(merged('best',late.lxns,synced)));agrees(r,'merged after a sync');
  // The source chosen last opens on every device, also on one that showed another before.
  const other=await browser.newContext({storageState:{cookies:await ctx.cookies(),origins:[{origin:URLS,localStorage:[{name:'chuni-active',value:'cloud-'+ids.fish}]}]}}),fresh=await other.newPage();

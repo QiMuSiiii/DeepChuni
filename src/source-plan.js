@@ -70,7 +70,7 @@ function openSourcePlan(){
  }
  const owner=siteUser.id,plan=personalPlan(),sources=personalSources();
  dialog.innerHTML=`<form method="dialog" class="dialoghead"><h2>综合设置</h2><button class="btn small">关闭</button></form>
- <div class="insight-body"><div class="score-scope-switch164" aria-label="合并方式">
+ <div class="insight-body"><div class="score-scope-switch164" role="group" aria-label="合并方式">
  <button class="score-scope-btn164" data-plan-mode="best">最优</button><button class="score-scope-btn164" data-plan-mode="primary_fill">补全</button></div>
  <p class="note" data-plan-hint></p><div data-plan-list></div>
  <p class="note">第一个勾选的绑定源提供玩家资料。设置与 QQ 机器人同步。</p>
