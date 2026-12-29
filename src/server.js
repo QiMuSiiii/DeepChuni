@@ -701,10 +701,27 @@ async function applyAutoUnlockLocksAfterSync180(sourceId,user,previousScores,nex
 }
 const manualKey=(id,level,server)=>id+':'+level+(server?':'+server:'');
 async function saveManualScores(user,changes,env){
- const now=Date.now(),records=Object.fromEntries(Object.entries(changes).map(([key,r])=>[key,{...r||{deleted:true},updated_at:now}])),keys=Object.keys(records);
- await env.DB.prepare(`INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at) VALUES(?,?,'manual','manual','manual',?,?,?) ON CONFLICT(user_id,provider,friend_code) DO UPDATE SET payload=json_set(sources.payload${',?,json(?)'.repeat(keys.length)}),synced_at=excluded.synced_at`)
-  .bind(crypto.randomUUID(),user.id,await seal({mode:'manual'},env),JSON.stringify({records}),now,...keys.flatMap(k=>['$.records."'+k+'"',JSON.stringify(records[k])])).run();
+ const now=Date.now(),records=Object.fromEntries(Object.entries(changes).map(([key,r])=>[key,{...r||{deleted:true},updated_at:now}]));
+ await (await manualScoresWrite(user,records,env)).run();
  return manualScoresFor(user,env);
+}
+async function manualScoresWrite(user,records,env){
+ const now=Date.now(),keys=Object.keys(records);
+ return env.DB.prepare(`INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at) VALUES(?,?,'manual','manual','manual',?,?,?) ON CONFLICT(user_id,provider,friend_code) DO UPDATE SET payload=json_set(sources.payload${',?,json(?)'.repeat(keys.length)}),synced_at=excluded.synced_at`)
+  .bind(crypto.randomUUID(),user.id,await seal({mode:'manual'},env),JSON.stringify({records}),now,...keys.flatMap(k=>['$.records."'+k+'"',JSON.stringify(records[k])]));
+}
+// Scores entered through the bot are held with a source. They are the player's own: when the source goes, they join the others.
+async function manualScoresOfSource(user,source,env){
+ const held=Object.entries(sourcePreferenceData(source)._scoreOverrides||{}).filter(([,r])=>Number.isInteger(r?.score)&&!r.deleted);if(!held.length)return [];
+ const row=await env.DB.prepare("SELECT json_extract(payload,'$.records') records FROM sources WHERE user_id=? AND provider='manual' AND friend_code='manual'").bind(user.id).first();
+ const saved=JSON.parse(row?.records||'{}'),time=r=>Number(r?.updated_at||r?.updatedAt||0),moved=[];
+ for(const [chart,r] of held){
+  const [id,level_index]=chart.split(':').map(Number),key=manualKey(id,level_index,r.server);
+  if(!saved[key]||time(r)>time(saved[key]))moved.push([key,{...r,id,level_index,manual:true,updated_at:time(r)}]);
+ }
+ // D1 takes at most 32 arguments in one call of json_set.
+ const writes=[];for(let i=0;i<moved.length;i+=12)writes.push(await manualScoresWrite(user,Object.fromEntries(moved.slice(i,i+12)),env));
+ return writes;
 }
 async function manualScoresFor(user,env){
  if(!user)return [];
@@ -1124,7 +1141,8 @@ async function importFileData(request,env,history=null){
  const source=b.sourceId?await ownedSource(String(b.sourceId),user,env):null;
  if(source&&!FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('只能更新文件导入的档案');
  const previous=source?JSON.parse(source.payload):null;
- if(source&&String(b.expectedRevision||'')!==String(previous.meta?.importRevision||source.synced_at))throw new AppError('这份档案已发生变化，请重新打开导入预览',409,'IMPORT_CONFLICT');
+ const placed=history&&source?sourceServer({...source,jsonCatalog:previous.jsonCatalog||previous.meta?.jsonCatalog}):null;
+ if(source&&(String(b.expectedRevision||'')!==String(previous.meta?.importRevision||source.synced_at)||placed&&placed!==history.entry.server))throw new AppError('这份档案已发生变化，请重新打开导入预览',409,'IMPORT_CONFLICT');
  let boundIds=history?.entry.sourceIds;
  if(!source){boundIds||=(await env.DB.prepare("SELECT id FROM sources WHERE user_id=? AND provider!='manual'").bind(user.id).all()).results.map(r=>r.id);if(boundIds.length>=8)throw new AppError('每个账号最多保存8个数据源，可选择更新已有文件档案');}
  const id=source?.id||crypto.randomUUID(),now=Date.now(),revision=crypto.randomUUID(),name=String(b.name||b.player?.name||'文件导入成绩').trim().slice(0,64)||'文件导入成绩';
@@ -3452,7 +3470,7 @@ self.addEventListener('fetch',e=>{
   }
   return json({scores:await saveManualScores(user,{[manualKey(id,d,from)]:null,[manualKey(id,d,server)]:record},env)});
  }
- const manualRoute=path.match(/^\/api\/manual-scores\/(\d+)\/([0-4])$/);
+ const manualRoute=path.match(/^\/api\/manual-scores\/(\d+)\/([0-5])$/);
  if(manualRoute&&method==='DELETE'){
   const user=await session(request,env),id=Number(manualRoute[1]),d=Number(manualRoute[2]),server=u.searchParams.get('server');
   if(server&&!GAME_SERVERS.includes(server))throw new AppError('请选择服务器');

@@ -580,15 +580,17 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  if(!source){
   source=await env.DB.prepare("SELECT id,user_id,provider,mode,friend_code,payload,preferences,credentials,synced_at FROM sources WHERE user_id=? ORDER BY CASE WHEN provider='manual' THEN 1 ELSE 0 END, synced_at DESC LIMIT 1").bind(user.id).first();
  }
- if(!source){
-  if(isUndo)return '当前没有可撤销的本地传分记录。';
-  const newId=crypto.randomUUID();
-  const emptyPayload=JSON.stringify({player:{name:user.display_name||user.username,friend_code:'',rating:0},scores:[],recents:[],meta:{source:'manual'}});
-  const initPref=JSON.stringify({_scoreOverrides:{},_scoreRevision:0});
-  await env.DB.prepare('INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,summary_meta,sample_eligible,synced_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
-   .bind(newId,user.id,'manual','manual','', '{}', emptyPayload, initPref, '{}', 0, Date.now()).run();
-  source=await env.DB.prepare('SELECT id,user_id,provider,mode,friend_code,payload,preferences,credentials,synced_at FROM sources WHERE id=?').bind(newId).first();
- }
+ // Without a source the score is kept like one entered on the website, and counts once a server is bound.
+ const loose=!source||source.provider==='manual';
+ if(loose)source={id:'',provider:'manual',payload:'{}',preferences:JSON.stringify({_scoreOverrides:Object.fromEntries((await manualScoresFor(user,env)).filter(r=>!r.server).map(r=>[r.id+':'+r.level_index,r]))})};
+ // One chart at a time, so that two messages at once do not undo each other.
+ const keepScore=(key,record)=>{
+  if(loose){const [id,level_index]=key.split(':').map(Number);return saveManualScores(user,{[key]:record&&{...record,id,level_index,manual:true}},env);}
+  const at='$._scoreOverrides."'+key+'"',held="COALESCE(NULLIF(preferences,''),'{}')",rev=`'$._scoreRevision',COALESCE(json_extract(${held},'$._scoreRevision'),0)+1`;
+  return record
+   ?env.DB.prepare(`UPDATE sources SET preferences=json_set(CASE WHEN json_type(${held},'$._scoreOverrides')='object' THEN preferences ELSE json_set(${held},'$._scoreOverrides',json('{}')) END,?,json(?),${rev}) WHERE id=? AND user_id=?`).bind(at,JSON.stringify(record),source.id,user.id).run()
+   :env.DB.prepare(`UPDATE sources SET preferences=json_set(json_remove(${held},?),${rev}) WHERE id=? AND user_id=?`).bind(at,source.id,user.id).run();
+ };
 
  const rawPayload=(()=>{try{return JSON.parse(source.payload||'{}');}catch{return {};}})();
  const pref=sourcePreferenceData(source);
@@ -603,10 +605,7 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
   if(!Object.prototype.hasOwnProperty.call(prevOvs,key)){
    return `「${song.title}」[${QQ132_DIFFS[dIdx]}] 当前没有本地手动传分覆盖记录。`;
   }
-  const nextOvs={...prevOvs};
-  delete nextOvs[key];
-  const nextPref=JSON.stringify({...pref,_scoreOverrides:nextOvs,_scoreRevision:(Number(pref._scoreRevision)||0)+1});
-  await env.DB.prepare('UPDATE sources SET preferences=? WHERE id=? AND user_id=?').bind(nextPref,source.id,user.id).run();
+  await keepScore(key,null);
   const baseRow=baseScores.find(r=>Number(r.id)===Number(song.id)&&Number(r.level_index)===dIdx)||null;
   return baseRow
    ?`↩️ 已撤销「${song.title}」[${QQ132_DIFFS[dIdx]}] 的本地传分覆盖，已还原为同步成绩：${Number(baseRow.score).toLocaleString()} ${qq231FmtLampFch(baseRow.score,baseRow.full_combo,baseRow.full_chain)}`
@@ -636,8 +635,7 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
 
  const server=sourceServer({...source,jsonCatalog:rawPayload.jsonCatalog||rawPayload.meta?.jsonCatalog});
  const nextOvs={...prevOvs,[key]:{...validated,...server?{server}:{}}};
- const nextPref=JSON.stringify({...pref,_scoreOverrides:nextOvs,_scoreRevision:(Number(pref._scoreRevision)||0)+1});
- await env.DB.prepare('UPDATE sources SET preferences=? WHERE id=? AND user_id=?').bind(nextPref,source.id,user.id).run();
+ await keepScore(key,nextOvs[key]);
 
  // Recompute single-chart RT & B50 delta
  const chartConst=Number(chartObj.level_value??chartObj.constant);

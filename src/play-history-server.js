@@ -490,6 +490,7 @@ async function deleteHistorySource(env,user,source,purge,remove=null){
   .bind(id,userId,source.synced_at,source.payload,source.preferences,id,n,id,maxId)];
  let removed=n;
  if(remove)writes.push(remove);
+ if(!purge||remove)writes.push(...await manualScoresOfSource(user,source,env));
  if(purge){
   const matches=`user_id=? AND ((kind='file' AND source_id=?) OR (kind='kept' AND provider=? AND account=?))`;
   const args=[userId,id,source.provider,source.friend_code];
