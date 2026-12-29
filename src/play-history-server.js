@@ -374,7 +374,7 @@ async function playImportBatch(env,writes,required=1){
  }
  try{return await env.DB.batch(ops);}
  catch(e){
-  if(/NOT NULL constraint failed: play_imports.user_id|UNIQUE constraint failed: play_imports.id/.test(e.message))historyConflict();
+  if(/NOT NULL constraint failed: play_imports.(?:user_id|id)|UNIQUE constraint failed: play_imports.id/.test(e.message))historyConflict();
   throw e;
  }
 }
