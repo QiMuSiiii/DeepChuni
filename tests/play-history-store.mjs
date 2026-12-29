@@ -171,7 +171,9 @@ try{
  assert.ok(!Object.hasOwn((await call(url)).preferences,'_server'));
  await call(url+'/recents');
  await ensureSourcePlaylogsBackfilled(env,{id:sid},user.id);
- for(const table of ['samples','source_playlogs','leaderboard_charts107'])assert.equal(await count(table,'source_id=?',sid),0);
+ for(const table of ['samples','source_playlogs'])assert.equal(await count(table,'source_id=?',sid),0);
+ // The songs a profile put together from files has scores for do have a rank.
+ assert.equal(await count('leaderboard_charts107','source_id=?',sid),1);
  const savedRow=await stored(a.importId),savedDoc=await readPlayImportDoc(env,savedRow);
  assert.equal(savedDoc.names[1091],'fixture');
  assert.ok(!Object.hasOwn(savedDoc,'stats'));
@@ -272,7 +274,9 @@ try{
  const empty=(await bind()).sourceId;
  await writeContext(annualKey(empty),{v:1});
  assert.equal((await call(sourcePath(empty),'DELETE')).kept,0);
- assert.equal(await count('play_imports'),0);
+ // Nothing to show, but it finds the yearly record again.
+ assert.deepEqual((await call(path)).imports,[]);
+ assert.equal(await count('play_imports',"kind='kept' AND plays=0"),1);
  assert.deepEqual(await context(annualKey(empty)),{v:1});
  const linked=await post(profile(doc,archive()));
  await call(sourcePath(linked.source.sourceId),'DELETE');
@@ -286,6 +290,24 @@ try{
  await sync(rebind);
  await call(sourcePath(rebind),'DELETE');
  assert.ok(await count('play_imports')>=2);
+ {
+  // A file without times is one of the files such a profile consists of: each is taken back by itself.
+  const owner=cookie;
+  await run('DELETE FROM auth_attempts');
+  await register('history_c');
+  const first=await post(profile(doc,archive())),id=first.source.sourceId;
+  const update=async()=>call('/api/import/file','POST',archive(1006000,{sourceId:id,expectedRevision:(await call(sourcePath(id))).meta.importRevision}));
+  const undone=(await update()).meta;
+  assert.ok(undone.fromImports);
+  assert.deepEqual((await call(path)).imports.map(i=>i.plays).sort(),[0,3]);
+  assert.equal((await call('/api/import/file/'+id+'/undo','POST',{revision:undone.importRevision})).scores[0].score,1000000);
+  await update();
+  const left=await undo(first.importId);
+  assert.equal(left.sourceDeleted,false);assert.equal(left.source.scores[0].score,1006000);
+  // The day of an import is no day of progress.
+  assert.equal(await count('source_snapshots','source_id=?',id),1);
+  cookie=owner;
+ }
  await call('/api/account','DELETE',{confirmUsername:'history_a',password});
  for(const table of ['sources','play_imports','source_playlogs'])assert.equal(await count(table,'user_id=?',user.id),0);
  assert.equal(await context(growthKey),null);

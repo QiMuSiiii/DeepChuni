@@ -9,7 +9,7 @@ const api=new Function('CATALOG','encoder',[
  domain.slice(domain.indexOf('const GAME_SERVERS='),domain.indexOf('function isFullChain(')),
  read('server').split('\n').find(s=>s.startsWith('class AppError ')),
  ...['playlog-server','play-history-server','growth79-server','annual231'].map(name=>read(name).replace(/^export /gm,'')),
- 'return {ensurePlayHistorySchema,historyInsert,querySourcePlaylogs,growthActivity,growthDayPlays,annualSourceView,readChallengePlaylogsAfterStart};'
+ 'return {ensurePlayHistorySchema,historyInsert,querySourcePlaylogs,growthActivity,growthDayPlays,annualSourceView,annualSourceJoin,readChallengePlaylogsAfterStart};'
 ].join('\n'))(catalog,new TextEncoder());
 const DB=localDB(),user={id:'reader'},at=Date.UTC(2024,11,31,16),minute=60000,day=864e5;
 let blobs=0,serial=0;
@@ -18,7 +18,7 @@ const env={DB:{prepare(sql){
  assert.match(sql,/^(?:SELECT|CREATE (?:TABLE|INDEX) IF NOT EXISTS (?:idx_)?source_playlogs)/i);
  if(sql.startsWith('SELECT data FROM play_imports'))blobs++;
  return DB.prepare(sql);
-}}};
+},batch:ops=>DB.batch(ops)}};
 const run=(sql,...args)=>DB.prepare(sql).bind(...args).run();
 const sources=[
  ['a','lxns','cn'],['b','fish','cn'],['c','rinnet','rinnet'],['d','json',''],['e','csv',''],
@@ -265,5 +265,13 @@ try{
  console.log('play-history-read 30000+10000 warm page including SQLite (ms)',performance.now()-start);
  assert.equal(warm.total,30000);
  assert.equal(warm.items[0].played_at_ms,at+(29999-399*50)*minute);
- console.log('PASS play-history-read',seed);
+ // Bound again, a source continues its record of the year in whatever order the two are read.
+{
+ const old={v:1,since:1,until:5,last:3,syncs:2,region:'cn',rating:{1:1600},scores:{'1:3':[1,0,2,3,0],'2:3':[7,0,4,8,1]}};
+ const now={v:1,since:8,until:9,last:12,syncs:1,region:'cn',rating:{1:1590,2:1610},scores:{'1:3':[3,0,9,4,1]}};
+ const joined={v:1,since:1,until:9,last:12,syncs:3,region:'cn',rating:{1:1600,2:1610},scores:{'1:3':[1,0,2,3,0,9,4,1],'2:3':[7,0,4,8,1]}};
+ assert.deepEqual(api.annualSourceJoin(old,now),joined);
+ assert.deepEqual(api.annualSourceJoin(now,old),joined);
+}
+console.log('PASS play-history-read',seed);
 }finally{DB.close();}

@@ -200,7 +200,7 @@ async function openPlayImports(){
  try{
   const {imports}=await api('/api/import/history');
   if(!imports.length){body.innerHTML='<p class="note">还没有导入过游玩记录。导入落雪的 CSV，或 RinNET、MuNET、ShiroNet 的 JSON 后，会列在这里。</p>';return;}
-  body.innerHTML='<p class="note">导入的文件和解绑后保留的记录。撤销只影响那一次。</p><ul class="play-import-list">'+imports.map(item=>`<li><div><strong>${esc(playImportName(item))}</strong><small>${[item.server?SERVER_NAMES[item.server]:'独立档案',item.plays?item.plays.toLocaleString()+' 次游玩':'',item.marks?item.marks.toLocaleString()+' 条成绩进步':'',item.first?importDay(item.first)+' – '+importDay(item.last):''].filter(Boolean).join(' · ')}</small></div><button type="button" class="btn small" data-remove="${esc(item.id)}">${item.kind==='kept'?'删除':'撤销'}</button></li>`).join('')+'</ul>';
+  body.innerHTML='<p class="note">导入的文件和解绑后保留的记录。撤销只影响那一次。</p><ul class="play-import-list">'+imports.map(item=>`<li><div><strong>${esc(playImportName(item))}</strong><small>${[item.server?SERVER_NAMES[item.server]:'独立档案',item.plays?item.plays.toLocaleString()+' 次游玩':'',item.marks?item.marks.toLocaleString()+' 条成绩进步':'',item.plays||item.marks?'':'只有成绩',item.first?importDay(item.first)+' – '+importDay(item.last):''].filter(Boolean).join(' · ')}</small></div><button type="button" class="btn small" data-remove="${esc(item.id)}">${item.kind==='kept'?'删除':'撤销'}</button></li>`).join('')+'</ul>';
   body.querySelectorAll('[data-remove]').forEach(button=>button.onclick=async()=>{
    const item=imports.find(i=>i.id===button.dataset.remove);
    // Kept plays exist nowhere else, so removing them asks once more on the same button.
