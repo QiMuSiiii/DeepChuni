@@ -336,7 +336,10 @@ async function main() {
       assert.equal(cardData[0].score, '1,009,400');
       assert.equal(cardData[1].score, '1,007,600');
       assert.equal(cardData[2].score, '1,008,100');
-      assert.ok(cardData[0].timeBadge.includes('2026-12-12 20:20') && !cardData[0].timeBadge.includes('T3'), 'recent badge shows play date/time without track: ' + cardData[0].timeBadge);
+      const expD = new Date('2026-12-12T12:20:00.000Z');
+      const pad2 = n => String(n).padStart(2, '0');
+      const expTime = `${expD.getFullYear()}-${pad2(expD.getMonth() + 1)}-${pad2(expD.getDate())} ${pad2(expD.getHours())}:${pad2(expD.getMinutes())}`;
+      assert.ok(cardData[0].timeBadge.includes(expTime) && !/\bT\d+\b/.test(cardData[0].timeBadge), 'recent badge shows play date/time without track: ' + cardData[0].timeBadge);
       await snap(page, 'recents-1440.png');
 
       // Click duplicate card #1 -> detail dialog shows 1,009,400; click duplicate card #2 -> shows 1,007,600!
