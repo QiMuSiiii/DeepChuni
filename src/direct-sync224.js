@@ -1399,6 +1399,10 @@ async function saveDirectSource224(user,parsed,env,{serverVerified=false}={}){
   }
   syncedTrophyCount=parsed.trophies.length;
  }
+ if(typeof syncSourceToUserCollections==='function'){
+  let smBoard=null;try{smBoard=JSON.parse(summaryMeta||'{}')?.earnedBoard||null;}catch{}
+  await syncSourceToUserCollections(env,user.id,{provider,mode:parsed.mode},payload,{trophies:parsed.trophies,earnedBoard:smBoard,now}).catch(()=>{});
+ }
 
  await applySyncedAvatarPreference(row.id,user,payload,env);
  // v245: Sync CHUNITHM-NET penguin outfit into user's preferences_json when enabled (default ON)
@@ -1827,6 +1831,14 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
   const src=await env.DB.prepare("SELECT id,friend_code,synced_at,summary_meta,json_extract(payload,'$.meta.syncSummary') AS direct_summary FROM sources WHERE user_id=? AND provider='direct' AND mode!='prod-snapshot' ORDER BY synced_at DESC LIMIT 1").bind(user.id).first();
   const sm=(()=>{try{return JSON.parse(src?.summary_meta||'{}');}catch{return {};}})();
   const trophyCntRow=src?await env.DB.prepare('SELECT COUNT(*) AS n FROM source_trophies109 WHERE source_id=?').bind(src.id).first().catch(()=>null):null;
+  let vaultTrophyCnt=Number(trophyCntRow?.n)||0;
+  if(typeof ensureUserCollectionsSchema==='function'){
+   try{
+    await ensureUserCollectionsSchema(env);
+    const utRow=await env.DB.prepare('SELECT COUNT(*) AS n FROM user_trophies WHERE user_id=?').bind(user.id).first();
+    if(Number(utRow?.n)>vaultTrophyCnt)vaultTrophyCnt=Number(utRow.n);
+   }catch{}
+  }
   const lxnsWriteBackBlocked=String(env?.DEV_SITE||'')==='1'||String(env?.DISABLE_LXNS_WRITEBACK||'')==='1';
   const lxnsWriteBack=lxnsWriteBackBlocked
    ?{ready:false,reason:'DEV_DISABLED',message:'测试站已禁止写回落雪，直连成绩仅保存在测试库'}
@@ -1849,7 +1861,7 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
     playerName:sm.player?.name||'',
     scoreCount:sm.scoreCount||0,
     syncSummary:src.direct_summary||'',
-    trophyCount:Number(trophyCntRow?.n)||0
+    trophyCount:vaultTrophyCnt
    }:null
   },200,request);
  }

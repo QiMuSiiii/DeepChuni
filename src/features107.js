@@ -2572,12 +2572,13 @@ async function renderMyCharactersSection137(targetPanel=null,forceSync=false){
  if(!host)return;
  const seq=++myCharaState137.reqSeq;
  const sourceId=current?.sourceId||null;
- const cacheKey=sourceId?`${sourceId}:${current?.time||''}:${current?.player?.character?.id??''}:${current?.player?.character?.level??''}`:(current?.key||'guest');
+ const uid=siteUser?.id||'';
+ const cacheKey=sourceId?`${sourceId}:${current?.time||''}:${current?.player?.character?.id??''}:${current?.player?.character?.level??''}:${cloudSources?.length||0}`:(uid?`u:${uid}`:(current?.key||'guest'));
 
  let payloadData=null;
  if(typeof isDemo==='function'&&isDemo(current)){
   payloadData={characters:buildDemoCharacters137(),status:'demo',syncable:false,provider:'demo'};
- }else if(!sourceId){
+ }else if(!sourceId&&!uid){
   const localChars=enrichClientCharacters137(current?.characters||[],current?.player);
   payloadData={characters:localChars,status:localChars.length?'local':'empty',syncable:false,provider:current?.meta?.provider||'local'};
   if(localChars.length&&typeof ensureAvatarCatalogue==='function'&&(!avatarCatalogue)){
@@ -2594,7 +2595,7 @@ async function renderMyCharactersSection137(targetPanel=null,forceSync=false){
    }
    try{
     myCharaState137.syncing=Boolean(forceSync);
-    const res=await api('/api/sources/'+encodeURIComponent(sourceId)+'/characters',forceSync?{method:'POST',body:'{}'}:{cache:'no-store'});
+    const res=await api(sourceId?('/api/sources/'+encodeURIComponent(sourceId)+'/characters'):'/api/account/characters',forceSync&&sourceId?{method:'POST',body:'{}'}:{cache:'no-store'});
     if(seq!==myCharaState137.reqSeq||!host.isConnected)return;
     payloadData=res;
     myCharaState137.cache.set(cacheKey,res);

@@ -1009,13 +1009,14 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
 
    if(path==='/api/v1/me/trophies'&&method==='GET'){
     const src=await resolveUserSourceRow228(user,u.searchParams.get('sourceId'),env);
-    if(!src)return openApiJson228({ok:true,sourceId:null,equipped:null,total:0,trophies:[]},200,noStore);
-    const payload=JSON.parse(src.payload||'{}');
-    const owned=await sourceOwnedTrophies109(src,payload,env);
+    const payload=src?JSON.parse(src.payload||'{}'):{};
+    const owned=src
+     ?await sourceOwnedTrophies109(src,payload,env)
+     :(typeof loadUserOwnedTrophies==='function'?await loadUserOwnedTrophies(env,user.id):[]);
     return openApiJson228({
      ok:true,
-     sourceId:src.id,
-     provider:src.provider,
+     sourceId:src?.id||null,
+     provider:src?.provider||'account',
      equipped:payload.player?.trophy||null,
      total:owned.length,
      trophies:owned
@@ -1024,13 +1025,17 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
 
    if(path==='/api/v1/me/characters'&&method==='GET'){
     const src=await resolveUserSourceRow228(user,u.searchParams.get('sourceId'),env);
-    if(!src)return openApiJson228({ok:true,sourceId:null,equipped:null,total:0,characters:[]},200,noStore);
-    const payload=JSON.parse(src.payload||'{}');
-    const chars=Array.isArray(payload.characters)?payload.characters:[];
+    const payload=src?JSON.parse(src.payload||'{}'):{};
+    const isFull=!src||(typeof isFullRosterCharacterSource==='function'&&isFullRosterCharacterSource(src));
+    let chars=Array.isArray(payload.characters)?payload.characters:[];
+    if(typeof loadUserOwnedCharacters==='function'){
+     const loaded=await loadUserOwnedCharacters(env,user.id,{activePlayer:payload.player||null,extraEntries:isFull?chars:null});
+     if(loaded.vaultCount>0||!src)chars=loaded.entries;
+    }
     return openApiJson228({
      ok:true,
-     sourceId:src.id,
-     provider:src.provider,
+     sourceId:src?.id||null,
+     provider:src?.provider||'account',
      equipped:payload.player?.character||null,
      total:chars.length,
      characters:chars

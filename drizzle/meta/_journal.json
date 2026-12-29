@@ -169,6 +169,13 @@
       "when": 1798500000000,
       "tag": "0023_source_playlogs",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1798531200000,
+      "tag": "0024_user_collections",
+      "breakpoints": true
     }
   ]
 }
