@@ -259,7 +259,7 @@ async function archiveSourceSnapshots238(userId,sourceId,provider,env){
  try{
   const live=(await env.DB.prepare('SELECT id,recorded_at,fingerprint,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 40').bind(sourceId).all()).results||[];
   if(!live.length)return;
-  const existing=await readUserGrowthArchive238(userId,env),account=(await env.DB.prepare('SELECT friend_code FROM sources WHERE id=?').bind(sourceId).first())?.friend_code||'',removedAt=Date.now();
+  const existing=await readUserGrowthArchive238(userId,env),account=(await env.DB.prepare(`SELECT ${GROWTH_ACCOUNT_SQL} FROM sources WHERE id=?`).bind(sourceId).first())?.account||'',removedAt=Date.now();
   const seenFp=new Set(existing.map(x=>`${x.fingerprint||''}:${x.time||0}`));
   const merged=[...existing];
   for(const r of live){
@@ -289,6 +289,8 @@ async function archiveSourceSnapshots238(userId,sourceId,provider,env){
    .bind(GROWTH_ARCH238_PREFIX+userId,JSON.stringify(capped),Date.now()+GROWTH_ARCH238_RETENTION_MS).run();
  }catch(e){console.warn('growth238.archive_failed',e?.message||e);}
 }
+// Who a source belongs to. A file's friend_code is a random id of its own, so files go by the player name.
+const GROWTH_ACCOUNT_SQL="CASE WHEN provider IN ('csv','json') THEN COALESCE(json_extract(payload,'$.player.name'),'') ELSE friend_code END AS account";
 async function readUserUnifiedSnapshots238(userId,env,includeChanges=false){
  const cols=includeChanges?'ss.id,ss.source_id,ss.recorded_at,ss.fingerprint,ss.summary,ss.changes,s.provider':'ss.id,ss.source_id,ss.recorded_at,ss.fingerprint,ss.summary,json_array_length(ss.changes) AS change_count,s.provider';
  const liveRes=await env.DB.prepare(`SELECT ${cols} FROM source_snapshots ss INNER JOIN sources s ON s.id=ss.source_id WHERE s.user_id=? ORDER BY ss.recorded_at DESC, ss.id DESC LIMIT 120`).bind(userId).all().catch(()=>({results:[]}));
@@ -296,10 +298,10 @@ async function readUserUnifiedSnapshots238(userId,env,includeChanges=false){
  // `line`: the source a record belongs to; two accounts of one kind are two lines. Records of a removed source continue in
  // the one that took its place: the only one of the kind bound after the removal, and of the same account where that is
  // known. Otherwise they are a line of their own. Older archives do not say when: not before their last record.
- const bound=archive.length?(await env.DB.prepare("SELECT id,provider,friend_code,bound_at FROM sources WHERE user_id=? AND provider!='manual'").bind(userId).all()).results||[]:[],removed=new Map();
+ const bound=archive.length?(await env.DB.prepare(`SELECT id,provider,bound_at,${GROWTH_ACCOUNT_SQL} FROM sources WHERE user_id=? AND provider!='manual'`).bind(userId).all()).results||[]:[],removed=new Map();
  const kindOf=a=>String(a.provider||a.summary?.provider||''),groupOf=a=>(a.sourceId||'')+'|'+kindOf(a);
  for(const a of archive)removed.set(groupOf(a),Math.max(removed.get(groupOf(a))||0,Number(a.removedAt||a.time)||0));
- const lineOf=a=>{const next=bound.filter(s=>s.provider===kindOf(a)&&Number(s.bound_at||0)>=removed.get(groupOf(a))-1000&&(!a.account||s.friend_code===a.account));return next.length===1?String(next[0].id):'gone:'+kindOf(a);};
+ const lineOf=a=>{const next=bound.filter(s=>s.provider===kindOf(a)&&Number(s.bound_at||0)>=removed.get(groupOf(a))-1000&&(!a.account||s.account===a.account));return next.length===1?String(next[0].id):'gone:'+kindOf(a);};
  const items=[],seen=new Set();
  for(const r of (liveRes.results||[])){
   const fpKey=`${r.fingerprint||''}:${r.recorded_at||0}`;
