@@ -106,8 +106,9 @@ async function strategies(){
  assert.ok(manualOp[1]>manualOp[0]&&Math.abs(manualReport.growth-(manualOp[1]-manualOp[0]))<.011,'Growth stays when the plan includes manual scores: '+JSON.stringify([manualReport.growth,manualOp]));
  await close();
  // After a sync the report opened before shows the new profile, and so does the other source that merges it.
- up.set('fish:'+name,synced);await calm();await strategy('best');await page.evaluate(id=>syncCloud(id),ids.fish);await page.waitForFunction(id=>current.sourceId===id&&!syncBusy,ids.fish);
- let r=await open();assert.deepEqual(r.counts,counted(merged('best',synced,late.lxns)));agrees(r,'after a sync');await close();
+ up.set('fish:'+name,synced);await calm();await strategy('best');await page.evaluate(id=>syncCloud(id),ids.fish);await page.waitForFunction(n=>!syncBusy&&document.querySelector('#sqStatSssp').textContent===String(n),counted(merged('best',late.lxns,synced)).sssp);
+ assert.equal(await page.evaluate(()=>current.sourceId),ids.personal,'国服 keeps the profile of its first source');
+ let r=await open();assert.deepEqual(r.counts,counted(merged('best',late.lxns,synced)));agrees(r,'after a sync');await close();
  await use(ids.personal);await strategy('best');await page.waitForFunction(n=>document.querySelector('#sqStatSssp').textContent===String(n),counted(merged('best',late.lxns,synced)).sssp);
  r=await open();assert.deepEqual(r.counts,counted(merged('best',late.lxns,synced)));agrees(r,'merged after a sync');
  // The source chosen last opens on every device, also on one that showed another before.
