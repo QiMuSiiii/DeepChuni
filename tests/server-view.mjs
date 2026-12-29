@@ -39,6 +39,10 @@ test('manual scores that took no part still do not; looking at them alone become
  const alone=pick({personalSource:{mode:'single',sourceId:'lx',manualOnly:true}},[L,F]);
  assert.deepEqual([alone.view,alone.sourceIds],['cn',['lx','fi','manual']]);
 });
+test('entered scores without a server wait for theirs while it is not bound',()=>{
+ const prefs={serverView:{view:'cn',servers:{},manual:'rinnet'}};
+ for(const sources of [[L,F,R],[L,F]])assert.equal(api.personalSourceChoice(prefs,sources).manual,'rinnet');
+});
 test('switching servers keeps the settings of each, and a source bound later takes part',()=>{
  let prefs=save(fresh(),[L,F,R],{...api.serverViewState(fresh(),[L,F,R]),view:'cn',servers:{cn:{mode:'best',order:['fi','lx'],off:['lx']}}});
  assert.deepEqual(pick(prefs,[L,F,R]).sourceId,'fi');
@@ -66,6 +70,10 @@ test('an older command counts again after a source was bound, and leaves the oth
  prefs=bot(prefs,[L,F,R,D],only('fi'));assert.deepEqual([pick(prefs,[L,F,R,D]).mode,pick(prefs,[L,F,R,D]).sourceId],['single','fi']);
  prefs=bot(prefs,[L,F,R,D],only('ri'));assert.equal(pick(prefs,[L,F,R,D]).view,'rinnet');
  assert.equal(pick(prefs,[L,F,R,D],null,'cn').sourceId,'fi','国服 is still what was chosen for it');
+});
+test('putting servers together by an older command leaves the settings of each one',()=>{
+ const own={mode:'primary_fill',order:['fi','lx','manual'],off:['lx']},prefs={personalSource:{mode:'best',sourceId:'lx',sourceIds:['lx','ri'],plan:plan('best',['lx','ri','fi','manual'],['lx','ri'])},serverView:{view:'cn',servers:{cn:own},sig:'?'}};
+ const state=api.serverViewState(prefs,[L,F,R]);assert.deepEqual([state.view,state.servers.cn],['all',own]);assert.deepEqual(pick(prefs,[L,F,R]).sourceIds,['lx','ri']);
 });
 test('who went back to one source finds the order and way of merging as they were',()=>{
  const {plan:kept,mode,sourceId}=api.personalSourceChoice({personalSource:{mode:'single',sourceId:'lx',plan:plan('primary_fill',['fi','lx','manual'],['fi','lx'])}},[L,F]);

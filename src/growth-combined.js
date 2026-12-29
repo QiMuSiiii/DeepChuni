@@ -56,7 +56,7 @@ async function ready({ids,scope},alive){
 async function build(points,combined,alive,history){
  const catalog=await ready(combined,alive);if(!catalog||!alive())return null;
  const {enabled,mode,scope:{region,version:constants}}=combined,all=personalSources(),version=catalog.meta.version,scope=ratingScope(region,constants);
- const profile=combined.ids[0],pref=serverOfSource(profile)===serverOfSource(current?.sourceId)?preferences():window.scoreSources().held.get(String(profile))?.data.preferences||{};
+ const profile=combined.ids[0],pref=profile===current?.sourceId?preferences():window.scoreSources().held.get(String(profile))?.data.preferences||{};
  const entries=window.scoreSources().entries(combined.list.map(s=>s.id==='manual'?s:all.find(a=>a.id===s.id)).filter(Boolean),current,current.scores||[]);
  const held=entries.map(e=>({...e,id:String(e.sourceId),scores:new Map(e.scores.map(r=>[chartKey(r),r]))}));
  const merge=keys=>{

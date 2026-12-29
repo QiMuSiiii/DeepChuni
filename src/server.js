@@ -3444,16 +3444,21 @@ self.addEventListener('fetch',e=>{
   if(typeof isImpossibleVoidScore127==='function'&&isImpossibleVoidScore127(score,chartNotes))throw new AppError('该分数处于谱面物量物理不可达区间，请核对实际分数');
   const server=b.server||'',from=b.from??server;if(![server,from].every(s=>s===''||GAME_SERVERS.includes(s)))throw new AppError('请选择服务器');
   const record={id,level_index:d,score,full_combo:mark,full_chain:isFullChain(b.full_chain)?b.full_chain:null,manual:true,...server?{server}:{}};
-  // `from`: the server of the score this one replaces.
+  // `from`: the server of the score this one replaces. What another page entered or changed meanwhile is not lost to it.
+  if(from!==server){
+   const held=(await manualScoresFor(user,env)).filter(r=>r.id===id&&r.level_index===d).map(r=>r.server||'');
+   if(!held.includes(from))throw new AppError('这条手动成绩刚刚改过，请刷新页面再试',409);
+   if(held.includes(server))throw new AppError(SERVER_NAMES[server]+'已经有这张谱面的手动成绩，请直接改那一条',409);
+  }
   return json({scores:await saveManualScores(user,{[manualKey(id,d,from)]:null,[manualKey(id,d,server)]:record},env)});
  }
  const manualRoute=path.match(/^\/api\/manual-scores\/(\d+)\/([0-4])$/);
  if(manualRoute&&method==='DELETE'){
   const user=await session(request,env),id=Number(manualRoute[1]),d=Number(manualRoute[2]),server=u.searchParams.get('server');
   if(server&&!GAME_SERVERS.includes(server))throw new AppError('请选择服务器');
-  // A page from before servers came in names none, and shows one score for the chart: all of it goes.
-  const servers=server===null?['',...(await manualScoresFor(user,env)).filter(r=>r.id===id&&r.level_index===d&&r.server).map(r=>r.server)]:[server];
-  return json({scores:await saveManualScores(user,Object.fromEntries(servers.map(s=>[manualKey(id,d,s),null])),env)});
+  // A page from before servers came in names none: the score without a server, or the one entered last.
+  const held=server===null?(await manualScoresFor(user,env)).filter(r=>r.id===id&&r.level_index===d).sort((a,b)=>!!a.server-!!b.server||(b.updated_at||0)-(a.updated_at||0))[0]?.server||'':server;
+  return json({scores:await saveManualScores(user,{[manualKey(id,d,held)]:null},env)});
  }
  if(path==='/api/catalog'){
   const version=Number(u.searchParams.get('version')||versionOf(env));

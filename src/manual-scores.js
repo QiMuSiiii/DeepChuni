@@ -14,7 +14,7 @@ async function openManualScores(shownServer='',count=50){
   const groups=[...new Set(all.map(at))];if(!groups.includes(shownServer))shownServer='';
   const list=shownServer?all.filter(r=>at(r)===shownServer):all,loose=all.filter(r=>!r.server).length;
   body.innerHTML=`<p class="note">提前补录的成绩，和同步来的成绩取较高的。同步追上后会自动改用同步的。不计入排行榜和课题。</p>
-  ${loose&&servers.length>1?`<label class="play-import-field">以前录入的 ${loose.toLocaleString()} 条没有选过服务器，现在算作<select data-home>${servers.map(s=>`<option value="${s}"${s===home?' selected':''}>${SERVER_NAMES[s]}</option>`).join('')}</select></label>`:''}
+  ${loose&&servers.some(s=>s!==home)?`<label class="play-import-field">以前录入的 ${loose.toLocaleString()} 条没有选过服务器，现在算作<select data-home>${(servers.includes(home)||!SERVER_NAMES[home]?servers:[home,...servers]).map(s=>`<option value="${s}"${s===home?' selected':''}>${SERVER_NAMES[s]}</option>`).join('')}</select></label>`:''}
   ${groups.length>1?`<div class="score-scope-switch164 plan-views" role="group" aria-label="服务器">${['',...groups].map(s=>`<button type="button" class="score-scope-btn164${s===shownServer?' is-active':''}" data-group="${esc(s)}" aria-pressed="${s===shownServer}">${s?esc(SERVER_NAMES[s]||'文件档案'):'全部'}</button>`).join('')}</div>`:''}
   ${list.length?`<ul class="play-import-list manual-score-list">${list.slice(0,count).map((r,i)=>{
    const song=names.get(r.id),lamp={fullcombo:'FC',alljustice:'AJ',alljusticecritical:'AJC'}[r.full_combo],chain=r.full_chain?'FULL CHAIN':'';
@@ -28,7 +28,7 @@ async function openManualScores(shownServer='',count=50){
    const r=list[Number(li.dataset.i)],song=names.get(r.id),chart=song?.difficulties?.find(d=>d.difficulty===r.level_index);
    li.querySelector('[data-edit]').onclick=()=>{
     if(!current||current.empty)return toast('绑定数据源后才能编辑');
-    openScoreEditor({...r,title:song?.title||'曲目 #'+r.id,level:chart?.level||'',constant:chart?.level_value},GAME_SERVERS.includes(at(r))?at(r):'');
+    openScoreEditor({...r,title:song?.title||'曲目 #'+r.id,level:chart?.level||'',constant:chart?.level_value},GAME_SERVERS.includes(at(r))?at(r):'',r);
     $('#scoreEditorDialog').addEventListener('close',()=>{if(open)draw();},{once:true});
    };
    li.querySelector('[data-delete]').onclick=async e=>{

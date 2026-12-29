@@ -461,7 +461,7 @@ function resolvePlayerChartScore164(songId,diff){
   for(const r of current.scores)consider(r);
  }
  if(typeof manualScores!=='undefined'&&Array.isArray(manualScores)){
-  for(const r of manualScores)consider(r,'手动录入');
+  for(const r of manualScoresIn())consider(r,'手动录入');
  }
  if(typeof secondarySources105!=='undefined'&&secondarySources105 instanceof Map){
   for(const [,srcObj] of secondarySources105){
@@ -537,7 +537,7 @@ function getSongDirectory151(){
  };
  try{if(typeof effectiveScores==='function')for(const r of (effectiveScores()||[]))putRaw(r);}catch{}
  if(typeof current==='object'&&Array.isArray(current?.scores))for(const r of current.scores)putRaw(r);
- if(typeof manualScores!=='undefined'&&Array.isArray(manualScores))for(const r of manualScores)putRaw(r);
+ if(typeof manualScores!=='undefined'&&Array.isArray(manualScores))for(const r of manualScoresIn())putRaw(r);
  if(typeof secondarySources105!=='undefined'&&secondarySources105 instanceof Map){
   for(const [,srcObj] of secondarySources105){
    if(!Array.isArray(srcObj?.scores))continue;

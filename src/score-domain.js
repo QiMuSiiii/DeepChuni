@@ -14,10 +14,12 @@ function serverGroups(sources){
  }
  return groups;
 }
-// Entered scores without a server: the one in use when servers came in, 国服 where nothing says otherwise.
+// Entered scores without a server: the one in use when servers came in, 国服 where nothing says otherwise. Once settled it
+// stays, also while nothing is bound there: they wait until it is bound again.
 function manualHome(state,groups,primary){
+ if(GAME_SERVERS.includes(state?.manual))return state.manual;
  const homes=GAME_SERVERS.filter(s=>groups[s]);
- return homes.includes(state?.manual)?state.manual:homes.find(s=>groups[s].includes(primary))||homes[0]||Object.keys(groups)[0]||'';
+ return homes.find(s=>groups[s].includes(primary))||homes[0]||Object.keys(groups)[0]||'';
 }
 // The older choice of sources as a view, with exactly the same sources, order and mode.
 function legacyServerView(prefs,sources,fallbackId){
@@ -61,7 +63,8 @@ function serverViewState(prefs,sources,fallbackId){
 }
 // A choice in the older fields decides about what it shows, and leaves the other servers as they were.
 function serverViewSince(own,since){
- return {...own,view:since.view,servers:{...own.servers,...since.servers},...since.view==='all'?{all:since.all}:{}};
+ const {view,servers}=since;
+ return {...own,view,servers:{...servers,...own.servers,...servers[view]?{[view]:servers[view]}:{}},...view==='all'?{all:since.all}:{}};
 }
 // {view, tabs, manual, mode, sourceId, sourceIds, plan}: the tabs to offer, and what the view is put together from, in order.
 // sourceId gives name, level and friend code. mode is 'single' when one source stands alone.
@@ -87,7 +90,7 @@ function manualScoresOf({view,tabs,manual},records){
  const best=new Map();
  for(const r of records){
   const server=r.server||manual;
-  if(view==='all'?r.server&&!tabs.includes(server):server!==view)continue;
+  if(view==='all'?!tabs.includes(server):server!==view)continue;
   const k=r.id+':'+r.level_index,held=best.get(k);
   best.set(k,held?mergeManualScores([held],[r])[0]:r);
  }

@@ -6,7 +6,7 @@ const names=['domain.js','app.js','features.js','refactor-domain.js','refactor.j
 const [domain,app,features,rules,ui]=await Promise.all(names.map(n=>readFile('src/'+n,'utf8')));
 const fields=new Map();for(const selector of ['#bindDialog','#siteAccountDialog'])fields.set(selector,{opened:0,showModal(){this.opened++}});
 const c=vm.createContext({console,localStorage:{getItem:()=>null},setTimeout,clearTimeout,document:{querySelector:s=>fields.get(s)||null,querySelectorAll:()=>[],addEventListener:()=>{}}});
-vm.runInContext(domain+'\n'+pageScripts(['score-domain.js','app.js'])+'\n'+features+'\n'+rules+'\n'+ui.replace('\ninit();',''),c);const run=s=>vm.runInContext(s,c);
+vm.runInContext(domain+'\n'+pageScripts(['score-domain.js','app.js'])+'\n'+features+'\n'+rules+'\n'+pageScripts(['source-plan.js'])+'\n'+ui.replace('\ninit();',''),c);const run=s=>vm.runInContext(s,c);
 const pick=(prefs)=>JSON.parse(run('JSON.stringify(personalSourceChoice('+JSON.stringify(prefs)+',[{id:"a",server:"cn"},{id:"b",server:"cn"},{id:"c",server:"cn"}],"a"))'));
 assert.deepEqual(pick({mergeStrategy:'best',viewSource:'b'}).sourceIds,['b','a','c']);
 assert.deepEqual(pick({qqBotSource:{mode:'best',sourceId:'a',sourceIds:['c','b']}}).sourceIds,['a','c','b']);
