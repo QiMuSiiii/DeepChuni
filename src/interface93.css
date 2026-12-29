@@ -4,7 +4,7 @@ body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#leaderboardSettings
  box-sizing:border-box;border:1px solid #fff;border-radius:22px;padding:20px;
  color:var(--card-ink93);background:linear-gradient(132deg,#f1fffff7,#faf7fff5 62%,#f3ebfff7);
  box-shadow:0 16px 55px #44305a35,inset 0 0 0 1px #c7b6dd99;
- max-height:92dvh;overflow:auto;scrollbar-width:thin;
+ max-height:92dvh;overflow:auto;
 }
 body[data-art-theme=mate] :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#leaderboardSettings){
  --card-line93:#d5c593;--card-ink93:#5e4b2d;--card-muted93:#93815f;

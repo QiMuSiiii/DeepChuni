@@ -259,7 +259,7 @@ async function archiveSourceSnapshots238(userId,sourceId,provider,env){
  try{
   const live=(await env.DB.prepare('SELECT id,recorded_at,fingerprint,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 40').bind(sourceId).all()).results||[];
   if(!live.length)return;
-  const existing=await readUserGrowthArchive238(userId,env);
+  const existing=await readUserGrowthArchive238(userId,env),account=(await env.DB.prepare(`SELECT ${GROWTH_ACCOUNT_SQL} FROM sources WHERE id=?`).bind(sourceId).first())?.account||'',removedAt=Date.now();
   const seenFp=new Set(existing.map(x=>`${x.fingerprint||''}:${x.time||0}`));
   const merged=[...existing];
   for(const r of live){
@@ -276,21 +276,32 @@ async function archiveSourceSnapshots238(userId,sourceId,provider,env){
     fingerprint:String(r.fingerprint||''),
     provider:String(sum.provider||provider||''),
     archived:true,
+    sourceId,account,removedAt,
     summary:{...sum,provider:sum.provider||provider||'',archived:true},
     changeCount:Array.isArray(chs)?chs.length:0,
-    changes:Array.isArray(chs)?chs.slice(0,200):[]
+    changes:Array.isArray(chs)?chs:[]
    });
   }
   merged.sort((a,b)=>(Number(b.time)||0)-(Number(a.time)||0)||(Number(b.id)||0)-(Number(a.id)||0));
-  const capped=merged.slice(0,40);
+  // One row holds them all and has a size limit: the newest keep every change, the rest their 200 biggest rises.
+  let room=8000;const capped=merged.slice(0,40).map(m=>{const all=Array.isArray(m.changes)?m.changes:[],changes=all.length<=room?all:all.slice(0,200);room=Math.max(0,room-changes.length);return {...m,changes};});
   await env.DB.prepare('INSERT INTO qq_bot_contexts149(qq_id,spec,page,total_pages,expires_at) VALUES(?,?,1,1,?) ON CONFLICT(qq_id) DO UPDATE SET spec=excluded.spec,expires_at=excluded.expires_at')
    .bind(GROWTH_ARCH238_PREFIX+userId,JSON.stringify(capped),Date.now()+GROWTH_ARCH238_RETENTION_MS).run();
  }catch(e){console.warn('growth238.archive_failed',e?.message||e);}
 }
+// The account a source belongs to. A file has none: its friend_code is a random id, and a player can change names.
+const GROWTH_ACCOUNT_SQL="CASE WHEN provider IN ('csv','json') THEN '' ELSE friend_code END AS account";
 async function readUserUnifiedSnapshots238(userId,env,includeChanges=false){
  const cols=includeChanges?'ss.id,ss.source_id,ss.recorded_at,ss.fingerprint,ss.summary,ss.changes,s.provider':'ss.id,ss.source_id,ss.recorded_at,ss.fingerprint,ss.summary,json_array_length(ss.changes) AS change_count,s.provider';
  const liveRes=await env.DB.prepare(`SELECT ${cols} FROM source_snapshots ss INNER JOIN sources s ON s.id=ss.source_id WHERE s.user_id=? ORDER BY ss.recorded_at DESC, ss.id DESC LIMIT 120`).bind(userId).all().catch(()=>({results:[]}));
  const archive=await readUserGrowthArchive238(userId,env);
+ // `line`: the source a record belongs to; two accounts of one kind are two lines. Records of a removed source continue in
+ // the one that took its place: the only one of the kind bound after the removal, and of the same account where that is
+ // known. Otherwise they are a line of their own. Older archives do not say when: not before their last record.
+ const bound=archive.length?(await env.DB.prepare(`SELECT id,provider,bound_at,${GROWTH_ACCOUNT_SQL} FROM sources WHERE user_id=? AND provider!='manual'`).bind(userId).all()).results||[]:[],removed=new Map();
+ const kindOf=a=>String(a.provider||a.summary?.provider||''),groupOf=a=>(a.sourceId||'')+'|'+kindOf(a);
+ for(const a of archive)removed.set(groupOf(a),Math.max(removed.get(groupOf(a))||0,Number(a.removedAt||a.time)||0));
+ const lineOf=a=>{const next=bound.filter(s=>s.provider===kindOf(a)&&Number(s.bound_at||0)>=removed.get(groupOf(a))-1000&&(!a.account||s.account===a.account));return next.length===1?String(next[0].id):'gone:'+kindOf(a);};
  const items=[],seen=new Set();
  for(const r of (liveRes.results||[])){
   const fpKey=`${r.fingerprint||''}:${r.recorded_at||0}`;
@@ -302,6 +313,7 @@ async function readUserUnifiedSnapshots238(userId,env,includeChanges=false){
    time:Number(r.recorded_at)||0,
    fingerprint:String(r.fingerprint||''),
    provider:String(sum.provider||r.provider||''),
+   line:String(r.source_id),
    summary:{...sum,provider:sum.provider||r.provider||''},
    changeCount:includeChanges?(chs?.length||0):Number(r.change_count||0),
    ...(includeChanges?{changes:chs}:{})
@@ -316,6 +328,7 @@ async function readUserUnifiedSnapshots238(userId,env,includeChanges=false){
    time:Number(a.time)||0,
    fingerprint:String(a.fingerprint||''),
    provider:String(a.provider||a.summary?.provider||''),
+   line:lineOf(a),
    summary:{...(a.summary||{}),provider:a.provider||a.summary?.provider||'',archived:true},
    changeCount:Number(a.changeCount??(Array.isArray(a.changes)?a.changes.length:0)),
    ...(includeChanges?{changes:Array.isArray(a.changes)?a.changes:[]}:{})
@@ -479,7 +492,7 @@ async function lxns79Lookup(request,env){
 // The snapshot to compare with, newest first: figures of another region or another source are no earlier state of these.
 function earlierSnapshot(items,idx){
  const regionOf=it=>it.summary?.region||'cn';
- return items.slice(idx+1).find(it=>it.provider===items[idx].provider&&regionOf(it)===regionOf(items[idx]))||null;
+ return items.slice(idx+1).find(it=>it.line===items[idx].line&&regionOf(it)===regionOf(items[idx]))||null;
 }
 function growthUtc8DayKey(ts){
  const n=Number(ts);
@@ -515,48 +528,105 @@ function mergeSnapshotChangesChronological(snapsAsc){
  }
  return merged.sort((a,b)=>((b.after??0)-(b.before??0))-((a.after??0)-(a.before??0))||a.id-b.id||a.level_index-b.level_index);
 }
+// Several syncs of one source and region as one step: what changed between the state before the first and after the last.
+// `indexes` point into `allItems` (newest first) and are in the same order.
+function foldGrowthSnapshots(allItems,indexes){
+ const snapsDesc=indexes.map(i=>allItems[i]),snapsAsc=snapsDesc.slice().reverse(),latest=snapsDesc[0],earliest=snapsAsc[0];
+ const provider=String(latest.provider||''),changes=mergeSnapshotChangesChronological(snapsAsc),prevSnap=earlierSnapshot(allItems,indexes.at(-1));
+ const startFromEarliestBaseline=snapsAsc.length>1&&Boolean(earliest.summary?.baseline)&&(!Array.isArray(earliest.changes)||earliest.changes.length===0);
+ const previous=startFromEarliestBaseline?earliest.summary:(prevSnap?prevSnap.summary:null);
+ const baseline=snapsAsc.length===1&&Boolean(latest.summary?.baseline);
+ return {
+  provider,
+  region:latest.summary?.region||'cn',
+  id:latest.id,
+  time:latest.time,
+  firstTime:earliest.time,
+  syncCount:snapsDesc.length,
+  snapshotIds:snapsDesc.map(s=>s.id),
+  summary:{...latest.summary,provider,baseline},
+  baseline,
+  previous,
+  changes,
+  changeCount:changes.length
+ };
+}
 function buildDailyGrowthGroups(allItems){
- const regionOf=it=>it.summary?.region||'cn';
  const buckets=new Map();
- for(let i=0;i<allItems.length;i++){
-  const it=allItems[i];
-  const day=growthUtc8DayKey(it.time)||`snap-${it.id}`;
-  const provider=String(it.provider||'');
-  const region=regionOf(it);
-  const key=`${day}|${provider}|${region}`;
-  if(!buckets.has(key))buckets.set(key,{day,provider,region,entries:[]});
-  buckets.get(key).entries.push({item:it,idx:i});
+ allItems.forEach((it,i)=>{
+  const day=growthUtc8DayKey(it.time)||`snap-${it.id}`,key=`${day}|${it.line||it.provider||''}|${it.summary?.region||'cn'}`;
+  if(!buckets.has(key))buckets.set(key,{day,indexes:[]});
+  buckets.get(key).indexes.push(i);
+ });
+ return [...buckets.values()].map(b=>({day:b.day,...foldGrowthSnapshots(allItems,b.indexes)})).sort((a,b)=>(b.time-a.time)||(b.id-a.id));
+}
+// Every sync from one snapshot to another, in either order. Both ends have to be of the same source type and region.
+function foldGrowthRange(allItems,fromId,toId){
+ const regionOf=it=>it.summary?.region||'cn',ends=[fromId,toId].map(id=>allItems.findIndex(it=>it.id===id));
+ if(ends.includes(-1))throw new AppError('找不到这次同步记录',404);
+ const [a,b]=ends.sort((x,y)=>x-y),head=allItems[a];
+ if(allItems[b].line!==head.line||regionOf(allItems[b])!==regionOf(head))throw new AppError('只能合并同一个数据源、同一区服的同步记录');
+ const indexes=[];
+ for(let i=a;i<=b;i++)if(allItems[i].line===head.line&&regionOf(allItems[i])===regionOf(head))indexes.push(i);
+ return foldGrowthSnapshots(allItems,indexes);
+}
+function growthRangeParams(url){
+ if(!url.searchParams.has('from')&&!url.searchParams.has('to'))return null;
+ const ids=['from','to'].map(k=>Number(url.searchParams.get(k)));
+ if(ids.some(id=>!Number.isSafeInteger(id)||id<1))throw new AppError('历史记录参数无效');
+ return ids;
+}
+// What the list shows of a sync without its changes: the highest rated charts, lamps gained and charts played for the first time.
+async function growthDigest(items,env){
+ const maps=new Map(),out=new Map();
+ for(const it of items){
+  const region=it.summary?.region||'cn',version=it.summary?.constantVersion||defaultConstantVersion(region),key=region+':'+version;
+  if(!maps.has(key))maps.set(key,await sampleRegionalCharts107(region,version,env).catch(()=>new Map()));
+  const charts=maps.get(key),lamps=[0,0,0];let added=0;
+  const top=[];
+  for(const c of it.changes||[]){
+   if(c.kind==='added')added++;
+   const mark=lampRank108(c.afterMark);if(mark>lampRank108(c.beforeMark)&&mark<=3)lamps[mark-1]++;
+   if(Number.isInteger(c.after)){const constant=charts.get(c.id+':'+c.level_index)?.constant;top.push([c.id,c.level_index,Number.isFinite(constant)?rating(constant,c.after):0]);}
+  }
+  top.sort((a,b)=>b[2]-a[2]||a[0]-b[0]);
+  out.set(it.id,{top:top.slice(0,5).map(([id,level])=>[id,level]),lamps,added});
  }
- const groups=[];
- for(const b of buckets.values()){
-  const snapsDesc=b.entries.map(e=>e.item);
-  const snapsAsc=snapsDesc.slice().reverse();
-  const latest=snapsDesc[0];
-  const earliestEntry=b.entries[b.entries.length-1];
-  const earliest=earliestEntry.item;
-  const changes=mergeSnapshotChangesChronological(snapsAsc);
-  const prevSnap=earlierSnapshot(allItems,earliestEntry.idx);
-  const startFromEarliestBaseline=snapsAsc.length>1&&Boolean(earliest.summary?.baseline)&&(!Array.isArray(earliest.changes)||earliest.changes.length===0);
-  const previous=startFromEarliestBaseline?earliest.summary:(prevSnap?prevSnap.summary:null);
-  const baseline=snapsAsc.length===1&&Boolean(latest.summary?.baseline);
-  groups.push({
-   day:b.day,
-   provider:b.provider,
-   region:b.region,
-   id:latest.id,
-   time:latest.time,
-   firstTime:earliest.time,
-   syncCount:snapsDesc.length,
-   snapshotIds:snapsDesc.map(s=>s.id),
-   summary:{...latest.summary,provider:b.provider,baseline},
-   baseline,
-   previous,
-   changes,
-   changeCount:changes.length
-  });
+ return out;
+}
+// Activity per day (UTC+8) and source. Plays come from the playlog archive; updates are dated changes of the scores,
+// kept for longer than the snapshots by the annual record. `merge`: these sources together, as `all`. A play that two of
+// them report (same minute, chart and score) counts once, and so does a chart that several of them update on one day.
+async function growthActivity(user,env,merge=[]){
+ const plays={},updates={},add=(into,line,day,n)=>{if(day&&n>0){const days=into[line]??={};days[day]=(days[day]||0)+n;}};
+ const sources=(await env.DB.prepare("SELECT id,user_id,provider,mode,synced_at FROM sources WHERE user_id=? AND provider!='manual'").bind(user.id).all()).results||[];
+ for(const s of sources)await ensureSourcePlaylogsBackfilled(env,s,user.id).catch(()=>{});
+ await ensurePlaylogsSchema(env);
+ const rows=(await env.DB.prepare("SELECT source_id,date(played_at_ms/1000+28800,'unixepoch') AS day,COUNT(*) AS n FROM source_playlogs WHERE user_id=? AND played_at_ms>0 GROUP BY source_id,day").bind(user.id).all()).results||[];
+ for(const r of rows)add(plays,r.source_id,r.day,Number(r.n));
+ if(merge.length){
+  const once=(await env.DB.prepare(`SELECT day,COUNT(*) AS n FROM (SELECT DISTINCT date(played_at_ms/1000+28800,'unixepoch') AS day,CASE WHEN time_precision='estimated' THEN 'e'||id ELSE played_at_ms/60000 END AS at,song_id,level_index,score FROM source_playlogs WHERE user_id=? AND played_at_ms>0 AND source_id IN (SELECT value FROM json_each(?))) GROUP BY day`).bind(user.id,JSON.stringify(merge)).all()).results||[];
+  for(const r of once)add(plays,'all',r.day,Number(r.n));
  }
- groups.sort((a,b)=>(b.time-a.time)||(b.id-a.id));
- return groups;
+ const year=annual231Year(),merged=new Set();
+ const update=(line,chart,day)=>{add(updates,line,day,1);const key=day+':'+chart;if(merge.includes(line)&&!merged.has(key)){merged.add(key);add(updates,'all',day,1);}};
+ for(const s of sources)for(const y of [year-1,year]){
+  const rec=await annualSourceRecord(env,s.id,y).catch(()=>null);
+  for(const [chart,steps] of Object.entries(rec?.scores||{}))for(let i=2;i<steps.length;i+=3)update(s.id,chart,growthUtc8DayKey(steps[i]));
+ }
+ for(const it of (await readUserUnifiedSnapshots238(user.id,env,true)).filter(it=>it.summary.archived)){
+  for(const c of it.changes)update(it.line,c.id+':'+c.level_index,growthUtc8DayKey(it.time));
+  add(updates,it.line,growthUtc8DayKey(it.time),it.changeCount-it.changes.length);
+ }
+ return {plays,updates};
+}
+async function growthDayPlays(user,env,day,sources){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw new AppError('日期参数无效');
+ const start=Date.parse(day+'T00:00:00+08:00');if(!Number.isFinite(start))throw new AppError('日期参数无效');
+ await ensurePlaylogsSchema(env);
+ const rows=(await env.DB.prepare('SELECT source_id,song_id,level_index,song_name,score,full_combo,played_at_ms,time_precision,is_new_record FROM source_playlogs WHERE user_id=? AND source_id IN (SELECT value FROM json_each(?)) AND played_at_ms>=? AND played_at_ms<? ORDER BY played_at_ms DESC,seq_order DESC,id DESC LIMIT 400').bind(user.id,JSON.stringify(sources),start,start+864e5).all()).results||[];
+ const seen=new Set(),plays=rows.filter(r=>{if(r.time_precision==='estimated')return true;const key=[Math.floor(r.played_at_ms/6e4),r.song_id,r.level_index,r.score].join();return !seen.has(key)&&Boolean(seen.add(key));});
+ return {day,plays:plays.map(r=>({source:r.source_id,id:Number(r.song_id),level_index:Number(r.level_index),title:r.song_name,score:Number(r.score),mark:r.full_combo||null,time:r.time_precision==='estimated'?null:Number(r.played_at_ms),best:Boolean(r.is_new_record)}))};
 }
 function findDailyGrowthGroup(groups,{day='',snapshotId=null,provider='',region=''}={}){
  if(Number.isSafeInteger(snapshotId)&&snapshotId>0){
@@ -584,7 +654,7 @@ async function source79Growth(request,env,url,sourceId){
  const groupMode=url.searchParams.get('group')===''||url.searchParams.get('group')==null?(kind==='daily'?'day':''):String(url.searchParams.get('group'));
  if(kind==='snapshots'||kind==='daily'){
   const cursor=Number(url.searchParams.get('before')||Number.MAX_SAFE_INTEGER);if(!Number.isSafeInteger(cursor)||cursor<1)throw new AppError('分页位置无效');
-  const rawLimit=Number(url.searchParams.get('limit')||20),limit=Number.isInteger(rawLimit)&&rawLimit>=1?Math.min(60,rawLimit):20;
+  const rawLimit=Number(url.searchParams.get('limit')||20),limit=Number.isInteger(rawLimit)&&rawLimit>=1?Math.min(200,rawLimit):20,withDigest=url.searchParams.get('digest')==='1',withChanges=withDigest&&url.searchParams.get('changes')==='1';
   if(groupMode==='day'){
    const allItems=await readUserUnifiedSnapshots238(user.id,env,true);
    const groups=buildDailyGrowthGroups(allItems);
@@ -612,10 +682,10 @@ async function source79Growth(request,env,url,sourceId){
     scope:'本站保存的同步快照按自然日（北京时间）合并汇总（跨数据源与解除源后均永久保留）；更早的 OP 历史不会补造。'
    };
   }
-  const allItems=await readUserUnifiedSnapshots238(user.id,env,false);
+  const allItems=await readUserUnifiedSnapshots238(user.id,env,withDigest);
   const filtered=cursor===Number.MAX_SAFE_INTEGER?allItems:allItems.filter(it=>it.time<cursor||it.id<cursor);
-  const slice=filtered.slice(0,limit);
-  return {points:slice.map(it=>({id:it.id,time:it.time,day:growthUtc8DayKey(it.time),...it.summary,provider:it.provider,changeCount:it.changeCount})),nextBefore:filtered.length>limit?slice[slice.length-1].time:null,scope:'本站保存的同步快照（跨数据源与解除源后均永久保留）；更早的 OP 历史不会补造。'};
+  const slice=filtered.slice(0,limit),digest=withDigest?await growthDigest(slice,env):null;
+  return {points:slice.map(it=>({id:it.id,time:it.time,day:growthUtc8DayKey(it.time),...it.summary,provider:it.provider,line:it.line,changeCount:it.changeCount,...digest?.get(it.id),...(withChanges?{changes:it.changes.map(c=>[c.id,c.level_index,c.before,c.after,c.beforeMark,c.afterMark,c.kind])}:{})})),nextBefore:filtered.length>limit?slice[slice.length-1].time:null,scope:'本站保存的同步快照（跨数据源与解除源后均永久保留）；更早的 OP 历史不会补造。'};
  }
  if(kind==='changes'){
   const page=Number(url.searchParams.get('page')||1);if(!Number.isSafeInteger(page)||page<1)throw new AppError('历史记录参数无效');
@@ -655,7 +725,16 @@ async function source79Growth(request,env,url,sourceId){
   }
   return {changes:changes.slice((page-1)*20,page*20),total:changes.length,page,time:recordedAt,day:growthUtc8DayKey(recordedAt),baseline:!!summaryObj.baseline};
  }
+ if(kind==='activity'){
+  const day=url.searchParams.get('day'),ids=String(url.searchParams.get('sources')||'').split(',').filter(Boolean).slice(0,50);
+  return day==null?growthActivity(user,env,ids):growthDayPlays(user,env,day,ids);
+ }
  if(kind==='latest'||kind==='report'){
+  const range=kind==='report'?growthRangeParams(url):null;
+  if(range){
+   const hit=foldGrowthRange(await readUserUnifiedSnapshots238(user.id,env,true),...range);
+   return {snapshot:{id:hit.id,time:hit.time,firstTime:hit.firstTime,syncCount:hit.syncCount,snapshotIds:hit.snapshotIds,...hit.summary},previous:hit.previous,changes:hit.changes,total:hit.changes.length,firstTime:hit.firstTime,syncCount:hit.syncCount,snapshotIds:hit.snapshotIds};
+  }
   // Latest or any specific historical snapshot (or UTC+8 daily aggregation) as the authoritative source for Growth/Attendance report.
   if(groupMode==='day'){
    const rawDay=String(url.searchParams.get('day')||'').trim();
@@ -698,7 +777,7 @@ async function source79Growth(request,env,url,sourceId){
   const changes=Array.isArray(hit.changes)?hit.changes:[];
   const day=growthUtc8DayKey(hit.time);
   const sameDayCount=allItems.filter(it=>it.provider===hit.provider&&(it.summary?.region||'cn')===(hit.summary?.region||'cn')&&growthUtc8DayKey(it.time)===day).length;
-  return {snapshot:{id:hit.id,time:hit.time,day,sameDayCount,...hit.summary,provider:hit.provider},previous:prevHit?prevHit.summary:null,changes:changes.slice(0,200),total:changes.length,truncated:changes.length>200,day,sameDayCount};
+  return {snapshot:{id:hit.id,time:hit.time,day,sameDayCount,...hit.summary,provider:hit.provider},previous:prevHit?prevHit.summary:null,changes,total:Math.max(changes.length,Number(hit.changeCount)||0),day,sameDayCount};
  }
  if(kind==='annual')return annualSourceView(env,source,annual231Year(url.searchParams.get('year')));
  if(source.provider!=='lxns'||source.mode==='developer')throw new AppError('这项历史需要绑定本人的落雪完整成绩',400,'LXNS_HISTORY_SOURCE');

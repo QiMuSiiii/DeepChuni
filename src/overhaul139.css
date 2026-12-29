@@ -175,10 +175,6 @@ html:root body[data-art-theme="paradiselost"] :is(
   .course-summary-bar107,
   .course-card105,
   .course-track105,
-  .growth-kpi107,
-  .growth-chart107,
-  .growth-snap-row107,
-  .growth-empty-card107,
   .cs-dist-card108,
   .v105-kpi,
   .v105-row,
@@ -192,8 +188,6 @@ html:root body[data-art-theme="paradiselost"] :is(
 html:root body[data-art-theme="paradiselost"] :is(
   .course-rule-line107,
   .course-summary-tip107,
-  .growth-chart-axis107 small,
-  .growth-snap-metrics107 small,
   .cs-result-head108,
   .cs-dist-row108
 ) {

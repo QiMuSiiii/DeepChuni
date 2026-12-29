@@ -2567,54 +2567,6 @@ body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-them
   gap: 8px;
 }
 
-dialog.insight198-dialog[open] {
-  display: flex;
-  flex-direction: column;
-  width: min(940px, calc(100vw - 24px));
-  max-width: calc(100vw - 24px);
-  max-height: min(88dvh, 840px);
-  padding: 0;
-  border-radius: 20px;
-  overflow: hidden;
-  border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.34));
-  background: var(--ds-l2-bg, #ffffff);
-  color: var(--ds-ink, #0f172a);
-}
-dialog.insight198-dialog > .dialoghead {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 18px;
-  margin: 0;
-  border-bottom: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.25));
-}
-dialog.insight198-dialog > .dialoghead h2 {
-  margin: 0;
-  font-size: 16.5px;
-  min-width: 0;
-}
-dialog.insight198-dialog > .dialoghead .textbtn {
-  flex: 0 0 auto;
-  width: auto;
-  white-space: nowrap;
-  padding: 4px 10px;
-}
-html:root body dialog.insight198-dialog :is(.att198-notice-btns, .att198-preview-head, .unchoke198-presets, .unchoke198-actions) .btn {
-  width: auto !important;
-  min-width: 0 !important;
-  flex: 0 1 auto !important;
-  white-space: nowrap !important;
-}
-.insight198-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 14px 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
 .insight198-loading,
 .insight198-empty {
   margin: 12px 0;
@@ -2625,171 +2577,12 @@ html:root body dialog.insight198-dialog :is(.att198-notice-btns, .att198-preview
   color: var(--ds-ink-muted, #64748b);
   background: color-mix(in srgb, var(--ds-ink, #0f172a) 4%, transparent);
 }
-.att198-notice-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  padding: 10px 13px;
-  border-radius: 12px;
-  font-size: 12.5px;
-  background: color-mix(in srgb, var(--art-accent, #0ea5e9) 9%, transparent);
-  border: 1px solid color-mix(in srgb, var(--art-accent, #0ea5e9) 28%, transparent);
-}
-.insight198-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-.insight198-kpi {
-  padding: 11px 13px;
-  border-radius: 13px;
-  border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.28));
-  background: color-mix(in srgb, var(--ds-ink, #0f172a) 3%, transparent);
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.insight198-kpi small {
-  font-size: 11px;
-  opacity: 0.72;
-  font-weight: 700;
-}
-.insight198-kpi b {
-  font-size: 20px;
-  font-variant-numeric: tabular-nums;
-}
-.insight198-kpi em {
-  font-style: normal;
-  font-size: 11.5px;
-  color: var(--ds-ink-muted, #64748b);
-}
-.insight198-kpi em.is-up {
-  color: #059669;
-  font-weight: 800;
-}
-
-.att198-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(260px, 0.9fr);
-  gap: 16px;
-  align-items: start;
-}
-.att198-list-col h3,
-.att198-preview-head h3 {
-  margin: 0 0 8px;
-  font-size: 14px;
-}
-.att198-preview-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.att198-preview-head h3 {
-  margin: 0;
-}
-.att198-items {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.att198-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 11px;
-  border-radius: 11px;
-  border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.28));
-  background: color-mix(in srgb, var(--ds-l2-bg, #ffffff) 85%, transparent);
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.att198-item:hover {
-  border-color: var(--art-accent, #0ea5e9);
-}
-.att198-diff {
-  flex: 0 0 auto;
-  padding: 3px 7px;
-  border-radius: 7px;
-  background: var(--dc, #a855f7);
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.att198-item-main,
-.uc198-row-info {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.att198-item-main b,
-.uc198-row-info b {
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.att198-item-main small,
-.uc198-row-info small {
-  font-size: 11.5px;
-  color: var(--ds-ink-muted, #64748b);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-}
-.att198-item-score,
-.uc198-row-score {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  font-variant-numeric: tabular-nums;
-}
-.att198-item-score b,
-.uc198-row-score b {
-  font-size: 13.5px;
-}
-.att198-item-score small,
-.uc198-row-score small {
-  font-size: 11px;
-  color: var(--ds-ink-muted, #64748b);
-}
-.att198-item-score small.is-up {
-  color: #059669;
-  font-weight: 800;
-}
-.insight198-preview-img {
-  display: block;
-  width: 100%;
-  max-height: 520px;
-  object-fit: contain;
-  border-radius: 14px;
-  border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.34));
-  background: #0b1224;
-}
-.att198-save-tip {
-  margin: 7px 0 0;
-  font-size: 11.5px;
-  color: var(--ds-ink-muted, #64748b);
-}
-
 body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rule-help-btn198 {
   border-color: rgba(255, 255, 255, 0.28);
   background: rgba(15, 23, 42, 0.72);
   color: #e2e8f0;
 }
-body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rule-popover198,
-body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) dialog.insight198-dialog[open] {
+body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rule-popover198 {
   background: #111827;
   color: #f1f5f9;
   border-color: rgba(148, 163, 184, 0.28);
@@ -2798,9 +2591,7 @@ body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-them
 body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rule-pop-details198 p {
   color: #cbd5e1;
 }
-body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rule-pop-list198,
-body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .insight198-kpi,
-body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .att198-item {
+body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rule-pop-list198 {
   background: rgba(24, 34, 54, 0.86);
   border-color: rgba(148, 163, 184, 0.24);
   color: #f1f5f9;
@@ -2810,18 +2601,7 @@ body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-them
   color: #fef3c7;
   border-color: rgba(251, 191, 36, 0.5);
 }
-body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .insight198-kpi em.is-up {
-  color: #6ee7b7;
-}
 
-@media (max-width: 720px) {
-  .insight198-kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .att198-layout {
-    grid-template-columns: 1fr;
-  }
-}
 
 /* ============================================================================
    v199: Modern <dialog> Scroll-Chaining Containment + Rival 1v1 & Showcase UI
@@ -2834,11 +2614,6 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
-html:root body dialog.insight198-dialog :is(.insight198-head .insight198-close) {
-  width: auto !important;
-  flex: 0 0 auto !important;
-  white-space: nowrap !important;
-}
 
 /* Showcase Settings Dialog */
 

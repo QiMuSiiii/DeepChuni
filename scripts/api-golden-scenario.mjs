@@ -120,6 +120,8 @@ export const SCENARIO = [
   { name: 'source trophies', path: src('/trophies'), as: 'alice', expect: 200 },
   { name: 'source characters', path: src('/characters'), as: 'alice', expect: 200 },
   { name: 'source growth', path: src('/growth'), as: 'alice', expect: 200 },
+  { name: 'source growth digest', path: src('/growth?kind=snapshots&digest=1&limit=200'), as: 'alice', expect: 200 },
+  { name: 'source growth activity', path: src('/growth?kind=activity'), as: 'alice', expect: 200 },
   { name: 'source sync-status', path: src('/sync-status'), as: 'alice', expect: 200 },
   { name: 'source preferences', method: 'PATCH', path: src('/preferences'), as: 'alice', body: { board: 'silver', avatar: 'mascot-0', trophyId: null, displayName: '金样本' }, expect: 200 },
   { name: 'source resync', method: 'POST', path: src('/sync'), as: 'alice', body: {}, expect: 200 },

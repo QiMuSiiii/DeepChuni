@@ -354,6 +354,12 @@ window.openAttendanceReport198=async function(...args){
  if(guard?.cancelled)return;
  return window.DeepChuniInsights198?.openAttendanceReport?.(...args);
 };
+window.openGrowth79=async function(...args){
+ const guard=window.__dcLazyToolGuard198||null;
+ await ensureChunk198('insights198');
+ if(guard?.cancelled)return;
+ return window.DeepChuniGrowth.open(...args);
+};
 window.openRivalCompare199=async function(...args){
  const guard=window.__dcLazyToolGuard198||null;
  await ensureChunk198('insights198');
