@@ -589,8 +589,8 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
   source={id:'',provider:'manual',payload:'{}',preferences:'{}'};
  }
  const [chartId,chartLevel]=[Number(song.id),dIdx],enteredHere=async()=>{
-  const row=await env.DB.prepare("SELECT json_extract(payload,'$.records') records FROM sources WHERE user_id=? AND provider='manual' AND friend_code='manual'").bind(user.id).first();
-  return Object.entries(JSON.parse(row?.records||'{}')).filter(([k,r])=>r&&!r.deleted&&k.split(':').slice(0,2).join(':')===chartId+':'+chartLevel).map(([k,r])=>({...r,key:k,server:k.split(':')[2]||''}));
+  const {results}=await env.DB.prepare("SELECT h.key,h.value FROM sources,json_each(payload,'$.records') h WHERE user_id=? AND provider='manual' AND friend_code='manual'").bind(user.id).all();
+  return results.filter(r=>r.key.split(':').slice(0,2).join(':')===chartId+':'+chartLevel).map(({key,value})=>({...JSON.parse(value),key,server:key.split(':')[2]||'',text:value})).filter(r=>!r.deleted);
  };
  // One chart at a time, so that two messages at once do not undo each other.
  const keepScore=async(key,record)=>{
@@ -621,7 +621,7 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
   const moved=loose?mine[0]:mine.find(r=>r.server===server)||(own?null:mine.find(r=>!r.server));
   if(!own&&!moved)return `「${song.title}」[${QQ132_DIFFS[dIdx]}] 当前没有本地手动传分覆盖记录。`;
   if(moved){
-   const at='$.records."'+moved.key+'"',gone=await env.DB.prepare("UPDATE sources SET payload=json_set(payload,?1,json(?2)) WHERE user_id=?3 AND provider='manual' AND friend_code='manual' AND json_extract(payload,?1||'.updated_at') IS ?4").bind(at,JSON.stringify({deleted:true,updated_at:Date.now()}),user.id,moved.updated_at??null).run();
+   const at='$.records."'+moved.key+'"',gone=await env.DB.prepare("UPDATE sources SET payload=json_set(payload,?1,json(?2)) WHERE user_id=?3 AND provider='manual' AND friend_code='manual' AND json_extract(payload,?1) IS ?4").bind(at,JSON.stringify({deleted:true,updated_at:moved.updated_at||0}),user.id,moved.text).run();
    if(!own&&!gone.meta.changes)return GONE;
   }
   const baseRow=baseScores.find(r=>Number(r.id)===Number(song.id)&&Number(r.level_index)===dIdx)||null;

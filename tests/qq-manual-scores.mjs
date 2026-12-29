@@ -47,9 +47,15 @@ id&&await say(cat[0],1005000);await drop();await qq(`撤销传分 ${cat[0].id} M
 id=await bind();await say(cat[0],1005000);await drop();id=await bind('r1','rinnet');await say(cat[0],1006000);await drop();ok('one for each',(await has(cat[0])).length===2,await list());
 await qq(`撤销传分 ${cat[0].id} MAS`);ok('the other server keeps its own',(await has(cat[0])).join()===`${cat[0].id}:3:cn:1005000`,await list());
 // The website changes it just before it is taken back.
-{const prepare=DB.prepare.bind(DB);let raced=false;DB.prepare=sql=>{if(!sql.includes("||'.updated_at')"))return prepare(sql);const real=prepare(sql);return {bind:(...v)=>({run:async()=>{raced=true;await prepare("UPDATE sources SET payload=json_set(payload,?,json(?)) WHERE user_id=? AND provider='manual' AND friend_code='manual'").bind(`$.records."${cat[0].id}:3:cn"`,JSON.stringify({score:1007000,server:'cn',updated_at:Date.now()+5}),uid).run();return real.bind(...v).run();}})};};
+{const prepare=DB.prepare.bind(DB);let raced=false;DB.prepare=sql=>{if(!sql.includes('json_extract(payload,?1) IS ?4'))return prepare(sql);const real=prepare(sql);return {bind:(...v)=>({run:async()=>{raced=true;const same=JSON.parse(v[3]).updated_at;await prepare("UPDATE sources SET payload=json_set(payload,?,json(?)) WHERE user_id=? AND provider='manual' AND friend_code='manual'").bind(`$.records."${cat[0].id}:3:cn"`,JSON.stringify({score:1007000,server:'cn',updated_at:same}),uid).run();return real.bind(...v).run();}})};};
  let said;try{said=await qq(`撤销传分 ${cat[0].id} MAS`);}finally{DB.prepare=prepare;}ok('changed meanwhile: not taken back',raced&&said.includes('没有生效')&&(await has(cat[0])).join()===`${cat[0].id}:3:cn:1007000`,said);}
 await call(`/api/manual-scores/${cat[0].id}/3?server=cn`,'DELETE',null,cookie);
+// Another source of the same server holds a newer one: taking back the older leaves it.
+id=await bind();await say(cat[7],1005000);await drop();const pair=[await bind('c1'),await bind('c2')];await say(cat[8],1005000);
+const used=(await DB.prepare("SELECT id FROM sources WHERE user_id=? AND provider='fish' AND json_type(preferences,'$._scoreOverrides')='object'").bind(uid).all()).results.map(r=>r.id);ok('one of the two is used',used.length===1&&pair.includes(used[0]),used);
+id=pair.find(x=>x!==used[0]);await DB.prepare("UPDATE sources SET preferences=json_set(preferences,'$._scoreOverrides',json(?)) WHERE id=?").bind(JSON.stringify({[cat[7].id+':3']:{score:1008000,server:'cn',bot:true,updatedAt:Date.now()+50}}),id).run();
+await qq(`撤销传分 ${cat[7].id} MAS`);ok('the newer one of another source stays',(await has(cat[7])).join()===`${cat[7].id}:3:cn:1008000`,await has(cat[7]));
+await drop();ok('and once that source goes',(await has(cat[7])).join()===`${cat[7].id}:3:cn:1008000`,await has(cat[7]));id=used[0];await drop();
 // Entered on the website: not the bot's to take back.
 const typed=await call('/api/manual-scores','POST',{id:cat[0].id,level_index:3,score:1001000},cookie);ok('entered',typed.status===200,typed);
 await qq(`撤销传分 ${cat[0].id} MAS`);ok('what the website entered stays',(await has(cat[0])).length===1,await list());

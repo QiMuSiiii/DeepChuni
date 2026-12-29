@@ -1256,8 +1256,9 @@ async function undoFileImport(request,env,id,history=null){
   // Scores sent through the bot are not an edit of the archive, and stay.
   const edited=text=>{const {_scoreOverrides:held={},_scoreRevision,...rest}=JSON.parse(text||'{}');return JSON.stringify([rest,Object.entries(held).filter(([,r])=>!r?.bot)]);};
   if(edited(source.preferences)!==edited(undo.preferences))throw new AppError('档案已被编辑，不能自动撤销',409,'IMPORT_CONFLICT');
-  await ensurePlayHistorySchema(env);
-  await playImportBatch(env,[env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=? AND payload=? AND preferences=?').bind(id,user.id,source.payload,source.preferences),...await manualScoresOfSource(user,source,env)]);
+  const drop=env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=? AND payload=? AND preferences=?').bind(id,user.id,source.payload,source.preferences),kept=await manualScoresOfSource(user,source,env);
+  if(kept.length){await ensurePlayHistorySchema(env);await playImportBatch(env,[drop,...kept]);}
+  else if(!(await drop.run()).meta.changes)throw new AppError('档案已被编辑，不能自动撤销',409,'IMPORT_CONFLICT');
   await env.DB.prepare('DELETE FROM source_playlogs WHERE source_id=?').bind(id).run().catch(()=>{});const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return {ok:true,deleted:true};}
  let restored;try{restored=JSON.parse(await readFileImportUndo(undo));}catch(error){if(error instanceof AppError)throw error;throw new AppError('撤销记录损坏，请重新导入原成绩文件',409,'IMPORT_UNDO');}restored.meta={...restored.meta,importRevision:crypto.randomUUID()};
  const provider=restored.meta?.provider==='JSON 导入'?'json':'csv';
