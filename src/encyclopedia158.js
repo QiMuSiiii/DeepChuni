@@ -216,10 +216,58 @@ function renderIntelSourcesHtml158(entry){
 // ============================================================================
 let detailIntelReqSeq158=0;
 
+// Keep the touch target wider than the visible grip without widening the dialog.
+let detailScrollObserver223;
+function installDetailGrip223(shell,area){
+ if(typeof ResizeObserver==='undefined'||!CSS.supports('selector(:has(*))')||!CSS.supports('scrollbar-width: none'))return;
+ const rail=document.createElement('div'),grip=document.createElement('div');
+ rail.className='dt223-scroll-rail';
+ rail.setAttribute('aria-hidden','true');
+ grip.className='dt223-scroll-grip';
+ rail.append(grip);
+ shell.append(rail);
+ let drag=null,travel=0,range=0;
+ const position=()=>{
+  if(travel>0)grip.style.transform='translateY('+area.scrollTop*travel/range+'px)';
+ };
+ const measure=()=>{
+  const h=rail.clientHeight;
+  range=area.scrollHeight-area.clientHeight;
+  const size=h&&range>0?Math.max(32,h*area.clientHeight/area.scrollHeight):0;
+  travel=size?h-size:0;
+  grip.hidden=travel<=0;
+  grip.style.height=size+'px';
+  position();
+ };
+ detailScrollObserver223?.disconnect();
+ detailScrollObserver223=new ResizeObserver(measure);
+ for(const el of [rail,area,...area.children])detailScrollObserver223.observe(el);
+ area.addEventListener('scroll',position,{passive:true});
+ // The grip sits beside the scrollport, so wheel events cannot bubble to it.
+ grip.addEventListener('wheel',e=>{
+  if(e.ctrlKey||!e.deltaY)return;
+  e.preventDefault();
+  const unit=e.deltaMode===1?16:e.deltaMode===2?area.clientHeight:1;
+  area.scrollTop+=e.deltaY*unit;
+ },{passive:false});
+ grip.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0||travel<=0)return;
+  grip.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,y:e.clientY,top:area.scrollTop};
+  e.preventDefault();
+ });
+ grip.addEventListener('pointermove',e=>{
+  if(drag?.id===e.pointerId&&travel>0)area.scrollTop=drag.top+(e.clientY-drag.y)*range/travel;
+ });
+ grip.addEventListener('lostpointercapture',()=>{drag=null;});
+}
+
 function compactDetailDialog158(box,r,fitted=ensureLiveFittedConstantsClient188()){
  if(!box||!r)return;
  const dlg=document.getElementById('detailDialog');
  if(dlg)wireDialogLightDismiss158(dlg);
+ const area=box.querySelector(".dt223-body");
+ if(area&&!area.parentElement.querySelector(".dt223-scroll-rail"))installDetailGrip223(area.parentElement,area);
 
  // 2.1 Apply official CHUNITHM rank color class & move lamps inline into .detail-chart-head91
  const headWrap=box.querySelector('.detail-chart-head91');

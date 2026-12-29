@@ -241,7 +241,6 @@ main {
   min-width: 0;
   max-height: calc(100vh - 96px);
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 
 nav,
@@ -2500,4 +2499,8 @@ footer { text-align: center; color: var(--ad-muted); font-size: 12px; padding: 1
 }
 .ui-switch-row :is(b, small) {
   display: block;
+}
+
+@media (forced-colors: none) {
+  :root { scrollbar-color: var(--ad-accent) var(--ad-accent-soft); }
 }
