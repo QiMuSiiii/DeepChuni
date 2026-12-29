@@ -96,7 +96,7 @@ async function strategies(){
  }
  // A plan that includes manual scores keeps the report's growth: manual scores have no history of their own.
  // This one is lower than the synced score of its chart, so only its taking part shows.
- await page.evaluate(id=>saveManualScore({id,level_index:3,score:900000,full_combo:null},'cn'),late.lxns[0].chart.id);
+ await page.evaluate(async id=>{manualScores=(await api('/api/manual-scores',{method:'POST',body:JSON.stringify({id,level_index:3,score:900000,full_combo:null})})).scores;},late.lxns[0].chart.id);
  await use(ids.personal);
  await showSources(page,await page.evaluate(()=>[current.sourceId,...cloudSources.map(s=>s.id).filter(id=>id!==current.sourceId),'manual']));
  await page.waitForFunction(n=>document.querySelector('#sqStatPlayed').textContent===String(n),merged('best',late.lxns,late.fish).length);
