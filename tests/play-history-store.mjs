@@ -33,7 +33,7 @@ async function call(url,method='GET',data,status=200,gzip=false){
  if(url==='/api/auth/register')cookie=response.headers.get('Set-Cookie').split(';')[0];
  return result;
 }
-const register=async username=>(await call('/api/auth/register','POST',{username,password})).user;
+const register=async username=>(await call('/api/auth/register','POST',{username,password},201)).user;
 const post=(data,status,gzip)=>call(path,'POST',data,status,gzip);
 const undo=(id,status)=>call(path+'/'+id,'DELETE',undefined,status);
 const sourcePath=id=>'/api/sources/'+id;
