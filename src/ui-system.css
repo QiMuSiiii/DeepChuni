@@ -2300,7 +2300,6 @@
     --gr-munet: #0d9488;
     --gr-json: #db2777;
     --gr-csv: #db2777;
-    --gr-history: #64748b;
     /* Mixed with the ink, so both read on light and dark themes. */
     --gr-up: color-mix(in srgb, #10b981 60%, var(--ds-ink));
     --gr-down: color-mix(in srgb, #ef4444 65%, var(--ds-ink));
@@ -3315,7 +3314,6 @@
     --gr-munet: #2dd4bf;
     --gr-json: #f472b6;
     --gr-csv: #f472b6;
-    --gr-history: #94a3b8;
   }
 
   @media (max-width: 900px) {

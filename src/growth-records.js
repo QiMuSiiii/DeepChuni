@@ -97,7 +97,7 @@ function lineChart(host,{series,format,least,label,onPick}){
    const before=s.points[s.points.indexOf(p)-1],d=p.t===t&&before?gap(p.v,before.v,format):null;
    lines.push({color:s.color,value:format(p.v)+(d?` (${signed(d,format)})`:''),name:s.name});
   });
-  const title=dayText(dayKey(t))+(series.some(s=>s.timed&&asOf(s,t)?.t===t)?' '+clock(t):'');
+  const title=dayText(dayKey(t))+(series.some(s=>s.points.some(p=>p.t===t&&p.ref))?' '+clock(t):'');
   tip.show(px,0,title,lines);
   if(announce)live.textContent=title+'，'+lines.map(l=>l.name+' '+l.value).join('，');
  }
@@ -202,7 +202,7 @@ async function openGrowthRecords(sourceId){
  const state={tab:'records',view:'',days:'all',filter:'all',sort:'time',up:false,limit:40,metric:'rating',on:new Set(),pinned:null,heat:'',day:''};
  // The view is chosen as on the home page: 综合, or one source. `synced` are the records of the sources, `combined` those of 综合.
  let synced=[],combined=null,plan=Combined.plan(),views=[],ready=false,picked=null,serial=0;
- // Results of one opening: LXNS history by version, its uploads by day, and the plays of a day.
+ // Results of one opening: what LXNS kept of the Rating, its uploads by day, and the plays of a day.
  const cache=new Map(),once=(key,load)=>{if(!cache.has(key))cache.set(key,load().catch(e=>{cache.delete(key);throw e;}));return cache.get(key);};
  // The LXNS account of the view, or the first one that 综合 takes in.
  const lxns=()=>cloudSources.find(s=>s.provider==='lxns'&&s.mode!=='developer'&&(state.view==='all'?plan?.ids.includes(s.id):s.id===state.view));
@@ -241,7 +241,7 @@ async function openGrowthRecords(sourceId){
  const combinedList=()=>combined?.key===plan?.key&&combined?.list||[];
  async function showView(){
   const shown=state.view,turn=++serial;ready=false;
-  Object.assign(state,{day:'',limit:40,pinned:null,on:new Set([shown,...lxns()&&shown!=='all'?['history']:[]])});picked=null;
+  Object.assign(state,{day:'',limit:40,pinned:null,on:new Set([shown])});picked=null;
   const note=body.querySelector('.gr-plan');note.hidden=shown!=='all';
   if(shown==='all'){
    note.innerHTML=`<span>${esc(plan.text)}</span><button type="button">综合设置</button>`;
@@ -362,25 +362,25 @@ async function openGrowthRecords(sourceId){
   return items.map(p=>({t:Date.parse(p.date),v:p.rating})).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.v)).sort((a,b)=>a.t-b.t);
  });
  async function paintTrend(){
-  const mineNow=mine(),region=regionOf(mineNow[0]||synced[0]),turn=++serial,metric=METRICS[state.metric],own=lxns(),used=new Set();
+  const mineNow=mine(),region=regionOf(mineNow[0]||synced[0]),turn=++serial,metric=METRICS[state.metric],used=new Set();
   // Two accounts of one kind do not share a colour.
   const colorOf=line=>{
    if(line==='all')return 'var(--gr-all)';
    const kind=cloudSources.find(s=>s.id===line)?.provider||line.slice(5),name=[PROVIDER[kind]?kind:'json',...Object.keys(PROVIDER)].find(k=>!used.has(k))||'json';used.add(name);return `var(--gr-${name})`;
   };
   // Rating and OP of two regions are different scales, so only sources of the same region share a chart.
-  const all=views.map(line=>({id:line,name:lineName(line),color:colorOf(line),timed:true,wait:line==='all'&&!combinedList().length,
+  const all=views.map(line=>({id:line,name:lineName(line),color:colorOf(line),wait:line==='all'&&!combinedList().length,
    points:recordsOf(line).filter(p=>regionOf(p)===region&&Number.isFinite(metric.value(p))).map(p=>({t:p.time,v:metric.value(p),ref:p})).reverse()})).filter(s=>s.points.length||s.wait);
-  const extra=state.metric==='rating'&&region==='cn'&&own?[['history','落雪历史']]:[];
   if(!view.querySelector('.gr-chart')){
    view.innerHTML=`<div class="gr-tools">${seg('metric','指标',Object.entries(METRICS).map(([k,m])=>[k,m.name]),state.metric)}<span class="gr-days"></span></div><div class="gr-legend" role="group" aria-label="显示的曲线"></div><div class="gr-chart"><p class="gr-note">正在读取…</p></div><div class="gr-pinned"></div>`;
   }
   const chart=view.querySelector('.gr-chart');chart.classList.add('is-busy');
   let problem='';
-  for(const [id,name] of extra){
-   if(!state.on.has(id)){all.push({id,name,color:'var(--gr-history)',points:[]});continue;}
-   try{all.push({id,name,color:'var(--gr-history)',points:await lxnsHistory(own)});}
-   catch(error){problem=error.message;all.push({id,name,color:'var(--gr-history)',points:[]});}
+  // LXNS keeps the Rating of every upload: it leads up to the first record here, from which on the line is what was synced.
+  if(state.metric==='rating'&&region==='cn')for(const s of all){
+   const account=state.on.has(s.id)&&s.points.length&&cloudSources.find(v=>v.id===s.id&&v.provider==='lxns'&&v.mode!=='developer');if(!account)continue;
+   try{const first=s.points[0].t;s.points=[...(await lxnsHistory(account)).filter(p=>p.t<first),...s.points];}
+   catch(error){problem='更早的落雪记录没有读到：'+error.message;}
   }
   if(turn!==serial||!chart.isConnected||state.tab!=='trend')return;
   chart.classList.remove('is-busy');
@@ -388,7 +388,8 @@ async function openGrowthRecords(sourceId){
   if(state.days!=='all'&&!ranges.includes(Number(state.days)))state.days='all';
   view.querySelector('.gr-days').innerHTML=ranges.length?select('days','时间范围',[['all','全部时间'],...ranges.map(d=>[String(d),d===365?'近一年':`近 ${d} 天`])],state.days):'';
   view.querySelectorAll('[data-set="metric"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.value===state.metric));
-  view.querySelector('.gr-legend').innerHTML=all.length>1?all.map(s=>`<button type="button" data-series="${s.id}" aria-pressed="${state.on.has(s.id)}" style="--c:${s.color}"><i></i>${esc(s.name)}</button>`).join('')+(problem?`<span class="gr-note">${esc(problem)}</span>`:''):'';
+  view.querySelector('.gr-legend').innerHTML=all.length>1?all.map(s=>`<button type="button" data-series="${s.id}" aria-pressed="${state.on.has(s.id)}" style="--c:${s.color}"><i></i>${esc(s.name)}</button>`).join(''):'';
+  if(problem)view.querySelector('.gr-legend').insertAdjacentHTML('beforeend',`<span class="gr-note">${esc(problem)}</span>`);
   view.querySelectorAll('[data-series]').forEach(b=>b.onclick=async()=>{
    const id=b.dataset.series;state.on.has(id)?state.on.delete(id):state.on.add(id);
    if(id==='all'&&state.on.has(id)&&!combinedList().length){b.disabled=true;try{await loadCombined();}catch(error){toast(error.message);state.on.delete(id);}if(!ready||!b.isConnected||state.tab!=='trend')return;}
