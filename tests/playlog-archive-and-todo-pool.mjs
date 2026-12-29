@@ -1,3 +1,4 @@
+import {showSources} from './server-view-page.mjs';
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
@@ -321,16 +322,16 @@ try {
     page.on('pageerror', e => pageErrors.push(e.message));
 
     await page.goto(server.url, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => typeof siteUser !== 'undefined' && Boolean(siteUser) && Array.isArray(cloudSources) && cloudSources.length >= 3 && typeof choosePersonalSource === 'function' && Array.isArray(rows) && rows.length > 100, null, { timeout: 20000 });
+    await page.waitForFunction(() => typeof siteUser !== 'undefined' && Boolean(siteUser) && Array.isArray(cloudSources) && cloudSources.length >= 3 && typeof saveServerView === 'function' && Array.isArray(rows) && rows.length > 100, null, { timeout: 20000 });
 
     // (a) Combined mode first so provenanceMap105 gets populated with RinNET badges, then check Merged Recents (#122④)!
-    await page.evaluate(async ([a, b]) => {
-      await choosePersonalSource('combined', { mode: 'best', enabled: [a, b], order: [a, b] });
+    await showSources(page, [lxnsId, rinId]);
+    await page.evaluate(() => {
       tab = 'records';
       recordsView = 'recents';
       page = 1;
       render();
-    }, [lxnsId, rinId]);
+    });
     await page.waitForSelector('#recentsLoadMore', { timeout: 15000 });
 
     const mergedUi = await page.evaluate(() => {
@@ -361,13 +362,13 @@ try {
     assert.ok(afterLoadMore.hasRinEstimated, vp.name + ' page 2 contains RinNET estimated rows');
 
     // (b) Switch to single source (JSON with 75 plays) -> verify no provenance-badge105 (#116), no Track, >50 load more!
-    await page.evaluate(async sid => {
-      await choosePersonalSource(sid);
+    await showSources(page, [jsonSourceId]);
+    await page.evaluate(() => {
       tab = 'records';
       recordsView = 'recents';
       page = 1;
       render();
-    }, jsonSourceId);
+    });
     await page.waitForSelector('#recentsLoadMore', { timeout: 15000 });
     const singleUi = await page.evaluate(() => ({
       title: document.querySelector('#listTitle')?.textContent?.trim() || '',

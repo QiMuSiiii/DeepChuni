@@ -17,7 +17,7 @@ try {
   assert.equal(await cards.count(), 2);
   for (const card of await cards.all()) {
     const tops = await card.locator('.source79-card-acts226 > *').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-    assert.equal(tops.length, 4, 'use, growth, export, unbind; an imported file has nothing to sync');
+    assert.equal(tops.length, 4, 'its server, growth, export, unbind; an imported file has nothing to sync');
     assert.ok(Math.max(...tops) - Math.min(...tops) <= 4, 'all actions in one line: ' + tops);
   }
   assert.ok(await top(cards.last()) < await top(body.locator('#accountMergeSection351')), 'settings follow the cards');

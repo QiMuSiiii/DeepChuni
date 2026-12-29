@@ -1373,6 +1373,7 @@ async function saveDirectSource224(user,parsed,env,{serverVerified=false}={}){
  };
 
  const id=existingSrc?.id||crypto.randomUUID();
+ if(!existingSrc)await keepServerView(user.id,env);
  const summaryMeta=await sourceSummaryMetaWithRating108(provider,parsed.mode,identity,payload,existingPref,env);
  const elig=sourceSampleEligible(provider,parsed.mode,payload,sourceTag);
  const cred={provider,mode:parsed.mode,region:parsed.region,updatedAt:now};

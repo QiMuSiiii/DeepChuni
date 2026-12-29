@@ -14,7 +14,7 @@ const plan={mode:'primary_fill',order:['manual','c','a','b'],enabled:['manual','
 const choice=pick({personalSource:{mode:'primary_fill',sourceId:'c',plan}});
 assert.deepEqual(choice.sourceIds,['manual','c','b']);
 assert.equal(choice.sourceId,'c');
-assert.deepEqual(pick({personalSource:{mode:'single',sourceId:'b',plan}}).plan,plan);
+const alone=pick({personalSource:{mode:'single',sourceId:'b',plan}});assert.deepEqual([alone.mode,alone.sourceId,alone.sourceIds],['single','b',[]]);
 c.user={id:'owner',display_name:'Fixture'};c.sources=[{id:'owned-source'}];c.owned={key:'cloud-owned-source',sourceId:'owned-source'};
 assert.equal(run("canViewAccount({key:'demo-perfect'},null,[])"),true);
 assert.equal(run('canViewAccount(owned,null,sources)'),false);

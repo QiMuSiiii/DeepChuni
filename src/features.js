@@ -164,7 +164,7 @@ function detail(r){
  window.organizeDetailSections198(r);
 }
 function detailCoreSection(r){const related=rows.filter(x=>x.id===r.id);const ownBest=Math.max(...related.filter(x=>isPlayerOPChart(x)&&!x.opLocked).map(x=>x.op||0),0);const songAliases173=(aliasIndex.get(Number(r.id))||[]).slice(0,8);$('#detailBody').insertAdjacentHTML('beforeend',`<p class="note">${r.play_time?'本次游玩 '+safeDate(r.play_time):r.recentIndex!==undefined?'源站未提供本次游玩时间':''}${r.recentIndex!==undefined?' · 当前页为本次记录，不是最佳成绩':''}</p><div class="detail-extra"><span>BPM ${esc(r.bpm||'—')}</span><span>谱师 ${esc(r.note_designer||r.designer||'未提供')}</span><span>物量 ${esc(typeof r.notes==='number'?r.notes:r.notes?.total||'未提供')}</span><span>${isPlayerOPChart(r)&&!r.opLocked&&r.op===ownBest&&ownBest?'玩家 OP 入选谱面':'该曲可比较其他难度'}</span></div>${songAliases173.length?`<div class="detail-aliases173" role="group" aria-label="常用别名"><b>常用别名</b>${songAliases173.map(a=>`<span class="detail-alias-chip173">${esc(a)}</span>`).join('')}</div>`:''}<button class="btn" id="editManualChart" title="手动录入此谱面成绩">录入成绩</button><h3>同曲所有难度</h3><div class="difficulty-records">${related.map(x=>`<button data-detail-key="${key(x)}" class="btn ${x.level_index===r.level_index?'gold':''}">${DIFF[x.level_index]} ${x.level}<br>${x.score===null?'未取得分数':x.score.toLocaleString()} · ${x.full_combo||'—'}</button>`).join('')}</div><h3>目标分差</h3><p>${[['SS',1000000],['SS+',1005000],['SSS',1007500],['SSS+',1009000]].map(([n,v])=>`${n} ${r.score===null?'未知':r.score>=v?'已达到':'还差 '+(v-r.score).toLocaleString()+' 分'}`).join(' · ')}</p><button class="btn" id="useInCalculator">用该谱面计算目标</button>`);$('#editManualChart').onclick=()=>{manualScoreEditor(r);};$$('[data-detail-key]').forEach(e=>e.onclick=()=>{const row=rows.find(x=>key(x)===e.dataset.detailKey);if(row)detail(row);});$('#useInCalculator').disabled=!Number.isFinite(r.constant);$('#useInCalculator').onclick=()=>{window.__detailReturnTo164=null;window.__detailSuppressReturn164=true;$('#calcConstant').value=r.constant;$('#calcScore').value=r.score??1009000;$('#detailDialog').close();$('#calcCombo').value=r.full_combo==='fullcombo'?'fullcombo':['alljustice','alljusticecritical'].includes(r.full_combo)?'alljustice':'';goto('calculator');calculator();ratingCalculator();};if(typeof mountConstantHistoryChart143==='function'&&Number(r.level_index)<5)mountConstantHistoryChart143($('#detailBody'),r);}
-function accountsList(){const visible=accounts.filter(a=>canViewAccount(a,siteUser,cloudSources)&&!a.sourceId&&!a.empty);$('#accountList').innerHTML=siteUser?cloudSources.map(s=>`<div class="accountitem"><span>${esc(s.player.name)}<small>${esc(sourceProviderShort226(s))}${['csv','json'].includes(s.provider)?'':' · '+esc(s.friend_code)}</small></span><div><button class="btn small ${String(current?.sourceId)===String(s.id)?'is-selected226':'gold'}" data-cloud-view="${s.id}">${String(current?.sourceId)===String(s.id)?'当前使用':'选择'}</button>${s.provider==='csv'||s.provider==='direct'?'':`<button class="textbtn" data-cloud-sync="${s.id}">同步</button>`}</div></div>`).join('')+visible.map(a=>`<div class="accountitem"><span>${esc(profilePlayerName(a))}<small>本账号离线导入</small></span><button class="btn small" data-local-view="${esc(a.key)}">选择</button></div>`).join(''):`<p>选择不同水平的演示玩家，查看资料卡、成绩与收藏品进度。</p><div class="demo-player-grid">${personalDemoPresets().map(d=>`<button class="btn demo-choice ${current?.demoId===d.id?'gold':''}" data-demo-choice="${d.id}">${esc(demoPresetLabel(d))}<small>${esc(d.description)}</small></button>`).join('')}</div>`;$$('[data-local-view]').forEach(b=>b.onclick=()=>{activate(visible.find(a=>a.key===b.dataset.localView));$('#accountsDialog').close()});$$('[data-demo-choice]').forEach(b=>b.onclick=()=>{if(siteUser)return;activate(demoAccount(b.dataset.demoChoice));$('#accountsDialog').close()});$('#demoBtn').hidden=!!siteUser;$('#addAccountBtn').textContent=siteUser?'＋ 绑定新数据源':'登录后绑定数据源';wireCloudButtons();}
+function accountsList(){const visible=accounts.filter(a=>canViewAccount(a,siteUser,cloudSources)&&!a.sourceId&&!a.empty);$('#accountList').innerHTML=siteUser?(cloudSources.length?personalChoice().tabs:[]).map(v=>`<div class="accountitem"><span>${esc(serverViewName(v))}</span><button class="btn small ${v===personalChoice().view?'is-selected226':'gold'}" data-server-view="${esc(v)}">${v===personalChoice().view?'正在使用':'选择'}</button></div>`).join('')+visible.map(a=>`<div class="accountitem"><span>${esc(profilePlayerName(a))}<small>本账号离线导入</small></span><button class="btn small" data-local-view="${esc(a.key)}">选择</button></div>`).join(''):`<p>选择不同水平的演示玩家，查看资料卡、成绩与收藏品进度。</p><div class="demo-player-grid">${personalDemoPresets().map(d=>`<button class="btn demo-choice ${current?.demoId===d.id?'gold':''}" data-demo-choice="${d.id}">${esc(demoPresetLabel(d))}<small>${esc(d.description)}</small></button>`).join('')}</div>`;$$('[data-local-view]').forEach(b=>b.onclick=()=>{activate(visible.find(a=>a.key===b.dataset.localView));$('#accountsDialog').close()});$$('[data-demo-choice]').forEach(b=>b.onclick=()=>{if(siteUser)return;activate(demoAccount(b.dataset.demoChoice));$('#accountsDialog').close()});$('#demoBtn').hidden=!!siteUser;$('#addAccountBtn').textContent=siteUser?'＋ 绑定新数据源':'登录后绑定数据源';wireCloudButtons();}
 let quickSyncSourceId=null;
 const sourceProviderShort226=s=>sourceMark(s||{}).name;
 // `cls`: the look of the place it stands in. The full wording is the tooltip, read aloud, and shown on tap.
@@ -185,41 +185,40 @@ function sourceProviderLabel(s){
 function isSyncableSource(s){
  return Boolean(s&&s.mode!=='prod-snapshot'&&s.provider!=='manual'&&s.provider!=='direct'&&!['csv','json'].includes(s.provider)&&!['CSV 导入','JSON 导入','DeepChuni 直连'].includes(s.meta?.provider));
 }
-function preferredQuickSyncSource(){
- const syncable=cloudSources.filter(isSyncableSource);
- if(!siteUser||!syncable.length)return null;
- if(quickSyncSourceId){
-  const pinned=syncable.find(s=>s.id===quickSyncSourceId);
-  if(pinned)return {id:pinned.id,source:pinned,mode:'priority'};
- }
- if(current?.sourceId&&isSyncableSource(current)){
-  const active=syncable.find(s=>s.id===current.sourceId)||current;
-  return {id:active.id,source:active,mode:'current'};
- }
- return {id:syncable[0].id,source:syncable[0],mode:'fallback'};
+// What 「同步成绩」 updates: the source the player settled on, or every one of the server that is shown.
+function syncTargets(){
+ const pinned=cloudSources.find(s=>s.id===quickSyncSourceId&&isSyncableSource(s));
+ if(!siteUser||pinned)return {pinned:!!pinned,sources:pinned?[pinned]:[]};
+ const {view}=personalChoice(),own=view==='all'?null:serverGroups(cloudSources)[view]||[];
+ return {pinned:false,sources:cloudSources.filter(s=>isSyncableSource(s)&&(!own||own.includes(s.id)))};
 }
+// The one button for it, on the home page and in the header.
+function syncAction(){
+ const {sources,pinned}=syncTargets(),direct=current?.provider==='direct'||current?.meta?.provider==='DeepChuni 直连';
+ if(direct&&!pinned&&(!sources.length||personalView()==='single'))return {label:'同步成绩',title:'生成微信同步链接',run:()=>openDirectSyncGuide237()};
+ if(sources.length)return {label:'同步成绩',title:'更新 '+sources.map(sourceName226).join('、'),pinned:pinned?sources[0]:null,run:()=>syncSources(sources.map(s=>s.id))};
+ if(current?.sourceId&&['CSV 导入','JSON 导入'].includes(current.meta?.provider))return {label:'重新导入',title:'重新选择成绩文件',run:()=>show('bindDialog')};
+ return {label:siteUser?'绑定数据源':'登录后绑定',title:'',run:()=>show('bindDialog')};
+}
+// Two accounts of one kind are told apart by their player.
+const sourceName226=s=>{const name=sourceProviderShort226(s),own=s.displayName||s.player?.name;return own&&cloudSources.filter(o=>sourceProviderShort226(o)===name).length>1?name+' · '+own:name;};
 async function setQuickSyncSource(sourceId){
  const res=await api('/api/account/quick-sync',{method:'POST',body:JSON.stringify({sourceId:sourceId||null})});
  quickSyncSourceId=res.quickSyncSourceId||null;
  await refreshSession();
  return quickSyncSourceId;
 }
-// Every device opens the source chosen last. Requests follow each other, so the last one stays.
+// Saved choices follow each other, so the last one stays.
 let rememberTask=Promise.resolve();
-function rememberSource(id){
- if(!siteUser||siteUser.preferences?.viewSource===id)return;
- siteUser.preferences={...siteUser.preferences,viewSource:id};
- rememberTask=rememberTask.then(()=>api('/api/account/preferences',{method:'PUT',body:JSON.stringify({viewSource:id})})).catch(()=>{});
-}
 // Only the source asked for last is shown, however late an earlier one answers.
 let cloudLoad=0;
 async function loadCloud(id,chosen=true){const load=++cloudLoad,data=await api('/api/sources/'+id);if(load!==cloudLoad)return null;const account={...data,key:'cloud-'+id,time:Date.parse(data.meta.readAt)||Date.now()};accounts=accounts.filter(a=>a.key!==account.key);accounts.push(account);activate(account,chosen);return account;}
-async function syncCloud(id){toast('正在读取数据源成绩…');try{const data=await api('/api/sources/'+id+'/sync',{method:'POST',body:'{}'});accounts=accounts.filter(a=>a.sourceId!==id);const a={...data,key:'cloud-'+id,time:Date.now()};accounts.push(a);activate(a);await refreshSession();toast('同步完成');}catch(e){toast(e.message);}}
+const syncCloud=id=>syncSources([id]);
 const sourceExportMenuMarkup=(a,v,l='导出 ▾',j='导出 JSON',c='导出 CSV',k='')=>`<details class="source-export-menu${k?' '+k:''}" data-esc-peel><summary class="source-export-toggle">${l}</summary><div class="source-export-popover"><button type="button" class="source-export-opt" ${a}="${esc(v)}" data-export-format="json">${j}</button><button type="button" class="source-export-opt" ${a}="${esc(v)}" data-export-format="csv">${c}</button></div></details>`;
 async function runExportFn(n,...a){try{if(typeof window[n]!=='function')await ensureChunk198('import');await window[n](...a);}catch(e){toast('导出失败：'+(e?.message||'请重试'));}}
 const exportCloudSourceRecords=(s,f,b)=>runExportFn('__dcExportCloudSource',s,f,b);
 const exportLocalAccountRecords=(k,f,b)=>runExportFn('__dcExportLocalAccount',k,f,b);
-function wireCloudButtons(){$$('[data-cloud-view]').forEach(e=>e.onclick=async()=>{try{if(!await choosePersonalSource(e.dataset.cloudView))return;e.closest('dialog')?.close();goto('profile');}catch(err){toast(err.message)}});$$('[data-cloud-sync]').forEach(e=>e.onclick=()=>syncCloud(e.dataset.cloudSync));$$('[data-source-delete]').forEach(e=>e.onclick=()=>confirmSourceRemoval(e.dataset.sourceDelete));$$('[data-source-export]').forEach(e=>e.onclick=()=>exportCloudSourceRecords(e.dataset.sourceExport,e.dataset.exportFormat,e));$$('[data-merged-export]').forEach(e=>e.onclick=()=>runExportFn('__dcExportMergedCloudScores',e.dataset.exportFormat,e));}
+function wireCloudButtons(){$$('[data-server-view]').forEach(e=>e.onclick=async()=>{try{if(!await chooseServerView(e.dataset.serverView))return;e.closest('dialog')?.close();goto('profile');}catch(err){toast(err.message)}});$$('[data-cloud-sync]').forEach(e=>e.onclick=()=>syncCloud(e.dataset.cloudSync));$$('[data-source-delete]').forEach(e=>e.onclick=()=>confirmSourceRemoval(e.dataset.sourceDelete));$$('[data-source-export]').forEach(e=>e.onclick=()=>exportCloudSourceRecords(e.dataset.sourceExport,e.dataset.exportFormat,e));$$('[data-merged-export]').forEach(e=>e.onclick=()=>runExportFn('__dcExportMergedCloudScores',e.dataset.exportFormat,e));}
 if(typeof document!=='undefined'&&typeof document.addEventListener==='function'&&!document._sourceExportOutsideBound){document._sourceExportOutsideBound=true;document.addEventListener('click',e=>{document.querySelectorAll('.source-export-menu[open]').forEach(m=>{if(!m.contains(e.target))m.open=false;});});}
 // Header account name sits in a span so it can ellipsize inside the flex button.
 function setAccountBtnLabel(text){const btn=$('#siteAccountBtn');if(!btn)return;const label=document.createElement('span');label.className='account-btn-label';label.textContent=text;btn.replaceChildren(label);btn.title=text;}

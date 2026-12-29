@@ -572,7 +572,7 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
 
  // 3. Load active source (or auto-create manual source if none bound)
  const userPrefs=(()=>{try{return JSON.parse(user.preferences_json||'{}');}catch{return {};}})();
- const prefSrcId=userPrefs?.personalSource?.sourceId||userPrefs?.qqBotSource?.sourceId||user.active_source_id||null;
+ const prefSrcId=personalSourceChoice(userPrefs,await qq157ListUserSources(env.DB,user.id,user.active_source_id),user.active_source_id).sourceId||user.active_source_id||null;
  let source=null;
  if(prefSrcId){
   source=await env.DB.prepare('SELECT id,user_id,provider,mode,friend_code,payload,preferences,credentials,synced_at FROM sources WHERE id=? AND user_id=?').bind(prefSrcId,user.id).first();

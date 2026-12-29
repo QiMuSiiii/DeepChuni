@@ -1,7 +1,8 @@
-// The lines of 成长记录 that are worked out here: 综合, and every source with play history from before its first sync.
+// The lines of 成长记录 that are worked out here: every server put together from more than one source, 综合, and every
+// source with play history from before its first sync.
 //
-// 综合: the profile of the home page after every sync of the sources it is put together from, by the rules of
-// 综合设置. A sync that changes nothing in the profile, such as the same plays read from a second source, is left out.
+// The first two are the profile of the home page after every sync of the sources it is put together from, by the rules of
+// 高级设置. A sync that changes nothing in the profile, such as the same plays read from a second source, is left out.
 //
 // Only syncs are dated. Each source is taken to have held the scores of its first record all along, so binding another
 // one is no gain, and manual scores stay as they are now. The newest state is therefore exactly the home page.
@@ -18,13 +19,16 @@ const sourceName=s=>{
  const name=s.provider==='manual'?'手动成绩':sourceProviderShort226(s),own=s.displayName||s.player?.name;
  return s.provider!=='manual'&&own&&cloudSources.filter(o=>sourceProviderShort226(o)===name).length>1?name+' · '+own:name;
 };
-// The sources of 综合, or null when there is only one and 综合 would repeat it.
-function plan(){
- const {enabled,mode}=personalPlan(),all=personalSources();
- const list=enabled.map(id=>all.find(s=>s.id===id)).filter(s=>s&&(s.id!=='manual'||manualScores.length));
- const bound=list.filter(s=>s.id!=='manual');
- if(!bound.length||cloudSources.length<2&&list.length<2)return null;
- return {id:'all',list,enabled,ids:bound.map(s=>s.id),mode,key:[mode,libraryRegion,constantVersion,...enabled].join(),text:list.map(sourceName).join('、')+(list.length>1?' · '+(mode==='best'?'最优':'补全'):'')};
+// The servers and 综合 by their view, without those that would only repeat one source.
+function plans(){
+ const all=personalSources(),found=new Map();
+ for(const view of cloudSources.length?personalChoice().tabs:[]){
+  const {enabled,mode}=personalSourceChoice(siteUser.preferences,cloudSources,current?.sourceId,view).plan;
+  const list=enabled.map(id=>all.find(s=>s.id===id)).filter(s=>s&&(s.id!=='manual'||manualScores.length));
+  const bound=list.filter(s=>s.id!=='manual');
+  if(bound.length&&list.length>1)found.set(view,{id:view,name:serverViewName(view),list,enabled,ids:bound.map(s=>s.id),mode,key:[mode,libraryRegion,constantVersion,...enabled].join(),text:list.map(sourceName).join('、')+' · '+(mode==='best'?'最优':'补全')});
+ }
+ return found;
 }
 // One source by itself, for the history before its first sync.
 const only=source=>({id:source.id,list:[source],enabled:[source.id],ids:[source.id],mode:'best',key:[source.id,source.syncedAt,libraryRegion,constantVersion].join(':'),text:''});
@@ -45,7 +49,7 @@ async function ready({ids},alive){
   await pause(100);
  }
 }
-// `points`: every record with its changes, newest first. Returns the records of 综合, newest first, or null when `alive` ends.
+// `points`: every record with its changes, newest first. Returns the records of the line, newest first, or null when `alive` ends.
 async function build(points,combined,alive,history){
  if(!await ready(combined,alive))return null;
  const {enabled,mode}=combined,all=personalSources(),catalog=queryCatalog,pref=preferences(),version=catalog.meta.version,scope=ratingScope(libraryRegion,constantVersion);
@@ -185,5 +189,5 @@ function report(run){
  const changes=[...byChart.values()].filter(c=>c.before!==c.after||c.beforeMark!==c.afterMark);
  return {snapshot:{...last,firstTime:first.time,syncCount:run.length},previous:first.prev||(run.length>1?first:null),changes};
 }
-window.DeepChuniGrowthCombined={plan,only,historyOf,build,report,sourceName};
+window.DeepChuniGrowthCombined={plans,only,historyOf,build,report,sourceName};
 })();

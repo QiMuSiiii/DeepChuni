@@ -598,6 +598,20 @@ try{
  const saveSrcHtml=await saveSrcRes.text();
  assert.match(saveSrcHtml,/已保存数据源设置：合并 · 取最优/);
  assert.match(await command('数据源'),/多源合并（取最优 · 2 源/);
+ // By server: 水鱼 is 国服, the file joins RinNET, the other one belongs to no server yet.
+ await db.prepare("UPDATE sources SET preferences=json_set(COALESCE(preferences,'{}'),'$._server','rinnet') WHERE id='qq-src-hand'").run();
+ assert.match(await command('切源 国服'),/已切换到国服：水鱼 · FishPlayer/);
+ assert.match(await command('cf '+testSongId+' MAS'),/1,009,876/);
+ assert.match(await command('切源 rinnet'),/已切换到RinNET：.*HandPlayer/);
+ assert.match(await command('cf '+testSongId+' MAS'),/1,006,500/);
+ assert.match(await command('cf '+testSongId+' MAS 源:国服'),/1,009,876/,'for this query only');
+ const byServer=await command('数据源');
+ assert.match(byServer,/当前服务器：RinNET/);assert.match(byServer,/换服务器：切源 国服 ｜ 切源 RinNET ｜ 切源 综合/);
+ assert.match(await command('切源 综合'),/已切换到综合：/);
+ assert.match(await command('cf '+testSongId+' MAS'),/综合 · 合并3源\(最优\)/);
+ assert.match(await command('切源 MuNET'),/还没有绑定MuNET的数据源/);
+ const chosen=JSON.parse((await db.prepare('SELECT preferences_json FROM users WHERE id=?').bind(account).first()).preferences_json);
+ assert.equal(chosen.serverView.view,'all');assert.deepEqual([...chosen.personalSource.sourceIds].sort(),['manual','qq-src-fish','qq-src-hand','source-a']);
  // Clean up extra sources & reset pref so remaining tests see clean baseline
  await command('切源 1');
  await db.prepare('UPDATE sources SET payload=? WHERE id=?').bind(JSON.stringify({scores:[],player:{name:'PRIVATE-TEST-NAME'}}),'source-a').run();

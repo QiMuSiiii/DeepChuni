@@ -200,23 +200,23 @@ async function openGrowthRecords(sourceId){
  }
  const url=query=>'/api/sources/'+encodeURIComponent(source.id)+'/growth?'+query;
  const state={tab:'records',view:'',days:'all',filter:'all',sort:'time',up:false,limit:40,metric:'rating',on:new Set(),pinned:null,heat:'',day:''};
- // The view is chosen as on the home page: 综合, or one source. `synced` are the records of the sources, `built` those of 综合 and of every source with history.
- let synced=[],history={},plan=Combined.plan(),views=[],ready=false,picked=null,serial=0;
+ // The view is a server, 综合, or one source. `synced` are the records of the sources, `built` the ones worked out here.
+ let synced=[],history={},plans=Combined.plans(),views=[],ready=false,picked=null,serial=0;
  const built=new Map();
  // How a view is worked out here, or null when it is just the records of its source.
  const planOf=line=>{
-  if(line==='all')return plan;
+  if(plans.has(line))return plans.get(line);
   const own=cloudSources.find(s=>s.id===line);
   return own&&Combined.historyOf(history,own)?Combined.only(own):null;
  };
  const dated=line=>planOf(line)?.list.some(s=>Combined.historyOf(history,s))||false;
  // Results of one opening: what LXNS kept of the Rating, its uploads by day, and the plays of a day.
  const cache=new Map(),once=(key,load)=>{if(!cache.has(key))cache.set(key,load().catch(e=>{cache.delete(key);throw e;}));return cache.get(key);};
- // The LXNS account of the view, or the first one that 综合 takes in.
- const lxns=()=>cloudSources.find(s=>s.provider==='lxns'&&s.mode!=='developer'&&(state.view==='all'?plan?.ids.includes(s.id):s.id===state.view));
+ // The LXNS account of the view, or the first one that it takes in.
+ const lxns=()=>cloudSources.find(s=>s.provider==='lxns'&&s.mode!=='developer'&&(plans.get(state.view)?.ids||[state.view]).includes(s.id));
  const lxnsURL=(s,query)=>'/api/sources/'+encodeURIComponent(s.id)+'/growth?'+query;
  const goneName=line=>(PROVIDER[line.slice(5)]||line.slice(5)||'数据源')+' · 已解绑';
- const lineName=line=>{if(line==='all')return '综合';const s=cloudSources.find(v=>v.id===line);return s?Combined.sourceName(s):goneName(line);};
+ const lineName=line=>{if(plans.has(line))return plans.get(line).name;const s=cloudSources.find(v=>v.id===line);return s?Combined.sourceName(s):goneName(line);};
 
  body.dataset.tab='records';
  body.innerHTML=`<div class="gr-top">${seg('tab','查看内容',[['records','同步记录'],['trend','走势'],['heat','热力图']],'records')}<div class="gr-source"></div>${annual}</div><div class="gr-plan" hidden></div><div class="gr-view"><p class="gr-note">正在读取…</p></div>`;
@@ -229,11 +229,11 @@ async function openGrowthRecords(sourceId){
   if(!body.isConnected)return;
   synced.forEach((p,i)=>{p.prev=synced.slice(i+1).find(q=>q.line===p.line&&regionOf(q)===regionOf(p))||null;p.top||=[];p.lamps||=[0,0,0];gains(p);});
   // What the home page shows, unless one source is asked for. 手动成绩 has no dated records.
-  state.view=plan&&personalView()==='combined'&&!cloudSources.some(s=>s.id===sourceId)?'all':source.id;
+  state.view=!cloudSources.some(s=>s.id===sourceId)&&plans.has(personalChoice().view)?personalChoice().view:source.id;
   listViews();await showView();
  }
  function listViews(){
-  views=[...(plan?['all']:[]),...cloudSources.map(s=>s.id),...new Set(synced.map(p=>p.line).filter(l=>l.startsWith('gone:')))];
+  views=[...plans.keys(),...cloudSources.map(s=>s.id),...new Set(synced.map(p=>p.line).filter(l=>l.startsWith('gone:')))];
   if(!views.includes(state.view))state.view=source.id;
   body.querySelector('.gr-source').innerHTML=views.length>1?select('view','数据源',views.map(v=>[v,lineName(v)]),state.view):'';
  }
@@ -253,8 +253,8 @@ async function openGrowthRecords(sourceId){
   const note=body.querySelector('.gr-plan'),own=planOf(shown),told=dated(shown);note.hidden=!own;
   if(own){
    const constants=told?`按${versionLabel(CONSTANT_VERSIONS.find(v=>v.version===constantVersion))}定数计算`:'';
-   note.innerHTML=`<span>${esc([own.text,constants].filter(Boolean).join(' · '))}</span>${shown==='all'?'<button type="button">综合设置</button>':''}`;
-   if(shown==='all')note.querySelector('button').onclick=()=>{openSourcePlan();$('#sourcePlanDialog').addEventListener('close',()=>{const next=Combined.plan();if(!body.isConnected||next?.key===plan?.key)return;plan=next;listViews();showView();},{once:true});};
+   note.innerHTML=`<span>${esc([own.text,constants].filter(Boolean).join(' · '))}</span>${plans.has(shown)?'<button type="button">高级设置</button>':''}`;
+   if(plans.has(shown))note.querySelector('button').onclick=()=>{openSourcePlan(shown);$('#sourcePlanDialog').addEventListener('close',()=>{const next=Combined.plans();if(!body.isConnected||next.get(shown)?.key===plans.get(shown)?.key)return;plans=next;listViews();showView();},{once:true});};
    if(!builtList(shown).length){
     view.innerHTML='<p class="gr-note">正在读取…</p>';
     try{if(!await loadBuilt(shown))return;}catch(error){if(turn===serial&&body.isConnected)failed(view,error,showView);return;}
@@ -374,8 +374,8 @@ async function openGrowthRecords(sourceId){
   const mineNow=mine(),region=regionOf(mineNow[0]||synced[0]),turn=++serial,metric=METRICS[state.metric],used=new Set();
   // Two accounts of one kind do not share a colour.
   const colorOf=line=>{
-   if(line==='all')return 'var(--gr-all)';
-   const kind=cloudSources.find(s=>s.id===line)?.provider||line.slice(5),name=[PROVIDER[kind]?kind:'json',...Object.keys(PROVIDER)].find(k=>!used.has(k))||'json';used.add(name);return `var(--gr-${name})`;
+   if(plans.has(line)&&!used.has('all')){used.add('all');return 'var(--gr-all)';}
+   const kind=cloudSources.find(s=>s.id===(plans.get(line)?.ids[0]||line))?.provider||line.slice(5),name=[PROVIDER[kind]?kind:'json',...Object.keys(PROVIDER)].find(k=>!used.has(k))||'json';used.add(name);return `var(--gr-${name})`;
   };
   // Rating and OP of two regions are different scales, so only sources of the same region share a chart.
   const all=views.map(line=>({id:line,name:lineName(line),color:colorOf(line),wait:Boolean(planOf(line))&&!builtList(line).length,
@@ -419,12 +419,12 @@ async function openGrowthRecords(sourceId){
  // ---- 热力图 ----
  const HEATS={plays:['游玩次数','次游玩'],updates:['成绩更新','张更新'],uploads:['落雪上传','条上传']};
  async function paintHeat(){
-  const turn=++serial,line=state.view,merge=plan?'&sources='+plan.ids.map(encodeURIComponent).join(','):'',account=lxns();let activity;
+  const turn=++serial,line=state.view,group=plans.get(line),merge=group?'&sources='+group.ids.map(encodeURIComponent).join(','):'',account=lxns();let activity;
   if(!view.querySelector('.gr-heat'))view.innerHTML='<p class="gr-note">正在读取…</p>';
   try{activity=await once('activity'+merge,()=>api(url('kind=activity'+merge)));}catch(error){if(turn===serial&&view.isConnected)failed(view,error,paintHeat);return;}
   if(turn!==serial||!view.isConnected)return;
-  const own={plays:activity.plays[line]||{},updates:activity.updates[line]||{}},kinds=['plays','updates',...(account?['uploads']:[])];
-  // Days with records of 综合 count what changed in it. The annual record, which reaches further back, fills in the days before.
+  const kept=group?'all':line,own={plays:activity.plays[kept]||{},updates:activity.updates[kept]||{}},kinds=['plays','updates',...(account?['uploads']:[])];
+  // Days with records worked out here count what changed in it. The annual record, which reaches further back, fills in the days before.
   if(planOf(line)&&mine().length){
    // Imported history can reach further back still, with days in between that only the annual record knows.
    const synced=mine().filter(p=>!p.history&&!(p.baseline&&p.id<0)).at(-1),from=synced?dayKey(synced.time):'';own.updates=Object.fromEntries(Object.entries(own.updates).filter(([k])=>k<from));
@@ -450,11 +450,11 @@ async function openGrowthRecords(sourceId){
    const counts=[plays&&`游玩 ${plays} 次`,own.updates[day]&&`更新 ${own.updates[day]} 张`,state.heat==='uploads'&&days[day]&&`上传 ${days[day]} 条`].filter(Boolean).join(' · ');
    box.innerHTML=`<div class="gr-day"><b>${dayText(day)}</b><span>${counts||'没有记录'}</span></div>${records.map(p=>rowHtml(p,{pick:false})).join('')}<div class="gr-plays">${plays?'<p class="gr-note">正在读取…</p>':''}</div>`;
    wireRows(box);if(!plays)return;
-   const list=box.querySelector('.gr-plays'),ids=line==='all'?plan.ids:[line];let data;
+   const list=box.querySelector('.gr-plays'),ids=plans.get(line)?.ids||[line];let data;
    try{data=await once('day:'+ids+day,()=>api(url(`kind=activity&day=${day}&sources=${ids.map(encodeURIComponent).join(',')}`)));}
    catch(error){if(list.isConnected)failed(list,error,dayView);return;}
    if(!list.isConnected||state.day!==day)return;
-   list.innerHTML=data.plays.map((r,i)=>`<button type="button" class="gr-play" data-play="${i}"><span class="gr-time">${r.time?clock(r.time):''}${line==='all'&&ids.length>1?` <small class="gr-from">${esc(lineName(r.source))}</small>`:''}</span><img src="/jacket/${r.id}" width="32" height="32" loading="lazy" decoding="async" alt=""><span class="gr-title" lang="ja">${esc(r.title)}</span><span class="course-diff-pill107 diff-${r.level_index}">${DIFF[r.level_index]||''}</span><span class="gr-mark">${LAMPS[LAMP_INDEX[r.mark]]||''}</span><b>${r.score.toLocaleString('en-US')}</b></button>`).join('');
+   list.innerHTML=data.plays.map((r,i)=>`<button type="button" class="gr-play" data-play="${i}"><span class="gr-time">${r.time?clock(r.time):''}${ids.length>1?` <small class="gr-from">${esc(lineName(r.source))}</small>`:''}</span><img src="/jacket/${r.id}" width="32" height="32" loading="lazy" decoding="async" alt=""><span class="gr-title" lang="ja">${esc(r.title)}</span><span class="course-diff-pill107 diff-${r.level_index}">${DIFF[r.level_index]||''}</span><span class="gr-mark">${LAMPS[LAMP_INDEX[r.mark]]||''}</span><b>${r.score.toLocaleString('en-US')}</b></button>`).join('');
    list.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{const r=data.plays[b.dataset.play],row=rows.find(x=>x.id===r.id&&x.level_index===r.level_index);if(row)detail(row);});
   }
   dayView();

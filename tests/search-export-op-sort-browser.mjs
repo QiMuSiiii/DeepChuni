@@ -94,7 +94,7 @@ try{
  await page.locator('#siteAccountBtn').click();
  await page.waitForSelector('#siteAccountDialog[open] .source79-card');
  const nonActiveId=String(activeBefore)===String(src2.sourceId)?src1.sourceId:src2.sourceId;
- const card=page.locator(`.source79-card:has([data-cloud-view="${nonActiveId}"])`);
+ const card=page.locator(`.source79-card[data-source-id="${nonActiveId}"]`);
  await card.locator('.source-export-toggle').click();
  const [jsonDl]=await Promise.all([
   page.waitForEvent('download'),

@@ -160,7 +160,7 @@ function showPlayReceipt(result,chosen,owner){
  root.querySelector('[data-dismiss]').onclick=()=>root.remove();
  root.querySelector('[data-view]')?.addEventListener('click',async e=>{
   e.target.disabled=true;
-  try{if(await choosePersonalSource(result.source.sourceId))e.target.remove();}
+  try{if(await chooseServerView(serverOfSource(result.source.sourceId)))e.target.remove();}
   catch(error){toast(error.message);}
   e.target.disabled=false;
  });

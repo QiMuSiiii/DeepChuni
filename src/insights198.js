@@ -184,7 +184,7 @@ function buildAttendanceFromSnapshot198(allRows,snapshot,previous,changes,total=
   partial:Boolean(snapshot?.partial)
  };
 }
-// One sync, a run of syncs (`from`–`to`), the latest one, or a `record` put together before (综合).
+// One sync, a run of syncs (`from`–`to`), the latest one, or a `record` put together before.
 async function loadAttendanceModel198(opts){
  if(opts.record)return buildAttendanceFromSnapshot198(getScopedRows198(),opts.record.snapshot,opts.record.previous,opts.record.changes);
  const sid=opts.sourceId||current?.sourceId;if(!sid)return null;

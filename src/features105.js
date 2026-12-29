@@ -3511,16 +3511,16 @@ $('#accountAvatarLibraryBtn106').onclick=()=>{if(typeof openAvatarLibrary==='fun
 $('#accountAppearanceBtn106').onclick=()=>{$('#appearanceBtn')?.click();};
 }
 const hub=$('#sourceHub79');if(!hub||!siteUser)return;
-if(cloudSources.length&&!hub.querySelector('#accountMergeSection351')){
+if(settableViews().length&&!hub.querySelector('#accountMergeSection351')){
 const card=document.createElement('div');
 card.id='accountMergeSection351';card.className='account-merge-row351';
-card.innerHTML='<button type="button" class="btn small">综合设置</button>';
+card.innerHTML='<button type="button" class="btn small">高级设置</button>';
 (hub.querySelector('.account-quick-sync95')||hub).append(card);
-card.querySelector('button').onclick=openSourcePlan;
+card.querySelector('button').onclick=()=>openSourcePlan();
 }
 const activeId=(typeof session79!=='undefined'&&session79?.activeSourceId)||current?.sourceId||quickSyncSourceId||cloudSources[0]?.id;
 hub.querySelectorAll('.source79-card').forEach(card=>{
-const sid=card.querySelector('[data-cloud-view]')?.dataset.cloudView;
+const sid=card.dataset.sourceId;
 const s=cloudSources.find(x=>String(x.id)===String(sid));
 if(!sid||!s||card.querySelector('.source105-sample-flag'))return;
 const tag=s.sourceTag||'cn_arcade';
