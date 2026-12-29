@@ -418,6 +418,10 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
      const playlogRegion=isPrivCard?'jp':(typeof playlogRegionFromSourceMeta==='function'?playlogRegionFromSourceMeta(source.provider,payload.jsonCatalog||payload.meta?.jsonCatalog,payload.meta?.region):'cn');
      await archiveSourcePlaylogs(env,{sourceId:source.id,userId:user.id,provider:source.provider,region:playlogRegion,recents:payload.recents,prevRecents,lastPlayDate:payload.player?.net?.lastPlay||payload.meta?.playerUploadedAt||null,syncTime:syncedNow}).catch(()=>{});
     }
+    if(typeof syncSourceToUserCollections==='function'){
+     let smBoard=null;try{smBoard=JSON.parse(summaryMeta||'{}')?.earnedBoard||null;}catch{}
+     await syncSourceToUserCollections(env,user.id,source,payload,{earnedBoard:smBoard,now:syncedNow}).catch(()=>{});
+    }
     const snapJob=()=>source79Snapshot(source.id,payload,env).catch(()=>{console.warn('growth79.snapshot_failed');});
     const lbJob=()=>syncSourceLeaderboardCharts107(source.id,payload.scores,syncedNow,env).catch(()=>{});
     const sampleJob=()=>isPrivCard&&!elig?Promise.resolve():syncSampleAfterSourceChange(source.id,user,env).catch(()=>{});

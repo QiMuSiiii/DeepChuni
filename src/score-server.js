@@ -82,11 +82,34 @@ function resolveSyncedAvatarPreferences(payload,old={}){
  return {next,changed,matched,characterId:extractPlayerCharacterId(payload),autoSyncAvatar:autoSync,autoSyncTrophy};
 }
 async function applySyncedAvatarPreference(sourceId,user,payload,env){
+ let vaultEquipped=null;
+ if(user?.id&&typeof readUserCollectionMeta==='function'){
+  try{vaultEquipped=(await readUserCollectionMeta(env,user.id))?.equipped||null;}catch{}
+ }
  for(let attempt=0;attempt<3;attempt++){
   const row=await env.DB.prepare('SELECT id,preferences,LENGTH(CAST(payload AS BLOB)) AS p_bytes,LENGTH(CAST(credentials AS BLOB)) AS c_bytes FROM sources WHERE id=? AND user_id=?').bind(sourceId,user.id).first();
   if(!row)throw new AppError('找不到该账号的数据源',404,'NOT_FOUND');
-  const old=sourcePreferenceData(row);
-  const {next,changed,matched,characterId}=resolveSyncedAvatarPreferences(payload,old);
+  const rawOld=sourcePreferenceData(row);
+  let old=rawOld;
+  if(vaultEquipped&&Object.keys(rawOld).length===0){
+   old={...rawOld};
+   if(vaultEquipped.autoSyncAvatar===false){
+    old.autoSyncAvatar=false;
+    if(vaultEquipped.avatar)old.avatar=vaultEquipped.avatar;
+    if(vaultEquipped.avatarData)old.avatarData=vaultEquipped.avatarData;
+   }
+   if(vaultEquipped.autoSyncTrophy===false){
+    old.autoSyncTrophy=false;
+    for(const k of ['trophyId','trophyDisplay','trophySub1Id','trophySub1Display','trophySub2Id','trophySub2Display']){
+     if(Object.hasOwn(vaultEquipped,k))old[k]=vaultEquipped[k];
+    }
+   }
+   if(vaultEquipped.boardManual&&vaultEquipped.board){old.board=vaultEquipped.board;old.boardManual=true;}
+   if(vaultEquipped.classEmblem)old.classEmblem=vaultEquipped.classEmblem;
+   if(vaultEquipped.showHomePenguin===false)old.showHomePenguin=false;
+  }
+  const {next,changed:syncChanged,matched,characterId}=resolveSyncedAvatarPreferences(payload,old);
+  const changed=syncChanged||Object.keys(old).length!==Object.keys(rawOld).length;
   if(payload&&typeof payload==='object'){
    payload.meta={...(payload.meta||{}),characterAvatar:{characterId,matched:Boolean(matched),avatarId:matched?.id||null,avatarName:matched?.name||null}};
   }

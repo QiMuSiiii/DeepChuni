@@ -316,6 +316,10 @@ async function persistRinnetExtras(sourceId,user,payload,env){
    if(stmts.length)await env.DB.batch(stmts).catch(()=>{});
   }
  }
+ if(user?.id&&typeof syncSourceToUserCollections==='function'){
+  const pTag=payload.penguin?.source||payload.meta?.authMethod||'rinnet';
+  await syncSourceToUserCollections(env,user.id,{provider:pTag,mode:pTag},payload,{trophies}).catch(()=>{});
+ }
  if(payload.penguin?.outfit&&Object.keys(payload.penguin.outfit).length&&user?.id&&user.preferences?.syncPenguinOutfit!==false){
   try{
    const uRow=await env.DB.prepare('SELECT preferences_json FROM users WHERE id=?').bind(user.id).first();

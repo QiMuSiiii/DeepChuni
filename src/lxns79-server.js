@@ -354,6 +354,10 @@ async function lxns84Registration(request,env,url){
  if(typeof archiveSourcePlaylogs==='function'&&Array.isArray(payload.recents)&&payload.recents.length){
   await archiveSourcePlaylogs(env,{sourceId,userId:owner.id,provider:'lxns',region:'cn',recents:payload.recents,prevRecents:[],lastPlayDate:payload.meta?.playerUploadedAt||null,syncTime:now}).catch(()=>{});
  }
+ if(typeof syncSourceToUserCollections==='function'){
+  let smBoard=null;try{smBoard=JSON.parse(summaryMeta108||'{}')?.earnedBoard||null;}catch{}
+  await syncSourceToUserCollections(env,owner.id,{provider:'lxns',mode:'oauth'},payload,{earnedBoard:smBoard,now}).catch(()=>{});
+ }
  if(typeof reconcileChallengesAfterSync==='function')
   await reconcileChallengesAfterSync(owner,payload.recents,sourceId,env,{source:{provider:'lxns',mode:'oauth'},payload});
  try{await source79Success(sourceId,payload,env);}catch{console.warn('lxns84.registration_history_failed');}

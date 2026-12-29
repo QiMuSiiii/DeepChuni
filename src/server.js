@@ -770,7 +770,7 @@ async function syncFish(input,env){
  return normalizeFishRecords(data,env);
 }
 async function syncData(input,env,opts={}){if(input.mode==='fish')return syncFish(input,env);if(input.mode==='rinnet')return syncRinnet(input,env,opts);if(input.mode==='shironet')return syncShiroNet(input,env,opts);if(input.mode==='munet')return syncMuNet(input,env,opts);if(input.mode==='private_card'){const srv=String(input.privateServer||input.server||'rinnet').toLowerCase();return srv==='shironet'?syncShiroNet(input,env,opts):srv==='munet'?syncMuNet(input,env,opts):syncRinnet(input,env,opts);}return lxns79Read(input,env);}
-async function saveSource(user,credentials,payload,env,ctx=null){const id=crypto.randomUUID(),now=Date.now(),rawPrivSrv=String(credentials.privateServer||credentials.server||'rinnet').toLowerCase(),normMode=credentials.mode==='private_card'?(rawPrivSrv==='shironet'?'shironet':rawPrivSrv==='munet'?'munet':'rinnet'):credentials.mode,provider=['fish','fish-oauth'].includes(normMode)?'fish':isPrivateCardProvider(normMode)?normMode:'lxns',isPrivCard=isPrivateCardProvider(provider),identity=provider==='fish'?String(payload.meta.fishUser):String(payload.player.friend_code||''),sourceTag=isPrivCard?'other':'cn_arcade';const cleanCreds=isPrivCard?{mode:provider,provider,token:String(credentials.token||'').replace(/\D+/g,'')}:credentials;const rinTrophies=isPrivCard&&Array.isArray(payload?._rinnetTrophies)?payload._rinnetTrophies:null;if(payload&&typeof payload==='object'&&Object.hasOwn(payload,'_rinnetTrophies'))delete payload._rinnetTrophies;const existingSrc=await env.DB.prepare('SELECT preferences,payload FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();const existingPref=sourcePreferenceData(existingSrc||{});const prevPay773=(()=>{try{return JSON.parse(existingSrc?.payload||'{}')||{};}catch{return {};}})();const prevScores180=Array.isArray(prevPay773.scores)?prevPay773.scores:[];const prevRecents773=Array.isArray(prevPay773.recents)?prevPay773.recents:[];if(provider==='json'&&!Array.isArray(payload?.characters)&&existingSrc?.payload){try{const prevPay=JSON.parse(existingSrc.payload);if(Array.isArray(prevPay.characters)){payload.characters=prevPay.characters;payload.meta={...(payload.meta||{}),...(prevPay.meta?.charactersStatus?{charactersStatus:prevPay.meta.charactersStatus}:{}),...(prevPay.meta?.charactersReadAt?{charactersReadAt:prevPay.meta.charactersReadAt}:{})};}}catch{}}const preMatched=matchAvatarByCharacterId(payload);if(payload&&typeof payload==='object')payload.meta={...(payload.meta||{}),characterAvatar:{characterId:extractPlayerCharacterId(payload),matched:Boolean(preMatched),avatarId:preMatched?.id||null,avatarName:preMatched?.name||null}};const summaryMeta=await sourceSummaryMetaWithRating108(provider,cleanCreds.mode,identity,payload,existingPref,env),elig=sourceSampleEligible(provider,cleanCreds.mode,payload,sourceTag);await env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,source_tag,sample_eligible,synced_at,bound_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,provider,friend_code) DO UPDATE SET mode=excluded.mode,credentials=excluded.credentials,payload=excluded.payload,summary_meta=excluded.summary_meta,source_tag=excluded.source_tag,sample_eligible=excluded.sample_eligible,synced_at=excluded.synced_at,bound_at=excluded.bound_at").bind(id,user.id,provider,cleanCreds.mode,identity,await seal(cleanCreds,env),JSON.stringify(payload),summaryMeta,sourceTag,elig,now,now).run();const row=await env.DB.prepare('SELECT id,preferences FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();if(typeof archiveSourcePlaylogs==='function'&&Array.isArray(payload?.recents)&&payload.recents.length){const playlogRegion=isPrivCard?'jp':(typeof playlogRegionFromSourceMeta==='function'?playlogRegionFromSourceMeta(provider,payload.jsonCatalog||payload.meta?.jsonCatalog,payload.meta?.region):'cn');await archiveSourcePlaylogs(env,{sourceId:row.id,userId:user.id,provider,region:playlogRegion,recents:payload.recents,prevRecents:prevRecents773,lastPlayDate:payload.player?.net?.lastPlay||payload.meta?.playerUploadedAt||null,syncTime:now}).catch(()=>{});}const isEdgeCtx=Boolean(ctx&&typeof ctx.waitUntil==='function'&&typeof ctx.passThroughOnException==='function');if(isPrivCard&&typeof persistRinnetExtras==='function'){const pJob=persistRinnetExtras(row.id,user,{...payload,_rinnetTrophies:rinTrophies},env).catch(()=>{});if(isEdgeCtx)ctx.waitUntil(pJob);else await pJob;}await applySyncedAvatarPreference(row.id,user,payload,env);const unlockRes180=await applyAutoUnlockLocksAfterSync180(row.id,user,prevScores180,payload.scores,env);if(isEdgeCtx){await env.DB.prepare("INSERT INTO source_health(source_id,status,attempted_at,succeeded_at) VALUES(?,'ready',?,?) ON CONFLICT(source_id) DO UPDATE SET status='ready',attempted_at=excluded.attempted_at,succeeded_at=excluded.succeeded_at,error_code=NULL,error_message=NULL").bind(row.id,now,now).run();ctx.waitUntil(source79Snapshot(row.id,payload,env).catch(()=>{}));}else{await source79Success(row.id,payload,env);}{const lbJob=syncSourceLeaderboardCharts107(row.id,payload.scores,now,env).catch(()=>{});if(isEdgeCtx)ctx.waitUntil(lbJob);else await lbJob;}await setActiveSourceAndSyncSample(user,row.id,env).catch(()=>{});const completedTodos=await reconcileTodosAfterSync(user,payload.scores,env);const completedChallenges=typeof reconcileChallengesAfterSync==='function'?await reconcileChallengesAfterSync(user,payload.recents,row.id,env,{source:{provider,mode:cleanCreds.mode},payload}):[];const freshPrefRow=await env.DB.prepare('SELECT preferences FROM sources WHERE id=? AND user_id=?').bind(row.id,user.id).first();return {...payload,provider,mode:cleanCreds.mode,sourceId:row.id,completedTodos,completedChallenges,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(freshPrefRow||row,payload.scores)};}
+async function saveSource(user,credentials,payload,env,ctx=null){const id=crypto.randomUUID(),now=Date.now(),rawPrivSrv=String(credentials.privateServer||credentials.server||'rinnet').toLowerCase(),normMode=credentials.mode==='private_card'?(rawPrivSrv==='shironet'?'shironet':rawPrivSrv==='munet'?'munet':'rinnet'):credentials.mode,provider=['fish','fish-oauth'].includes(normMode)?'fish':isPrivateCardProvider(normMode)?normMode:'lxns',isPrivCard=isPrivateCardProvider(provider),identity=provider==='fish'?String(payload.meta.fishUser):String(payload.player.friend_code||''),sourceTag=isPrivCard?'other':'cn_arcade';const cleanCreds=isPrivCard?{mode:provider,provider,token:String(credentials.token||'').replace(/\D+/g,'')}:credentials;const rinTrophies=isPrivCard&&Array.isArray(payload?._rinnetTrophies)?payload._rinnetTrophies:null;if(payload&&typeof payload==='object'&&Object.hasOwn(payload,'_rinnetTrophies'))delete payload._rinnetTrophies;const existingSrc=await env.DB.prepare('SELECT preferences,payload FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();const existingPref=sourcePreferenceData(existingSrc||{});const prevPay773=(()=>{try{return JSON.parse(existingSrc?.payload||'{}')||{};}catch{return {};}})();const prevScores180=Array.isArray(prevPay773.scores)?prevPay773.scores:[];const prevRecents773=Array.isArray(prevPay773.recents)?prevPay773.recents:[];if(provider==='json'&&!Array.isArray(payload?.characters)&&existingSrc?.payload){try{const prevPay=JSON.parse(existingSrc.payload);if(Array.isArray(prevPay.characters)){payload.characters=prevPay.characters;payload.meta={...(payload.meta||{}),...(prevPay.meta?.charactersStatus?{charactersStatus:prevPay.meta.charactersStatus}:{}),...(prevPay.meta?.charactersReadAt?{charactersReadAt:prevPay.meta.charactersReadAt}:{})};}}catch{}}const preMatched=matchAvatarByCharacterId(payload);if(payload&&typeof payload==='object')payload.meta={...(payload.meta||{}),characterAvatar:{characterId:extractPlayerCharacterId(payload),matched:Boolean(preMatched),avatarId:preMatched?.id||null,avatarName:preMatched?.name||null}};const summaryMeta=await sourceSummaryMetaWithRating108(provider,cleanCreds.mode,identity,payload,existingPref,env),elig=sourceSampleEligible(provider,cleanCreds.mode,payload,sourceTag);await env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,source_tag,sample_eligible,synced_at,bound_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,provider,friend_code) DO UPDATE SET mode=excluded.mode,credentials=excluded.credentials,payload=excluded.payload,summary_meta=excluded.summary_meta,source_tag=excluded.source_tag,sample_eligible=excluded.sample_eligible,synced_at=excluded.synced_at,bound_at=excluded.bound_at").bind(id,user.id,provider,cleanCreds.mode,identity,await seal(cleanCreds,env),JSON.stringify(payload),summaryMeta,sourceTag,elig,now,now).run();const row=await env.DB.prepare('SELECT id,preferences FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();if(typeof archiveSourcePlaylogs==='function'&&Array.isArray(payload?.recents)&&payload.recents.length){const playlogRegion=isPrivCard?'jp':(typeof playlogRegionFromSourceMeta==='function'?playlogRegionFromSourceMeta(provider,payload.jsonCatalog||payload.meta?.jsonCatalog,payload.meta?.region):'cn');await archiveSourcePlaylogs(env,{sourceId:row.id,userId:user.id,provider,region:playlogRegion,recents:payload.recents,prevRecents:prevRecents773,lastPlayDate:payload.player?.net?.lastPlay||payload.meta?.playerUploadedAt||null,syncTime:now}).catch(()=>{});}const isEdgeCtx=Boolean(ctx&&typeof ctx.waitUntil==='function'&&typeof ctx.passThroughOnException==='function');if(isPrivCard&&typeof persistRinnetExtras==='function'){const pJob=persistRinnetExtras(row.id,user,{...payload,_rinnetTrophies:rinTrophies},env).catch(()=>{});if(isEdgeCtx)ctx.waitUntil(pJob);else await pJob;}else if(typeof syncSourceToUserCollections==='function'){let smBoard=null;try{smBoard=JSON.parse(summaryMeta||'{}')?.earnedBoard||null;}catch{}const vJob=syncSourceToUserCollections(env,user.id,{provider,mode:cleanCreds.mode},payload,{trophies:rinTrophies,earnedBoard:smBoard,now}).catch(()=>{});if(isEdgeCtx)ctx.waitUntil(vJob);else await vJob;}await applySyncedAvatarPreference(row.id,user,payload,env);const unlockRes180=await applyAutoUnlockLocksAfterSync180(row.id,user,prevScores180,payload.scores,env);if(isEdgeCtx){await env.DB.prepare("INSERT INTO source_health(source_id,status,attempted_at,succeeded_at) VALUES(?,'ready',?,?) ON CONFLICT(source_id) DO UPDATE SET status='ready',attempted_at=excluded.attempted_at,succeeded_at=excluded.succeeded_at,error_code=NULL,error_message=NULL").bind(row.id,now,now).run();ctx.waitUntil(source79Snapshot(row.id,payload,env).catch(()=>{}));}else{await source79Success(row.id,payload,env);}{const lbJob=syncSourceLeaderboardCharts107(row.id,payload.scores,now,env).catch(()=>{});if(isEdgeCtx)ctx.waitUntil(lbJob);else await lbJob;}await setActiveSourceAndSyncSample(user,row.id,env).catch(()=>{});const completedTodos=await reconcileTodosAfterSync(user,payload.scores,env);const completedChallenges=typeof reconcileChallengesAfterSync==='function'?await reconcileChallengesAfterSync(user,payload.recents,row.id,env,{source:{provider,mode:cleanCreds.mode},payload}):[];const freshPrefRow=await env.DB.prepare('SELECT preferences FROM sources WHERE id=? AND user_id=?').bind(row.id,user.id).first();return {...payload,provider,mode:cleanCreds.mode,sourceId:row.id,completedTodos,completedChallenges,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(freshPrefRow||row,payload.scores)};}
 async function ownedSource(id,user,env){const row=await env.DB.prepare('SELECT * FROM sources WHERE id=? AND user_id=?').bind(id,user.id).first();if(!row)throw new AppError('找不到该账号的数据源',404,'NOT_FOUND');return row;}
 function compactStoredCharacters137(entries,player){
  return normalizeOwnedCharacters137(entries,player).map(({equipped,...c})=>{
@@ -812,10 +812,13 @@ async function handleSourceCharacters137(request,source,user,env){
  const isLxns=source.provider==='lxns';
  const syncable=isLxns&&source.mode!=='developer';
  let payload=JSON.parse(source.payload||'{}');
- // Native JSON, DeepChuni Direct Sync & Private Card (RinNET / ShiroNet) imports carry per-character real levels; keep all valid entries!
+ // Native JSON, DeepChuni Direct Sync & Private Card (RinNET / ShiroNet) imports carry per-character real levels; merge with account-wide character vault!
  if(source.mode==='prod-snapshot'||source.provider==='json'||source.provider==='direct'||isPrivateCardProvider(source.provider)){
   if(method==='POST')throw new AppError(source.provider==='direct'?'DeepChuni 直连角色等级由本机同步器或书签脚本直接推送，重新运行一次直连同步即可刷新全角色真实等级。':isPrivateCardProvider(source.provider)?'私服卡号角色等级随卡号同步一并读取，点击档案「同步」即可刷新全部角色真实等级。':'JSON 档案角色由导入文件直接提供，重新导入含 userCharacterList 的导出即可更新。',400,'UNSUPPORTED_PROVIDER');
-  const list=enrichOwnedCharacters137(payload.characters||[],payload.player);
+  const loaded=typeof loadUserOwnedCharacters==='function'
+   ?await loadUserOwnedCharacters(env,user.id,{activePlayer:payload.player,extraEntries:payload.characters||[]})
+   :{entries:payload.characters||[],vaultCount:0};
+  const list=enrichOwnedCharacters137(loaded.entries,payload.player);
   const status=list.length>1?'ready':(list.length===1?'equipped_only':'empty');
   return json({characters:list,status,readAt:payload.meta?.charactersReadAt||payload.meta?.readAt||null,provider:source.provider,syncable:false,crawlHint:false,lxnsEquippedOnly:false});
  }
@@ -847,6 +850,21 @@ async function handleSourceCharacters137(request,source,user,env){
    const summaryMeta=await sourceSummaryMetaWithRating108(source.provider,source.mode,source.friend_code,payload,pref,env);
    await env.DB.prepare('UPDATE sources SET payload=?,summary_meta=? WHERE id=? AND user_id=?').bind(nextText,summaryMeta,source.id,user.id).run();
   }catch{}
+ }
+ const loadedVault=typeof loadUserOwnedCharacters==='function'
+  ?await loadUserOwnedCharacters(env,user.id,{activePlayer:payload.player})
+  :{entries:[],vaultCount:0};
+ if(loadedVault.vaultCount>0){
+  const mergedList=enrichOwnedCharacters137(loadedVault.entries,payload.player);
+  return json({
+   characters:mergedList,
+   status:mergedList.length>1?'ready':(mergedList.length===1?'equipped_only':'empty'),
+   readAt:payload.meta?.charactersReadAt||payload.meta?.readAt||null,
+   provider:source.provider,
+   syncable,
+   crawlHint:false,
+   lxnsEquippedOnly:false
+  });
  }
  const list=enrichOwnedCharacters137([],payload.player);
  return json({
@@ -1147,8 +1165,12 @@ async function importFileData(request,env){
    }
   }
   if(impTrophies.length||Object.keys(impOutfit).length){
-   await persistRinnetExtras(id,user,{_rinnetTrophies:impTrophies,...(Object.keys(impOutfit).length?{penguin:{outfit:impOutfit,source:'json'}}:{})},env).catch(()=>{});
+   await persistRinnetExtras(id,user,{...payload,_rinnetTrophies:impTrophies,...(Object.keys(impOutfit).length?{penguin:{outfit:impOutfit,source:'json'}}:{})},env).catch(()=>{});
+  }else if(typeof syncSourceToUserCollections==='function'){
+   await syncSourceToUserCollections(env,user.id,{provider,mode:provider},payload,{now}).catch(()=>{});
   }
+ }else if(typeof syncSourceToUserCollections==='function'){
+  await syncSourceToUserCollections(env,user.id,{provider,mode:provider},payload,{now}).catch(()=>{});
  }
  await syncSourceLeaderboardCharts107(id,merged,now,env).catch(()=>{});
  await setActiveSourceAndSyncSample(user,id,env).catch(()=>{});
@@ -3406,13 +3428,14 @@ self.addEventListener('fetch',e=>{
  if(path==='/api/account/visit'&&method==='POST'){const user=await session(request,env);await recordVisit97(user,env,false);return json({ok:true});}
  if(path==='/api/session'){
   const user=await session(request,env,false);
-  const [,sources,manualScores,lxnsIdRow,profileCard,qqLinks]=await Promise.all([
+  const [,sources,manualScores,lxnsIdRow,profileCard,qqLinks,vault]=await Promise.all([
    recordVisit97(user,env,true),
    user?listSources(user,env,ctx):Promise.resolve([]),
    manualScoresFor(user,env),
    user?env.DB.prepare("SELECT 1 FROM identities WHERE provider='lxns' AND user_id=?").bind(user.id).first():Promise.resolve(null),
    user?readUserProfileCard236(user.id,env):Promise.resolve(null),
-   user?qqLiveLinks(env,user.id,user.preferences).catch(()=>null):Promise.resolve(null)
+   user?qqLiveLinks(env,user.id,user.preferences).catch(()=>null):Promise.resolve(null),
+   user&&typeof getUserVaultSessionSummary==='function'?getUserVaultSessionSummary(env,user.id):Promise.resolve(null)
   ]);
   if(user)user.qq_bot={linked:!!qqLinks?.total,qqs:qqLinks?.qqs||[]};
   const quickSyncSourceId=sources.find(s=>s.quickSyncPriority)?.id||null;
@@ -3420,7 +3443,14 @@ self.addEventListener('fetch',e=>{
   if(user)user.admin_access=isBoundAdmin222(user,env);
   const activityEconomy=typeof isActivityEconomyEnabled==='function'&&isActivityEconomyEnabled(env);
   const devEconomy=activityEconomy&&typeof getUserDevEconomy==='function'?await getUserDevEconomy(user?.id||null,env).catch(()=>null):null;
-  return json({user,sources,quickSyncSourceId,activeSourceId,manualScores,profileCard,activityEconomy,...(devEconomy?{devEconomy}:{}),oauthReady:lxns79Ready(env),lxnsLoginReady:lxns79Ready(env),lxnsLookupReady:!!env.LXNS_DEVELOPER_TOKEN,lxnsLinked:!!lxnsIdRow,passwordLoginEnabled:user?user.password_login_enabled!==0:false,fishOAuthReady:fishOAuthReady(env),qqReady:!!(env.QQ_CLIENT_ID&&env.QQ_CLIENT_SECRET),qqVerifiedLogin:!!(user?.qq_verified)});
+  return json({user,sources,quickSyncSourceId,activeSourceId,manualScores,profileCard,activityEconomy,...(devEconomy?{devEconomy}:{}),...(vault?{vault}:{}),oauthReady:lxns79Ready(env),lxnsLoginReady:lxns79Ready(env),lxnsLookupReady:!!env.LXNS_DEVELOPER_TOKEN,lxnsLinked:!!lxnsIdRow,passwordLoginEnabled:user?user.password_login_enabled!==0:false,fishOAuthReady:fishOAuthReady(env),qqReady:!!(env.QQ_CLIENT_ID&&env.QQ_CLIENT_SECRET),qqVerifiedLogin:!!(user?.qq_verified)});
+ }
+ if(path==='/api/account/trophies'||path==='/api/account/characters'||path==='/api/account/collections'||path==='/api/account/cosmetics'){
+  const user=await session(request,env);
+  if(typeof handleAccountCollectionsRoute==='function'){
+   const res=await handleAccountCollectionsRoute(request,env,u,user);
+   if(res)return res;
+  }
  }
  if(path==='/api/account/profile-card'){
   const user=await session(request,env);
@@ -3718,7 +3748,7 @@ self.addEventListener('fetch',e=>{
   if(action==='recents'&&method==='GET'){const {page,limit,q,songIds}=parsePlaylogQueryParams(u);return json(await querySourcePlaylogs(env,{userId:user.id,sourceRows:[source],page,limit,q,songIds}),200,{'Cache-Control':'private, no-store'});}
   if(action==='trophies'&&(method==='GET'||method==='PUT'))return sourceTrophyInventory109(request,source,env);
   if(action==='characters'&&(method==='GET'||method==='POST'))return handleSourceCharacters137(request,source,user,env);
-  if(method==='DELETE'&&!action){if(typeof archiveSourceSnapshots238==='function')await archiveSourceSnapshots238(user.id,source.id,source.provider,env);await env.DB.prepare('DELETE FROM source_playlogs WHERE source_id=?').bind(source.id).run().catch(()=>{});await env.DB.batch([annualForgetSource(env,source.id),env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=?').bind(source.id,user.id)]);const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return json({ok:true});}
+  if(method==='DELETE'&&!action){if(typeof preserveSourceCollectionsBeforeDelete==='function')await preserveSourceCollectionsBeforeDelete(env,user.id,source);if(typeof archiveSourceSnapshots238==='function')await archiveSourceSnapshots238(user.id,source.id,source.provider,env);await env.DB.prepare('DELETE FROM source_playlogs WHERE source_id=?').bind(source.id).run().catch(()=>{});await env.DB.batch([annualForgetSource(env,source.id),env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=?').bind(source.id,user.id)]);const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return json({ok:true});}
   // A character sync rewrites the payload without a new synced_at, so its own time is part of the tag.
   if(method==='GET'&&!action){const pSig=prefSig108(source.preferences),scoreRev=(()=>{try{return Number(JSON.parse(source.preferences||'{}')._scoreRevision)||0;}catch{return 0;}})(),charsAt=(/"charactersReadAt":"([^"]*)"/.exec(source.payload||'')?.[1]||'').replace(/\D/g,''),etag=`"src-${source.id}-${source.synced_at}-${charsAt}-${scoreRev}-${source.source_tag||'cn_arcade'}-${Number(source.sample_opted_out||0)}-${pSig}-t300"`;if((request.headers.get('If-None-Match')||'').includes(etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'}});const rawPay=JSON.parse(source.payload),sv=sourceScoreView(source,rawPay?.scores);if(rawPay?.player&&typeof reconcileTrophyWithCatalog299==='function'){if(rawPay.player.trophy)rawPay.player.trophy=reconcileTrophyWithCatalog299(rawPay.player.trophy,rawPay.scores);if(rawPay.player.trophySub1)rawPay.player.trophySub1=reconcileTrophyWithCatalog299(rawPay.player.trophySub1,rawPay.scores);if(rawPay.player.trophySub2)rawPay.player.trophySub2=reconcileTrophyWithCatalog299(rawPay.player.trophySub2,rawPay.scores);}return json({...rawPay,provider:source.provider,mode:source.mode,sourceId:source.id,sourceTag:source.source_tag||'cn_arcade',sampleEligible:Boolean(sourceSampleEligible(source.provider,source.mode,null,source.source_tag||'cn_arcade')),sampleOptedOut:Boolean(source.sample_opted_out),prefSig:pSig,...sv},200,{'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'});}
   if(action==='tag'&&method==='PATCH'){
@@ -3750,7 +3780,7 @@ self.addEventListener('fetch',e=>{
     const savedPreferences=await persistProfilePreferences(source,user,env,nextVisible);
     return json({preferences:savedPreferences,prefSig:prefSig108(savedPreferences)});
    }
-   const payload=JSON.parse(source.payload),boards=['none','silver','gold','platina','rainbow','kiwami'];const syncedBoard=syncedAccountBoard({provider:source.provider,player:payload?.player});let maxBoard=syncedBoard||normalizePossessionBoard108(payload?.player?.rating_possession);if(['lxns','fish','direct','rinnet','shironet','munet'].includes(source.provider)){const boardCheck=await computeUserEarnedBoard259(env,user,source,payload);if(boardCheck.earned){const earned=normalizePossessionBoard108(boardCheck.earned),curBoard=normalizePossessionBoard108(maxBoard);const curIdx=Math.max(0,boards.indexOf(curBoard)),earnedIdx=Math.max(0,boards.indexOf(earned));maxBoard=earned==='kiwami'?earned:(syncedBoard?(boards[Math.max(curIdx,earnedIdx)]||'none'):(boards[curIdx<=0?earnedIdx:Math.min(curIdx,earnedIdx)]||'none'));}}const max=Math.max(0,boards.indexOf(maxBoard));
+   const payload=JSON.parse(source.payload),boards=['none','silver','gold','platina','rainbow','kiwami'];const syncedBoard=syncedAccountBoard({provider:source.provider,player:payload?.player});let maxBoard=syncedBoard||normalizePossessionBoard108(payload?.player?.rating_possession);if(['lxns','fish','direct','rinnet','shironet','munet'].includes(source.provider)){const boardCheck=await computeUserEarnedBoard259(env,user,source,payload);if(boardCheck.earned){const earned=normalizePossessionBoard108(boardCheck.earned),curBoard=normalizePossessionBoard108(maxBoard);const curIdx=Math.max(0,boards.indexOf(curBoard)),earnedIdx=Math.max(0,boards.indexOf(earned));maxBoard=earned==='kiwami'?earned:(syncedBoard?(boards[Math.max(curIdx,earnedIdx)]||'none'):(boards[curIdx<=0?earnedIdx:Math.min(curIdx,earnedIdx)]||'none'));}}const vaultMeta421=typeof readUserCollectionMeta==='function'?await readUserCollectionMeta(env,user.id):null;if(vaultMeta421?.maxEarnedBoard&&typeof maxBoardRankName==='function'){maxBoard=maxBoardRankName(maxBoard,vaultMeta421.maxEarnedBoard);}const max=Math.max(0,boards.indexOf(maxBoard));
    // Never block a title/avatar/lock-list save because the client still holds a stale
    // (pre-07:00) catalog and sends a higher board than the data currently proves.
    // Missing board = keep the stored one; a board above the verified cap is clamped down.
@@ -3819,6 +3849,10 @@ self.addEventListener('fetch',e=>{
      await env.DB.prepare('UPDATE sources SET summary_meta=? WHERE id=? AND user_id=?').bind(JSON.stringify(nextSummary),source.id,user.id).run();
     }catch{}
    }
+   if(typeof propagateUserCosmeticsToSources==='function'){
+    const explicitCosmeticKeys=USER_COSMETIC_PROPAGATE_KEYS.filter(k=>Object.hasOwn(pref,k)||(k==='boardManual'&&Object.hasOwn(pref,'board'))||(k==='trophyDisplay'&&Object.hasOwn(pref,'trophyId'))||(k==='trophySub1Display'&&Object.hasOwn(pref,'trophySub1Id'))||(k==='trophySub2Display'&&Object.hasOwn(pref,'trophySub2Id'))||(k==='avatarData'&&Object.hasOwn(pref,'avatar')&&pref.avatar!=='custom-penguin-244'));
+    if(explicitCosmeticKeys.length)await propagateUserCosmeticsToSources(env,user.id,source.id,savedPreferences,explicitCosmeticKeys);
+   }
    // Leaderboards only change at their scheduled refresh; profile edits show up in the next round.
    return json({preferences:savedPreferences,prefSig:prefSig108(savedPreferences)});}
   if(action==='verify-board'&&method==='POST'){
@@ -3833,6 +3867,11 @@ self.addEventListener('fetch',e=>{
     if(earned){
      const earnedBoard=normalizePossessionBoard108(earned),curIdx=Math.max(0,boards.indexOf(normalizePossessionBoard108(cur))),earnedIdx=Math.max(0,boards.indexOf(earnedBoard));
      board=earnedBoard==='kiwami'?earnedBoard:(syncedBoard?(boards[Math.max(curIdx,earnedIdx)]||'none'):(boards[curIdx<=0?earnedIdx:Math.min(curIdx,earnedIdx)]||'none'));
+    }
+    const vaultMetaV=typeof readUserCollectionMeta==='function'?await readUserCollectionMeta(env,user.id):null;
+    if(vaultMetaV?.maxEarnedBoard&&typeof maxBoardRankName==='function'){board=maxBoardRankName(board,vaultMetaV.maxEarnedBoard);}
+    if((earned||syncedBoard)&&typeof recordUserCollectionMeta==='function'){
+     await recordUserCollectionMeta(env,user.id,{earnedBoard:board}).catch(()=>{});
     }
     let summary={};try{summary=JSON.parse(source.summary_meta||'{}');}catch{}
     // Unknown (partial data) must not overwrite an existing verified board with "none".

@@ -360,13 +360,14 @@ async function ensureTrophyGuide158(){
 
 const cloudOwnedTrophyCache168=new Map();
 async function ensureCloudOwnedTrophies168(){
- const sid=typeof siteUser!=='undefined'&&siteUser&&typeof current==='object'&&current?.sourceId?String(current.sourceId):'';
- if(!sid)return null;
- if(cloudOwnedTrophyCache168.has(sid))return cloudOwnedTrophyCache168.get(sid);
+ const uid=typeof siteUser!=='undefined'&&siteUser?.id?String(siteUser.id):'';
+ if(!uid)return null;
+ const ck=uid+':'+(typeof current==='object'&&current?.time?current.time:0);
+ if(cloudOwnedTrophyCache168.has(ck))return cloudOwnedTrophyCache168.get(ck);
  try{
-  const res=await api('/api/sources/'+encodeURIComponent(sid)+'/trophies');
+  const res=await api('/api/account/trophies');
   const list=Array.isArray(res?.trophies)?res.trophies:[];
-  cloudOwnedTrophyCache168.set(sid,list);
+  cloudOwnedTrophyCache168.set(ck,list);
   return list;
  }catch{
   return null;

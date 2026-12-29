@@ -1,3 +1,19 @@
+# v421 · 账号级永久收藏品库打通与免切源换装
+
+2026-12-29，基于 v420。
+
+- 变更：
+  - **账号级永久收藏品库（不再按数据源隔离，删源永久保留）**：新增 D1/SQLite 迁移 `drizzle/0024_user_collections.sql` 及核心模块 `src/user-collections-server.js`（含幂等运行时 `ensureUserCollectionsSchema`），建立 `user_trophies`（游戏称号）、`user_characters`（角色与最高 RANK）、`user_collection_meta`（直连名牌/地图图标/系统语音、历史最高已验证底板、历史最高段位标识与统一佩戴外观）三张账号级表，彻底脱离 `sources(id)` 级联删除。
+  - **自动回填与增量合并**：首次读取自动懒回填该账号全量历史 `source_trophies109` 与各源角色/直连收藏品；直连、RinNET/ShiroNet/MuNET、JSON 导入与落雪/水鱼同步均自动增量归档（角色取历史最高 RANK）；删除任意或全部数据源前自动将所有称号、角色、名牌/图标/语音、最高底板、段位标识与已佩戴外观沉淀入账号库，不再丢失。
+  - **免切源换装与跨源同步**：新增账号级接口 `GET/PUT /api/account/trophies`、`GET /api/account/characters`、`GET /api/account/collections`、`PATCH /api/account/cosmetics`，同时打通既有 `/api/sources/:id/trophies`、`/api/sources/:id/characters`、`/api/v1/me/trophies`、`/api/v1/me/characters`、资料卡称号选择器、称号图鉴、年度报告与「我的角色」。在任意数据源下更换称号、头像/企鹅头像、底板、段位标识或主页企鹅开关时，不再需要切换数据源，保存后自动同步至账号外观库与全部已绑定数据源（同时保留各源独立的曲库/定数版本、未解禁谱面与显示名设置）。
+- 验证：
+  - 新增全流程 E2E 回归 `tests/user-collections-unified.mjs`（覆盖跨源称号/角色打通、在落雪源免切源佩戴直连称号与虹底并同步回其他源、删除直连源后全藏品/底板/段位永久保留、桌面 `1440×900` & 移动 `390×844` 资料卡与我的角色验收，以及删光所有数据源后的 0 源藏品读写与 `/api/account/cosmetics`）。
+  - 通过三端构建校验（`build.mjs`、`build-cloudflare.mjs`、`package-selfhost.mjs`、`verify-release.mjs`）、`dx:doctor`、`debt-check.mjs`、`first-load-budget.mjs` 及 12 项关联回归测试（`lxns-character-browser`、`official-plate-colors-browser`、`triple-trophy-home-penguin-browser`、`direct-sync-push`、`open-api`、`accounts`、`accounts-extra`、`import45`、`dev-site-parity`、`penguin-avatar-tierlist-rinnet-browser`、`client-compaction`）。
+- 部署：
+  - 合入 `main` 后由 `Auto Deploy Production` 自动部署至 Cloudflare Workers 与渲染服务；新表与索引既写入 `drizzle/0024_user_collections.sql`，亦由 `ensureUserCollectionsSchema` 首次访问幂等建表并按需懒回填，无需手动迁移。
+- 已知限制：
+  - 单纯使用落雪/水鱼且从未同步过直连/私服/JSON 完整角色名单的账号，「我的角色」仍仅显示当前装备角色（因落雪接口不返回未装备角色的真实等级）；一旦任一支持全角色同步的来源同步过，全角色库即永久打通并在落雪/水鱼/删源后持续可见。
+
 # v420 · 永久最近游玩历史、课题时间边界与待打 B30/N20 筛选
 
 2026-12-29，基于 v419。

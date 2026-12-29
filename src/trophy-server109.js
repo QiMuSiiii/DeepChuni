@@ -91,6 +91,9 @@ function reconcileTrophyWithCatalog299(t,scores=null){
  return t;
 }
 async function sourceOwnedTrophies109(source,payload,env){
+ if(source?.user_id&&typeof loadUserOwnedTrophies==='function'){
+  return loadUserOwnedTrophies(env,source.user_id,{currentSource:source,currentPayload:payload});
+ }
  const inventory=await env.DB.prepare('SELECT trophy FROM source_trophies109 WHERE source_id=?').bind(source.id).all();
  const p=payload.player||{},scores=Array.isArray(payload?.scores)?payload.scores:null;
  const cache=ensureOwnedTrophyCatalogCache299();
@@ -132,5 +135,8 @@ async function sourceTrophyInventory109(request,source,env){
   SELECT ?,json_extract(value,'$.id'),value FROM json_each(?) WHERE 1
   ON CONFLICT(source_id,trophy_id) DO UPDATE SET trophy=excluded.trophy`)
   .bind(source.id,JSON.stringify(titles)).run();
+ if(source?.user_id&&typeof upsertUserTrophies==='function'){
+  await upsertUserTrophies(env,source.user_id,titles,{scores:payload.scores});
+ }
  return json({trophies:await sourceOwnedTrophies109(source,payload,env),imported:titles.length});
 }

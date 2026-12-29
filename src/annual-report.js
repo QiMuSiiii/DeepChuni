@@ -759,12 +759,14 @@ function bindOwnedTrophies(){
    if(added){render();if(dialog?.open)schedule();}
   }).catch(()=>{});
  }
- if(!sid)return;
- if(!trophyRequests.has(sid)){
-  trophyRequests.set(sid,api('/api/sources/'+encodeURIComponent(sid)+'/trophies').then(titleList109).catch(()=>{trophyRequests.delete(sid);return [];}));
+ const reqKey=siteUser?.id?('u:'+siteUser.id):sid;
+ if(!reqKey)return;
+ if(!trophyRequests.has(reqKey)){
+  const url=siteUser?.id?'/api/account/trophies':('/api/sources/'+encodeURIComponent(sid)+'/trophies');
+  trophyRequests.set(reqKey,api(url).then(titleList109).catch(()=>{trophyRequests.delete(reqKey);return [];}));
  }
- trophyRequests.get(sid).then(entries=>{
-  if(!list.isConnected||sid!==current?.sourceId||!entries.length)return;
+ trophyRequests.get(reqKey).then(entries=>{
+  if(!list.isConnected||!entries.length)return;
   add(entries);render();
  });
 }

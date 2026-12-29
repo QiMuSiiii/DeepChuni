@@ -181,26 +181,25 @@ function ensureOpLocksResetOnce(){
  }catch{}
 }
 function effectiveUnlockedBoard108(account=current){
- const upstream=unlockedBoard(account?.player);
- if(!account||account.empty||isDemo(account))return upstream;
+ const upstream=unlockedBoard(account?.player),bo=POSSESSION_BOARD_ORDER127,hi=(a,b)=>bo[Math.max(bo.indexOf(a),bo.indexOf(b))]||a;
+ if(!account||isDemo(account))return upstream;
+ const vB=siteUser?session79?.vault?.maxEarnedBoard||'none':'none';
+ if(account.empty)return hi(upstream,vB);
  const syncedBoard=typeof syncedAccountBoard==='function'?syncedAccountBoard(account):null;
  const useQ=libraryRegion!=='cn'&&queryCatalog?.meta?.queryKey===libraryRegion+':'+constantVersion;
- if((libraryRegion!=='cn'&&!useQ)||typeof computeEarnedPossessionBoard108!=='function'||(!useQ&&(!Array.isArray(rows)||!rows.length)))return syncedBoard||upstream;
+ if((libraryRegion!=='cn'&&!useQ)||typeof computeEarnedPossessionBoard108!=='function'||(!useQ&&(!Array.isArray(rows)||!rows.length)))return hi(syncedBoard||upstream,vB);
  const pref=account.preferences||{};
  const cacheKey=[account.key,libraryRegion,constantVersion,account.time,account.scores?.length,account.scoreRevision,manualScores?.length||0,useQ?(queryCatalog.songs?.length||0):(baseCatalog||catalog)?.songs?.length||0,
-  account.boardVerified259||'',syncedBoard||'',typeof effectiveScoresStamp105==='function'?effectiveScoresStamp105():'',
+  account.boardVerified259||'',syncedBoard||'',vB,typeof effectiveScoresStamp105==='function'?effectiveScoresStamp105():'',
   JSON.stringify(pref.opExcludedSongs||[]),JSON.stringify(pref.opExcludedCharts||[]),
   JSON.stringify(pref.opUnlockedSongs||[]),JSON.stringify(pref.opUnlockedCharts||[])].join('|');
  if(boardVerifyCache108.key===cacheKey)return boardVerifyCache108.value;
- // The CN board is about the current game: older constants picked for browsing do not change it.
  const cnRows=()=>catalog===(baseCatalog||catalog)?rows:rowsForCharts(chartsForCatalog(baseCatalog),effectiveScores(account.scores||[],account),pref,baseCatalog.meta?.version,baseCatalog);
  const boardRows=useQ?rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(account.scores||[],account),{},queryCatalog?.meta?.version,queryCatalog):cnRows();
- if(!Array.isArray(boardRows)||!boardRows.length)return syncedBoard||upstream;
+ if(!Array.isArray(boardRows)||!boardRows.length)return hi(syncedBoard||upstream,vB);
  const scope=ratingScope(libraryRegion,useQ?constantVersion:defaultConstantVersion('cn')),op=calculateOP(boardRows,true),rt=profileRating(boardRows,scope.version,scope.newVersions)?.value;
  const earned=computeEarnedPossessionBoard108(boardRows,op?.pct,rt,libraryRegion);
- const result=syncedBoard
-  ?(POSSESSION_BOARD_ORDER127[Math.max(POSSESSION_BOARD_ORDER127.indexOf(syncedBoard),POSSESSION_BOARD_ORDER127.indexOf(earned))]||syncedBoard)
-  :resolveDisplayedBoard(upstream,earned,{partial:!!account.partial,verified:account.boardVerified259});
+ const result=hi(syncedBoard?hi(syncedBoard,earned):resolveDisplayedBoard(upstream,earned,{partial:!!account.partial,verified:account.boardVerified259}),vB);
  boardVerifyCache108={key:cacheKey,value:result};
  return result;
 }
@@ -234,7 +233,7 @@ function sidebarFriendCodeText(a,prefObj=null){
  const pr=prefObj||preferences();
  return pr?.hideFriendCode!==false?'好友码 ••••••':'好友码 '+(a.player?.friend_code||'未提供');
 }
-async function persistPreferences(p){const account=current;if(account.sourceId){const response=await api('/api/sources/'+account.sourceId+'/preferences',{method:'PATCH',body:JSON.stringify(p)});p=response.preferences;if(response.prefSig)account.prefSig=response.prefSig;const cs=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(account.sourceId)):null;if(cs){if(response.prefSig)cs.prefSig=response.prefSig;cs.trophyId=p.trophyId??null;cs.board=p.board||cs.board;cs.avatar=p.avatar||cs.avatar;cs.displayName=p.displayName||null;}if(window.idbCache105)await window.idbCache105.invalidateSource(account.sourceId);}if(current!==account)throw Error('玩家档案已切换，请重新打开编辑');localPreferences(p);$('#playerName').textContent=profilePlayerName();$('#playerCode').textContent=sidebarFriendCodeText(current,p);renderHome();$('#avatar').src=avatarHeadURL(p);syncPartnerFromProfile(p);}
+async function persistPreferences(p){const a=current;if(a.sourceId){const r=await api('/api/sources/'+a.sourceId+'/preferences',{method:'PATCH',body:JSON.stringify(p)});p=r.preferences;if(r.prefSig)a.prefSig=r.prefSig;for(const cs of (Array.isArray(cloudSources)?cloudSources:[])){if(String(cs.id)===String(a.sourceId)){if(r.prefSig)cs.prefSig=r.prefSig;cs.displayName=p.displayName||null;}cs.trophyId=p.trophyId??null;cs.board=p.board||cs.board;cs.avatar=p.avatar||cs.avatar;window.idbCache105?.invalidateSource(cs.id);}if(!cloudSources?.length)await window.idbCache105?.invalidateSource(a.sourceId);}else if(siteUser&&!isDemo(a)){const r=await api('/api/account/cosmetics',{method:'PATCH',body:JSON.stringify(p)});if(r?.preferences)p={...p,...r.preferences};}if(current!==a)throw Error('玩家档案已切换，请重新打开编辑');localPreferences(p);$('#playerName').textContent=profilePlayerName();$('#playerCode').textContent=sidebarFriendCodeText(current,p);renderHome();$('#avatar').src=avatarHeadURL(p);syncPartnerFromProfile(p);}
 function demoChoice(id){if(siteUser||!personalDemoPresets().some(d=>d.id===id))return;activate(demoAccount(id));toast('演示档案：'+resolvePersonalDemoPreset(id).name);}
 function renderDemoControls(){let root=$('#guestDemoTools');if(!root){$('.tabs')?.insertAdjacentHTML('afterend','<div id="guestDemoTools" class="guest-demo-tools" hidden></div>');root=$('#guestDemoTools')}if(!root)return;root.hidden=!!siteUser;if(siteUser)return;const selected=resolvePersonalDemoPreset(current?.demoId);
  const control=$('#guestDemoPreset');
@@ -1306,31 +1305,26 @@ function profileBoundSourcesHTML(){
  return `<section class="profile-bound-section" id="profileBoundInfo"><div class="profile-bound-head"><strong>已绑定数据源（点击直接切换）</strong><small>${cloudSources.length} 个档案</small></div><div class="profile-bound-list">${listHTML}</div>${selectHTML}<div class="pb226-foot-acts"><button type="button" class="btn small gold" id="profileQuickBindNew226">＋ 绑定新数据源</button><button type="button" class="btn small" id="profileGoBind">管理全部数据源</button></div></section>`;
 }
 async function downloadUserAvatar107(draftPref){
- const safeBase=String(profilePlayerName()||'avatar').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,32)||'avatar';
- const extOf=type=>({'image/png':'png','image/webp':'webp','image/jpeg':'jpg'})[type]||'png';
- const trigger=(href,filename)=>{const a=document.createElement('a');a.href=href;a.download=filename;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();};
+ const base=String(profilePlayerName()||'avatar').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,32)||'avatar';
+ const ext=t=>({'image/png':'png','image/webp':'webp','image/jpeg':'jpg'})[t]||'png';
+ const dl=(href,name)=>{const a=document.createElement('a');a.href=href;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();};
  try{
-  if(draftPref?.avatarData&&/^data:image\/(webp|png|jpeg);base64,/.test(draftPref.avatarData)){
-   const m=draftPref.avatarData.match(/^data:(image\/(?:webp|png|jpeg));base64,(.+)$/);
-   const bin=atob(m[2]),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
-   const blob=new Blob([arr],{type:m[1]}),url=URL.createObjectURL(blob);
-   trigger(url,`DeepChuni_${safeBase}_avatar.${extOf(m[1])}`);
-   setTimeout(()=>URL.revokeObjectURL(url),4000);
-   toast('头像已开始保存');
-   return;
+  const ad=draftPref?.avatarData;
+  if(ad&&/^data:image\/(webp|png|jpeg);base64,/.test(ad)){
+   const m=ad.match(/^data:(image\/(?:webp|png|jpeg));base64,(.+)$/),bin=atob(m[2]),arr=new Uint8Array(bin.length);
+   for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+   const url=URL.createObjectURL(new Blob([arr],{type:m[1]}));
+   dl(url,`DeepChuni_${base}_avatar.${ext(m[1])}`);setTimeout(()=>URL.revokeObjectURL(url),4000);
+   return toast('头像已开始保存');
   }
-  const src=avatarURL(draftPref||preferences());
-  const res=await fetch(src);
+  const res=await fetch(avatarURL(draftPref||preferences()));
   if(!res.ok)throw Error('头像读取失败');
-  const blob=await res.blob(),url=URL.createObjectURL(blob);
-  const avatarId=String(draftPref?.avatar||'avatar').replace(/[^a-zA-Z0-9_-]/g,'');
-  trigger(url,`DeepChuni_${safeBase}_${avatarId}.${extOf(blob.type)}`);
-  setTimeout(()=>URL.revokeObjectURL(url),4000);
+  const blob=await res.blob(),url=URL.createObjectURL(blob),aid=String(draftPref?.avatar||'avatar').replace(/[^a-zA-Z0-9_-]/g,'');
+  dl(url,`DeepChuni_${base}_${aid}.${ext(blob.type)}`);setTimeout(()=>URL.revokeObjectURL(url),4000);
   toast('头像已开始保存');
  }catch{
-  const fallbackId=draftPref?.avatar||'avatar-blue-whale-reference';
-  trigger(themeURL(fallbackId)+'&download=1',`${fallbackId}.png`);
-  toast('已发起头像下载');
+  const fb=draftPref?.avatar||'avatar-blue-whale-reference';
+  dl(themeURL(fb)+'&download=1',`${fb}.png`);toast('已发起头像下载');
  }
 }
 let achievedTrophiesCache300={key:'',list:null};
@@ -1344,7 +1338,7 @@ function achievedProfileTrophies300(){
 }
 function profileEditor(){const initDevEq=siteUser&&!isDemo(current)&&typeof activityEconomyOn==='function'&&activityEconomyOn()?session79?.devEconomy?.equipped:null;const initSiteIds=[initDevEq?.site_trophy?.id||null,initDevEq?.site_trophy_sub1?.id||null,initDevEq?.site_trophy_sub2?.id||null];const initSiteDisplays=[initDevEq?.site_trophy||null,initDevEq?.site_trophy_sub1||null,initDevEq?.site_trophy_sub2||null];settingsDraft={...preferences(),siteTrophySlots:[...initSiteIds],siteTrophyDisplays:[...initSiteDisplays]};editorImage=null;const unlocked=effectiveUnlockedBoard108(current),equippedSlots297=typeof resolveCombinedTrophySlots==='function'?resolveCombinedTrophySlots(trophyData,settingsDraft,current.player,initDevEq):(typeof selectedTrophySlots297==='function'?selectedTrophySlots297(trophyData,settingsDraft,current.player):[selectedTrophy109(trophyData,settingsDraft,current.player),null,null]),equipped=equippedSlots297[0],available=achievedProfileTrophies300(),availIds300=new Set(available.map(item=>Number(item.id)));for(const t of normalizeOwnedTrophies109([...(typeof selectedTrophySlots297==='function'?selectedTrophySlots297(trophyData,settingsDraft,current.player):[]),current.player?.trophy,current.player?.trophySub1,current.player?.trophySub2,...titleList109(current.player)],trophyData))if(!availIds300.has(Number(t.id))){availIds300.add(Number(t.id));available.push(t);}const allBoardKeys=['none','silver','gold','platina','rainbow','kiwami'],unlockedList=allowedBoards(unlocked),boardReqs={none:'无底板',silver:'银底',gold:'金底',platina:'白金底',rainbow:'虹底',kiwami:'虹极底'},activeTrophies297=equippedSlots297.filter(item=>item&&item.name);const ceNames120=typeof CLASS_EMBLEM_NAMES120!=='undefined'?CLASS_EMBLEM_NAMES120:['无','CLASS Ⅰ','CLASS Ⅱ','CLASS Ⅲ','CLASS Ⅳ','CLASS Ⅴ','CLASS ∞'];const ceChoiceVal120=f=>{const v=settingsDraft.classEmblem?.[f];return v===undefined||v===null||v===''||v==='auto'?'auto':String(v);};
 // What this player owns: from the source in use, or the best of the other bound sources when that one does not say. Unknown locks nothing.
-const ceSynced120=playerClassEmblem120(current.player),ceKnown120=ceSynced120.base||ceSynced120.medal?[ceSynced120]:cloudSources.map(s=>playerClassEmblem120(s.player)).filter(e=>e.base||e.medal);
+const ceSynced120=playerClassEmblem120(current.player),ceV=siteUser?session79?.vault:null,ceKnown120=[ceSynced120,...cloudSources.map(s=>playerClassEmblem120(s.player)),...(ceV?[{base:ceV.maxClassBase||0,medal:ceV.maxClassMedal||0}]:[])].filter(e=>e.base||e.medal);
 const ceOwned120=ceKnown120.length?{base:Math.max(...ceKnown120.map(e=>e.base)),medal:Math.max(...ceKnown120.map(e=>e.medal))}:null;
 const ceButton120=(f,label,v,content,locked=false)=>`<button type="button" class="pe238-ce-choice" data-ce-field="${f}" value="${v}" aria-pressed="${ceChoiceVal120(f)===v}"${/^[1-6]$/.test(v)?` aria-label="${label} ${esc(ceNames120[v])}"`:''}${locked?' disabled':''}>${content}</button>`;
 const cePicker120=(f,label)=>`<div class="pe238-ce" role="group" aria-label="${label}"><b>${label}</b>${ceButton120(f,label,'auto','自动')}${ceButton120(f,label,'0','不显示')}<div class="pe238-ce-icons">${[1,2,3,4,5,6].map(n=>ceButton120(f,label,String(n),classEmblemMarkup120({[f]:n})+`<span>${esc(ceNames120[n].replace('CLASS ',''))}</span>`,Boolean(ceOwned120)&&n>ceOwned120[f]&&ceChoiceVal120(f)!==String(n))).join('')}</div></div>`;const cePreview120=()=>typeof classEmblemMarkup120==='function'?(classEmblemMarkup120(playerClassEmblem120(current.player,settingsDraft),'editor-class-emblem120')||'<span class="pe238-muted">未显示</span>'):'';const slotShortName297=tr=>tr?.name?String(tr.name):'未佩戴';$('#profileEditorBody').innerHTML=`<div class="pe238-wrap">
@@ -1385,7 +1379,7 @@ const cePicker120=(f,label)=>`<div class="pe238-ce" role="group" aria-label="${l
     <button type="button" class="trophy-slot-tab297" data-trophy-slot-tab="2" role="tab" aria-selected="false"><b>副称号 2</b><small>${esc(slotShortName297(equippedSlots297[2]))}</small></button>
    </div>
    <label class="pe238-inline-chk"><input type="checkbox" id="profileAutoSyncTrophy300" ${settingsDraft.autoSyncTrophy!==false?'checked':''}><span>同步成绩时，称号也跟着更新</span></label>
-   <div class="trophy-inventory109 pe238-trophy-drawer" id="trophyPickerDrawer238" hidden><input id="trophyFind109" type="search" aria-label="搜索可佩戴称号" placeholder="搜索称号"><select id="equippedTrophy"><option value="">沿用源站称号 / 不佩戴</option>${equipped&&settingsDraft.trophyId!=null&&settingsDraft.trophyId!==0?`<option value="${esc(String(equipped.id))}" selected>${esc(equipped.name)}</option>`:''}</select>${current.sourceId?`<small id="trophyListStatus109" role="status">正在读取可佩戴称号…</small>`:''}</div>
+   <div class="trophy-inventory109 pe238-trophy-drawer" id="trophyPickerDrawer238" hidden><input id="trophyFind109" type="search" aria-label="搜索可佩戴称号" placeholder="搜索称号"><select id="equippedTrophy"><option value="">沿用源站称号 / 不佩戴</option>${equipped&&settingsDraft.trophyId!=null&&settingsDraft.trophyId!==0?`<option value="${esc(String(equipped.id))}" selected>${esc(equipped.name)}</option>`:''}</select>${current.sourceId||siteUser?`<small id="trophyListStatus109" role="status">正在读取可佩戴称号…</small>`:''}</div>
   </section>
 
   <section class="pe238-card">
@@ -1410,71 +1404,66 @@ const cePicker120=(f,label)=>`<div class="pe238-ce" role="group" aria-label="${l
   <button type="button" class="btn small" id="editOPLocks">未解禁谱面</button>
   <button type="button" class="btn gold" id="saveProfile">保存资料卡</button>
  </div>`;
- const boardSelect=$('#boardSelect'),boardPreview=$('#boardPreview');
+ const pe=$('#profileEditorBody'),boardSelect=$('#boardSelect'),boardPreview=$('#boardPreview'),saveErr=$('#profileSaveError');
  const syncBoardDraft=()=>{
   settingsDraft.board=boardSelect.value;
   boardPreview.className='board-preview pe238-board-prev possession-'+settingsDraft.board;
   boardPreview.innerHTML=boardPreviewMarkup(settingsDraft.board);
-  $('#profileEditorBody')?.querySelectorAll?.('[data-board-chip238]')?.forEach(btn=>{
+  pe.querySelectorAll('[data-board-chip238]').forEach(btn=>{
    const on=btn.dataset.boardChip238===settingsDraft.board;
    btn.classList.toggle('is-on',on);btn.setAttribute('aria-pressed',String(on));
   });
  };
  boardSelect.onchange=syncBoardDraft;
- $('#profileEditorBody')?.querySelectorAll?.('[data-board-chip238]')?.forEach(btn=>{
+ pe.querySelectorAll('[data-board-chip238]').forEach(btn=>{
   btn.onclick=()=>{if(btn.disabled)return;boardSelect.value=btn.dataset.boardChip238;syncBoardDraft();};
  });
  if($('#avatarUploadTrigger238'))$('#avatarUploadTrigger238').onclick=()=>$('#avatarUpload')?.click();
  let trophyPickerCtrl297=null,trophyPickerLoading=false,pendingTrophySlot=0;
- if(typeof setupTrophyPicker109!=='function'&&typeof window.ensureChunk198==='function')window.ensureChunk198('trophy-picker').catch(()=>{});
+ if(typeof setupTrophyPicker109!=='function')window.ensureChunk198?.('trophy-picker').catch(()=>{});
  const toggleTrophyBtn238=$('#toggleTrophyPicker238'),trophyDrawer238=$('#trophyPickerDrawer238');
  const openTrophyDrawer297=async slotIdx=>{
   if(typeof slotIdx==='number')pendingTrophySlot=slotIdx;
-  if(trophyDrawer238&&trophyDrawer238.hidden){
+  if(trophyDrawer238?.hidden){
    trophyDrawer238.hidden=false;
    if(toggleTrophyBtn238){toggleTrophyBtn238.setAttribute('aria-expanded','true');toggleTrophyBtn238.textContent='收起称号列表 ▴';}
   }
   if(!trophyPickerCtrl297){
-   if(typeof setupTrophyPicker109!=='function'&&typeof window.ensureChunk198==='function'){
+   if(typeof setupTrophyPicker109!=='function'&&window.ensureChunk198){
     if(trophyPickerLoading)return;
     trophyPickerLoading=true;
     try{await window.ensureChunk198('trophy-picker');}finally{trophyPickerLoading=false;}
     if(!$('#profileEditorBody')||trophyDrawer238?.hidden)return;
    }
    if(typeof setupTrophyPicker109==='function')trophyPickerCtrl297=setupTrophyPicker109(available,current,pendingTrophySlot);
-  }else if(typeof slotIdx==='number'&&typeof trophyPickerCtrl297.setSlot==='function'){
-   trophyPickerCtrl297.setSlot(slotIdx);
+  }else if(typeof slotIdx==='number'){
+   trophyPickerCtrl297.setSlot?.(slotIdx);
   }
  };
  if(toggleTrophyBtn238&&trophyDrawer238){
   toggleTrophyBtn238.onclick=()=>{
-   const willOpen=trophyDrawer238.hidden;
-   if(willOpen)openTrophyDrawer297();
-   else{
-    trophyDrawer238.hidden=true;
-    toggleTrophyBtn238.setAttribute('aria-expanded','false');
-    toggleTrophyBtn238.textContent='更换称号 ▾';
-   }
+   if(trophyDrawer238.hidden)openTrophyDrawer297();
+   else{trophyDrawer238.hidden=true;toggleTrophyBtn238.setAttribute('aria-expanded','false');toggleTrophyBtn238.textContent='更换称号 ▾';}
   };
  }
- $('#trophySlotTabs297')?.querySelectorAll('[data-trophy-slot-tab]')?.forEach(btn=>{
+ pe.querySelectorAll('[data-trophy-slot-tab]').forEach(btn=>{
   btn.onclick=()=>openTrophyDrawer297(Number(btn.dataset.trophySlotTab)||0);
  });
- document.querySelectorAll('#profileEditorBody [data-ce-field]').forEach(btn=>{
+ pe.querySelectorAll('[data-ce-field]').forEach(btn=>{
   btn.onclick=()=>{
    const field=btn.dataset.ceField,next=Object.fromEntries(['base','medal'].map(f=>[f,f===field?btn.value:ceChoiceVal120(f)]).filter(([,v])=>v!=='auto').map(([f,v])=>[f,Number(v)]));
    settingsDraft.classEmblem=Object.keys(next).length?next:null;
-   document.querySelectorAll(`#profileEditorBody [data-ce-field="${field}"]`).forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+   pe.querySelectorAll(`[data-ce-field="${field}"]`).forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
    $('#classEmblemPreview120').innerHTML=cePreview120();
   };
  });
- if($('#profileQuickBindNew226'))$('#profileQuickBindNew226').onclick=()=>{show('bindDialog');};
+ if($('#profileQuickBindNew226'))$('#profileQuickBindNew226').onclick=()=>show('bindDialog');
  if($('#profileGoBind'))$('#profileGoBind').onclick=()=>{if(siteUser){renderAccountCenter();show('siteAccountDialog');}else show('bindDialog');};
- $('#profileBoundInfo')?.querySelectorAll?.('[data-profile-switch-source]')?.forEach(btn=>{
+ pe.querySelectorAll('[data-profile-switch-source]').forEach(btn=>{
   btn.onclick=async()=>{
    const sid=btn.dataset.profileSwitchSource;
    if(!sid)return;
-   if(personalView()==='single'&&String(current?.sourceId)===String(sid)){toast('当前已在使用该数据源');return;}
+   if(personalView()==='single'&&String(current?.sourceId)===String(sid))return toast('当前已在使用该数据源');
    btn.disabled=true;
    try{
     const meta=cloudSources.find(x=>String(x.id)===String(sid));
@@ -1488,15 +1477,15 @@ const cePicker120=(f,label)=>`<div class="pe238-ce" role="group" aria-label="${l
  $('#profileAvatarLibrary').onclick=()=>openAvatarLibrary('draft');
  if($('#usePenguinAvatarBtn304'))$('#usePenguinAvatarBtn304').onclick=async e=>{
   const b=e.currentTarget;b.disabled=true;
-  try{if(typeof window.equipCustomPenguinAsAvatar244==='function')await window.equipCustomPenguinAsAvatar244(true);}
-  catch(err){$('#profileSaveError').textContent=err?.message||String(err);}
+  try{await window.equipCustomPenguinAsAvatar244?.(true);}
+  catch(err){saveErr.textContent=err?.message||String(err);}
   finally{b.disabled=false;}
  };
  if($('#saveCurrentAvatarBtn107'))$('#saveCurrentAvatarBtn107').onclick=()=>downloadUserAvatar107(settingsDraft);
- $('#avatarUpload').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>4*1024*1024)throw Error('请选择不超过4 MB的PNG、JPEG或WebP');const bitmap=await createImageBitmap(file);if(bitmap.width>8192||bitmap.height>8192||bitmap.width<16||bitmap.height<16){bitmap.close();throw Error('图片尺寸须在16～8192像素之间')}editorImage?.close();editorImage=bitmap;$('#avatarCrop').hidden=false;$('#avatarZoom').value=1;$('#avatarX').value=$('#avatarY').value=.5;cropAvatar();}catch(err){$('#profileSaveError').textContent=err.message}};
+ $('#avatarUpload').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>4*1024*1024)throw Error('请选择不超过4 MB的PNG、JPEG或WebP');const bitmap=await createImageBitmap(file);if(bitmap.width>8192||bitmap.height>8192||bitmap.width<16||bitmap.height<16){bitmap.close();throw Error('图片尺寸须在16～8192像素之间')}editorImage?.close();editorImage=bitmap;$('#avatarCrop').hidden=false;$('#avatarZoom').value=1;$('#avatarX').value=$('#avatarY').value=.5;cropAvatar();}catch(err){saveErr.textContent=err.message}};
  for(const id of ['avatarZoom','avatarX','avatarY'])$('#'+id).oninput=cropAvatar;
  if($('#clearProfileTargetOp107'))$('#clearProfileTargetOp107').onclick=()=>{if($('#profileTargetOpPct107'))$('#profileTargetOpPct107').value='';delete settingsDraft.targetOpPct;};
- $('#editOPLocks').onclick=()=>{opLocksEditor();};$('#saveProfile').onclick=async()=>{const b=$('#saveProfile');b.disabled=true;try{syncBoardDraft();const demoDefaultBoard=unlocked;const manualBoardChoice=isDemo(current)?settingsDraft.board!==demoDefaultBoard:POSSESSION_BOARD_ORDER127.indexOf(settingsDraft.board)<POSSESSION_BOARD_ORDER127.indexOf(unlocked);if(isDemo(current)){if(manualBoardChoice)settingsDraft.demoBoardManual=true;else delete settingsDraft.demoBoardManual;}else{if(manualBoardChoice)settingsDraft.boardManual=true;else delete settingsDraft.boardManual;}const name=$('#profileDisplayName');if(name){const value=name.value.trim();if(value.length>64||/[\p{Cc}]/u.test(value))throw Error('显示名称须为 64 字以内的单行文字');settingsDraft.displayName=value;}const targetOpInp=$('#profileTargetOpPct107');if(targetOpInp){const rawTarget=targetOpInp.value.trim();if(!rawTarget){delete settingsDraft.targetOpPct;}else{const tNum=Number(rawTarget);if(!Number.isFinite(tNum)||tNum<=0||tNum>100)throw Error('自定义目标 OP 百分比须在 0.01～100 之间');const curMetrics=profileScopedMetrics(),curPct=curMetrics?.op?.max>0?(curMetrics.op.op/curMetrics.op.max*100):0;if(tNum<=curPct+1e-7){delete settingsDraft.targetOpPct;}else{settingsDraft.targetOpPct=Number(tNum.toFixed(2));}}}settingsDraft.autoSyncAvatar=$('#profileAutoSyncAvatar107')?Boolean($('#profileAutoSyncAvatar107').checked):true;settingsDraft.autoSyncTrophy=$('#profileAutoSyncTrophy300')?Boolean($('#profileAutoSyncTrophy300').checked):true;settingsDraft.showHomePenguin=$('#profileShowHomePenguin297')?Boolean($('#profileShowHomePenguin297').checked):true;settingsDraft.hideFriendCode=Boolean($('#profileHideFriendCode')?.checked);settingsDraft.showCharacterLevel=$('#profileShowCharacterLevel').checked;const quickSel=$('#quickSyncSourceSelect'),nextQuickId=quickSel?(quickSel.value||null):undefined;const nextSiteSlots=Array.isArray(settingsDraft.siteTrophySlots)?settingsDraft.siteTrophySlots.slice(0,3):[null,null,null];const siteChanged=Boolean(siteUser&&!isDemo(current)&&typeof activityEconomyOn==='function'&&activityEconomyOn()&&nextSiteSlots.some((v,i)=>v!==initSiteIds[i]));const prefToSave={...settingsDraft};delete prefToSave.siteTrophySlots;delete prefToSave.siteTrophyDisplays;if(!current?.empty)await persistPreferences(prefToSave);if(siteChanged){const eqRes=await api('/api/collectibles/equip-trophies',{method:'POST',body:JSON.stringify({slots:nextSiteSlots})});if(eqRes?.equipped)window.DeepChuniRefreshEquipped?.(eqRes.equipped);}if(siteUser&&quickSel&&nextQuickId!==(quickSyncSourceId||null))await setQuickSyncSource(nextQuickId);const hideLevel=$('#profileHideLevel')?.checked;if(hideLevel!==undefined&&hideLevel!==leaderboardPreferences(siteUser?.preferences).hideLevel)await window.DeepChuni107.saveLeaderboardSettings({hideLevel});editorImage?.close();editorImage=null;$('#profileEditor').close();render();toast(quickSel?'资料卡与优先同步设置已保存':'资料卡已保存')}catch(e){$('#profileSaveError').textContent=e.message}finally{b.disabled=false}};show('profileEditor');updateTrophyMarquee108($('#profileEditor'));
+ $('#editOPLocks').onclick=()=>opLocksEditor();$('#saveProfile').onclick=async()=>{const b=$('#saveProfile');b.disabled=true;try{syncBoardDraft();const demoDefaultBoard=unlocked;const manualBoardChoice=isDemo(current)?settingsDraft.board!==demoDefaultBoard:POSSESSION_BOARD_ORDER127.indexOf(settingsDraft.board)<POSSESSION_BOARD_ORDER127.indexOf(unlocked);if(isDemo(current)){if(manualBoardChoice)settingsDraft.demoBoardManual=true;else delete settingsDraft.demoBoardManual;}else{if(manualBoardChoice)settingsDraft.boardManual=true;else delete settingsDraft.boardManual;}const name=$('#profileDisplayName');if(name){const value=name.value.trim();if(value.length>64||/[\p{Cc}]/u.test(value))throw Error('显示名称须为 64 字以内的单行文字');settingsDraft.displayName=value;}const targetOpInp=$('#profileTargetOpPct107');if(targetOpInp){const rawTarget=targetOpInp.value.trim();if(!rawTarget){delete settingsDraft.targetOpPct;}else{const tNum=Number(rawTarget);if(!Number.isFinite(tNum)||tNum<=0||tNum>100)throw Error('自定义目标 OP 百分比须在 0.01～100 之间');const curMetrics=profileScopedMetrics(),curPct=curMetrics?.op?.max>0?(curMetrics.op.op/curMetrics.op.max*100):0;if(tNum<=curPct+1e-7){delete settingsDraft.targetOpPct;}else{settingsDraft.targetOpPct=Number(tNum.toFixed(2));}}}settingsDraft.autoSyncAvatar=$('#profileAutoSyncAvatar107')?Boolean($('#profileAutoSyncAvatar107').checked):true;settingsDraft.autoSyncTrophy=$('#profileAutoSyncTrophy300')?Boolean($('#profileAutoSyncTrophy300').checked):true;settingsDraft.showHomePenguin=$('#profileShowHomePenguin297')?Boolean($('#profileShowHomePenguin297').checked):true;settingsDraft.hideFriendCode=Boolean($('#profileHideFriendCode')?.checked);settingsDraft.showCharacterLevel=$('#profileShowCharacterLevel').checked;const quickSel=$('#quickSyncSourceSelect'),nextQuickId=quickSel?(quickSel.value||null):undefined;const nextSiteSlots=Array.isArray(settingsDraft.siteTrophySlots)?settingsDraft.siteTrophySlots.slice(0,3):[null,null,null];const siteChanged=Boolean(siteUser&&!isDemo(current)&&typeof activityEconomyOn==='function'&&activityEconomyOn()&&nextSiteSlots.some((v,i)=>v!==initSiteIds[i]));const prefToSave={...settingsDraft};delete prefToSave.siteTrophySlots;delete prefToSave.siteTrophyDisplays;if(!current?.empty||siteUser)await persistPreferences(prefToSave);if(siteChanged){const eqRes=await api('/api/collectibles/equip-trophies',{method:'POST',body:JSON.stringify({slots:nextSiteSlots})});if(eqRes?.equipped)window.DeepChuniRefreshEquipped?.(eqRes.equipped);}if(siteUser&&quickSel&&nextQuickId!==(quickSyncSourceId||null))await setQuickSyncSource(nextQuickId);const hideLevel=$('#profileHideLevel')?.checked;if(hideLevel!==undefined&&hideLevel!==leaderboardPreferences(siteUser?.preferences).hideLevel)await window.DeepChuni107.saveLeaderboardSettings({hideLevel});editorImage?.close();editorImage=null;$('#profileEditor').close();render();toast(quickSel?'资料卡与优先同步设置已保存':'资料卡已保存')}catch(e){saveErr.textContent=e.message}finally{b.disabled=false}};show('profileEditor');updateTrophyMarquee108($('#profileEditor'));
 }
 function cropAvatar(){if(!editorImage)return;const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const side=Math.min(editorImage.width,editorImage.height)/Number($('#avatarZoom').value),x=(editorImage.width-side)*Number($('#avatarX').value),y=(editorImage.height-side)*Number($('#avatarY').value);canvas.getContext('2d').drawImage(editorImage,x,y,side,side,0,0,256,256);settingsDraft.avatarData=canvas.toDataURL('image/webp',.82);if(settingsDraft.avatarData.length>130000){$('#profileSaveError').textContent='头像压缩后仍过大，请换一张图片';delete settingsDraft.avatarData;return}if(settingsDraft.avatar==='custom-penguin-244')settingsDraft.avatar='avatar-blue-whale-reference';settingsDraft.autoSyncAvatar=false;if($('#profileAutoSyncAvatar107'))$('#profileAutoSyncAvatar107').checked=false;const prevEl=$('#avatarPreview');prevEl.src=settingsDraft.avatarData;if(typeof frameAvatarHead138==='function')frameAvatarHead138(prevEl);}
 let versionCatalogPending=null,versionCatalogError='';
