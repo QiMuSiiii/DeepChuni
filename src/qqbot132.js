@@ -3196,7 +3196,9 @@ function qq199WeekKeyUTC8(nowMs=Date.now()){
 async function qq199GroupMemberKey(groupId,openid){
  return hash('gmem199:'+String(groupId||'')+':'+String(openid||''));
 }
-async function qq199LoadPlayerByUserId(env,userId){
+// `board`: for a ranking, which takes no score that was entered or corrected by hand.
+async function qq199LoadPlayerByUserId(env,userId,{board=false}={}){
+ const scoresOf=s=>board?(s.data?.scores||[]).filter(r=>!r.entered):applyScoreOverrides(s.data?.scores||[],s.pref._scoreOverrides);
  if(!env?.DB||!userId)return null;
  const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,userId);
  const sources=await qq157ListUserSources(env.DB,userId,activeSourceId,true);
@@ -3206,14 +3208,14 @@ async function qq199LoadPlayerByUserId(env,userId){
  const savedMode=['single','best','primary_fill'].includes(saved.mode)&&sources.length>=2?saved.mode:'single';
  const savedIds=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>sources.some(s=>s.id===id)):[];
  const primary=sources.find(s=>s.id===defaultPrimaryId)||sources[0];
- const primaryScores=applyScoreOverrides(primary.data?.scores||[],primary.pref._scoreOverrides);
+ const primaryScores=scoresOf(primary);
  if(savedMode!=='single'&&sources.length>=2){
   const targetSet=savedIds.length>=2?new Set(savedIds):null;
   const secondaries=sources.filter(s=>s.id!==primary.id&&(!targetSet||targetSet.has(s.id)));
   if(secondaries.length){
    const mergedScores=qq157MergeScores(
     {sourceId:primary.id,scores:primaryScores},
-    secondaries.map(s=>({sourceId:s.id,scores:applyScoreOverrides(s.data?.scores||[],s.pref._scoreOverrides)})),
+    secondaries.map(s=>({sourceId:s.id,scores:scoresOf(s)})),
     savedMode
    );
    return {...primary,userId,lbPref:leaderboardPreferences(prefs),data:{...primary.data,scores:mergedScores},overridesApplied:true};
@@ -3297,7 +3299,7 @@ async function qq199HandleGroupRank(env,event,input,byOp=false){
  for(const m of members){
   if(seenUsers.has(m.user_id))continue;
   seenUsers.add(m.user_id);
-  const player=await qq199LoadPlayerByUserId(env,m.user_id).catch(()=>null);
+  const player=await qq199LoadPlayerByUserId(env,m.user_id,{board:true}).catch(()=>null);
   if(!player)continue;
   // Same privacy and data-quality rules as the site leaderboard: hidden players stay
   // out, anonymous players show no name, incomplete imports cannot rank.
@@ -3350,7 +3352,7 @@ async function qq199HandleGroupSong(env,event,input){
  for(const m of members){
   if(seenUsers.has(m.user_id))continue;
   seenUsers.add(m.user_id);
-  const player=await qq199LoadPlayerByUserId(env,m.user_id).catch(()=>null);
+  const player=await qq199LoadPlayerByUserId(env,m.user_id,{board:true}).catch(()=>null);
   if(!player||player.lbPref?.mode==='off')continue;
   const hit=(player.data?.scores||[]).find(s=>chartKey(s)===targetKey&&Number.isInteger(s.score));
   if(!hit)continue;
