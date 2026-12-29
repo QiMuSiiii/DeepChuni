@@ -212,6 +212,19 @@ try {
   assert.equal((await own(`kind=report&snapshot=${second[0].id}`)).body.previous.rating, 14, 'compared with the same account');
   assert.equal((await own(`kind=report&from=${second[0].id}&to=${bigId}`)).status, 400);
 
+  // Removing one of them leaves its records on their own; the other account does not take them over
+  await DB.prepare('UPDATE sources SET bound_at=? WHERE id=?').bind(T_D1, sid2).run();
+  await DB.prepare("UPDATE source_snapshots SET changes=? WHERE fingerprint='dg4-b'").bind(JSON.stringify(many)).run();
+  const removed = await fetch(`${server.url}/api/sources/daily-growth-second`, { method: 'DELETE', headers: { ...hdr2, Origin: server.url } });
+  assert.ok(removed.ok, await removed.text());
+  const lineCounts = async () => { const n = {}; for (const p of (await own('kind=snapshots&limit=200')).body.points) n[p.line] = (n[p.line] || 0) + 1; return n; };
+  assert.deepEqual(await lineCounts(), { [sid2]: 3, 'gone:lxns': 2 });
+  const kept = (await own('kind=snapshots&limit=200')).body.points.find(p => p.line === 'gone:lxns');
+  assert.equal((await own(`kind=report&snapshot=${kept.id}`)).body.changes.length, 450, 'with every change');
+  // Bound again, the same account continues where it was
+  await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at,bound_at) VALUES('daily-growth-again',?,'lxns','personal','dg-fc-4','{}','{}',?,?)").bind(uid2, Date.now(), Date.now()).run();
+  assert.deepEqual(await lineCounts(), { [sid2]: 3, 'daily-growth-again': 2 });
+
   // 5. Digest of the list, and activity per day
   const digest = (await get('kind=snapshots&limit=200&digest=1')).body.points;
   assert.deepEqual(digest.find(p => p.id === ids[3]).lamps, [1, 0, 0], '982 reached FULL COMBO in the first sync of 12-27');

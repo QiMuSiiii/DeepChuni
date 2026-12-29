@@ -37,7 +37,8 @@ async function combined(){
  await page.waitForFunction(()=>typeof current!=='undefined'&&current?.sourceId&&!queryBusy&&queryCatalog&&cloudSources.length===2);
  const use=(view,mode='best')=>page.evaluate(([view,mode,ids])=>choosePersonalSource(view,{order:[...ids,'manual'],enabled:[...ids,'manual'],mode}),[view,mode,[own,other]]);
  const growth=page.locator('#growth79Dialog'),report=page.locator('#attendanceDialog198'),rows=growth.locator('.gr-row');
- const open=async()=>{await page.evaluate(()=>openGrowth79());await rows.first().waitFor();};
+ // Through the toolbox, as a visitor does; it stays open underneath.
+ const open=async()=>{if(!await page.locator('#toolboxDialog[open]').count())await page.locator('#openToolboxBtn').click();await page.locator('#toolboxDialog [data-toolbox-id="growth"]').click();await rows.first().waitFor();};
  const view=()=>growth.locator('[data-set="view"]').inputValue();
  const songs=()=>rows.evaluateAll(l=>l.map(e=>[e.querySelector('.gr-from')?.textContent||'',e.querySelector('.gr-count').textContent]));
  const home=()=>page.evaluate(()=>{const m=profileScopedMetrics();return [fixed(m.rating.value),opFixed(m.op.op)];});
@@ -89,6 +90,10 @@ async function combined(){
  await growth.locator('[data-value="records"]').click();await rows.first().waitFor();
  assert.deepEqual(await newest(),await home(),'and still agrees with the home page');
  r=await replay();assert.deepEqual(r.got,r.want);
+ // Choosing 综合 while its curve is still being worked out for the chart leaves the dialog usable.
+ await growth.locator('[data-set="view"]').selectOption(own);await growth.locator('[data-value="trend"]').click();
+ await page.evaluate(()=>{document.querySelector('#growth79Dialog [data-series="all"]').click();const s=document.querySelector('#growth79Dialog [data-set="view"]');s.value='all';s.dispatchEvent(new Event('change',{bubbles:true}));});
+ await growth.locator('.gr-plan').waitFor();await growth.locator('[data-value="records"]').click();await page.waitForFunction(()=>document.querySelectorAll('#growth79Dialog .gr-row').length===3);
  await growth.locator('[data-set="view"]').selectOption(own);
  await page.waitForFunction(()=>document.querySelectorAll('#growth79Dialog .gr-row').length===2);
  assert.deepEqual(await songs(),[['','2 张'],['','第一次记录']],'落雪 on its own');

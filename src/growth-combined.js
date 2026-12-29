@@ -19,14 +19,18 @@ function plan(){
  return {list,ids:bound.map(s=>s.id),mode,key:[mode,...enabled].join(),text:list.map(sourceName).join('、')+(list.length>1?' · '+(mode==='best'?'最优':'补全'):'')};
 }
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function ready({list},alive){
- const loader=window.scoreSources(),cloud=list.filter(s=>s.id!=='manual');loader.failed.clear();loader.load(cloud);
+async function ready({ids},alive){
+ const loader=window.scoreSources(),until=Date.now()+30000;loader.failed.clear();
  for(;;){
   if(!alive())return false;
+  // Read anew each time: a source may be synced meanwhile, and its copy is then loaded again.
+  const cloud=ids.map(id=>cloudSources.find(s=>s.id===id)).filter(Boolean);loader.load(cloud);
   const waiting=cloud.filter(s=>s.id!==current?.sourceId&&loader.held.get(String(s.id))?.stamp!==loader.stampOf(s));
   const lost=waiting.find(s=>loader.failed.has(String(s.id))&&!loader.fetching.has(String(s.id)));
   if(lost)throw new Error(`${sourceName(lost)}的成绩没有读取成功`);
   if(!waiting.length&&queryCatalog?.meta.queryKey===libraryRegion+':'+constantVersion)return true;
+  if(queryError&&!queryBusy)throw new Error(queryError);
+  if(Date.now()>until)throw new Error('读取时间过长，请重试');
   await pause(100);
  }
 }
@@ -43,12 +47,16 @@ async function build(points,combined,alive){
  const merged=merge(),songs=new Map();
  for(const c of chartsForCatalog(catalog))songs.has(c.id)?songs.get(c.id).push(c):songs.set(c.id,[c]);
  // What a chart is worth depends on the scores of its own song only, so a step recalculates the songs it touches.
- const rowsOf=id=>rowsForCharts(songs.get(id),songs.get(id).map(c=>merged.get(chartKey(c))).filter(Boolean),pref,version,catalog);
- const bySong=new Map([...songs.keys()].map(id=>[id,null]));
- for(const r of rowsForCharts([...songs.values()].flat(),[...merged.values()],pref,version,catalog)){const list=bySong.get(r.id);if(list)list.push(r);else bySong.set(r.id,[r]);}
+ // WORLD'S END counts for neither figure.
+ const bySong=new Map(),worked=(list,scores)=>rowsForCharts(list,scores,pref,version,catalog).filter(r=>r.level_index<5);
+ const work=ids=>{
+  if(ids.size>80){bySong.clear();for(const r of worked([...songs.values()].flat(),[...merged.values()]))bySong.has(r.id)?bySong.get(r.id).push(r):bySong.set(r.id,[r]);return;}
+  for(const id of ids)if(songs.has(id))bySong.set(id,worked(songs.get(id),songs.get(id).map(c=>merged.get(chartKey(c))).filter(Boolean)));
+ };
+ work(songs);
  const figures=()=>{
-  const rows=[...bySong.values()].flat().filter(Boolean),op=calculateOP(rows,true);
-  return {rating:profileRating(rows,scope.version,scope.newVersions).value,op:op.op,max:op.max,percent:op.max?op.op/op.max*100:null,played:rows.filter(r=>r.played&&r.level_index<5).length,region:libraryRegion};
+  const rows=[...bySong.values()].flat(),op=calculateOP(rows,true);
+  return {rating:profileRating(rows,scope.version,scope.newVersions).value,op:op.op,max:op.max,percent:op.max?op.op/op.max*100:null,played:rows.filter(r=>r.played).length,region:parseLibraryRegion164(libraryRegion).base};
  };
  const out=[],steps=points.filter(p=>held.some(h=>h.id===p.line));
  let now=figures(),since=performance.now();
@@ -73,8 +81,7 @@ async function build(points,combined,alive){
   const worth=c=>bySong.get(c.id)?.find(r=>r.level_index===c.level_index)?.rating||0;
   const top=changes.filter(c=>Number.isInteger(c.after)).map(c=>[c.id,c.level_index,worth(c)]).sort((a,b)=>b[2]-a[2]||a[0]-b[0]).slice(0,5);
   const point={...now,id:p.id,time:p.time,line:'all',from:p.line,provider:p.provider,baseline:Boolean(first),changeCount:changes.length,changes,lamps,top,added:changes.filter(c=>c.kind==='added').length,prev:null};
-  for(const id of touched)if(songs.has(id))bySong.set(id,rowsOf(id));
-  if(touched.size)now=figures();
+  if(touched.size){work(touched);now=figures();}
   // The state before the oldest record is known too, which its gain is measured from.
   if(!first)point.prev={...now};
   if(out.length)out.at(-1).prev=point;

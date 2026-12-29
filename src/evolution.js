@@ -82,7 +82,7 @@ const HOME_TOOL_LIST=[
  {id:'op',homeId:'homeOPAdvice',shortLabel:'补 OP',label:'补 OP',icon:'',desc:'排查低达成率与可冲 SSS+ / AJ 谱面',run:()=>openRecommendations('op')},
  {id:'random',homeId:'homeRandomTool',shortLabel:'随机抽曲',label:'随机抽曲',icon:'',desc:'按难度、等级和自己的成绩随机抽几首',run:()=>openRandomSet(3)},
  {id:'lookup',homeId:'homeLookup79',shortLabel:'好友查分',label:'好友查分',icon:'',desc:'输入落雪好友码查看公开资料与 B50',run:()=>typeof openLookup79==='function'&&openLookup79()},
- {id:'growth',homeId:'homeGrowth79',shortLabel:'成长记录',label:'成长记录',icon:'',desc:'查看每次同步的变化、走势和热力图，生成战报图',run:()=>typeof openGrowth79==='function'&&openGrowth79(current?.sourceId)},
+ {id:'growth',homeId:'homeGrowth79',shortLabel:'成长记录',label:'成长记录',icon:'',desc:'查看每次同步的变化、走势和热力图，生成战报图',run:()=>typeof openGrowth79==='function'&&openGrowth79()},
  {id:'versions',homeId:'homeVersionImpact',shortLabel:'定数变化',label:'定数变化',icon:'',desc:'对比国服/日服及版本间定数升降影响',run:()=>openVersionImpact()},
  {id:'mixed-b50',homeId:'homeMixedB50157',shortLabel:'自定义分表',label:'自定义分表',icon:'',desc:'前往 B50 并展开组合筛选，支持混合与拟合分表',run:()=>{if(typeof window.DeepChuni107?.openComboPanel==='function')window.DeepChuni107.openComboPanel();tab='records';recordsView='b50';goalKeys=null;page=1;render();}},
  {id:'b50-export',homeId:'homeB50Export',shortLabel:'导出成绩分表',label:'导出成绩分表',icon:'',desc:'B50、全曲混合或拟合定数 B50 长图',run:()=>openShareExport('b50')},

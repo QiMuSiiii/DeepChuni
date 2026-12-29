@@ -220,11 +220,14 @@ async function openGrowthRecords(sourceId){
   catch(error){if(body.isConnected)failed(view,error,load);return;}
   if(!body.isConnected)return;
   synced.forEach((p,i)=>{p.prev=synced.slice(i+1).find(q=>q.line===p.line&&regionOf(q)===regionOf(p))||null;p.top||=[];p.lamps||=[0,0,0];gains(p);});
+  // What the home page shows, unless one source is asked for. 手动成绩 has no dated records.
+  state.view=plan&&personalView()==='combined'&&!cloudSources.some(s=>s.id===sourceId)?'all':source.id;
+  listViews();await showView();
+ }
+ function listViews(){
   views=[...(plan?['all']:[]),...cloudSources.map(s=>s.id),...new Set(synced.map(p=>p.line).filter(l=>l.startsWith('gone:')))];
-  // Asked for one source, or 单源 on the home page: that one. Otherwise what the home page shows.
-  state.view=!plan||cloudSources.some(s=>s.id===sourceId)||personalView()==='single'?source.id:'all';
+  if(!views.includes(state.view))state.view=source.id;
   body.querySelector('.gr-source').innerHTML=views.length>1?select('view','数据源',views.map(v=>[v,lineName(v)]),state.view):'';
-  await showView();
  }
  function gains(p){const q=p.prev;p.dRating=q?gap(p.rating,q.rating,fixed):null;p.dOp=q&&!p.partial&&!q.partial?gap(p.op,q.op,opFixed):null;}
  // 综合 is worked out here from the records of its sources, the first time it is looked at and after its settings change.
@@ -242,7 +245,7 @@ async function openGrowthRecords(sourceId){
   const note=body.querySelector('.gr-plan');note.hidden=shown!=='all';
   if(shown==='all'){
    note.innerHTML=`<span>${esc(plan.text)}</span><button type="button">综合设置</button>`;
-   note.querySelector('button').onclick=()=>{openSourcePlan();$('#sourcePlanDialog').addEventListener('close',()=>{const next=Combined.plan();if(!body.isConnected||!next||next.key===plan.key)return;plan=next;showView();},{once:true});};
+   note.querySelector('button').onclick=()=>{openSourcePlan();$('#sourcePlanDialog').addEventListener('close',()=>{const next=Combined.plan();if(!body.isConnected||next?.key===plan?.key)return;plan=next;listViews();showView();},{once:true});};
    if(!combined?.list||combined.key!==plan.key){
     view.innerHTML='<p class="gr-note">正在读取…</p>';
     try{if(!await loadCombined())return;}catch(error){if(turn===serial&&body.isConnected)failed(view,error,showView);return;}
@@ -388,7 +391,7 @@ async function openGrowthRecords(sourceId){
   view.querySelector('.gr-legend').innerHTML=all.length>1?all.map(s=>`<button type="button" data-series="${s.id}" aria-pressed="${state.on.has(s.id)}" style="--c:${s.id==='before'?'var(--gr-before)':s.color}"><i></i>${esc(s.name)}</button>`).join('')+(problem?`<span class="gr-note">${esc(problem)}</span>`:''):'';
   view.querySelectorAll('[data-series]').forEach(b=>b.onclick=async()=>{
    const id=b.dataset.series;state.on.has(id)?state.on.delete(id):state.on.add(id);
-   if(id==='all'&&state.on.has(id)&&!combinedList().length){b.disabled=true;try{await loadCombined();}catch(error){toast(error.message);state.on.delete(id);}if(!body.isConnected||state.tab!=='trend')return;}
+   if(id==='all'&&state.on.has(id)&&!combinedList().length){b.disabled=true;try{await loadCombined();}catch(error){toast(error.message);state.on.delete(id);}if(!ready||!b.isConnected||state.tab!=='trend')return;}
    paintTrend();
   });
   const from=state.days==='all'?-Infinity:end-Number(state.days)*DAY,series=on.map(s=>({...s,points:s.points.filter(p=>p.t>=from)})).filter(s=>s.points.length);

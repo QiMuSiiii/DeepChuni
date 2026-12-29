@@ -259,7 +259,7 @@ async function archiveSourceSnapshots238(userId,sourceId,provider,env){
  try{
   const live=(await env.DB.prepare('SELECT id,recorded_at,fingerprint,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 40').bind(sourceId).all()).results||[];
   if(!live.length)return;
-  const existing=await readUserGrowthArchive238(userId,env);
+  const existing=await readUserGrowthArchive238(userId,env),account=(await env.DB.prepare('SELECT friend_code FROM sources WHERE id=?').bind(sourceId).first())?.friend_code||'',removedAt=Date.now();
   const seenFp=new Set(existing.map(x=>`${x.fingerprint||''}:${x.time||0}`));
   const merged=[...existing];
   for(const r of live){
@@ -276,13 +276,15 @@ async function archiveSourceSnapshots238(userId,sourceId,provider,env){
     fingerprint:String(r.fingerprint||''),
     provider:String(sum.provider||provider||''),
     archived:true,
+    sourceId,account,removedAt,
     summary:{...sum,provider:sum.provider||provider||'',archived:true},
     changeCount:Array.isArray(chs)?chs.length:0,
-    changes:Array.isArray(chs)?chs.slice(0,200):[]
+    changes:Array.isArray(chs)?chs:[]
    });
   }
   merged.sort((a,b)=>(Number(b.time)||0)-(Number(a.time)||0)||(Number(b.id)||0)-(Number(a.id)||0));
-  const capped=merged.slice(0,40);
+  // One row holds them all and has a size limit: the newest keep every change, the rest their 200 biggest rises.
+  let room=8000;const capped=merged.slice(0,40).map(m=>{const all=Array.isArray(m.changes)?m.changes:[],changes=all.length<=room?all:all.slice(0,200);room=Math.max(0,room-changes.length);return {...m,changes};});
   await env.DB.prepare('INSERT INTO qq_bot_contexts149(qq_id,spec,page,total_pages,expires_at) VALUES(?,?,1,1,?) ON CONFLICT(qq_id) DO UPDATE SET spec=excluded.spec,expires_at=excluded.expires_at')
    .bind(GROWTH_ARCH238_PREFIX+userId,JSON.stringify(capped),Date.now()+GROWTH_ARCH238_RETENTION_MS).run();
  }catch(e){console.warn('growth238.archive_failed',e?.message||e);}
@@ -291,10 +293,13 @@ async function readUserUnifiedSnapshots238(userId,env,includeChanges=false){
  const cols=includeChanges?'ss.id,ss.source_id,ss.recorded_at,ss.fingerprint,ss.summary,ss.changes,s.provider':'ss.id,ss.source_id,ss.recorded_at,ss.fingerprint,ss.summary,json_array_length(ss.changes) AS change_count,s.provider';
  const liveRes=await env.DB.prepare(`SELECT ${cols} FROM source_snapshots ss INNER JOIN sources s ON s.id=ss.source_id WHERE s.user_id=? ORDER BY ss.recorded_at DESC, ss.id DESC LIMIT 120`).bind(userId).all().catch(()=>({results:[]}));
  const archive=await readUserGrowthArchive238(userId,env);
- // `line`: the source a record belongs to; two accounts of one kind are two lines. Records of a source that was removed
- // continue in the one bound since of the same kind, and are a line of their own when there is none or several.
- const bound=archive.length?(await env.DB.prepare("SELECT id,provider FROM sources WHERE user_id=? AND provider!='manual'").bind(userId).all()).results||[]:[];
- const lineOf=provider=>{const same=bound.filter(s=>s.provider===provider);return same.length===1?String(same[0].id):'gone:'+provider;};
+ // `line`: the source a record belongs to; two accounts of one kind are two lines. Records of a removed source continue in
+ // the one that took its place: the only one of the kind bound after the removal, and of the same account where that is
+ // known. Otherwise they are a line of their own. Older archives do not say when: not before their last record.
+ const bound=archive.length?(await env.DB.prepare("SELECT id,provider,friend_code,bound_at FROM sources WHERE user_id=? AND provider!='manual'").bind(userId).all()).results||[]:[],removed=new Map();
+ const kindOf=a=>String(a.provider||a.summary?.provider||''),groupOf=a=>(a.sourceId||'')+'|'+kindOf(a);
+ for(const a of archive)removed.set(groupOf(a),Math.max(removed.get(groupOf(a))||0,Number(a.removedAt||a.time)||0));
+ const lineOf=a=>{const next=bound.filter(s=>s.provider===kindOf(a)&&Number(s.bound_at||0)>=removed.get(groupOf(a))-1000&&(!a.account||s.friend_code===a.account));return next.length===1?String(next[0].id):'gone:'+kindOf(a);};
  const items=[],seen=new Set();
  for(const r of (liveRes.results||[])){
   const fpKey=`${r.fingerprint||''}:${r.recorded_at||0}`;
@@ -321,7 +326,7 @@ async function readUserUnifiedSnapshots238(userId,env,includeChanges=false){
    time:Number(a.time)||0,
    fingerprint:String(a.fingerprint||''),
    provider:String(a.provider||a.summary?.provider||''),
-   line:lineOf(String(a.provider||a.summary?.provider||'')),
+   line:lineOf(a),
    summary:{...(a.summary||{}),provider:a.provider||a.summary?.provider||'',archived:true},
    changeCount:Number(a.changeCount??(Array.isArray(a.changes)?a.changes.length:0)),
    ...(includeChanges?{changes:Array.isArray(a.changes)?a.changes:[]}:{})
@@ -547,7 +552,7 @@ function foldGrowthSnapshots(allItems,indexes){
 function buildDailyGrowthGroups(allItems){
  const buckets=new Map();
  allItems.forEach((it,i)=>{
-  const day=growthUtc8DayKey(it.time)||`snap-${it.id}`,key=`${day}|${it.provider||''}|${it.summary?.region||'cn'}`;
+  const day=growthUtc8DayKey(it.time)||`snap-${it.id}`,key=`${day}|${it.line||it.provider||''}|${it.summary?.region||'cn'}`;
   if(!buckets.has(key))buckets.set(key,{day,indexes:[]});
   buckets.get(key).indexes.push(i);
  });
@@ -770,7 +775,7 @@ async function source79Growth(request,env,url,sourceId){
   const changes=Array.isArray(hit.changes)?hit.changes:[];
   const day=growthUtc8DayKey(hit.time);
   const sameDayCount=allItems.filter(it=>it.provider===hit.provider&&(it.summary?.region||'cn')===(hit.summary?.region||'cn')&&growthUtc8DayKey(it.time)===day).length;
-  return {snapshot:{id:hit.id,time:hit.time,day,sameDayCount,...hit.summary,provider:hit.provider},previous:prevHit?prevHit.summary:null,changes,total:changes.length,day,sameDayCount};
+  return {snapshot:{id:hit.id,time:hit.time,day,sameDayCount,...hit.summary,provider:hit.provider},previous:prevHit?prevHit.summary:null,changes,total:Math.max(changes.length,Number(hit.changeCount)||0),day,sameDayCount};
  }
  if(kind==='annual')return annualSourceView(env,source,annual231Year(url.searchParams.get('year')));
  if(source.provider!=='lxns'||source.mode==='developer')throw new AppError('这项历史需要绑定本人的落雪完整成绩',400,'LXNS_HISTORY_SOURCE');
