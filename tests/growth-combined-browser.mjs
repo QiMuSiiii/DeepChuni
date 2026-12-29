@@ -91,7 +91,7 @@ async function combined(){
  assert.deepEqual(await newest(),await home(),'and still agrees with the home page');
  r=await replay();assert.deepEqual(r.got,r.want);
  // Choosing 综合 while its curve is still being worked out for the chart leaves the dialog usable.
- await growth.locator('[data-set="view"]').selectOption(own);await growth.locator('[data-value="trend"]').click();
+ await growth.locator('[data-set="view"]').selectOption(own);await growth.locator('[data-value="trend"]').click();await growth.locator('[data-series="all"]').waitFor();
  await page.evaluate(()=>{document.querySelector('#growth79Dialog [data-series="all"]').click();const s=document.querySelector('#growth79Dialog [data-set="view"]');s.value='all';s.dispatchEvent(new Event('change',{bubbles:true}));});
  await growth.locator('.gr-plan').waitFor();await growth.locator('[data-value="records"]').click();await page.waitForFunction(()=>document.querySelectorAll('#growth79Dialog .gr-row').length===3);
  await growth.locator('[data-set="view"]').selectOption(own);
