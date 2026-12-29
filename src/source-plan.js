@@ -40,7 +40,8 @@ async function saveServerView(state){
  const owner=siteUser?.id;
  if(!owner||!cloudSources.length)return false;
  const turn=++viewTurn,{choice,patch}=withServerView(state),here=()=>siteUser?.id===owner;
- if(!viewWaiting++)viewSaved={prefs:siteUser.preferences,account:current};
+ if(!viewWaiting++||viewSaved.owner!==owner)viewSaved={owner,prefs:siteUser.preferences,account:current};
+ const held=viewSaved;
  let saved=true;
  try{
   const loaded=current?.sourceId!==choice.sourceId?await loadCloud(choice.sourceId,false):current;
@@ -51,19 +52,19 @@ async function saveServerView(state){
   rememberTask=rememberTask.then(async()=>{
    if(!here())return;
    await api('/api/account/preferences',{method:'PUT',body:JSON.stringify(patch)});
-   viewSaved={prefs:{...viewSaved.prefs,...patch},account:loaded};
+   Object.assign(held,{prefs:{...held.prefs,...patch},account:loaded});
   }).catch(()=>{
    saved=false;
    if(!here()||turn!==viewTurn)return;
    viewPatch=null;
-   siteUser.preferences={...siteUser.preferences,...Object.fromEntries(Object.keys(patch).map(k=>[k,viewSaved.prefs?.[k]]))};
-   if(viewSaved.account&&current===loaded&&viewSaved.account!==loaded)activate(viewSaved.account,false);
+   siteUser.preferences={...siteUser.preferences,...Object.fromEntries(Object.keys(patch).map(k=>[k,held.prefs?.[k]]))};
+   if(held.account&&current===loaded&&held.account!==loaded)activate(held.account,false);
    else{setRows();render();}
    toast('保存失败，已恢复原选择');
   });
   await rememberTask;
   return saved;
- }finally{if(!--viewWaiting)viewPatch=null;}
+ }finally{if(!--viewWaiting&&viewPatch?.owner===owner)viewPatch=null;}
 }
 const chooseServerView=view=>saveServerView({...serverState(),view});
 // The source whose name, level and catalogue go with what is shown.

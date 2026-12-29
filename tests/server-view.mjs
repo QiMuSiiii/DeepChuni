@@ -67,6 +67,10 @@ test('an older command counts again after a source was bound, and leaves the oth
  prefs=bot(prefs,[L,F,R,D],only('ri'));assert.equal(pick(prefs,[L,F,R,D]).view,'rinnet');
  assert.equal(pick(prefs,[L,F,R,D],null,'cn').sourceId,'fi','国服 is still what was chosen for it');
 });
+test('putting servers together by an older command leaves the settings of each one',()=>{
+ const own={mode:'primary_fill',order:['fi','lx','manual'],off:['lx']},prefs={personalSource:{mode:'best',sourceId:'lx',sourceIds:['lx','ri'],plan:plan('best',['lx','ri','fi','manual'],['lx','ri'])},serverView:{view:'cn',servers:{cn:own},sig:'?'}};
+ const state=api.serverViewState(prefs,[L,F,R]);assert.deepEqual([state.view,state.servers.cn],['all',own]);assert.deepEqual(pick(prefs,[L,F,R]).sourceIds,['lx','ri']);
+});
 test('who went back to one source finds the order and way of merging as they were',()=>{
  const {plan:kept,mode,sourceId}=api.personalSourceChoice({personalSource:{mode:'single',sourceId:'lx',plan:plan('primary_fill',['fi','lx','manual'],['fi','lx'])}},[L,F]);
  assert.deepEqual([mode,sourceId,kept],['single','lx',{mode:'primary_fill',order:['fi','lx','manual'],enabled:['lx']}]);

@@ -146,7 +146,7 @@ async function region(){
  const plays=[...jpOnly.slice(0,20).map((c,i)=>score(c,1009100+i,i%5?0:2)),...shared.slice(0,15).map((c,i)=>score(c,1007600+i))],scores=plays.map((r,i)=>({id:r.chart.id,level_index:3,score:r.score,full_combo:r.mark,play_count:i+1}));
  await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at,bound_at,preferences,source_tag) VALUES(?,?,'rinnet','rinnet','rin-1','x',?,?,?,'{}','other')").bind(card,user.id,JSON.stringify({player:{name:'日服卡',rating:12.3,total_play_count:321},scores,recents:[],jsonCatalog:'jp',meta:{provider:'RinNET',readAt:new Date().toISOString()}}),now,now).run();
  for(const [at,rating] of [[day(10,2),11.5],[day(12,1),12.3]])await DB.prepare('INSERT INTO source_snapshots(source_id,recorded_at,fingerprint,summary,changes,records) VALUES(?,?,?,?,?,?)').bind(card,at,'f'+at,JSON.stringify({region:'jp',rating,op:1}),'[]','[]').run();
- await page.addInitScript(id=>localStorage.setItem('chuni-active',id),'cloud-'+card);await visit();
+ await page.addInitScript(id=>localStorage.setItem('chuni-active',id),'cloud-'+card);await visit();await showSources(page,[card]);await page.waitForFunction(id=>current.sourceId===id,card);
  const seen=[];for(const tab of ['profile','records']){
   await page.locator(`.tabs [data-tab="${tab}"]`).click();const r=await open();assert.deepEqual(r.counts,counted(plays),tab);agrees(r,'日服 '+tab);assert.equal(r.source,'RinNET · 单源 · 日服 '+await page.evaluate(()=>versionLabel(CONSTANT_VERSIONS.find(v=>v.version===25500))));
   assert.deepEqual([r.trend,r.plays,r.level],[[[10,11.5],[12,12.3]],'321','']);seen.push(r.rating);await close();

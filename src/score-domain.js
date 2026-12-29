@@ -61,7 +61,8 @@ function serverViewState(prefs,sources,fallbackId){
 }
 // A choice in the older fields decides about what it shows, and leaves the other servers as they were.
 function serverViewSince(own,since){
- return {...own,view:since.view,servers:{...own.servers,...since.servers},...since.view==='all'?{all:since.all}:{}};
+ const {view,servers}=since;
+ return {...own,view,servers:{...servers,...own.servers,...servers[view]?{[view]:servers[view]}:{}},...view==='all'?{all:since.all}:{}};
 }
 // {view, tabs, manual, mode, sourceId, sourceIds, plan}: the tabs to offer, and what the view is put together from, in order.
 // sourceId gives name, level and friend code. mode is 'single' when one source stands alone.
