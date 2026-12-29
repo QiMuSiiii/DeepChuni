@@ -70,6 +70,9 @@ try {
     munet: defaultCatalogForSourceProvider('munet'),
     json: defaultCatalogForSourceProvider('json'),
     csv: defaultCatalogForSourceProvider('csv'),
+    csvCn: defaultCatalogForSourceProvider('csv', null, false, 'cn'),
+    jsonIntl: defaultCatalogForSourceProvider('json', null, false, 'intl'),
+    jsonRinnet: defaultCatalogForSourceProvider('json', null, false, 'rinnet'),
   }));
   assert.deepEqual(defaults.lxns, { libraryRegion: 'cn', constantVersion: 24527 });
   assert.deepEqual(defaults.fish, { libraryRegion: 'cn', constantVersion: 24527 });
@@ -81,6 +84,10 @@ try {
   assert.deepEqual(defaults.munet, { libraryRegion: 'jp', constantVersion: 25500 });
   assert.deepEqual(defaults.json, { libraryRegion: 'jp', constantVersion: 25500 });
   assert.deepEqual(defaults.csv, { libraryRegion: 'jp', constantVersion: 25500 });
+  // A file whose server is known counts by the version of that server.
+  assert.deepEqual(defaults.csvCn, defaults.lxns);
+  assert.deepEqual(defaults.jsonIntl, defaults.directIntl);
+  assert.deepEqual(defaults.jsonRinnet, defaults.rinnet);
 
   // First-bind LXNS opens as CN + 24527
   const stateLxnsInit = await page1.evaluate(() => ({ sourceId: current.sourceId, libraryRegion, constantVersion }));
