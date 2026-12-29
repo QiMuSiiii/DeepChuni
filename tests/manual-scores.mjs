@@ -31,8 +31,8 @@ try{
  assert.deepEqual(['','cn','rinnet'].map(s=>at(saved.data,s)),[[1001000],[1002000],[1003000]],'entering one on a server leaves the others');
  assert.equal((await send({score:1004000,server:'cn',from:''})).r.status,409);await drop('?server=cn');
  saved=await send({score:1004000,server:'cn',from:''});assert.deepEqual(['','cn','rinnet'].map(s=>at(saved.data,s)),[[],[1004000],[1003000]],'one that is corrected takes a server');
- for(const from of ['','munet'])assert.equal((await send({score:1009999,server:'cn',from})).r.status,409,'changed on another page meanwhile');
- assert.equal((await send({score:1009999,server:'cn',from:'rinnet'})).r.status,409,'one score does not replace that of another server');
+ for(const from of ['','munet'])assert.equal((await send({score:1008000,server:'cn',from})).r.status,409,'changed on another page meanwhile');
+ assert.equal((await send({score:1008000,server:'cn',from:'rinnet'})).r.status,409,'one score does not replace that of another server');
  saved=await send({score:1005000,server:'munet',from:'rinnet'});assert.deepEqual(['rinnet','munet'].map(s=>at(saved.data,s)),[[],[1005000]]);
  for(const bad of [{server:'nowhere'},{server:'cn',from:'nowhere'},{server:{}}])assert.equal((await send(bad)).r.status,400);
  saved=await drop('?server=munet');assert.deepEqual(['cn','munet'].map(s=>at(saved.data,s)),[[1004000],[]]);
