@@ -12,8 +12,8 @@ function compactFileImportPlayer(player={}){
 function compactFileImportCharacters137(list){if(!Array.isArray(list)||!list.length)return undefined;return list.slice(0,4000).map(c=>({id:c.id,level:c.level,...(c.name?{name:c.name}:{}),...(c.fav?{fav:1}:{})}));}
 function compactFileImportRecents305(list){
  if(!Array.isArray(list)||!list.length)return undefined;
- const fields=['id','level_index','score','full_combo','full_chain','clear','song_name','user_play_date','is_new_record','track'];
- return list.slice(0,50).map(r=>Object.fromEntries(fields.filter(k=>Object.hasOwn(r,k)&&r[k]!=null).map(k=>[k,r[k]])));
+ const fields=['id','level_index','score','full_combo','full_chain','clear','song_name','user_play_date','play_time','is_new_record','track'];
+ return list.slice(0,5000).map(r=>Object.fromEntries(fields.filter(k=>Object.hasOwn(r,k)&&r[k]!=null).map(k=>[k,r[k]])));
 }
 function compactFileImportScores(scores){const fields=['id','level_index','score','full_combo','full_chain','song_name','level','kanji','star','is_locked','unlocked','isLock','native_full_chain'];return scores.map(r=>Object.fromEntries(fields.filter(k=>Object.hasOwn(r,k)).map(k=>[k,r[k]])));}
 async function reviewFileImport(prepared){

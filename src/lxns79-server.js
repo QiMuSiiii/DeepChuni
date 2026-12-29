@@ -351,6 +351,9 @@ async function lxns84Registration(request,env,url){
   if(await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first())throw new AppError('用户名已被使用或注册已完成，请更换用户名或使用密码登录',409,'USERNAME_TAKEN');
   throw new AppError('注册未完成，请重试；若落雪账号已关联，请重新使用落雪登录',409,'LXNS_REGISTRATION');
  }
+ if(typeof archiveSourcePlaylogs==='function'&&Array.isArray(payload.recents)&&payload.recents.length){
+  await archiveSourcePlaylogs(env,{sourceId,userId:owner.id,provider:'lxns',region:'cn',recents:payload.recents,prevRecents:[],lastPlayDate:payload.meta?.playerUploadedAt||null,syncTime:now}).catch(()=>{});
+ }
  if(typeof reconcileChallengesAfterSync==='function')
   await reconcileChallengesAfterSync(owner,payload.recents,sourceId,env,{source:{provider:'lxns',mode:'oauth'},payload});
  try{await source79Success(sourceId,payload,env);}catch{console.warn('lxns84.registration_history_failed');}

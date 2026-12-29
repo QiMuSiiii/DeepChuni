@@ -390,6 +390,7 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
     if(!Array.isArray(payload.characters)){const prevPay=getPrevPay();if(Array.isArray(prevPay.characters)){payload.characters=prevPay.characters;payload.meta={...(payload.meta||{}),...(prevPay.meta?.charactersStatus?{charactersStatus:prevPay.meta.charactersStatus}:{}),...(prevPay.meta?.charactersReadAt?{charactersReadAt:prevPay.meta.charactersReadAt}:{})};}}
     if(source.provider==='lxns'&&String(payload.player.friend_code)!==source.friend_code)throw new AppError('落雪玩家归属发生变化，请重新授权',409,'LXNS_IDENTITY');
     const prevScores180=Array.isArray(getPrevPay().scores)?getPrevPay().scores:[];
+    const prevRecents=Array.isArray(getPrevPay().recents)?getPrevPay().recents:[];
     const isEdgeCtx=Boolean(ctx&&typeof ctx.waitUntil==='function'&&typeof ctx.passThroughOnException==='function');
     if(isPrivCard&&typeof persistRinnetExtras==='function'){
      const pJob=persistRinnetExtras(source.id,user,{...payload,_rinnetTrophies:rinTrophies},env).catch(()=>{});
@@ -413,6 +414,10 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
       :env.DB.prepare('UPDATE sources SET payload=?,summary_meta=?,sample_eligible=?,synced_at=?,refreshing_until=NULL WHERE id=? AND user_id=?').bind(payloadStr,summaryMeta,elig,syncedNow,source.id,user.id),
      env.DB.prepare("INSERT INTO source_health(source_id,status,attempted_at,succeeded_at) VALUES(?,'ready',?,?) ON CONFLICT(source_id) DO UPDATE SET status='ready',attempted_at=excluded.attempted_at,succeeded_at=excluded.succeeded_at,error_code=NULL,error_message=NULL").bind(source.id,syncedNow,syncedNow)
     ]);
+    if(typeof archiveSourcePlaylogs==='function'&&payload.meta?.recentsStatus!=='stale'&&Array.isArray(payload.recents)&&payload.recents.length){
+     const playlogRegion=isPrivCard?'jp':(typeof playlogRegionFromSourceMeta==='function'?playlogRegionFromSourceMeta(source.provider,payload.jsonCatalog||payload.meta?.jsonCatalog,payload.meta?.region):'cn');
+     await archiveSourcePlaylogs(env,{sourceId:source.id,userId:user.id,provider:source.provider,region:playlogRegion,recents:payload.recents,prevRecents,lastPlayDate:payload.player?.net?.lastPlay||payload.meta?.playerUploadedAt||null,syncTime:syncedNow}).catch(()=>{});
+    }
     const snapJob=()=>source79Snapshot(source.id,payload,env).catch(()=>{console.warn('growth79.snapshot_failed');});
     const lbJob=()=>syncSourceLeaderboardCharts107(source.id,payload.scores,syncedNow,env).catch(()=>{});
     const sampleJob=()=>isPrivCard&&!elig?Promise.resolve():syncSampleAfterSourceChange(source.id,user,env).catch(()=>{});

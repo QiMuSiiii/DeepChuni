@@ -1,3 +1,20 @@
+# v420 · 永久最近游玩历史、课题时间边界与待打 B30/N20 筛选
+
+2026-12-29，基于 v419。
+
+- 变更：
+  - **永久最近游玩归档（`source_playlogs`）**：新增 D1/SQLite 迁移 `drizzle/0023_source_playlogs.sql` 及幂等运行时建表守卫 `src/playlog-server.js`，去除「最近游玩」50 局上限。直连 CHUNITHM-NET、落雪 LXNS 与 JSON/CSV 导入（单次上限放宽至 5,000 条并回填 `play_time`）均按时间去重持久化至 `source_playlogs`，`sources.payload.recents` 仍保持 ≤50 条以控制单行体积；RinNET / ShiroNet / MuNET 等无时间戳私服 30 局窗口采用序列重叠估算拼接归档（标记 `time_precision='estimated'`，含存量源首次同步兜底）。新增分页查询接口 `GET /api/sources/:id/recents` 与跨源合并接口 `GET /api/recents/merged`，首次查询自动懒回填历史 `payload.recents`。
+  - **最近游玩卡片与多源展示修复（许愿箱 #116 / #122④）**：全来源统一展示具体游玩日期与时间（估算时间展示 `约 YYYY-MM-DD HH:mm`），彻底移除各处 `T1`/`T3` 曲目轨道号；单源浏览「最近游玩」不再错误叠加跨源最高分标记（如 `RinNET+他源灯`）；「综合」模式下按游玩时间倒序合并展示所有已启用云端数据源的历史记录，并为每张卡片标注该局真实所属数据源；列表支持「加载更多」无限分页浏览与搜索联动。
+  - **课题连打时间边界**：当课题配置了开始时间 `startsAt` 时，连打校验严格仅读取游玩时间 `>= startsAt` 的最近游玩记录（结合 `source_playlogs` 拼接 `payload.recents`），支持在课题开始后累计超过 50 局仍可回溯判定，且课题开始前的记录不再触发通关。
+  - **待打清单 B30 / N20 筛选（许愿箱 #119）**：待打清单筛选栏新增 `B30`（旧曲池）与 `N20`（新曲池）快捷筛选按钮（依当前曲库与定数版本的 `ratingScope` 动态判定），并修复连续添加待打项后立即打开清单时 `loadTodos105` 偶发覆盖未落库乐观项的写队列竞态。
+- 验证：
+  - 新增 `tests/playlog-archive-and-todo-pool.mjs`（覆盖 75 条 JSON 全量归档分页、无时间戳 30→30→34 序列重叠拼接、课题 `startsAt` 严格边界及 >50 局深历史判定、跨源 `/api/recents/merged`、桌面 `1440×900` & 移动 `390×844` 综合/单源最近游玩、无 Track、零 `#116` 误标、加载更多及待打 B30/N20 筛选）。
+  - 通过三端构建校验（`build.mjs`、`build-cloudflare.mjs`、`package-selfhost.mjs`、`verify-release.mjs`）、`dx:doctor`、`debt-check.mjs`、`first-load-budget.mjs`（`/app.js` Brotli `359.8 KB <= 360.0 KB`）及回归测试（`recent-plays-lxns-writeback-browser`、`challenges-browser`、`collectibles-shop-challenges`、`v264-todo-queue-upgrade`、`v264-todo-dialog-stack-browser`、`todo-details-browser`、`munet-private-card-browser`、`shironet-private-card-browser`、`lxns79-browser`、`client-compaction`）。
+- 部署：
+  - 合入 `main` 后由 `Auto Deploy Production` 自动部署至 Cloudflare Workers 与渲染服务；`source_playlogs` 表与索引既包含于 `drizzle/0023_source_playlogs.sql`，亦由服务端 `ensurePlaylogsSchema` 首次访问幂等建表，线上无损平滑生效，无需手动迁移。
+- 已知限制：
+  - 私服（RinNET / ShiroNet / MuNET）原接口不返回每局精确时间戳，采用相邻同步窗口重叠位移与 `lastPlay` 估算拼接并标注「约」，连续游玩超过 30 局且中途未同步时超出窗口的更早局次无法补全。
+
 # v419 · 简化首页入口，统一网站与 QQ 个人成绩来源
 
 2026-12-29，基于 v418。
