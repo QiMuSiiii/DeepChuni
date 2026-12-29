@@ -230,7 +230,7 @@ async function confirmSourceRemoval(id){
    const wasCurrent=current.sourceId===id||!!current.loadFailed;
    accounts=accounts.filter(a=>a.sourceId!==id);
    await refreshSession();playHistoryChanged();
-   if(wasCurrent)await selectSessionPlayer();
+   if(wasCurrent)await selectSessionPlayer();else await showPrimary();
    renderAccountCenter();dialog.close();
    toast(all?'已彻底删除':result.kept?`已解绑，保留了 ${result.kept.toLocaleString()} 条游玩历史`:'已解绑');
   }catch(error){draw(all);body.querySelector('[role="status"]').textContent=error.message;}

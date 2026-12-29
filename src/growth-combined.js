@@ -19,6 +19,8 @@ const sourceName=s=>{
  const name=s.provider==='manual'?'手动成绩':sourceProviderShort226(s),own=s.displayName||s.player?.name;
  return s.provider!=='manual'&&own&&cloudSources.filter(o=>sourceProviderShort226(o)===name).length>1?name+' · '+own:name;
 };
+// Every line counts by the catalogue and constants of the server its first source belongs to.
+const scopeOf=source=>{const {libraryRegion:region,constantVersion:version}=sourceScope(source);return {region,version};};
 // The servers and 综合 by their view, without those that would only repeat one source.
 function plans(){
  const found=new Map();
@@ -26,15 +28,15 @@ function plans(){
   const {enabled,mode}=personalChoice(view).plan,all=personalSources(view);
   const list=enabled.map(id=>all.find(s=>s.id===id)).filter(s=>s&&(s.id!=='manual'||s.scores.length));
   const bound=list.filter(s=>s.id!=='manual');
-  if(bound.length&&list.length>1)found.set(view,{id:view,name:serverViewName(view),list,enabled,ids:bound.map(s=>s.id),mode,key:[mode,libraryRegion,constantVersion,...enabled].join(),text:list.map(sourceName).join('、')+' · '+(mode==='best'?'最优':'补全')});
+  if(bound.length&&list.length>1)found.set(view,{id:view,scope:scopeOf(bound[0]),name:serverViewName(view),list,enabled,ids:bound.map(s=>s.id),mode,key:[mode,...Object.values(scopeOf(bound[0])),...enabled].join(),text:list.map(sourceName).join('、')+' · '+(mode==='best'?'最优':'补全')});
  }
  return found;
 }
 // One source by itself, for the history before its first sync.
-const only=source=>({id:source.id,list:[source],enabled:[source.id],ids:[source.id],mode:'best',key:[source.id,source.syncedAt,libraryRegion,constantVersion].join(':'),text:''});
+const only=source=>({id:source.id,scope:scopeOf(source),list:[source],enabled:[source.id],ids:[source.id],mode:'best',key:[source.id,source.syncedAt,...Object.values(scopeOf(source))].join(':'),text:''});
 const historyOf=(history,source)=>history?.[source?.server]||history?.[source?.id]||null;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function ready({ids},alive){
+async function ready({ids,scope},alive){
  const loader=window.scoreSources(),until=Date.now()+30000;loader.failed.clear();
  for(;;){
   if(!alive())return false;
@@ -43,7 +45,8 @@ async function ready({ids},alive){
   const waiting=cloud.filter(s=>s.id!==current?.sourceId&&loader.held.get(String(s.id))?.stamp!==loader.stampOf(s));
   const lost=waiting.find(s=>loader.failed.has(String(s.id))&&!loader.fetching.has(String(s.id)));
   if(lost)throw new Error(`${sourceName(lost)}的成绩没有读取成功`);
-  if(!waiting.length&&queryCatalog?.meta.queryKey===libraryRegion+':'+constantVersion)return true;
+  const other=scope.region!==libraryRegion||scope.version!==constantVersion;
+  if(!waiting.length&&(other||queryCatalog?.meta.queryKey===libraryRegion+':'+constantVersion))return other?fetchQueryCatalog(scope.region,scope.version):queryCatalog;
   if(queryError&&!queryBusy)throw new Error(queryError);
   if(Date.now()>until)throw new Error('读取时间过长，请重试');
   await pause(100);
@@ -51,8 +54,9 @@ async function ready({ids},alive){
 }
 // `points`: every record with its changes, newest first. Returns the records of the line, newest first, or null when `alive` ends.
 async function build(points,combined,alive,history){
- if(!await ready(combined,alive))return null;
- const {enabled,mode}=combined,all=personalSources(),catalog=queryCatalog,pref=preferences(),version=catalog.meta.version,scope=ratingScope(libraryRegion,constantVersion);
+ const catalog=await ready(combined,alive);if(!catalog||!alive())return null;
+ const {enabled,mode,scope:{region,version:constants}}=combined,all=personalSources(),version=catalog.meta.version,scope=ratingScope(region,constants);
+ const profile=combined.ids[0],pref=serverOfSource(profile)===serverOfSource(current?.sourceId)?preferences():window.scoreSources().held.get(String(profile))?.data.preferences||{};
  const entries=window.scoreSources().entries(combined.list.map(s=>s.id==='manual'?s:all.find(a=>a.id===s.id)).filter(Boolean),current,current.scores||[]);
  const held=entries.map(e=>({...e,id:String(e.sourceId),scores:new Map(e.scores.map(r=>[chartKey(r),r]))}));
  const merge=keys=>{
@@ -88,7 +92,7 @@ async function build(points,combined,alive,history){
    least=bests.length===30&&(scope.version<23000||new_bests.length===20)?Math.min(...[...bests,...new_bests].map(r=>r.rating)):-1;
   }
   const all=[...songOP.values()],op=sumOP(all.map(s=>s.op)),max=sumOP(all.map(s=>s.max));
-  return {rating:best.value,op,max,percent:max?op/max*100:null,played:all.reduce((n,s)=>n+s.played,0),region:parseLibraryRegion164(libraryRegion).base};
+  return {rating:best.value,op,max,percent:max?op/max*100:null,played:all.reduce((n,s)=>n+s.played,0),region:parseLibraryRegion164(region).base};
  };
  const sourceOf=h=>all.find(s=>s.id===h.id),told=held.filter(h=>historyOf(history,sourceOf(h))),files=told.filter(h=>sourceOf(h).imported);
  const out=[],steps=points.filter(p=>held.some(h=>h.id===p.line)&&!files.some(h=>h.id===p.line));

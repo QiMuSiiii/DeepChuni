@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 
 const read=name=>readFileSync(new URL('../src/'+name+'.js',import.meta.url),'utf8'),domain=read('domain');
 const api=new Function(domain.slice(domain.indexOf('const SERVER_NAMES='),domain.indexOf('const REGION_PROFILES='))+'\n'+domain.slice(domain.indexOf('const GAME_SERVERS='),domain.indexOf('function isFullChain('))+'\n'+read('score-domain').replace(/^export /gm,'')
- +';return {personalSourceChoice,serverViewState,serverViewFields,personalSourceSig,NEW_USER_PREFERENCES};')();
+ +';return {personalSourceChoice,serverViewState,serverViewFields,serverViewSince,legacyServerView,personalSourceSig,NEW_USER_PREFERENCES};')();
 const source=(id,server,bound)=>({id,server,bound}),L=source('lx','cn',1),F=source('fi','cn',2),R=source('ri','rinnet',3),J=source('js',null,4),all=[J,R,F,L];
 const pick=(prefs,sources=all,active,view)=>{const {view:shown,tabs,mode,sourceId,sourceIds}=api.personalSourceChoice(prefs,sources,active,view);return {view:shown,tabs,mode,sourceId,sourceIds};};
 const fresh=()=>JSON.parse(api.NEW_USER_PREFERENCES),plan=(mode,order,enabled=order)=>({mode,order,enabled});
@@ -52,6 +52,24 @@ test('what an open older page or the bot writes afterwards counts',()=>{
  const sources=[L,F,R],prefs=save(fresh(),sources,{...api.serverViewState(fresh(),sources),view:'rinnet'});
  const later={...prefs,personalSource:{mode:'single',sourceId:'lx',sourceIds:[],plan:prefs.personalSource.plan}};
  assert.deepEqual([pick(later,sources).view,pick(later,sources).mode,pick(later,sources).sourceId],['cn','single','lx']);
+});
+test('without any source there is nothing to show, whatever was chosen before',()=>{
+ for(const prefs of [{mergeStrategy:'best'},{personalSource:{mode:'primary_fill',sourceId:'lx',plan:plan('primary_fill',['lx','manual'])}},{personalSource:{mode:'single',sourceId:'lx',manualOnly:true}}])
+  assert.deepEqual([pick(prefs,[]).view,pick(prefs,[]).tabs],['',[]]);
+});
+test('an older command counts again after a source was bound, and leaves the other servers alone',()=>{
+ // As qqbot132.js saves it.
+ const bot=(prefs,sources,choice)=>{const next={...prefs,personalSource:choice};return {...next,serverView:{...api.serverViewSince(api.serverViewState(prefs,sources,choice.sourceId),api.legacyServerView(next,sources,choice.sourceId)),sig:api.personalSourceSig(next)}};};
+ const only=id=>({mode:'single',sourceId:id,sourceIds:[]}),D=source('di','cn',9);
+ let prefs=bot(fresh(),[L,F,R],only('fi'));
+ assert.deepEqual(pick(prefs,[L,F,R,D]).sourceIds,['fi','di'],'a source bound later takes part');
+ prefs=bot(prefs,[L,F,R,D],only('fi'));assert.deepEqual([pick(prefs,[L,F,R,D]).mode,pick(prefs,[L,F,R,D]).sourceId],['single','fi']);
+ prefs=bot(prefs,[L,F,R,D],only('ri'));assert.equal(pick(prefs,[L,F,R,D]).view,'rinnet');
+ assert.equal(pick(prefs,[L,F,R,D],null,'cn').sourceId,'fi','国服 is still what was chosen for it');
+});
+test('who went back to one source finds the order and way of merging as they were',()=>{
+ const {plan:kept,mode,sourceId}=api.personalSourceChoice({personalSource:{mode:'single',sourceId:'lx',plan:plan('primary_fill',['fi','lx','manual'],['fi','lx'])}},[L,F]);
+ assert.deepEqual([mode,sourceId,kept],['single','lx',{mode:'primary_fill',order:['fi','lx','manual'],enabled:['lx']}]);
 });
 test('a removed server falls back to one that is left',()=>{
  const prefs=save(fresh(),[L,R],{...api.serverViewState(fresh(),[L,R]),view:'rinnet'});

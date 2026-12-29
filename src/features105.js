@@ -288,7 +288,9 @@ function scoreParticipants(account=current){
 if(!siteUser||!account?.sourceId)return [];
 const view=personalView(),all=personalSources();
 const ids=view==='combined'?personalPlan().enabled:view==='manual'?['manual']:[account.sourceId];
-return ids.map(id=>all.find(s=>s.id===id)).filter(s=>s&&(s.id!=='manual'||s.scores.length));
+const list=ids.map(id=>all.find(s=>s.id===id)).filter(s=>s&&(s.id!=='manual'||s.scores.length));
+// Without anything that takes part, the source itself is shown.
+return list.length?list:all.filter(s=>s.id===account.sourceId);
 }
 // `more`: sources that are not merged here, but asked for elsewhere.
 function ensureSecondarySourcesLoaded(more=[]){

@@ -23,6 +23,7 @@ function manualHome(state,groups,primary){
 function legacyServerView(prefs,sources,fallbackId){
  const saved=prefs?.personalSource||prefs?.qqBotSource||{},ids=sources.map(s=>s.id),groups=serverGroups(sources);
  const homeOf=id=>Object.keys(groups).find(k=>groups[k].includes(id));
+ if(!ids.length)return {view:'',servers:{},manual:''};
  const primary=[saved.sourceId,prefs?.viewSource,fallbackId,...ids].find(id=>ids.includes(id));
  const mode=SERVER_MODES.includes(saved.mode||prefs?.mergeStrategy)?saved.mode||prefs.mergeStrategy:'single';
  // Old QQ selections had an implicit primary and an empty list meant all bound sources.
@@ -41,7 +42,7 @@ function legacyServerView(prefs,sources,fallbackId){
    state.view=home;
    state.servers[home]={mode:state.all.mode,order:order.filter(id=>groups[home].includes(id)||id==='manual'),off:[...groups[home],'manual'].filter(id=>!enabled.includes(id))};
   }else state.view='all';
- }else if(state.view)state.servers[state.view]={mode:'best',order:[primary],off:[...groups[state.view],'manual'].filter(id=>id!==primary)};
+ }else if(state.view)state.servers[state.view]={mode:state.all.mode,order:plan?order.filter(id=>groups[state.view].includes(id)||id==='manual'):[primary],off:[...groups[state.view],'manual'].filter(id=>id!==primary)};
  if(!saved.manualOnly&&(mode==='single'||!enabled.includes('manual'))&&state.manual){
   const home=state.servers[state.manual]??={mode:'best',order:[],off:[]};
   if(!home.off.includes('manual'))home.off.push('manual');
@@ -56,8 +57,11 @@ function serverViewState(prefs,sources,fallbackId){
  const own=prefs?.serverView;
  if(!own||typeof own!=='object')return legacyServerView(prefs,sources,fallbackId);
  if((own.sig||'')===personalSourceSig(prefs))return {view:'',servers:{},...own};
- const since=legacyServerView(prefs,sources,fallbackId);
- return {...own,view:since.view,servers:{...own.servers,...since.servers},all:since.view==='all'?since.all:own.all};
+ return serverViewSince(own,legacyServerView(prefs,sources,fallbackId));
+}
+// A choice in the older fields decides about what it shows, and leaves the other servers as they were.
+function serverViewSince(own,since){
+ return {...own,view:since.view,servers:{...own.servers,...since.servers},...since.view==='all'?{all:since.all}:{}};
 }
 // {view, tabs, manual, mode, sourceId, sourceIds, plan}: the tabs to offer, and what the view is put together from, in order.
 // sourceId gives name, level and friend code. mode is 'single' when one source stands alone.

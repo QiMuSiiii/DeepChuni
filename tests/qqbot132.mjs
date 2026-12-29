@@ -609,6 +609,8 @@ try{
  assert.match(byServer,/当前服务器：RinNET/);assert.match(byServer,/换服务器：切源 国服 ｜ 切源 RinNET ｜ 切源 综合/);
  assert.match(await command('切源 综合'),/已切换到综合：/);
  assert.match(await command('cf '+testSongId+' MAS'),/综合 · 合并2源\(最优\)/,'综合 keeps the sources that were chosen before');
+ const botSource=async()=>JSON.parse((await db.prepare('SELECT preferences_json FROM users WHERE id=?').bind(account).first()).preferences_json).qqBotSource;
+ assert.equal((await botSource()).sourceId,'qq-src-hand','综合 is not what the boards of a group read');
  assert.match(await command('切源 MuNET'),/还没有绑定MuNET的数据源/);
  const chosen=JSON.parse((await db.prepare('SELECT preferences_json FROM users WHERE id=?').bind(account).first()).preferences_json);
  assert.equal(chosen.serverView.view,'all');assert.deepEqual(chosen.personalSource.sourceIds,['qq-src-fish','qq-src-hand']);
