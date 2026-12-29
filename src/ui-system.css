@@ -56,6 +56,92 @@
 }
 
 @layer base {
+  /* The viewport sits above the body that owns the theme tokens. */
+  html {
+    --ds-scroll-thumb: #087ab5;
+    --ds-scroll-track: #e0edf6;
+  }
+
+  html[data-art-theme="mate"] {
+    --ds-scroll-thumb: #007f8f;
+    --ds-scroll-track: #e2f2ef;
+  }
+
+  html[data-art-theme="paradiselost"] {
+    --ds-scroll-thumb: #2ef2b8;
+    --ds-scroll-track: #18273d;
+  }
+
+  html:is([data-art-theme="star"], [data-art-theme="origin"]) {
+    --ds-scroll-thumb: #fbbf24;
+    --ds-scroll-track: #361821;
+  }
+
+  html[data-art-theme="amazon"] {
+    --ds-scroll-thumb: #05845e;
+    --ds-scroll-track: #e2f4ee;
+  }
+
+  html[data-art-theme="luminous"] {
+    --ds-scroll-thumb: #c41b70;
+    --ds-scroll-track: #fbe7f2;
+  }
+
+  html[data-art-theme="new"] {
+    --ds-scroll-thumb: #007f9d;
+    --ds-scroll-track: #def3f7;
+  }
+
+  html:root[data-ui-style="clean"] {
+    --ds-scroll-ink: #102443;
+    --ds-scroll-thumb: #1971c2;
+    --ds-scroll-track: #e9ecef;
+  }
+
+  html:root[data-ui-style="clean"][data-clean-scheme="dark"] {
+    --ds-scroll-ink: #f8fafc;
+    --ds-scroll-thumb: #74c0fc;
+    --ds-scroll-track: #343a40;
+  }
+
+  html:is([data-art-theme="star"], [data-art-theme="origin"], [data-art-theme="paradiselost"]) {
+    --ds-scroll-ink: #f8fafc;
+  }
+
+  @media (forced-colors: none) {
+    @supports selector(::-webkit-scrollbar) {
+      ::-webkit-scrollbar {
+        width: 12px;
+        height: 12px;
+      }
+
+      ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner {
+        background: var(--ds-scroll-track);
+      }
+
+      ::-webkit-scrollbar-thumb {
+        border: 2px solid transparent;
+        border-radius: 5px;
+        background: var(--ds-scroll-thumb) padding-box;
+      }
+
+      ::-webkit-scrollbar-thumb:hover {
+        background-color: color-mix(in srgb, var(--ds-scroll-thumb) 76%, var(--ds-scroll-ink, #102443));
+      }
+
+      ::-webkit-scrollbar-thumb:active {
+        background-color: var(--ds-scroll-ink, #102443);
+      }
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+      html, body {
+        scrollbar-color: var(--ds-scroll-thumb) var(--ds-scroll-track);
+      }
+    }
+  }
+
+
   html {
     scroll-padding-top: 68px;
   }
@@ -84,6 +170,50 @@
 }
 
 @layer components {
+  .dt223-scroll-rail {
+    display: none;
+  }
+
+  @media (max-width: 760px) and (forced-colors: none) {
+    .dt223-shell:has(> .dt223-scroll-rail) > .dt223-body {
+      margin-right: 8px;
+      scrollbar-width: none;
+    }
+
+    .dt223-scroll-rail {
+      display: block;
+      position: absolute;
+      z-index: 3;
+      inset: 0 0 0 auto;
+      width: 20px;
+      pointer-events: none;
+    }
+
+    .dt223-scroll-grip {
+      position: absolute;
+      inset: 0 0 auto;
+      touch-action: none;
+      pointer-events: auto;
+      user-select: none;
+      cursor: grab;
+    }
+
+    .dt223-scroll-grip::before {
+      content: "";
+      position: absolute;
+      inset: 2px 3px 2px auto;
+      width: 7px;
+      border-radius: 4px;
+      background: var(--ds-scroll-thumb);
+      box-shadow: 0 0 0 1px var(--ds-scroll-track);
+    }
+
+    .dt223-scroll-grip:active {
+      cursor: grabbing;
+    }
+  }
+
+
   /* Keep headings legible over scrolling artwork without changing row geometry. */
   html:not([data-ui-style="clean"]) :is(#calculatorPage .calc-title-group > h2, #listHeader #listTitle) {
     background-color: var(--ds-surface);
@@ -2134,7 +2264,6 @@
     padding: var(--ds-dialog-pad-y) var(--ds-dialog-pad-x);
     border-radius: var(--ds-r-lg);
     overscroll-behavior: contain;
-    scrollbar-width: thin;
   }
 
   dialog:is(#profileEditor, #annualReportDialog, #toolboxDialog, #shareExportDialog, .detail-dialog223, .story-archive-dialog139) {
@@ -2165,7 +2294,6 @@
   .pg244-wardrobe-scroll,
   .mp189-handoff-list192 {
     overscroll-behavior: contain;
-    scrollbar-width: thin;
   }
 
   dialog:not(.detail-dialog223):not(.story-archive-dialog139) > .dialoghead {
@@ -6154,7 +6282,6 @@
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
     padding: 10px 18px 12px;
     box-sizing: border-box;
   }
@@ -8608,7 +8735,6 @@
     margin: 0 0 12px;
     padding: 2px 2px 6px;
     overflow-x: auto;
-    scrollbar-width: thin;
     -webkit-overflow-scrolling: touch;
   }
 
