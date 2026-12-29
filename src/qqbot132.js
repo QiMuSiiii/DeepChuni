@@ -1052,7 +1052,7 @@ async function qqSyncHandle(env,event,input,ctx=null){
   targets=pinned?[pinned]:sources.filter(s=>auto(s)&&(!own||own.includes(s.id)));
   if(!targets.length)targets=[sources.find(s=>s.id===personalSourceChoice(prefs,sources,activeSourceId).sourceId)||sources[0]];
  }
- const syncable=targets.filter(s=>!['csv','json'].includes(String(s.provider)));
+ const able=targets.filter(auto),syncable=able.length?able:targets.filter(s=>s.provider==='direct').slice(0,1);
  if(!syncable.length)return '所选档案是文件导入（CSV/JSON），不支持自动同步，请重新导入。';
  const lines=[];
  let ok=0;
@@ -1825,8 +1825,11 @@ async function qq157SaveBotSourcePref(db,userId,qqBotSource){
  const ids=mode==='single'?[]:qqBotSource.sourceIds;
  const plan=mode==='single'?(prefs.personalSource||prefs.qqBotSource)?.plan:{mode,order:ids,enabled:ids};
  const choice={mode,sourceId,sourceIds:ids,plan};
+ // Said again after another source was bound, the same words still mean these sources only.
+ const sources=await qq157ListUserSources(db,userId),next={...prefs,personalSource:choice};
+ const serverView={...serverViewSince(serverViewState(prefs,sources,sourceId),legacyServerView(next,sources,sourceId)),sig:personalSourceSig(next)};
  // Only an explicit QQ command changes the legacy group rank / showcase selection.
- await db.prepare("UPDATE users SET preferences_json=json_set(COALESCE(preferences_json,'{}'),'$.qqBotSource',json(?),'$.personalSource',json(?),'$.viewSource',?,'$.mergeStrategy',?) WHERE id=?").bind(JSON.stringify({mode,sourceId,sourceIds:ids}),JSON.stringify(choice),sourceId,mode,userId).run();
+ await db.prepare("UPDATE users SET preferences_json=json_set(COALESCE(preferences_json,'{}'),'$.qqBotSource',json(?),'$.personalSource',json(?),'$.serverView',json(?),'$.viewSource',?,'$.mergeStrategy',?) WHERE id=?").bind(JSON.stringify({mode,sourceId,sourceIds:ids}),JSON.stringify(choice),JSON.stringify(serverView),sourceId,mode,userId).run();
  return choice;
 }
 async function qq313SaveDeletedPref(db,userId,enabled){
@@ -1895,6 +1898,7 @@ async function qq157ListUserSources(db,userId,activeSourceId=null,withPayload=fa
    playerName,
    scoreCount,
    data:pay,
+   server:sourceServer({...r,jsonCatalog:(meta||pay)?.jsonCatalog||(meta||pay)?.meta?.jsonCatalog}),
    pref
   };
  });
@@ -1907,7 +1911,7 @@ const qqServerName=(view,sources)=>view==='all'?'综合':SERVER_NAMES[view]||sou
 async function qqSourceChoice(env,userId,prefs,sources,activeSourceId,view){
  const choice=personalSourceChoice(prefs,sources,activeSourceId,view),manual=choice.sourceIds.includes('manual')?await manualScoresFor({id:userId},env):[];
  const sourceIds=manual.length||choice.sourceIds.length===1?choice.sourceIds:choice.sourceIds.filter(id=>id!=='manual'),alone=sourceIds.length===1&&sourceIds[0]!=='manual';
- return {...choice,mode:alone?'single':choice.mode,sourceIds:alone?[]:sourceIds,manualScores:manual};
+ return {...choice,mode:alone||!sourceIds.length?'single':choice.mode,sourceIds:alone?[]:sourceIds,manualScores:manual};
 }
 async function qqSwitchServer(env,userId,{prefs,sources,activeSourceId,view}){
  const state=serverViewState(prefs,sources,activeSourceId),saved=personalSourceChoice(prefs,sources,activeSourceId),name=qqServerName(view,sources);
@@ -1916,9 +1920,10 @@ async function qqSwitchServer(env,userId,{prefs,sources,activeSourceId,view}){
  // Asked for again while only one of its channels is shown, the server is put together from all of them.
  if(saved.view===view&&saved.mode==='single'&&channels.length>1)next.servers[view]={...state.servers?.[view],mode:'best',off:(state.servers?.[view]?.off||[]).filter(id=>id==='manual')};
  const {personalSource,serverView}=serverViewFields(prefs,sources,activeSourceId,next),real=personalSource.sourceIds.filter(id=>id!=='manual');
- const bot={mode:real.length>1?personalSource.mode:'single',sourceId:personalSource.sourceId,sourceIds:real.length>1?real:[]};
- await env.DB.prepare("UPDATE users SET preferences_json=json_set(COALESCE(preferences_json,'{}'),'$.qqBotSource',json(?),'$.personalSource',json(?),'$.serverView',json(?),'$.viewSource',?,'$.mergeStrategy',?) WHERE id=?")
-  .bind(JSON.stringify(bot),JSON.stringify(personalSource),JSON.stringify(serverView),personalSource.sourceId,personalSource.mode,userId).run();
+ // The boards of a group read qqBotSource. 综合 is for the player alone, so it leaves that as it was.
+ const bot=view==='all'?prefs.qqBotSource:{mode:real.length>1?personalSource.mode:'single',sourceId:personalSource.sourceId,sourceIds:real.length>1?real:[]};
+ await env.DB.prepare(`UPDATE users SET preferences_json=json_set(COALESCE(preferences_json,'{}'),'$.personalSource',json(?),'$.serverView',json(?),'$.viewSource',?,'$.mergeStrategy',?${bot?",'$.qqBotSource',json(?)":''}) WHERE id=?`)
+  .bind(JSON.stringify(personalSource),JSON.stringify(serverView),personalSource.sourceId,personalSource.mode,...bot?[JSON.stringify(bot)]:[],userId).run();
  const now=await qqSourceChoice(env,userId,{...prefs,personalSource,serverView},sources,activeSourceId),label=id=>id==='manual'?'手动成绩':sources.find(s=>s.id===id)?.providerLabel;
  if(now.mode!=='single')return '已切换到'+name+'：'+now.sourceIds.map(label).join(' + ')+'（'+(now.mode==='primary_fill'?'主源补全':'取最优')+'）。';
  return '已切换到'+name+'：'+label(now.sourceId)+' · '+sources.find(s=>s.id===now.sourceId).playerName+'。'+(channels.length>1?'\n现在只看这一个数据源，再发一次「切源 '+name+'」可以合并这个服务器的全部数据源。':'');

@@ -18,7 +18,7 @@ function cleanServerView(value){
 async function keepServerView(userId,env){
  const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,userId),sig=personalSourceSig(prefs);
  if(prefs.serverView&&(prefs.serverView.sig||'')===sig)return;
- const sources=await qq157ListUserSources(env.DB,userId,activeSourceId);
+ const sources=await qq157ListUserSources(env.DB,userId,activeSourceId);if(!sources.length)return;
  const state={...serverViewState(prefs,sources,activeSourceId),sig};
  await env.DB.prepare("UPDATE users SET preferences_json=json_set(COALESCE(preferences_json,'{}'),'$.serverView',json(?)) WHERE id=?").bind(JSON.stringify(state),userId).run();
 }
@@ -27,8 +27,12 @@ async function assignSourceServer(request,source,user,env){
  const server=(await body(request,1024)).server??null;
  if(server!==null&&!GAME_SERVERS.includes(server))throw new AppError('请选择服务器');
  if(!FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('只有文件导入的档案需要选择服务器');
- if(JSON.parse(source.payload||'{}').meta?.fromImports)throw new AppError('要改这份档案的归属，请撤销导入后重新选择');
  await keepServerView(user.id,env);
- await env.DB.prepare("UPDATE sources SET preferences=CASE WHEN ? IS NULL THEN json_remove(COALESCE(preferences,'{}'),'$._server') ELSE json_set(COALESCE(preferences,'{}'),'$._server',?) END WHERE id=? AND user_id=?").bind(server,server,source.id,user.id).run();
+ // The plays that came with it are from the same server.
+ await ensurePlayHistorySchema(env);
+ await env.DB.batch([
+  env.DB.prepare("UPDATE sources SET preferences=CASE WHEN ? IS NULL THEN json_remove(COALESCE(preferences,'{}'),'$._server') ELSE json_set(COALESCE(preferences,'{}'),'$._server',?) END WHERE id=? AND user_id=?").bind(server,server,source.id,user.id),
+  env.DB.prepare("UPDATE play_imports SET server=? WHERE user_id=? AND source_id=? AND kind='file'").bind(server||'',user.id,source.id)
+ ]);
  return {ok:true,server};
 }

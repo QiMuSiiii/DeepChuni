@@ -3,7 +3,19 @@
 function personalSources(){
  return [...cloudSources,{id:'manual',provider:'manual',displayName:'手动成绩'}];
 }
-const personalChoice=()=>personalSourceChoice(siteUser?.preferences,cloudSources,current?.sourceId);
+// Before choices were kept with the account, whether sources are put together was noted in the browser only.
+function personalPrefs(fallbackId=current?.sourceId){
+ const prefs=siteUser?.preferences||{};
+ if(prefs.serverView||prefs.personalSource||prefs.qqBotSource||prefs.mergeStrategy||!SERVER_MODES.includes(read('chuni-merge-strategy-105','single')))return prefs;
+ const ids=cloudSources.map(s=>s.id),first=[prefs.viewSource,fallbackId,...ids].find(id=>ids.includes(id)),order=[...new Set([first,...ids,'manual'])].filter(Boolean);
+ return {...prefs,personalSource:{mode:'best',sourceId:first,sourceIds:order,plan:{mode:'best',order,enabled:order}}};
+}
+const personalChoice=()=>personalSourceChoice(personalPrefs(),cloudSources,current?.sourceId);
+// The catalogue and constants of a source: those of its server, which the page has when it shows that server.
+function sourceScope(source,account=null){
+ if(!account&&source&&serverOfSource(source.id)===serverOfSource(current?.sourceId))return {libraryRegion,constantVersion};
+ return resolveSourceCatalogPreference({key:'cloud-'+source?.id,provider:source?.provider,meta:{region:source?.server},...account,sourceId:source?.id,server:source?.server});
+}
 const personalPlan=()=>personalChoice().plan;
 const personalView=()=>siteUser&&personalChoice().sourceIds.length?'combined':'single';
 const serverOfSource=id=>Object.entries(serverGroups(cloudSources)).find(([,ids])=>ids.includes(id))?.[0]||'';
@@ -18,42 +30,56 @@ function onlySource({view,mode,sourceId}=personalChoice()){
  return sourceProviderShort226(cloudSources.find(s=>s.id===sourceId));
 }
 function withServerView(state){
- const {choice,...fields}=serverViewFields(siteUser.preferences,cloudSources,current?.sourceId,state);
+ const {choice,...fields}=serverViewFields(personalPrefs(),cloudSources,current?.sourceId,state);
  return {choice,patch:{...fields,viewSource:choice.sourceId,mergeStrategy:choice.mode,pureCnOnly:false}};
 }
-const serverState=()=>structuredClone(serverViewState(siteUser.preferences,cloudSources,current?.sourceId));
+const serverState=()=>structuredClone(serverViewState(personalPrefs(),cloudSources,current?.sourceId));
+// The last choice made is the one that stays, and one that could not be saved gives way to the last that was.
+let viewTurn=0,viewWaiting=0,viewSaved=null;
 async function saveServerView(state){
  const owner=siteUser?.id;
  if(!owner||!cloudSources.length)return false;
- const {choice,patch}=withServerView(state),previous=current,priorPrefs=siteUser.preferences;
- const loaded=current?.sourceId!==choice.sourceId?await loadCloud(choice.sourceId,false):current;
- if(!loaded||siteUser?.id!==owner)return false;
- siteUser.preferences={...siteUser.preferences,...patch};
- setRows();render();
+ const turn=++viewTurn,{choice,patch}=withServerView(state),here=()=>siteUser?.id===owner;
+ if(!viewWaiting++)viewSaved={prefs:siteUser.preferences,account:current};
  let saved=true;
- rememberTask=rememberTask.then(async()=>{
-  if(siteUser?.id===owner)await api('/api/account/preferences',{method:'PUT',body:JSON.stringify(patch)});
- }).catch(()=>{
-  saved=false;
-  if(siteUser?.id!==owner||siteUser.preferences?.serverView!==patch.serverView)return;
-  siteUser.preferences=priorPrefs;
-  if(previous&&current===loaded&&previous!==loaded)activate(previous,false);
-  else{setRows();render();}
-  toast('保存失败，已恢复原选择');
- });
- await rememberTask;
- return saved;
+ try{
+  const loaded=current?.sourceId!==choice.sourceId?await loadCloud(choice.sourceId,false):current;
+  if(!loaded||!here()||turn!==viewTurn)return false;
+  cloudLoad++;
+  siteUser.preferences={...siteUser.preferences,...patch};viewPatch={owner,fields:patch};
+  setRows();render();
+  rememberTask=rememberTask.then(async()=>{
+   if(!here())return;
+   await api('/api/account/preferences',{method:'PUT',body:JSON.stringify(patch)});
+   viewSaved={prefs:{...viewSaved.prefs,...patch},account:loaded};
+  }).catch(()=>{
+   saved=false;
+   if(!here()||turn!==viewTurn)return;
+   viewPatch=null;
+   siteUser.preferences={...siteUser.preferences,...Object.fromEntries(Object.keys(patch).map(k=>[k,viewSaved.prefs?.[k]]))};
+   if(viewSaved.account&&current===loaded&&viewSaved.account!==loaded)activate(viewSaved.account,false);
+   else{setRows();render();}
+   toast('保存失败，已恢复原选择');
+  });
+  await rememberTask;
+  return saved;
+ }finally{if(!--viewWaiting)viewPatch=null;}
 }
 const chooseServerView=view=>saveServerView({...serverState(),view});
+// The source whose name, level and catalogue go with what is shown.
+async function showPrimary(){
+ const id=siteUser&&cloudSources.length&&personalChoice().sourceId;
+ if(id&&id!==current?.sourceId)await loadCloud(id,false);
+}
 // A source was just bound or updated. It is shown where it belongs, with the profile of that server.
 function rememberSource(id){
  const home=siteUser&&serverOfSource(id);if(!home)return;
- const {view,sourceId,sourceIds}=personalChoice(),owner=siteUser.id,primary=id=>{if(siteUser?.id===owner&&id!==current?.sourceId)loadCloud(id,false).catch(e=>toast(e.message));};
- if(view===home||view==='all'&&(sourceIds.includes(id)||sourceId===id)){setTimeout(()=>primary(personalChoice().sourceId));return;}
- const {choice,patch}=withServerView({...serverState(),view:home});
- siteUser.preferences={...siteUser.preferences,...patch};
- rememberTask=rememberTask.then(()=>api('/api/account/preferences',{method:'PUT',body:JSON.stringify(patch)})).catch(()=>{});
- setTimeout(()=>primary(choice.sourceId));
+ const {view,sourceId,sourceIds}=personalChoice(),owner=siteUser.id,later=()=>setTimeout(()=>{if(siteUser?.id===owner)showPrimary().catch(e=>toast(e.message));});
+ if(view===home||view==='all'&&(sourceIds.includes(id)||sourceId===id))return later();
+ const {patch}=withServerView({...serverState(),view:home});viewTurn++;
+ siteUser.preferences={...siteUser.preferences,...patch};viewPatch={owner,fields:patch};
+ rememberTask=rememberTask.then(()=>siteUser?.id===owner?api('/api/account/preferences',{method:'PUT',body:JSON.stringify(patch)}):null).catch(()=>{}).then(()=>{if(viewPatch?.fields===patch)viewPatch=null;});
+ later();
 }
 function sourcePickerHTML(){
  const choice=personalChoice(),only=onlySource(choice),file=v=>v.startsWith('source:')?'<i class="file-mark" aria-hidden="true"></i><span class="sr-only197">导入的文件，</span>':'';
@@ -92,7 +118,10 @@ function mountServerAsk(bar){
  bar.after(note);
 }
 // Views that are put together from more than one part have something to set.
-const settableViews=()=>personalChoice().tabs.filter(v=>personalSourceChoice(siteUser.preferences,cloudSources,current?.sourceId,v).plan.order.filter(id=>id!=='manual'||manualScores.length).length>1);
+const settableViews=()=>personalChoice().tabs.filter(v=>{
+ const {order,enabled}=personalSourceChoice(personalPrefs(),cloudSources,current?.sourceId,v).plan;
+ return order.filter(id=>id!=='manual'||manualScores.length).length>1||order.some(id=>id!=='manual'&&!enabled.includes(id));
+});
 function openSourcePlan(wanted){
  let dialog=$('#sourcePlanDialog');
  if(!dialog){
@@ -103,7 +132,7 @@ function openSourcePlan(wanted){
  const owner=siteUser.id,sources=personalSources(),views=settableViews(),shown=personalChoice().view;
  if(!views.length)return toast('绑定第二个数据源后，可以在这里设置怎么合并');
  // Changes of every view are kept until they are saved together.
- const drafts=Object.fromEntries(views.map(v=>[v,personalSourceChoice(siteUser.preferences,cloudSources,current?.sourceId,v).plan])),changed=new Set();
+ const drafts=Object.fromEntries(views.map(v=>[v,personalSourceChoice(personalPrefs(),cloudSources,current?.sourceId,v).plan])),changed=new Set();
  // Manual scores that do not exist yet are not listed, and would be in the way of moving the others.
  if(!manualScores.length)for(const d of Object.values(drafts))d.order.sort((a,b)=>(a==='manual')-(b==='manual'));
  let view=[wanted,shown].find(v=>views.includes(v))||views[0],plan=drafts[view];

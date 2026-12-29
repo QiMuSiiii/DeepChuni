@@ -3560,6 +3560,8 @@ self.addEventListener('fetch',e=>{
     next.personalSource={mode,sourceId:choice.sourceId,manualOnly:mode==='single'&&choice.manualOnly===true,
      sourceIds:mode==='single'?[]:enabled,plan:{mode:plan.mode,order:plan.order,enabled}};
    }
+   // A page from before servers came in only knows the older fields. What it chose counts, even when it says the same again.
+   if(!Object.hasOwn(b,'serverView')&&next.serverView&&['personalSource','viewSource','mergeStrategy'].some(k=>Object.hasOwn(b,k)))next.serverView={...next.serverView,sig:'?'};
    if(Object.hasOwn(b,'serverView'))next.serverView={...cleanServerView(b.serverView),sig:personalSourceSig(next)};
    if(Object.hasOwn(b,'viewSource'))next.viewSource=String(b.viewSource||'').slice(0,64);
    if(Object.hasOwn(b,'syncPenguinOutfit'))next.syncPenguinOutfit=Boolean(b.syncPenguinOutfit);
@@ -3586,8 +3588,11 @@ self.addEventListener('fetch',e=>{
    if(Array.isArray(next.shortcuts))next.shortcuts=next.shortcuts.filter(x=>typeof x==='string').slice(0,5);
    const serialized=JSON.stringify(next);if(encoder.encode(serialized).byteLength>8192)throw new AppError('偏好配置过大',413);
    delete next.leaderboard;
-   const general=JSON.stringify(next);
-   const saved=await env.DB.prepare("UPDATE users SET preferences_json=CASE WHEN json_type(preferences_json,'$.leaderboard')='object' THEN json_set(?,'$.leaderboard',json_extract(preferences_json,'$.leaderboard')) ELSE ? END WHERE id=? RETURNING preferences_json").bind(general,general,user.id).first();
+   // What this request does not set may have been saved by another one meanwhile.
+   const chosen=['personalSource','serverView','viewSource','mergeStrategy','pureCnOnly'],keep=['qqBotSource',...chosen.some(k=>Object.hasOwn(b,k))?[]:chosen];
+   for(const k of keep)delete next[k];
+   const general=JSON.stringify(next),merged=`json_patch(?,json_object(${keep.map(k=>`'${k}',preferences_json->'$.${k}'`).join()}))`;
+   const saved=await env.DB.prepare("UPDATE users SET preferences_json=CASE WHEN json_type(preferences_json,'$.leaderboard')='object' THEN json_set("+merged+",'$.leaderboard',json_extract(preferences_json,'$.leaderboard')) ELSE "+merged+" END WHERE id=? RETURNING preferences_json").bind(general,general,user.id).first();
    return json({ok:true,preferences:JSON.parse(saved.preferences_json)});
   }
  }

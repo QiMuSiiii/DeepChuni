@@ -252,7 +252,7 @@ async function openGrowthRecords(sourceId){
   Object.assign(state,{day:'',limit:40,pinned:null,on:new Set([shown])});picked=null;
   const note=body.querySelector('.gr-plan'),own=planOf(shown),told=dated(shown);note.hidden=!own;
   if(own){
-   const constants=told?`按${versionLabel(CONSTANT_VERSIONS.find(v=>v.version===constantVersion))}定数计算`:'';
+   const constants=told?`按${versionLabel(CONSTANT_VERSIONS.find(v=>v.version===own.scope.version))}定数计算`:'';
    note.innerHTML=`<span>${esc([own.text,constants].filter(Boolean).join(' · '))}</span>${plans.has(shown)?'<button type="button">高级设置</button>':''}`;
    if(plans.has(shown))note.querySelector('button').onclick=()=>{openSourcePlan(shown);$('#sourcePlanDialog').addEventListener('close',()=>{const next=Combined.plans();if(!body.isConnected||next.get(shown)?.key===plans.get(shown)?.key)return;plans=next;listViews();showView();},{once:true});};
    if(!builtList(shown).length){

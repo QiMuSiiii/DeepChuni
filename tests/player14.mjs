@@ -7,14 +7,14 @@ const [domain,app,features,rules,ui]=await Promise.all(names.map(n=>readFile('sr
 const fields=new Map();for(const selector of ['#bindDialog','#siteAccountDialog'])fields.set(selector,{opened:0,showModal(){this.opened++}});
 const c=vm.createContext({console,localStorage:{getItem:()=>null},setTimeout,clearTimeout,document:{querySelector:s=>fields.get(s)||null,querySelectorAll:()=>[],addEventListener:()=>{}}});
 vm.runInContext(domain+'\n'+pageScripts(['score-domain.js','app.js'])+'\n'+features+'\n'+rules+'\n'+ui.replace('\ninit();',''),c);const run=s=>vm.runInContext(s,c);
-const pick=(prefs)=>JSON.parse(run('JSON.stringify(personalSourceChoice('+JSON.stringify(prefs)+',[{id:"a"},{id:"b"},{id:"c"}],"a"))'));
+const pick=(prefs)=>JSON.parse(run('JSON.stringify(personalSourceChoice('+JSON.stringify(prefs)+',[{id:"a",server:"cn"},{id:"b",server:"cn"},{id:"c",server:"cn"}],"a"))'));
 assert.deepEqual(pick({mergeStrategy:'best',viewSource:'b'}).sourceIds,['b','a','c']);
 assert.deepEqual(pick({qqBotSource:{mode:'best',sourceId:'a',sourceIds:['c','b']}}).sourceIds,['a','c','b']);
 const plan={mode:'primary_fill',order:['manual','c','a','b'],enabled:['manual','c','b']};
 const choice=pick({personalSource:{mode:'primary_fill',sourceId:'c',plan}});
 assert.deepEqual(choice.sourceIds,['manual','c','b']);
 assert.equal(choice.sourceId,'c');
-const alone=pick({personalSource:{mode:'single',sourceId:'b',plan}});assert.deepEqual([alone.mode,alone.sourceId,alone.sourceIds],['single','b',[]]);
+const alone=pick({personalSource:{mode:'single',sourceId:'b',plan}});assert.deepEqual([alone.mode,alone.sourceId,alone.sourceIds],['single','b',[]]);assert.deepEqual([alone.plan.mode,alone.plan.order],[plan.mode,plan.order],'the way of merging is kept for later');
 c.user={id:'owner',display_name:'Fixture'};c.sources=[{id:'owned-source'}];c.owned={key:'cloud-owned-source',sourceId:'owned-source'};
 assert.equal(run("canViewAccount({key:'demo-perfect'},null,[])"),true);
 assert.equal(run('canViewAccount(owned,null,sources)'),false);
