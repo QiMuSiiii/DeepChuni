@@ -197,8 +197,9 @@ async function range(){
  release();await settled();r=await read();assert.deepEqual(r.order,arranged);
  // 管理数据源 opens on top of the report, and the numbers follow what is changed there.
  await page.locator('[data-ar-action="sources"]').click();await page.locator('#siteAccountDialog[open] #accountMergeSection351 button').click();
- await page.locator('#sourcePlanDialog [data-plan-view="all"]').click();await page.locator('#sourcePlanDialog [data-plan-mode="best"]').click();
- await page.locator('#sourcePlanDialog .source-plan-row').filter({hasText:'手动成绩'}).locator('input').uncheck();
+ // 国服 has one source, so only 综合 has something to set, and there are no entered scores to list.
+ assert.deepEqual([await page.locator('#sourcePlanDialog [data-plan-view]').count(),await page.locator('#sourcePlanDialog .source-plan-row').count()],[0,2]);
+ await page.locator('#sourcePlanDialog [data-plan-mode="best"]').click();
  await page.locator('#sourcePlanDialog [data-plan-save]').click();
  await page.locator('#sourcePlanDialog').waitFor({state:'hidden'});await page.evaluate(()=>chooseServerView('all'));
  assert.ok(await page.locator('#siteAccountDialog').evaluate(d=>d.open));
