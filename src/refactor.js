@@ -87,7 +87,7 @@ function resolveSourceCatalogPreference(a){
  const wantDel=Boolean(typeof window!=='undefined'&&window.readDefaultIncludeDeleted313?.());
  if(a.sourceId){
   const cs=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(a.sourceId)):null;
-  const def=defaultCatalogForSourceProvider(a.provider||cs?.provider||'',a,wantDel);
+  const def=defaultCatalogForSourceProvider(a.provider||cs?.provider||'',a,wantDel,cs?.server);
   const pR=normalizeSavedLibraryRegion(a.preferences?.libraryRegion),pV=normalizeSavedConstantVersion(a.preferences?.constantVersion);
   const cR=normalizeSavedLibraryRegion(cs?.libraryRegion),cV=normalizeSavedConstantVersion(cs?.constantVersion);
   const lP=!pR&&!cR&&!pV&&!cV?readLocalSourceCatalogPref(a.key):null;
