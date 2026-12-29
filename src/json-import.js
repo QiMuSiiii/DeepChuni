@@ -137,8 +137,9 @@ function readScoreJSON(text){
  const rawLogs=Array.isArray(data.userPlaylogList)?data.userPlaylogList:Array.isArray(data.data?.userPlaylogList)?data.data.userPlaylogList:Array.isArray(data.recents)?data.recents:Array.isArray(data.data?.recents)?data.data.recents:null;
  const recents=[];
  if(rawLogs?.length){
-  const indexedLogs=rawLogs.slice(0,2000).map((x,idx)=>{
-   const dStr=typeof (x?.userPlayDate??x?.playDate??x?.user_play_date)==='string'?String(x.userPlayDate??x.playDate??x.user_play_date).trim():'';
+  const indexedLogs=rawLogs.slice(0,5000).map((x,idx)=>{
+   const rawD=x?.userPlayDate??x?.playDate??x?.user_play_date??x?.play_time;
+   const dStr=typeof rawD==='string'?rawD.trim():'';
    const ts=dStr?Date.parse(dStr):NaN;
    return {x,idx,dStr,ts:Number.isFinite(ts)?ts:null};
   });
@@ -164,11 +165,10 @@ function readScoreJSON(text){
     full_chain:lChain,
     clear:lClear,
     ...(typeof x.song_name==='string'&&x.song_name.trim()?{song_name:x.song_name.trim().slice(0,160)}:{}),
-    ...(dStr?{user_play_date:dStr.slice(0,40)}:{}),
+    ...(dStr?{user_play_date:dStr.slice(0,40),play_time:dStr.slice(0,40)}:{}),
     ...(sdhdBool(x.isNewRecord??x.is_new_record)?{is_new_record:true}:{}),
     ...(Number.isInteger(trk)&&trk>=1&&trk<=10?{track:trk}:{})
    });
-   if(recents.length>=50)break;
   }
  }
 
@@ -265,7 +265,7 @@ function normalizeScoreJSON({records,player,characters,recents,trophyIds,penguin
   }else scores.set(k,item);
  }
  const filteredRecents=Array.isArray(recents)&&recents.length
-  ?recents.filter(r=>!chartKeys||chartKeys.has(r.id+':'+r.level_index)||(r.level_index===5&&(chartKeys.has(r.id+':5')||(r.id>=8000&&r.id<99999)))).slice(0,50)
+  ?recents.filter(r=>!chartKeys||chartKeys.has(r.id+':'+r.level_index)||(r.level_index===5&&(chartKeys.has(r.id+':5')||(r.id>=8000&&r.id<99999)))).slice(0,5000)
   :undefined;
  return {
   scores:[...scores.values()],

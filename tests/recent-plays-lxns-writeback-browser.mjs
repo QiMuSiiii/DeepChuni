@@ -336,7 +336,7 @@ async function main() {
       assert.equal(cardData[0].score, '1,009,400');
       assert.equal(cardData[1].score, '1,007,600');
       assert.equal(cardData[2].score, '1,008,100');
-      assert.ok(cardData[0].timeBadge.includes('T3'), 'recent badge shows play time & track');
+      assert.ok(cardData[0].timeBadge.includes('2026-12-12 20:20') && !cardData[0].timeBadge.includes('T3'), 'recent badge shows play date/time without track: ' + cardData[0].timeBadge);
       await snap(page, 'recents-1440.png');
 
       // Click duplicate card #1 -> detail dialog shows 1,009,400; click duplicate card #2 -> shows 1,007,600!
