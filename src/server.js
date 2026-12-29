@@ -2095,11 +2095,12 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
   const overallCandidates=[],songCandidatesRaw=[],unboundUserIds=[];
   for(const usr of usersRes.results||[]){
    // Scores that only exist in an imported file count for single songs, not for the overall boards.
-   const list=sourcesByUser.get(usr.id)||[],synced=list.filter(x=>!x.imported);
-   if(!synced.length&&list.length)unboundUserIds.push(usr.id);
+   const list=sourcesByUser.get(usr.id)||[];
    if(!list.length){unboundUserIds.push(usr.id);continue;}
    list.sort((a,b)=>Number(!!a.imported)-Number(!!b.imported)||(a.sourceId===usr.active_source_id?-1:b.sourceId===usr.active_source_id?1:0)||(b.priority-a.priority)||(b.syncedAt-a.syncedAt)||a.sourceId.localeCompare(b.sourceId));
    for(const entry of list)entry.name=entry.playerName||usr.display_name||'玩家';
+   const synced=list.filter(x=>!x.imported);
+   if(!synced.length)unboundUserIds.push(usr.id);
    if(period.privacy.get(usr.id)?.bestAcrossSources){
     if(synced.length)overallCandidates.push(synced);
     songCandidatesRaw.push(list);

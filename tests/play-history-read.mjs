@@ -14,7 +14,8 @@ const api=new Function('CATALOG','encoder',[
 const DB=localDB(),user={id:'reader'},at=Date.UTC(2024,11,31,16),minute=60000,day=864e5;
 let blobs=0,serial=0;
 const env={DB:{prepare(sql){
- assert.match(sql,/^SELECT /i);
+ // Reading writes nothing, and does not create the table of the imports.
+ assert.match(sql,/^(?:SELECT|CREATE (?:TABLE|INDEX) IF NOT EXISTS (?:idx_)?source_playlogs)/i);
  if(sql.startsWith('SELECT data FROM play_imports'))blobs++;
  return DB.prepare(sql);
 }}};

@@ -5815,7 +5815,7 @@
   }
 
   /* Merged multi-source best export bar in Account Center (#sourceHub79) */
-  #siteAccountBody .source-merged-export-bar {
+  #siteAccountBody :is(.source-merged-export-bar, .source-history-bar) {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -5872,8 +5872,8 @@
     cursor: wait;
   }
 
-  body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #siteAccountBody .source-merged-export-bar,
-  html[data-ui-style="clean"][data-clean-scheme="dark"] #siteAccountBody .source-merged-export-bar {
+  body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #siteAccountBody :is(.source-merged-export-bar, .source-history-bar),
+  html[data-ui-style="clean"][data-clean-scheme="dark"] #siteAccountBody :is(.source-merged-export-bar, .source-history-bar) {
     background: var(--ds-l2-bg, #161d2e);
     border-color: rgba(148, 163, 184, 0.32);
   }

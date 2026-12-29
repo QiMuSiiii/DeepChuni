@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import worker from '../worker/index.js';
 
-const files=['domain.js','app.js','features.js','refactor-domain.js','csv-import.js','json-import.js','catalog-columns.js','refactor.js'];
+const files=['domain.js','app.js','features.js','refactor-domain.js','csv-import.js','json-import.js','play-files.js','catalog-columns.js','refactor.js'];
 const [domain,app,features,rules,csv,json,columns,ui]=await Promise.all(files.map(f=>readFile('src/'+f,'utf8')));
 const events=[];
 const ctx=vm.createContext({

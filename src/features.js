@@ -173,7 +173,7 @@ function sourceMarkHTML(source,cls){
  return `<span class="${cls} prov-${esc(source.provider||'')}" title="${esc(mark.title)}" data-source-mark="${esc(source.provider||'')}">${mark.file?'<i class="file-mark" aria-hidden="true"></i><span class="sr-only197">导入的文件，</span>':''}${esc(mark.name)}</span>`;
 }
 // A tooltip needs a mouse. On a touch screen the mark of a file explains itself when it is tapped.
-document.addEventListener('click',e=>{
+document.addEventListener?.('click',e=>{
  const mark=e.target.closest?.('[data-source-mark]');
  if(!mark?.querySelector('.file-mark')||!matchMedia('(hover: none)').matches)return;
  e.preventDefault();e.stopPropagation();toast(mark.title);

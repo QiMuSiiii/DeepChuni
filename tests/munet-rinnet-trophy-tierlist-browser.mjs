@@ -404,9 +404,13 @@ try {
     await importScoreJSON(f, jsonStr);
   }, JSON.stringify(munetFixture));
 
-  await page.waitForSelector('#importReviewDialog[open] #confirmFileImport:not([disabled])', { timeout: 15000 });
-  await page.click('#confirmFileImport');
-  await page.waitForFunction(() => !document.querySelector('#importReviewDialog')?.open, null, { timeout: 15000 });
+  // A file with plays has a preview of its own. Kept apart, it is a profile like any other file.
+  await page.locator('#playImportDialog [data-target]').selectOption('new');
+  await page.locator('#playImportDialog [data-confirm]:not([disabled])').click();
+  await page.waitForFunction(() => !document.querySelector('#playImportDialog')?.open, null, { timeout: 15000 });
+  const showFile = page.locator('#fileImportReceipt [data-view]');
+  if (await showFile.count()) await showFile.click();
+  await page.waitForFunction(() => current?.meta?.provider === 'JSON 导入', null, { timeout: 15000 });
 
   const munetState = await page.evaluate(async () => {
     const srcRes = await (await fetch('/api/sources/' + encodeURIComponent(current.sourceId))).json();

@@ -5,7 +5,7 @@ import worker from '../worker/index.js';
 import {localDB} from '../scripts/local-db.mjs';
 
 const csv=await readFile('src/domain.js','utf8')+'\n'+await readFile('src/csv-import.js','utf8');
-const js=await readFile('src/json-import.js','utf8');
+const js=await readFile('src/json-import.js','utf8')+'\n'+await readFile('src/play-files.js','utf8');
 const DB=localDB(),env={DB,DATA_KEY:'ab'.repeat(32),LXNS_CATALOG_VERSION:'24000'};
 const call=(path,init={})=>worker.fetch(new Request('https://fixture.test'+path,init),env);
 try{
