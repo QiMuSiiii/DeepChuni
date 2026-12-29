@@ -1705,9 +1705,11 @@ const renderCardsPrevious=renderCards;renderCards=function(){
   const pageSize=isB50?50:(typeof recordPageSize222!=='undefined'&&recordPageSize222==='all'?Math.max(1,list.length):(Number(typeof recordPageSize222!=='undefined'?recordPageSize222:24)||24));
   const formatRecentTime=(ts,prec)=>{
     if(!ts||prec==='none')return '游玩时间未知';
-    const d=new Date(ts);if(Number.isNaN(d.getTime()))return String(ts).slice(0,16);
-    const p=n=>String(n).padStart(2,'0'),b=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-    return prec==='estimated'?'约 '+b:(prec==='exact'&&d.getSeconds()?b+':'+p(d.getSeconds()):b);
+    const at=new Date(ts);if(Number.isNaN(at.getTime()))return String(ts).slice(0,16);
+    // 北京时间, like the growth log. A time that names no zone is shown as it is written.
+    const d=new Date(at.getTime()+(typeof ts==='number'||/(?:Z|[+-]\d\d:?\d\d)$/.test(ts)?288e5:-at.getTimezoneOffset()*60000));
+    const p=n=>String(n).padStart(2,'0'),b=`${d.getUTCFullYear()}-${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+    return prec==='estimated'?'约 '+b:(prec==='exact'&&d.getUTCSeconds()?b+':'+p(d.getUTCSeconds()):b);
   };
   $$('#cards .scorecard').forEach((el,i)=>{
     const k=el.dataset.key,idx=Number(el.dataset.rowIndex);
