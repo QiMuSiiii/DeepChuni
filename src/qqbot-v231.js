@@ -634,7 +634,8 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
   }
  }
 
- const nextOvs={...prevOvs,[key]:validated};
+ const server=sourceServer({...source,jsonCatalog:rawPayload.jsonCatalog||rawPayload.meta?.jsonCatalog});
+ const nextOvs={...prevOvs,[key]:{...validated,...server?{server}:{}}};
  const nextPref=JSON.stringify({...pref,_scoreOverrides:nextOvs,_scoreRevision:(Number(pref._scoreRevision)||0)+1});
  await env.DB.prepare('UPDATE sources SET preferences=? WHERE id=? AND user_id=?').bind(nextPref,source.id,user.id).run();
 

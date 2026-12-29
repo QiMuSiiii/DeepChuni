@@ -699,6 +699,13 @@ async function applyAutoUnlockLocksAfterSync180(sourceId,user,previousScores,nex
  }
  return {autoUnlockedSongs:[],autoUnlockedCharts:[]};
 }
+const manualKey=(id,level,server)=>id+':'+level+(server?':'+server:'');
+async function saveManualScores(user,changes,env){
+ const now=Date.now(),records=Object.fromEntries(Object.entries(changes).map(([key,r])=>[key,{...r||{deleted:true},updated_at:now}])),keys=Object.keys(records);
+ await env.DB.prepare(`INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at) VALUES(?,?,'manual','manual','manual',?,?,?) ON CONFLICT(user_id,provider,friend_code) DO UPDATE SET payload=json_set(sources.payload${',?,json(?)'.repeat(keys.length)}),synced_at=excluded.synced_at`)
+  .bind(crypto.randomUUID(),user.id,await seal({mode:'manual'},env),JSON.stringify({records}),now,...keys.flatMap(k=>['$.records."'+k+'"',JSON.stringify(records[k])])).run();
+ return manualScoresFor(user,env);
+}
 async function manualScoresFor(user,env){
  if(!user)return [];
  // Read old per-source edits without mutating synced records or requiring a migration.
@@ -709,10 +716,11 @@ async function manualScoresFor(user,env){
  for(const row of results){
   const data=JSON.parse(row.edits||'{}');
 
-  for(const [key,value] of Object.entries(row.provider==='manual'?data.records||{}:data)){
+  for(const [chart,value] of Object.entries(row.provider==='manual'?data.records||{}:data)){
+   // One score for each chart and server. Those that name no server keep the key they always had.
+   const [id,level_index]=chart.split(':').map(Number),key=manualKey(id,level_index,row.provider==='manual'?chart.split(':')[2]:value?.server);
    if(row.provider==='manual'&&value?.deleted)removed.set(key,value.updated_at||0);
    if(!Number.isInteger(value?.score)||value.deleted)continue;
-   const [id,level_index]=key.split(':').map(Number);
    const record={...value,id,level_index,manual:true};
    if(!records.has(key)||Number(value.updated_at||value.updatedAt||0)>Number(records.get(key).updated_at||records.get(key).updatedAt||0))records.set(key,record);
   }
@@ -3434,16 +3442,18 @@ self.addEventListener('fetch',e=>{
   const catalog=await queryCatalogFor('jp_all',jpManualVer,env),song=catalog.songs.find(s=>s.id===id),diffObj=song?.difficulties.find(x=>x.difficulty===d);if(!diffObj)throw new AppError('该谱面不在日服曲库中');
   const chartNotes=typeof diffObj.notes==='number'?diffObj.notes:diffObj.notes?.total;
   if(typeof isImpossibleVoidScore127==='function'&&isImpossibleVoidScore127(score,chartNotes))throw new AppError('该分数处于谱面物量物理不可达区间，请核对实际分数');
-  const now=Date.now(),record={id,level_index:d,score,full_combo:mark,full_chain:isFullChain(b.full_chain)?b.full_chain:null,manual:true,updated_at:now},key=id+':'+d,payload=JSON.stringify({records:{[key]:record}}),jsonPath='$.records."'+key+'"';
-  await env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at) VALUES(?,?,'manual','manual','manual',?,?,?) ON CONFLICT(user_id,provider,friend_code) DO UPDATE SET payload=json_set(sources.payload,?,json(?)),synced_at=excluded.synced_at").bind(crypto.randomUUID(),user.id,await seal({mode:'manual'},env),payload,now,jsonPath,JSON.stringify(record)).run();
-  return json({scores:await manualScoresFor(user,env)});
+  const server=b.server||'',from=b.from??server;if(![server,from].every(s=>s===''||GAME_SERVERS.includes(s)))throw new AppError('请选择服务器');
+  const record={id,level_index:d,score,full_combo:mark,full_chain:isFullChain(b.full_chain)?b.full_chain:null,manual:true,...server?{server}:{}};
+  // `from`: the server of the score this one replaces.
+  return json({scores:await saveManualScores(user,{[manualKey(id,d,from)]:null,[manualKey(id,d,server)]:record},env)});
  }
  const manualRoute=path.match(/^\/api\/manual-scores\/(\d+)\/([0-4])$/);
  if(manualRoute&&method==='DELETE'){
-  const user=await session(request,env),key=Number(manualRoute[1])+':'+Number(manualRoute[2]);
-  const record={deleted:true,updated_at:Date.now()},payload=JSON.stringify({records:{[key]:record}});
-  await env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at) VALUES(?,?,'manual','manual','manual',?,?,?) ON CONFLICT(user_id,provider,friend_code) DO UPDATE SET payload=json_set(sources.payload,?,json(?)),synced_at=excluded.synced_at").bind(crypto.randomUUID(),user.id,await seal({mode:'manual'},env),payload,Date.now(),'$.records."'+key+'"',JSON.stringify(record)).run();
-  return json({scores:await manualScoresFor(user,env)});
+  const user=await session(request,env),id=Number(manualRoute[1]),d=Number(manualRoute[2]),server=u.searchParams.get('server');
+  if(server&&!GAME_SERVERS.includes(server))throw new AppError('请选择服务器');
+  // A page from before servers came in names none, and shows one score for the chart: all of it goes.
+  const servers=server===null?['',...(await manualScoresFor(user,env)).filter(r=>r.id===id&&r.level_index===d&&r.server).map(r=>r.server)]:[server];
+  return json({scores:await saveManualScores(user,Object.fromEntries(servers.map(s=>[manualKey(id,d,s),null])),env)});
  }
  if(path==='/api/catalog'){
   const version=Number(u.searchParams.get('version')||versionOf(env));

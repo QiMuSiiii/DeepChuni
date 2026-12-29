@@ -1905,7 +1905,7 @@ const qqServerWord=raw=>{const word=String(raw||'').normalize('NFKC').trim().toL
 const qqServerName=(view,sources)=>view==='all'?'综合':SERVER_NAMES[view]||sources.find(s=>'source:'+s.id===view)?.playerName||'文件档案';
 // The choice of the website. Entered scores only count as a part while there are any.
 async function qqSourceChoice(env,userId,prefs,sources,activeSourceId,view){
- const choice=personalSourceChoice(prefs,sources,activeSourceId,view),manual=choice.sourceIds.includes('manual')?await manualScoresFor({id:userId},env):[];
+ const choice=personalSourceChoice(prefs,sources,activeSourceId,view),manual=choice.sourceIds.includes('manual')?manualScoresOf(choice,await manualScoresFor({id:userId},env)):[];
  const sourceIds=manual.length||choice.sourceIds.length===1?choice.sourceIds:choice.sourceIds.filter(id=>id!=='manual'),alone=sourceIds.length===1&&sourceIds[0]!=='manual';
  return {...choice,mode:alone?'single':choice.mode,sourceIds:alone?[]:sourceIds,manualScores:manual};
 }
@@ -2138,7 +2138,7 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
  // The same ordered IDs drive text, image payloads and their cache keys.
  const orderedIds=eff.mode==='single'?[primary.id]:
   eff.sourceIds.length?eff.sourceIds:[primary.id,...otherSources.map(s=>s.id)];
- const manual=orderedIds.includes('manual')?eff.manualScores||await manualScoresFor({id:linked.user_id},env):[];
+ const manual=orderedIds.includes('manual')?eff.manualScores||[]:[];
  const manualStamp=manual.reduce((t,r)=>Math.max(t,r.updated_at||r.updatedAt||0),0);
  const participants=orderedIds.map(id=>id==='manual'?{id,provider:'manual',synced_at:manualStamp,data:{scores:manual}}:sources.find(s=>s.id===id)).filter(Boolean);
  if(!participants.length)participants.push(primary);
@@ -2154,6 +2154,8 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
   data:{...(primary.data||{}),...(cat?{jsonCatalog:cat}:{}),...(scores?{scores}:{})},
   userPrefs:prefs||{},overridesApplied:true,
   mergeStrategy:strategy,mergeSourceIds:strategy?participants.map(s=>s.id):null,
+  // Which entered scores the picture counts.
+  manualOf:manual.length?{view:eff.view,manual:eff.manual,tabs:eff.tabs}:null,
   sourceNote:strategy?serverNote+'合并'+participants.length+'源('+(strategy==='primary_fill'?'补全':'最优')+')':showSingleTag?primary.providerLabel:'',
   _allCnArcade:participants.every(isCnArcadeSrc),
   _mergeSig:mergeSig,
@@ -3643,7 +3645,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
    region:targetRegion,
    version:constVer,
    sourceId:String(player?.id||''),
-   ...(player?.mergeStrategy?{mergeStrategy:player.mergeStrategy,mergeSourceIds:player.mergeSourceIds}:{}),
+   ...(player?.mergeStrategy?{mergeStrategy:player.mergeStrategy,mergeSourceIds:player.mergeSourceIds,...(player.manualOf?{manualOf:player.manualOf}:{})}:{}),
    note:`${regDisp} · ${diffTxt} · 按等级分类`+(player?.sourceNote?' · '+player.sourceNote:''),
    ...(parsed.theme?{theme:parsed.theme}:{})
   },player?._reqMemo?{reqMemo:player._reqMemo}:null);
@@ -3789,7 +3791,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   region,version,difficulty,difficulties,
   ...(options.versionName?{versionName:options.versionName}:{}),
   sourceId:String(player?.id||''),
-  ...(player?.mergeStrategy?{mergeStrategy:player.mergeStrategy,mergeSourceIds:player.mergeSourceIds}:{}),
+  ...(player?.mergeStrategy?{mergeStrategy:player.mergeStrategy,mergeSourceIds:player.mergeSourceIds,...(player.manualOf?{manualOf:player.manualOf}:{})}:{}),
   note:scope,
   ...(options.theme?{theme:options.theme}:{})
  };

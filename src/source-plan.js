@@ -1,9 +1,35 @@
 // The home page shows one server at a time, or 综合: all of them together. What each is put together from is worked out
 // in score-domain.js. Only real sources own a profile; the manual collection can take part.
-function personalSources(){
- return [...cloudSources,{id:'manual',provider:'manual',displayName:'手动成绩'}];
+function personalSources(view){
+ return [...cloudSources,{id:'manual',provider:'manual',displayName:'手动成绩',scores:manualScoresIn(view)}];
 }
-const personalChoice=()=>personalSourceChoice(siteUser?.preferences,cloudSources,current?.sourceId);
+const personalChoice=view=>personalSourceChoice(siteUser?.preferences,cloudSources,current?.sourceId,view);
+// The entered scores that belong to what is shown, or to another view.
+const manualScoresIn=view=>manualScores.length?manualScoresOf(personalChoice(view),manualScores):manualScores;
+// Where a score entered now goes: a server the player has. Without one it names none, as before.
+function manualServers(){
+ const {view,tabs,manual}=personalChoice(),servers=tabs.filter(v=>GAME_SERVERS.includes(v));
+ return {servers,home:manual,shown:servers.find(s=>s===view)||servers.find(s=>s===manual)||servers[0]||''};
+}
+const manualScoreAt=(id,level,server,{home}=manualServers())=>manualScores.filter(r=>r.id===id&&r.level_index===level&&(r.server||home)===(server||home)).sort((a,b)=>!!b.server-!!a.server)[0];
+function manualServerField(id,{servers,shown}=manualServers(),value=shown){
+ return servers.length>1?`<label for="${id}">服务器<select id="${id}">${servers.map(s=>`<option value="${s}"${s===value?' selected':''}>${SERVER_NAMES[s]}</option>`).join('')}</select></label>`:'';
+}
+async function saveManualScore(record,server,old){
+ const owner=siteUser.id,result=await api('/api/manual-scores',{method:'POST',body:JSON.stringify({...record,server,from:old?.server||''})});
+ if(siteUser?.id!==owner)throw Error('账号已切换');
+ manualScores=result.scores;
+}
+async function removeManualScore(record){
+ const owner=siteUser.id,result=await api(`/api/manual-scores/${record.id}/${record.level_index}?server=${record.server||''}`,{method:'DELETE'});
+ if(siteUser?.id!==owner)throw Error('账号已切换');
+ manualScores=result.scores;
+}
+// Told on saving, as the score would not be seen anywhere.
+function manualSavedText(server){
+ if(!server||personalChoice(server).plan.enabled.includes('manual'))return '已保存手动成绩';
+ return `已保存。${SERVER_NAMES[server]}没有计入手动成绩，可以在「高级设置」里勾选`;
+}
 const personalPlan=()=>personalChoice().plan;
 const personalView=()=>siteUser&&personalChoice().sourceIds.length?'combined':'single';
 const serverOfSource=id=>Object.entries(serverGroups(cloudSources)).find(([,ids])=>ids.includes(id))?.[0]||'';
@@ -92,7 +118,7 @@ function mountServerAsk(bar){
  bar.after(note);
 }
 // Views that are put together from more than one part have something to set.
-const settableViews=()=>personalChoice().tabs.filter(v=>personalSourceChoice(siteUser.preferences,cloudSources,current?.sourceId,v).plan.order.filter(id=>id!=='manual'||manualScores.length).length>1);
+const settableViews=()=>personalChoice().tabs.filter(v=>personalChoice(v).plan.order.filter(id=>id!=='manual'||manualScoresIn(v).length).length>1);
 function openSourcePlan(wanted){
  let dialog=$('#sourcePlanDialog');
  if(!dialog){
@@ -103,9 +129,9 @@ function openSourcePlan(wanted){
  const owner=siteUser.id,sources=personalSources(),views=settableViews(),shown=personalChoice().view;
  if(!views.length)return toast('绑定第二个数据源后，可以在这里设置怎么合并');
  // Changes of every view are kept until they are saved together.
- const drafts=Object.fromEntries(views.map(v=>[v,personalSourceChoice(siteUser.preferences,cloudSources,current?.sourceId,v).plan])),changed=new Set();
+ const drafts=Object.fromEntries(views.map(v=>[v,personalChoice(v).plan])),changed=new Set(),entered=Object.fromEntries(views.map(v=>[v,manualScoresIn(v).length]));
  // Manual scores that do not exist yet are not listed, and would be in the way of moving the others.
- if(!manualScores.length)for(const d of Object.values(drafts))d.order.sort((a,b)=>(a==='manual')-(b==='manual'));
+ for(const [v,d] of Object.entries(drafts))if(!entered[v])d.order.sort((a,b)=>(a==='manual')-(b==='manual'));
  let view=[wanted,shown].find(v=>views.includes(v))||views[0],plan=drafts[view];
  dialog.innerHTML=`<form method="dialog" class="dialoghead"><h2>高级设置</h2><button class="btn small">关闭</button></form>
  <div class="insight-body">${views.length>1?`<div class="score-scope-switch164 plan-views" role="group" aria-label="服务器">${views.map(v=>`<button class="score-scope-btn164" data-plan-view="${esc(v)}">${esc(serverViewName(v))}</button>`).join('')}</div>`:`<p class="plan-server">${esc(serverViewName(view))}</p>`}
@@ -123,7 +149,7 @@ function openSourcePlan(wanted){
  }
  function draw(){
   plan.enabled=plan.order.filter(id=>plan.enabled.includes(id));
-  save.disabled=views.some(v=>!drafts[v].enabled.some(id=>id!=='manual'||manualScores.length));
+  save.disabled=views.some(v=>!drafts[v].enabled.some(id=>id!=='manual'||entered[v]));
   for(const btn of dialog.querySelectorAll('[data-plan-view]')){
    const on=btn.dataset.planView===view;
    btn.classList.toggle('is-active',on);btn.setAttribute('aria-pressed',String(on));
@@ -138,7 +164,7 @@ function openSourcePlan(wanted){
   list.replaceChildren();
   plan.order.forEach((id,i)=>{
    // Nothing to put in order while there are no manual scores.
-   if(id==='manual'&&!manualScores.length)return;
+   if(id==='manual'&&!entered[view])return;
    const s=sources.find(item=>item.id===id),row=document.createElement('div');
    const name=id==='manual'?'手动成绩':[sourceProviderShort226(s),s.displayName||s.player?.name].filter(Boolean).join(' · ');
    row.draggable=true;row.className='source-plan-row';row.dataset.planId=id;

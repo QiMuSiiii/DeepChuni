@@ -3,7 +3,7 @@
 // personal bot queries share this choice. Never use it for leaderboard selection.
 // prefs.serverView: {view, servers:{cn:{mode,order,off}}, all:{mode,order,off}, manual, asked, sig}
 //  off: what the player left out. A source connected later takes part by itself.
-//  manual: the server of entered scores that name none.
+//  manual: the server of entered scores that name none, as those from before servers came in do.
 //  sig: the choice in the older fields it was saved with. Another one there was made since, by the bot or an older page.
 const SERVER_MODES=['best','primary_fill'],NEW_USER_PREFERENCES='{"serverView":{}}';
 function serverGroups(sources){
@@ -67,7 +67,7 @@ function personalSourceChoice(prefs,sources,fallbackId,wanted){
  const first=servers.includes('cn')?'cn':Object.keys(groups)[0]||'';
  if(tabs.length>1)tabs.push('all');
  const view=[wanted,state.view,first].find(v=>tabs.includes(v))||'',manual=manualHome(state,groups,groups[first]?.[0]);
- const saved=(view==='all'?state.all:state.servers?.[view])||{},own=view==='all'?Object.values(groups).flat():groups[view]||[],pool=view==='all'||view===manual?[...own,'manual']:own;
+ const saved=(view==='all'?state.all:state.servers?.[view])||{},own=view==='all'?Object.values(groups).flat():groups[view]||[],pool=GAME_SERVERS.includes(view)||[manual,'all'].includes(view)?[...own,'manual']:own;
  const off=saved.off||(view==='all'?Object.values(state.servers||{}).flatMap(s=>s.off||[]).filter(id=>id!=='manual'):[]);
  const order=[...new Set([...(saved.order||[]),...pool])].filter(id=>pool.includes(id));
  let enabled=order.filter(id=>!off.includes(id));
@@ -75,6 +75,19 @@ function personalSourceChoice(prefs,sources,fallbackId,wanted){
  const mode=saved.mode==='primary_fill'?'primary_fill':'best',real=enabled.filter(id=>id!=='manual');
  const sourceId=real[0]||order.find(id=>id!=='manual'),alone=enabled.length===1&&real.length===1;
  return {view,tabs,manual,mode:alone?'single':mode,sourceId,sourceIds:alone?[]:enabled,plan:{mode,order,enabled}};
+}
+
+// The entered scores a choice counts: those of the server it shows, or of every bound one for 综合.
+function manualScoresOf({view,tabs,manual},records){
+ if(!tabs.length)return records;
+ const best=new Map();
+ for(const r of records){
+  const server=r.server||manual;
+  if(view==='all'?r.server&&!tabs.includes(server):server!==view)continue;
+  const k=r.id+':'+r.level_index,held=best.get(k);
+  best.set(k,held?mergeManualScores([held],[r])[0]:r);
+ }
+ return [...best.values()];
 }
 
 // What is stored for a view: the older fields say the same, for pages opened before and for the bot's own commands.

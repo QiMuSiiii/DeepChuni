@@ -9483,6 +9483,15 @@
     min-width: 0;
   }
 
+  .manual-score-list > li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+  }
+
+  .manual-score-list .btn {
+    min-width: 60px;
+  }
+
   .play-import-list strong {
     display: block;
     font-size: 14px;

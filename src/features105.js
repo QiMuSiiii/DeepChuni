@@ -281,14 +281,14 @@ function sourceDisplayShort(s){return !s?'数据源':s.provider==='manual'?'手�
 const sourceStamp105=s=>(s.syncedAt||0)+':'+(s.scoreRevision??0);
 function effectiveScoresStamp105(){
 const secParts=[...secondarySources105].map(([id,held])=>id+':'+(held.data?.scores?.length||0)+':'+held.stamp).sort();
-return [personalView(),personalPlan().mode,personalPlan().enabled.join(','),manualScores.map(r=>r.updated_at||r.updatedAt).sort().join(','),secParts.join(',')].join('~');
+return [personalView(),personalPlan().mode,personalPlan().enabled.join(','),manualScoresIn().map(r=>r.updated_at||r.updatedAt).sort().join(','),secParts.join(',')].join('~');
 }
 window.effectiveScoresStamp105=effectiveScoresStamp105;
 function scoreParticipants(account=current){
 if(!siteUser||!account?.sourceId)return [];
 const view=personalView(),all=personalSources();
 const ids=view==='combined'?personalPlan().enabled:view==='manual'?['manual']:[account.sourceId];
-return ids.map(id=>all.find(s=>s.id===id)).filter(Boolean);
+return ids.map(id=>all.find(s=>s.id===id)).filter(s=>s&&(s.id!=='manual'||s.scores.length));
 }
 // `more`: sources that are not merged here, but asked for elsewhere.
 function ensureSecondarySourcesLoaded(more=[]){
@@ -311,7 +311,7 @@ document.dispatchEvent(new CustomEvent('chuni:profile-data'));
 function scoreEntries(list,account,baseScores,at){
 const entries=[];
 for(const s of list){
-const scores=s.id==='manual'?manualScores:s.id===account?.sourceId?baseScores:secondarySources105.get(s.id)?.data?.scores;
+const scores=s.id==='manual'?s.scores:s.id===account?.sourceId?baseScores:secondarySources105.get(s.id)?.data?.scores;
 if(!Array.isArray(scores))continue;
 entries.push({sourceId:s.id,sourceName:sourceDisplayShort(s),sourceTag:s.sourceTag||'cn_arcade',scores:at&&s.id!=='manual'?at(s.id,scores):scores});
 }
@@ -327,9 +327,10 @@ if(!siteUser||!account?.sourceId)return effectiveBase105(baseScores,account);
 if(!cloudSources.some(s=>s.id===account.sourceId))return baseScores;
 ensureSecondarySourcesLoaded();
 const entries=scoreEntries(scoreParticipants(account),account,baseScores,at);
-if(entries.length<2)return entries[0]?.scores||[];
+const manual=r=>provenance.set(r.id+':'+r.level_index,{name:'手动成绩',manual:true});
+if(entries.length<2){if(entries[0]?.sourceId==='manual')entries[0].scores.forEach(manual);return entries[0]?.scores||[];}
 const merged=mergeMultiSourceScores(entries[0],entries.slice(1),personalPlan().mode==='primary_fill'?'ordered_fill':'best');
-for(const r of merged)if(r.mergedFromSecondary||r.mergedLampFrom)provenance.set(r.id+':'+r.level_index,{name:r.mergedSourceName,tag:r.mergedSourceTag,lampFrom:r.mergedLampFrom});
+for(const r of merged)if(r.manual)manual(r);else if(r.mergedFromSecondary||r.mergedLampFrom)provenance.set(r.id+':'+r.level_index,{name:r.mergedSourceName,tag:r.mergedSourceTag,lampFrom:r.mergedLampFrom});
 return merged;
 };
 }
@@ -3493,7 +3494,7 @@ const p=provenanceMap105.get(k);
 if(!p||el.querySelector('.provenance-badge105'))return;
 let row=el.querySelector('.scorecard-badge-row');
 if(!row){el.classList.add('has-badge-row');el.insertAdjacentHTML('afterbegin','<div class="scorecard-badge-row"></div>');row=el.querySelector('.scorecard-badge-row');}
-row.insertAdjacentHTML('beforeend',`<span class="provenance-badge105 ${p.lampFrom?'is-split':''}" title="合并来源：${esc(p.name)}">${esc(p.name)}${p.lampFrom?'+他源灯':''}</span>`);
+row.insertAdjacentHTML('beforeend',`<span class="provenance-badge105 ${p.lampFrom?'is-split':''}" title="${p.manual?'这份成绩是手动录入的':'合并来源：'+esc(p.name)}">${esc(p.name)}${p.lampFrom?'+他源灯':''}</span>`);
 });
 };
 }

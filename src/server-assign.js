@@ -6,7 +6,7 @@ async function serverFigures(sources,view){
  const choice=personalSourceChoice(prefs,sources,current?.sourceId,view),ids=choice.sourceIds.length?choice.sourceIds:[choice.sourceId],data=new Map();
  for(const id of new Set([choice.sourceId,...ids]))if(id!=='manual')data.set(id,id===current?.sourceId?current:await api('/api/sources/'+encodeURIComponent(id)));
  const {libraryRegion:region,constantVersion:version}=resolveSourceCatalogPreference(data.get(choice.sourceId)),catalog=await fetchQueryCatalog(region,version);
- const entries=ids.map(id=>({sourceId:id,scores:id==='manual'?manualScores:data.get(id).scores||[]}));
+ const entries=ids.map(id=>({sourceId:id,scores:id==='manual'?manualScoresOf(choice,manualScores):data.get(id).scores||[]}));
  const scores=entries.length>1?mergeMultiSourceScores(entries[0],entries.slice(1),choice.mode==='primary_fill'?'ordered_fill':'best'):entries[0].scores;
  const scope=ratingScope(region,version),rows=rowsForCharts(chartsForCatalog(catalog),scores,preferences(data.get(choice.sourceId)),catalog.meta.version,catalog).filter(r=>r.level_index<5);
  return {rating:profileRating(rows,scope.version,scope.newVersions).value,op:calculateOP(rows,true).op,scores:new Map(scores.map(r=>[key(r),[r.score,r.full_combo||'',r.full_chain||''].join()]))};

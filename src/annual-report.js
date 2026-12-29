@@ -271,7 +271,7 @@ function yearPlaysOf(chosen,saved){
 function scoreSource(){
  const {strategy,merged,held:copies,failed,fetching,stampOf,nameOf}=window.scoreSources();
  const read=s=>{
-  const id=String(s.id),own=id===String(current?.sourceId),held=copies.get(id),data=id==='manual'?{scores:manualScores}:own?current:held?.data,name=nameOf(s);
+  const id=String(s.id),own=id===String(current?.sourceId),held=copies.get(id),data=id==='manual'?{scores:manualScoresIn()}:own?current:held?.data,name=nameOf(s);
   const state=id==='manual'||own||held?.stamp===stampOf(s)?'ready':failed.has(id)&&!fetching.has(id)?'failed':'loading';
   const catalog=s.jsonCatalog||data?.jsonCatalog||data?.meta?.jsonCatalog,twin=cloudSources.filter(v=>v.provider===s.provider).length>1&&s.player?.name;
   return {id,source:s,name:name+(twin?`（${twin}）`:''),provider:s.provider,mode:s.mode,state,player:data?.player,scores:data?.scores,

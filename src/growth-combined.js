@@ -21,10 +21,10 @@ const sourceName=s=>{
 };
 // The servers and 综合 by their view, without those that would only repeat one source.
 function plans(){
- const all=personalSources(),found=new Map();
+ const found=new Map();
  for(const view of cloudSources.length?personalChoice().tabs:[]){
-  const {enabled,mode}=personalSourceChoice(siteUser.preferences,cloudSources,current?.sourceId,view).plan;
-  const list=enabled.map(id=>all.find(s=>s.id===id)).filter(s=>s&&(s.id!=='manual'||manualScores.length));
+  const {enabled,mode}=personalChoice(view).plan,all=personalSources(view);
+  const list=enabled.map(id=>all.find(s=>s.id===id)).filter(s=>s&&(s.id!=='manual'||s.scores.length));
   const bound=list.filter(s=>s.id!=='manual');
   if(bound.length&&list.length>1)found.set(view,{id:view,name:serverViewName(view),list,enabled,ids:bound.map(s=>s.id),mode,key:[mode,libraryRegion,constantVersion,...enabled].join(),text:list.map(sourceName).join('、')+' · '+(mode==='best'?'最优':'补全')});
  }
@@ -53,7 +53,7 @@ async function ready({ids},alive){
 async function build(points,combined,alive,history){
  if(!await ready(combined,alive))return null;
  const {enabled,mode}=combined,all=personalSources(),catalog=queryCatalog,pref=preferences(),version=catalog.meta.version,scope=ratingScope(libraryRegion,constantVersion);
- const entries=window.scoreSources().entries(enabled.map(id=>all.find(s=>s.id===id)).filter(Boolean),current,current.scores||[]);
+ const entries=window.scoreSources().entries(combined.list.map(s=>s.id==='manual'?s:all.find(a=>a.id===s.id)).filter(Boolean),current,current.scores||[]);
  const held=entries.map(e=>({...e,id:String(e.sourceId),scores:new Map(e.scores.map(r=>[chartKey(r),r]))}));
  const merge=keys=>{
   const parts=held.map(h=>({...h,scores:keys?keys.map(k=>h.scores.get(k)).filter(Boolean):[...h.scores.values()]}));
