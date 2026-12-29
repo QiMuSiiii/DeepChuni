@@ -26,21 +26,6 @@ function getScopedRows198(){
  }
  return Array.isArray(rows)?rows:[];
 }
-function formatDateUTC8_198(ts=Date.now()){
- const d=new Date((Number(ts)||Date.now())+8*3600*1000);
- const y=d.getUTCFullYear();
- const m=String(d.getUTCMonth()+1).padStart(2,'0');
- const day=String(d.getUTCDate()).padStart(2,'0');
- const hh=String(d.getUTCHours()).padStart(2,'0');
- const mm=String(d.getUTCMinutes()).padStart(2,'0');
- return `${y}-${m}-${day} ${hh}:${mm}`;
-}
-function formatClockUTC8_198(ts){
- const n=Number(ts);
- if(!Number.isFinite(n)||n<=0)return '';
- const d=new Date(n+8*3600*1000);
- return `${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`;
-}
 function loadImage198(src,timeoutMs=4500){
  if(!src)return Promise.resolve(null);
  return new Promise(resolve=>{
@@ -133,58 +118,6 @@ function downloadBlobOrUrl198(blob,url,filename){
 function pickAttendanceMvp198(items){
  return (Array.isArray(items)?items:[]).slice().sort((a,b)=>(Number(b.newRating)||0)-(Number(a.newRating)||0)||(Number(b.constant)||0)-(Number(a.constant)||0)||(Number(b.newScore)||0)-(Number(a.newScore)||0))[0]||null;
 }
-function buildDemoAttendanceDiff198(allRows,simulated=false){
- const metrics=typeof profileScopedMetrics==='function'?profileScopedMetrics():null;
- const curRt=metrics?.rating?.value??null;
- const curOp=metrics?.op?.op??null;
- const opMax=metrics?.op?.max??null;
- const played=allRows.filter(r=>r.played&&Number.isInteger(r.score)&&Number.isFinite(r.constant)&&r.level_index<5)
-  .sort((a,b)=>(b.rating||0)-(a.rating||0)||b.score-a.score);
- const picks=played.slice(0,6);
- const items=picks.map((r,idx)=>{
-  const jump=simulated?[1420,980,650,410,1850,320][idx%6]:0;
-  const oldScore=simulated?Math.max(950000,r.score-jump):r.score;
-  const oldRt=simulated&&Number.isFinite(r.constant)?rating(r.constant,oldScore,constantVersion):r.rating;
-  const oldOpVal=simulated&&Number.isFinite(r.constant)?power(r.constant,oldScore,''):r.op;
-  return {
-   id:r.id,title:r.title,level_index:r.level_index,level:r.level||'',
-   constant:r.constant,oldScore:simulated?oldScore:null,newScore:r.score,
-   scoreDelta:simulated?r.score-oldScore:0,
-   oldLamp:simulated?'':(r.full_combo||''),newLamp:r.full_combo||'',
-   oldRating:oldRt??0,newRating:r.rating??0,ratingDelta:simulated?Math.max(0,(r.rating??0)-(oldRt??0)):0,
-   oldOp:oldOpVal??0,newOp:r.op??0,opDelta:simulated?Math.max(0,(r.op??0)-(oldOpVal??0)):0,
-   isNewPlay:false,lampUp:simulated&&Boolean(r.full_combo)
-  };
- });
- const simOpGain=simulated?items.reduce((s,it)=>s+it.opDelta,0):0;
- const simRtGain=simulated?Math.min(0.08,items.reduce((s,it)=>s+it.ratingDelta,0)/50):0;
- return {
-  mode:simulated?'simulated':'overview',
-  playerName:typeof profilePlayerName==='function'?profilePlayerName():'CHUNITHM Player',
-  provider:current?.meta?.provider||'当前档案',
-  region:libraryRegion,
-  constantVersion:Number(constantVersion)||24527,
-  capturedAt:Date.now(),
-  beforeRating:curRt!=null?Math.max(0,curRt-simRtGain):null,
-  afterRating:curRt,
-  ratingDelta:simRtGain,
-  beforeOp:curOp!=null?Math.max(0,curOp-simOpGain):null,
-  afterOp:curOp,
-  opMax,
-  opDelta:simOpGain,
-  pbCount:simulated?items.length:0,
-  newPlayCount:0,
-  lampCounts:{
-   fc:simulated?items.filter(x=>x.newLamp==='fullcombo').length:0,
-   aj:simulated?items.filter(x=>x.newLamp==='alljustice').length:0,
-   ajc:simulated?items.filter(x=>x.newLamp==='alljusticecritical').length:0
-  },
-  autoUnlocked:0,
-  mvp:pickAttendanceMvp198(items),
-  items
- };
-}
-
 function buildAttendanceFromSnapshot198(allRows,snapshot,previous,changes,total=null){
  const rowMap=new Map((Array.isArray(allRows)?allRows:[]).map(r=>[chartKey(r),r]));
  const lampRank=fc=>fc==='alljusticecritical'?3:fc==='alljustice'?2:fc==='fullcombo'?1:0;
@@ -212,24 +145,23 @@ function buildAttendanceFromSnapshot198(allRows,snapshot,previous,changes,total=
   }
   items.push({
    id:ch.id,
-   title:r?.title||(typeof source79ChartName==='function'?source79ChartName(ch.id):'曲目 #'+ch.id),
+   title:r?.title||(queryCatalog?.songs||baseCatalog?.songs||catalog?.songs||[]).find(x=>x.id===ch.id)?.title||'曲目 #'+ch.id,
    level_index:ch.level_index,
    level:r?.level||'',
    constant,
    oldScore:before,newScore:after,scoreDelta,
    oldLamp:ch.beforeMark||'',newLamp:ch.afterMark||'',
-   oldRating,newRating,ratingDelta:Math.max(0,newRating-oldRating),
+   // A first play has nothing to compare with: its whole Rating is no gain.
+   oldRating,newRating,ratingDelta:isNewPlay?0:Math.max(0,newRating-oldRating),
    oldOp,newOp,opDelta:Math.max(0,newOp-oldOp),
    isNewPlay,lampUp
   });
  }
- items.sort((a,b)=>(b.ratingDelta-a.ratingDelta)||(b.opDelta-a.opDelta)||(b.scoreDelta-a.scoreDelta)||((b.constant||0)-(a.constant||0)));
  const beforeRating=Number.isFinite(previous?.rating)?previous.rating:null;
  const afterRating=Number.isFinite(snapshot?.rating)?snapshot.rating:null;
  const beforeOp=Number.isFinite(previous?.op)?previous.op:null;
  const afterOp=Number.isFinite(snapshot?.op)?snapshot.op:null;
  return {
-  mode:'snapshot',
   playerName:typeof profilePlayerName==='function'?profilePlayerName():'CHUNITHM Player',
   provider:current?.meta?.provider||'云端同步',
   sourceProvider:snapshot?.provider||'',
@@ -237,84 +169,32 @@ function buildAttendanceFromSnapshot198(allRows,snapshot,previous,changes,total=
   constantVersion:Number(constantVersion)||24527,
   capturedAt:Number(snapshot?.time)||Date.now(),
   firstTime:Number(snapshot?.firstTime)||null,
-  day:snapshot?.day||'',
   syncCount:Math.max(1,Number(snapshot?.syncCount)||1),
-  sameDayCount:Math.max(1,Number(snapshot?.sameDayCount||snapshot?.syncCount)||1),
-  grouped:snapshot?.grouped||null,
   beforeRating,afterRating,
-  ratingDelta:beforeRating!=null&&afterRating!=null?(afterRating-beforeRating):0,
+  // Between the figures as shown.
+  ratingDelta:window.DeepChuniGrowth.gap(afterRating,beforeRating,fixed198)||0,
   beforeOp,afterOp,
   opMax:Number.isFinite(snapshot?.max)?snapshot.max:null,
-  opDelta:beforeOp!=null&&afterOp!=null?(afterOp-beforeOp):0,
+  opDelta:snapshot?.partial||previous?.partial?0:window.DeepChuniGrowth.gap(afterOp,beforeOp,opFixed198)||0,
   pbCount,newPlayCount,
   lampCounts:{fc:newFC,aj:newAJ,ajc:newAJC},
-  autoUnlocked:0,
   mvp:pickAttendanceMvp198(items),
   items,
-  snapshotTotal:items.length,
   baseline:Boolean(snapshot?.baseline),
   partial:Boolean(snapshot?.partial)
  };
 }
-async function resolveAttendanceModel198(optsOrSim=false){
- const opts=(typeof optsOrSim==='object'&&optsOrSim)?optsOrSim:{simulated:Boolean(optsOrSim)};
- const allRows=getScopedRows198();
- if(opts.simulated)return buildDemoAttendanceDiff198(allRows,true);
- const sid=opts.sourceId||current?.sourceId||null;
- const snapId=Number.isInteger(Number(opts.snapshotId))&&Number(opts.snapshotId)>0?Number(opts.snapshotId):null;
- const group=opts.group==='sync'?'sync':'day';
- const dayParam=typeof opts.day==='string'?opts.day.trim():'';
- // Specific historical snapshot / UTC+8 daily aggregation OR latest stored "本站同步记录" is authoritative.
- if(sid&&typeof api==='function'){
-  let rec=null;
-  const params=new URLSearchParams();
-  if(snapId||dayParam){
-   params.set('kind','report');
-   if(group==='day'){
-    params.set('group','day');
-    if(dayParam)params.set('day',dayParam);
-    if(snapId)params.set('snapshot',String(snapId));
-    if(opts.provider)params.set('provider',opts.provider);
-    if(opts.region)params.set('region',opts.region);
-   }else{
-    params.set('snapshot',String(snapId));
-   }
-  }else{
-   params.set('kind','latest');
-   if(group==='day'){
-    params.set('group','day');
-    if(opts.provider)params.set('provider',opts.provider);
-    if(opts.region)params.set('region',opts.region);
-   }
-  }
-  const endpoint=`/api/sources/${encodeURIComponent(sid)}/growth?${params.toString()}`;
-  try{rec=await api(endpoint);}catch{}
-  if(rec){
-   if(rec.snapshot){
-    const built=buildAttendanceFromSnapshot198(allRows,rec.snapshot,rec.previous,rec.changes,rec.total);
-    built.snapshotId=rec.snapshot.id||snapId||null;
-    built.day=rec.day||rec.snapshot.day||dayParam||formatDateUTC8_198(built.capturedAt).slice(0,10);
-    built.firstTime=Number(rec.firstTime||rec.snapshot.firstTime)||null;
-    built.syncCount=Math.max(1,Number(rec.syncCount||rec.snapshot.syncCount)||1);
-    built.sameDayCount=Math.max(built.syncCount,Number(rec.sameDayCount||rec.snapshot.sameDayCount)||1);
-    built.grouped=rec.grouped||rec.snapshot.grouped||(group==='sync'?'sync':null);
-    built.isHistorical=Boolean((snapId||dayParam)&&!opts.isLatest);
-    return built;
-   }
-   if(!snapId&&!dayParam){
-    const stored=typeof window.getLatestSyncDiff198==='function'?window.getLatestSyncDiff198(current?.key):null;
-    if(stored&&(stored.pbCount>0||(stored.items||[]).length))return {...stored,mode:'live'};
-   }
-   const base=buildDemoAttendanceDiff198(allRows,false);
-   return {...base,mode:'snapshot',noSnapshot:true,items:[],mvp:null,pbCount:0,newPlayCount:0,lampCounts:{fc:0,aj:0,ajc:0},snapshotTotal:0,capturedAt:Date.now(),baseline:false,partial:false};
-  }
- }
- const stored=typeof window.getLatestSyncDiff198==='function'?window.getLatestSyncDiff198(current?.key):null;
- if(stored&&(stored.pbCount>0||((stored.lampCounts?.fc||0)+(stored.lampCounts?.aj||0)+(stored.lampCounts?.ajc||0))>0)){
-  return {...stored,mode:'live'};
- }
- return buildDemoAttendanceDiff198(allRows,false);
+// One sync, a run of syncs (`from`–`to`), the latest one, or a `record` put together before (综合).
+async function loadAttendanceModel198(opts){
+ if(opts.record)return buildAttendanceFromSnapshot198(getScopedRows198(),opts.record.snapshot,opts.record.previous,opts.record.changes);
+ const sid=opts.sourceId||current?.sourceId;if(!sid)return null;
+ const query=opts.from&&opts.to?`kind=report&from=${Number(opts.from)}&to=${Number(opts.to)}`:opts.snapshotId?`kind=report&snapshot=${Number(opts.snapshotId)}`:'kind=latest';
+ const rec=await api(`/api/sources/${encodeURIComponent(sid)}/growth?${query}`);
+ return rec.snapshot?buildAttendanceFromSnapshot198(getScopedRows198(),rec.snapshot,rec.previous,rec.changes):null;
 }
+const ATT_SORTS={newRating:'单曲 Rating',ratingDelta:'Rating 提升',opDelta:'OP 提升',scoreDelta:'分数提升',newScore:'分数',constant:'定数'};
+const ATT_FILTERS={all:['全部谱面',()=>true],better:['分数提升',it=>!it.isNewPlay&&it.scoreDelta>0],lamp:['新点灯',it=>it.lampUp],first:['首次游玩',it=>it.isNewPlay]};
+const attSorted=(items,filter,sort)=>items.filter(ATT_FILTERS[filter][1]).sort((a,b)=>(b[sort]||0)-(a[sort]||0)||(b.newRating||0)-(a.newRating||0)||a.id-b.id);
 
 function attRankKey222(score){
  const s=Number(score)||0;
@@ -364,13 +244,13 @@ function drawBadgeKeepRatio222(ctx,img,x,y,targetH,alignRight=false){
  return w;
 }
 
-async function renderAttendanceCanvas198(model,themeId=null){
+async function renderAttendanceCanvas198(model,themeId,list,limit){
  const th=attResolveTheme222(themeId);
  const isDark=Boolean(th.isDark||['paradiselost','star','origin'].includes(th.id));
- const topItems=(model.items||[]).slice(0,20);
+ const topItems=list.slice(0,limit);
  const W=1080;
  const hasMvp=Boolean(model.mvp);
- const H=446+(hasMvp?252:0)+Math.max(1,topItems.length)*124+168;
+ const H=436+(hasMvp?252:0)+Math.max(1,topItems.length)*124+124;
  const fit=typeof fitCanvasPixels197==='function'?fitCanvasPixels197(W,H,W):{width:W,height:H,scale:1};
  const cv=document.createElement('canvas');
  cv.width=fit.width;
@@ -506,17 +386,7 @@ async function renderAttendanceCanvas198(model,themeId=null){
 
  // Header Copy
  const tx=avX+avS+24;
- const isDailyMerged=model.mode==='snapshot'&&model.grouped==='day'&&Number(model.syncCount)>1;
- const modeTag=isDailyMerged
-  ?(model.isHistorical?`历史按日战报 · 合并 ${model.syncCount} 次同步`:`按日汇总战报 · 合并 ${model.syncCount} 次同步`)
-  :(model.isHistorical?'成长记录 · 历史出勤战报':model.mode==='live'?'本次同步成长战报':model.mode==='snapshot'?'最新同步成长战报':model.mode==='simulated'?'模拟成长战报预览':'当前档案出勤概览');
- const dateLabel=(()=>{
-  if(!isDailyMerged)return formatDateUTC8_198(model.capturedAt);
-  const dayStr=model.day||formatDateUTC8_198(model.capturedAt).slice(0,10);
-  const firstC=formatClockUTC8_198(model.firstTime),lastC=formatClockUTC8_198(model.capturedAt);
-  const span=firstC&&lastC&&firstC!==lastC?`${firstC}–${lastC}`:lastC;
-  return span?`${dayStr} ${span}`:dayStr;
- })();
+ const merged=model.syncCount>1,period=window.DeepChuniGrowth.periodText(model.firstTime||model.capturedAt,model.capturedAt);
  ctx.fillStyle=th.sectionAccent||'#7c3aed';
  ctx.font='800 19px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
  ctx.fillText(`DEEPCHUNI · ${th.name||th.badge||'CHUNITHM'}`,tx,heroY+44);
@@ -532,13 +402,16 @@ async function renderAttendanceCanvas198(model,themeId=null){
 
  ctx.fillStyle=attBs236?.muted||th.inkSub||'#475569';
  ctx.font='700 20px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
- ctx.fillText(`${modeTag}  ·  ${dateLabel}`,tx,heroY+136);
+ ctx.fillText([period,merged&&`${model.syncCount} 次同步`,model.sourceName].filter(Boolean).join('  ·  '),tx,heroY+136);
 
  // Right side of Hero: Official Logo or Theme Badge + Scope Pill
  const scopeInfo=typeof ratingScope==='function'?ratingScope(model.region||libraryRegion,model.constantVersion||constantVersion):{newLabel:'XV＋XVX'};
  const badgeTxt=scopeInfo.newLabel?`B30+N20 · ${scopeInfo.newLabel}`:'CHUNITHM';
  if(logoImg&&logoImg.naturalWidth){
+  // The logo files have a white ground.
+  if(!isDark)ctx.globalCompositeOperation='multiply';
   drawBadgeKeepRatio222(ctx,logoImg,heroX+heroW-26,heroY+24,54,true);
+  ctx.globalCompositeOperation='source-over';
  }else{
   ctx.font='900 20px "Segoe UI",sans-serif';
   const tw=ctx.measureText(th.badge||'CHUNITHM').width+28;
@@ -563,12 +436,12 @@ async function renderAttendanceCanvas198(model,themeId=null){
  const rtDeltaStr=model.ratingDelta>0.0005?`+${fixed198(model.ratingDelta,2)}`:(model.ratingDelta<-0.0005?fixed198(model.ratingDelta,2):'持平');
  const opDeltaStr=model.opDelta>0.004?`+${opFixed198(model.opDelta,2)}`:(model.opDelta<-0.004?opFixed198(model.opDelta,2):'持平');
  const totalLamps=(model.lampCounts?.fc||0)+(model.lampCounts?.aj||0)+(model.lampCounts?.ajc||0);
- const lampBreakdown=[model.lampCounts?.ajc?`AJC×${model.lampCounts.ajc}`:'',model.lampCounts?.aj?`AJ×${model.lampCounts.aj}`:'',model.lampCounts?.fc?`FC×${model.lampCounts.fc}`:''].filter(Boolean).join(' ')||'待点亮';
+ const lampBreakdown=[model.lampCounts?.ajc?`AJC×${model.lampCounts.ajc}`:'',model.lampCounts?.aj?`AJ×${model.lampCounts.aj}`:'',model.lampCounts?.fc?`FC×${model.lampCounts.fc}`:''].filter(Boolean).join(' ')||'—';
  const kpis=[
   {label:'RATING',val:model.afterRating!=null?fixed198(model.afterRating,2):'—',sub:rtDeltaStr,accent:th.sectionAccent||'#7c3aed',highlight:model.ratingDelta>0.0005},
   {label:'玩家 OP',val:model.afterOp!=null?opFixed198(model.afterOp,2):'—',sub:model.opMax?`${opDeltaStr} · ${opFixed198((model.afterOp/model.opMax)*100,2)}%`:opDeltaStr,accent:th.sectionAccentAlt||'#06b6d4',highlight:model.opDelta>0.004},
-  {label:isDailyMerged?'本日汇总':(model.mode==='snapshot'?'本次同步':'推新 PB'),val:model.mode==='snapshot'?`${model.snapshotTotal||0} 张`:`${model.pbCount||0} 首`,sub:isDailyMerged?`合并 ${model.syncCount} 次 · 推新 ${model.pbCount||0}`:(model.newPlayCount?`推新 ${model.pbCount||0} · 初见 ${model.newPlayCount}`:`推新 ${model.pbCount||0} 张`),accent:'#10b981',highlight:(model.snapshotTotal||model.pbCount||0)>0},
-  {label:'新亮灯',val:`${totalLamps} 盏`,sub:lampBreakdown,accent:'#f59e0b',highlight:totalLamps>0}
+  {label:'更新谱面',val:`${model.items.length} 张`,sub:model.newPlayCount?`首次游玩 ${model.newPlayCount} 张`:`提升 ${model.pbCount} 张`,accent:'#10b981',highlight:model.items.length>0},
+  {label:'新点灯',val:`${totalLamps} 盏`,sub:lampBreakdown,accent:'#f59e0b',highlight:totalLamps>0}
  ];
  for(let i=0;i<kpis.length;i++){
   const k=kpis[i],kx=heroX+i*(kpiW+kpiGap);
@@ -628,7 +501,7 @@ async function renderAttendanceCanvas198(model,themeId=null){
   ctx.fillStyle=th.sectionAccent||'#f59e0b';ctx.fill();
   ctx.fillStyle='#ffffff';
   ctx.font='900 18px "Segoe UI","PingFang SC",sans-serif';
-  ctx.fillText(isDailyMerged?'★ 本日 MVP':'★ 本次 MVP',mx+22,cursorY+51);
+  ctx.fillText('★ 本次 MVP',mx+22,cursorY+51);
 
   const diffTxt=`${DIFF_SHORT198[m.level_index]||'MAS'}${Number.isFinite(m.constant)?' '+m.constant.toFixed(1):''}`;
   ctx.font='800 18px "Segoe UI",sans-serif';
@@ -658,15 +531,14 @@ async function renderAttendanceCanvas198(model,themeId=null){
    ?`${m.oldScore.toLocaleString()}  →  ${m.newScore.toLocaleString()}   (+${m.scoreDelta.toLocaleString()})`
    :`${Number(m.newScore||0).toLocaleString()}${m.newLamp&&LAMP_LABEL198[m.newLamp]?' · '+LAMP_LABEL198[m.newLamp]:''}`;
   ctx.fillStyle=th.sectionAccent||'#ea580c';
-  ctx.font='900 28px "Segoe UI",monospace,sans-serif';
+  ctx.font='900 28px "Segoe UI","PingFang SC",sans-serif';
   ctx.fillText(clipText198(ctx,scoreLine,heroW-260),mx,cursorY+154);
 
   const gainLine=[
-   Number.isFinite(m.newRating)&&m.newRating>0?`单曲 RT ${fixed198(m.newRating,2)}`:'',
-   m.ratingDelta>0.001?`(+${fixed198(m.ratingDelta,2)})`:'',
+   Number.isFinite(m.newRating)&&m.newRating>0?`单曲 RT ${fixed198(m.newRating,2)}${m.ratingDelta>0.001?` (+${fixed198(m.ratingDelta,2)})`:''}`:'',
    m.opDelta>0.004?`OP +${opFixed198(m.opDelta,2)}`:'',
-   m.newLamp&&LAMP_LABEL198[m.newLamp]?`点亮 ${LAMP_LABEL198[m.newLamp]}`:''
-  ].filter(Boolean).join('  ·  ')||'保持手感，继续推分！';
+   m.lampUp&&LAMP_LABEL198[m.newLamp]?`点亮 ${LAMP_LABEL198[m.newLamp]}`:''
+  ].filter(Boolean).join('  ·  ');
   ctx.fillStyle=th.inkSub||'#475569';
   ctx.font='700 20px "Segoe UI","PingFang SC",sans-serif';
   ctx.fillText(clipText198(ctx,gainLine,heroW-260),mx,cursorY+192);
@@ -687,13 +559,7 @@ async function renderAttendanceCanvas198(model,themeId=null){
  ctx.fillStyle=th.sectionAccent||'#7c3aed';ctx.fill();
  ctx.fillStyle=mysteryImages?'#fff6d6':th.ink||'#0f172a';
  ctx.font='800 20px "Segoe UI","PingFang SC",sans-serif';
- const listHeading=model.mode==='overview'
-  ?'TOP HIGHLIGHTS · 当前高光成绩'
-  :isDailyMerged
-   ?`本日成长推分明细 · 合并 ${model.syncCount} 次同步${(model.snapshotTotal||0)>topItems.length?`（精选前 ${topItems.length} / 共 ${model.snapshotTotal} 张）`:`（共 ${topItems.length} 张）`}`
-  :model.mode==='snapshot'
-   ?`成长推分明细${(model.snapshotTotal||0)>topItems.length?`（精选前 ${topItems.length} / 共 ${model.snapshotTotal} 张）`:`（共 ${topItems.length} 张）`}`
-   :'PB HIGHLIGHTS · 本次推新清单';
+ const listHeading=list.length>topItems.length?`更新谱面  ${topItems.length} / ${list.length} 张`:`更新谱面  ${list.length} 张`;
  ctx.fillText(listHeading,heroX+28,cursorY+29);
  cursorY+=secH+14;
 
@@ -704,7 +570,7 @@ async function renderAttendanceCanvas198(model,themeId=null){
   ctx.strokeStyle=th.cardBorder;ctx.lineWidth=1.5;ctx.stroke();
   ctx.fillStyle=th.inkSub||'#475569';
   ctx.font='700 22px "Segoe UI","PingFang SC",sans-serif';
-  ctx.fillText(model.mode==='snapshot'?(model.baseline?'这是第一次记录，之后的进步从这里算起。':'本次同步没有新增或变更谱面。'):'暂无推新曲目，去机厅打几首再回来同步吧！',heroX+28,cursorY+60);
+  ctx.fillText(model.baseline?'这是第一次记录，之后的进步从这里算起。':'没有符合条件的谱面。',heroX+28,cursorY+60);
   cursorY+=124;
  }else{
   for(const it of topItems){
@@ -740,7 +606,7 @@ async function renderAttendanceCanvas198(model,themeId=null){
 
    // OP / Rating meta next to diff pill
    const metaParts=[];
-   if(it.isNewPlay)metaParts.push('初见新谱');
+   if(it.isNewPlay)metaParts.push('首次游玩');
    if(it.opDelta>0.004)metaParts.push(`OP +${opFixed198(it.opDelta,2)}`);
    if(it.ratingDelta>0.001)metaParts.push(`RT +${fixed198(it.ratingDelta,2)}`);
    if(metaParts.length){
@@ -753,12 +619,12 @@ async function renderAttendanceCanvas198(model,themeId=null){
    const rx=heroX+heroW-24;
    ctx.textAlign='right';
    ctx.fillStyle=th.scoreNormal||th.ink||'#0f172a';
-   ctx.font='900 28px "Segoe UI",monospace,sans-serif';
+   ctx.font='900 28px "Segoe UI","PingFang SC",sans-serif';
    ctx.fillText(Number(it.newScore||0).toLocaleString(),rx,cursorY+44);
 
-   const deltaTxt=it.scoreDelta>0?`+${it.scoreDelta.toLocaleString()}`:(it.isNewPlay?'NEW':'已收录');
-   ctx.fillStyle=it.scoreDelta>0?(isDark?'#34d399':'#059669'):(th.inkMuted||'#64748b');
-   ctx.font='800 18px "Segoe UI",monospace,sans-serif';
+   const deltaTxt=it.isNewPlay?'NEW':it.scoreDelta>0?`+${it.scoreDelta.toLocaleString()}`:'—';
+   ctx.fillStyle=it.isNewPlay||it.scoreDelta>0?(isDark?'#34d399':'#059669'):(th.inkMuted||'#64748b');
+   ctx.font='800 18px "Segoe UI","PingFang SC",sans-serif';
    const deltaW=ctx.measureText(deltaTxt).width;
    ctx.fillText(deltaTxt,rx,cursorY+84);
    ctx.textAlign='left';
@@ -786,7 +652,7 @@ async function renderAttendanceCanvas198(model,themeId=null){
 
  ctx.fillStyle=mysteryImages?'#ffe79b':th.footerInk||th.inkSub||'#475569';
  ctx.font='800 20px "Segoe UI","PingFang SC",sans-serif';
- ctx.fillText(`deepchuni.xyz  ·  CHUNITHM 成长记录与出勤战报  ·  ${th.name||'X-VERSE-X'}`,heroX,H-54);
+ ctx.fillText(`deepchuni.xyz  ·  CHUNITHM 成长战报  ·  ${th.name||'X-VERSE-X'}`,heroX,H-54);
 
  ctx.fillStyle=mysteryImages?'#ffdd98':th.inkMuted||th.footerInk||'#64748b';
  ctx.font='600 16px "Segoe UI","PingFang SC",sans-serif';
@@ -797,170 +663,93 @@ async function renderAttendanceCanvas198(model,themeId=null){
  return {...out,width:fit.width,height:fit.height};
 }
 
+const ATT_THEMES=[['xvx','X-VERSE-X'],['mate','MATE'],['luminous','LUMINOUS'],['sun','SUN'],['new','NEW'],['paradiselost','PARADISE LOST'],['crystal','CRYSTAL'],['amazon','AMAZON'],['star','STAR'],['air','AIR'],['origin','ORIGIN'],['mystery','神秘']];
 let attObjectUrl198=null;
+// What changed in one sync or in a run of them, with the report image beside it. The image shows the list as filtered and sorted.
 async function openAttendanceReport198(opts={}){
- let dlg=document.getElementById('attendanceDialog198');
- if(!dlg){
-  dlg=document.createElement('dialog');
-  dlg.id='attendanceDialog198';
-  dlg.className='insight198-dialog';
-  dlg.setAttribute('aria-labelledby','attTitle198');
-  dlg.addEventListener('close',()=>{
-   if(dlg.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(dlg)))return;
-   if(attObjectUrl198){URL.revokeObjectURL(attObjectUrl198);attObjectUrl198=null;}
-  });
-  document.body.append(dlg);
+ const dlg=insightDialog('attendanceDialog198','同步明细'),body=dlg.querySelector('.insight-body');
+ body.innerHTML='<p class="gr-note">正在读取…</p>';
+ dlg.onclose=()=>{
+  if(dlg.open||DialogStack.isPromoting(dlg))return;
+  if(attObjectUrl198){URL.revokeObjectURL(attObjectUrl198);attObjectUrl198=null;}
+ };
+ let model;
+ try{model=await loadAttendanceModel198(opts);}
+ catch(error){
+  if(!body.isConnected)return;
+  body.innerHTML=`<div class="gr-empty"><b>没有读取成功</b><p>${esc198(error.message)}</p><div><button type="button" class="btn small">重试</button></div></div>`;
+  body.querySelector('button').onclick=()=>openAttendanceReport198(opts);
+  return;
  }
- dlg.innerHTML=`
-  <form method="dialog" class="dialoghead">
-   <h2 id="attTitle198">成长记录战报 · 游戏主题长图</h2>
-   <button type="submit" class="textbtn" value="close" aria-label="关闭">关闭</button>
-  </form>
-  <div class="insight198-body" id="attBody198"><p class="insight198-loading">正在整理成长战报…</p></div>`;
- if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
-
- const allThemes=[
-  ['xvx','X-VERSE-X'],['mate','MATE'],['luminous','LUMINOUS'],['sun','SUN'],
-  ['new','NEW'],['paradiselost','PARADISE LOST'],['crystal','CRYSTAL'],
-  ['amazon','AMAZON'],['star','STAR'],['air','AIR'],['origin','ORIGIN'],
-  ['mystery','神秘']
- ];
- let activeTheme=String(opts.theme||document.body?.dataset?.artTheme||document.documentElement?.dataset?.artTheme||'xvx').toLowerCase();
- if(!allThemes.some(([id])=>id===activeTheme))activeTheme='xvx';
- let activeGroup=opts.group==='sync'?'sync':'day';
- let activeSnapshotId=opts.snapshotId||null;
- let activeDay=opts.day||'';
- let activeProvider=opts.provider||'';
- let activeRegion=opts.region||'';
- const startedAsLatest=Boolean(opts.isLatest||(!opts.snapshotId&&!opts.day));
-
- async function paint(simulated=false){
-  const body=dlg.querySelector('#attBody198');
-  if(!body)return;
-  const model=await resolveAttendanceModel198({
-   simulated,
-   sourceId:opts.sourceId,
-   snapshotId:activeSnapshotId,
-   group:activeGroup,
-   day:activeDay,
-   provider:activeProvider,
-   region:activeRegion,
-   isLatest:startedAsLatest
-  });
-  if(model.mode==='snapshot'&&!model.noSnapshot){
-   if(model.snapshotId)activeSnapshotId=model.snapshotId;
-   if(model.day)activeDay=model.day;
-   if(model.sourceProvider)activeProvider=model.sourceProvider;
-   if(model.region)activeRegion=model.region;
-  }
-  const allRows=getScopedRows198();
-  const rowMap=new Map(allRows.map(r=>[chartKey(r),r]));
-  const totalLamps=(model.lampCounts?.fc||0)+(model.lampCounts?.aj||0)+(model.lampCounts?.ajc||0);
-  const rtDeltaTxt=model.ratingDelta>0.0005?`+${fixed198(model.ratingDelta,2)}`:(model.ratingDelta<-0.0005?fixed198(model.ratingDelta,2):'持平');
-  const opDeltaTxt=model.opDelta>0.004?`+${opFixed198(model.opDelta,2)}`:(model.opDelta<-0.004?opFixed198(model.opDelta,2):'持平');
-  const isDailyMerged=model.mode==='snapshot'&&model.grouped==='day'&&Number(model.syncCount)>1;
-  const canToggleGroup=!simulated&&model.mode==='snapshot'&&!model.noSnapshot&&(isDailyMerged||(activeGroup==='sync'&&Number(model.sameDayCount)>1));
-  const noticeTxt=model.mode==='live'
-   ?`已捕获 ${formatDateUTC8_198(model.capturedAt)} 同步变动（${esc198(model.provider)}）`
-   :model.mode==='snapshot'
-   ?(model.noSnapshot?'暂无本站同步记录，先同步一次成绩':model.baseline?`第一次记录（${formatDateUTC8_198(model.capturedAt)}）· 之后的进步从这里算起`:isDailyMerged?`${model.isHistorical?'历史按日汇总战报':'本日汇总战报'}（${esc198(model.day||formatDateUTC8_198(model.capturedAt).slice(0,10))} · 合并 ${model.syncCount} 次同步）· ${model.snapshotTotal||0} 张谱面${model.partial?' · 部分成绩':''}`:`${model.isHistorical?`历史成长记录（Rating ${model.afterRating!=null?fixed198(model.afterRating,2):'—'}）`:'最近一次本站同步记录'}（${formatDateUTC8_198(model.capturedAt)}）· ${model.snapshotTotal||0} 张谱面${model.partial?' · 部分成绩':''}`)
-   :model.mode==='simulated'
-   ?'模拟成长战报预览：展示 11 套官方游戏主题 1080px 战报长图效果'
-   :'当前档案暂无本站同步记录，先同步一次成绩再生成战报';
-
-  body.innerHTML=`
-   <div class="att198-notice-bar">
-    <span>${noticeTxt}</span>
-    <div class="att198-notice-btns">
-     ${canToggleGroup?`<button type="button" class="btn small" id="attToggleGroup222">${isDailyMerged?'仅看单次同步':'查看本日汇总'}</button>`:''}
-     <button type="button" class="btn small" id="attBackGrowth222">返回成长记录</button>
-     <button type="button" class="btn small${simulated?' gold':''}" id="attToggleSim198">${simulated?'切回真实数据':'预览模拟效果'}</button>
-    </div>
-   </div>
-   <div class="att-theme-bar222">
-    <label for="attThemeSelect222">战报游戏主题
-     <select id="attThemeSelect222" class="select">${allThemes.map(([id,name])=>`<option value="${id}"${id===activeTheme?' selected':''}>${name}</option>`).join('')}</select>
-    </label>
-    <span class="note">自动贴合官方主题配色、玩家立绘与 SEGA 评级/点灯印章</span>
-   </div>
-   <div class="insight198-kpi-grid">
-    <div class="insight198-kpi"><small>Rating</small><b>${model.afterRating!=null?fixed198(model.afterRating,2):'—'}</b><em class="${model.ratingDelta>0.0005?'is-up':''}">${rtDeltaTxt}</em></div>
-    <div class="insight198-kpi"><small>玩家 OP</small><b>${model.afterOp!=null?opFixed198(model.afterOp,2):'—'}</b><em class="${model.opDelta>0.004?'is-up':''}">${opDeltaTxt}</em></div>
-    <div class="insight198-kpi"><small>${isDailyMerged?'本日汇总谱面':(model.mode==='snapshot'?'本次同步谱面':'推新曲目 (PB)')}</small><b>${model.mode==='snapshot'?`${model.snapshotTotal||0} 张`:`${model.pbCount||0} 首`}</b><em>${isDailyMerged?`合并 ${model.syncCount} 次同步 · 推新 ${model.pbCount||0} 张${model.newPlayCount?` · 初见 ${model.newPlayCount}`:''}`:(model.mode==='snapshot'?(model.snapshotTotal?`推新 ${model.pbCount||0} 张${model.newPlayCount?` · 初见 ${model.newPlayCount}`:''}`:'本次记录无新增谱面'):(model.newPlayCount?`含初见 ${model.newPlayCount} 首`:'新纪录统计'))}</em></div>
-    <div class="insight198-kpi"><small>新点亮灯</small><b>${totalLamps} 盏</b><em>FC ${model.lampCounts?.fc||0} · AJ ${model.lampCounts?.aj||0} · 理论 ${model.lampCounts?.ajc||0}</em></div>
-   </div>
-   <div class="att198-layout">
-    <div class="att198-list-col">
-     <h3>${model.mode==='overview'?'当前高光曲目':(isDailyMerged?`本日成长谱面明细（合并 ${model.syncCount} 次同步）`:'本次成长谱面明细')}</h3>
-     <div class="att198-items">
-      ${(model.items||[]).length?(model.items||[]).slice(0,60).map(it=>`
-       <button type="button" class="att198-item" data-att-open="${it.id}:${it.level_index}">
-        <span class="att198-diff" style="--dc:${DIFF_COLOR198[it.level_index]||'#a855f7'}">${DIFF_SHORT198[it.level_index]||'MAS'}</span>
-        <span class="att198-item-main">
-         <b>${model.mvp&&it.id===model.mvp.id&&it.level_index===model.mvp.level_index?'★ ':''}${esc198(it.title)}</b>
-         <small>${Number.isFinite(it.constant)?'定数 '+it.constant.toFixed(1):''}${it.opDelta>0.004?` · OP +${opFixed198(it.opDelta,2)}`:''}${it.ratingDelta>0.001?` · 单曲 +${fixed198(it.ratingDelta,2)}`:''}</small>
-        </span>
-        <span class="att198-item-score">
-         <b>${Number(it.newScore||0).toLocaleString()}</b>
-         <small class="${it.scoreDelta>0?'is-up':''}">${it.scoreDelta>0?`+${it.scoreDelta.toLocaleString()}`:(it.newLamp&&LAMP_LABEL198[it.newLamp]?LAMP_LABEL198[it.newLamp]:'—')}</small>
-        </span>
-       </button>`).join(''):`<p class="insight198-empty">${model.mode==='snapshot'?(model.noSnapshot?'暂无本站同步记录，先同步一次成绩。':model.baseline?'这是第一次记录，之后的进步从这里算起。':'本次同步没有新增或变更谱面。'):'暂无推新记录，同步最新成绩后自动生成。'}</p>`}
-     </div>
-    </div>
-    <div class="att198-preview-col">
-     <div class="att198-preview-head">
-      <h3>1080px 游戏主题战报图</h3>
-      <button type="button" class="btn gold small" id="attDownloadBtn198" disabled>生成中…</button>
-     </div>
-     <div class="att198-canvas-wrap" id="attPreviewHost198"><p class="insight198-loading">正在绘制游戏主题战报图…</p></div>
-     <p class="att198-save-tip">${isInAppWebView198()?'检测到微信 / QQ 内置浏览器：长按上方图片即可直接保存到相册。':'支持一键下载高清 PNG 发群 / 朋友圈，已适配 11 套官方主题与安全显存上限。'}</p>
-    </div>
-   </div>`;
-
-  body.querySelector('#attToggleGroup222')?.addEventListener('click',()=>{
-   activeGroup=isDailyMerged?'sync':'day';
-   paint(false);
-  });
-  body.querySelector('#attToggleSim198').onclick=()=>paint(!simulated);
-  body.querySelector('#attBackGrowth222')?.addEventListener('click',()=>{
-   dlg.close();
-   if(typeof openGrowth79==='function')openGrowth79(opts.sourceId||current?.sourceId);
-  });
-  body.querySelectorAll('[data-att-open]').forEach(btn=>{
-   btn.onclick=()=>{
-    const r=rowMap.get(btn.dataset.attOpen);
-    if(r&&typeof detail==='function'){detail(r);}
-   };
-  });
-
-  const renderPoster=async()=>{
-   const host=body.querySelector('#attPreviewHost198');
-   const dlBtn=body.querySelector('#attDownloadBtn198');
-   if(dlBtn){dlBtn.disabled=true;dlBtn.textContent='绘制中…';}
-   try{
-    const rendered=await renderAttendanceCanvas198(model,activeTheme);
-    if(attObjectUrl198){URL.revokeObjectURL(attObjectUrl198);attObjectUrl198=null;}
-    if(rendered.isObjectUrl)attObjectUrl198=rendered.url;
-    if(host&&host.isConnected){
-     host.innerHTML=`<img class="insight198-preview-img" src="${rendered.url}" alt="${esc198(model.playerName)} 成长战报 (${rendered.width}×${rendered.height})">`;
-    }
-    if(dlBtn&&dlBtn.isConnected){
-     dlBtn.disabled=false;
-     dlBtn.textContent=`下载 PNG (${rendered.width}×${rendered.height})`;
-     dlBtn.onclick=()=>downloadBlobOrUrl198(rendered.blob,rendered.url,`DeepChuni_Report_${activeTheme}_${model.day||formatDateUTC8_198(model.capturedAt).slice(0,10)}${isDailyMerged?'-daily':''}.png`);
-    }
-   }catch(err){
-    if(host)host.innerHTML=`<p class="insight198-empty">战报图绘制失败：${esc198(err?.message||'请重试')}</p>`;
-   }
-  };
-  body.querySelector('#attThemeSelect222')?.addEventListener('change',e=>{
-   activeTheme=e.target.value||'xvx';
-   renderPoster();
-  });
-  await renderPoster();
+ if(!body.isConnected)return;
+ if(model)model.sourceName=opts.sourceName||'';
+ if(!model){body.innerHTML='<div class="gr-empty"><b>还没有同步记录</b><p>同步到新成绩后就能生成战报图。</p></div>';return;}
+ const {periodText,dayKey,deltaHtml,lampText}=window.DeepChuniGrowth,rowMap=new Map(getScopedRows198().map(r=>[chartKey(r),r]));
+ const first=model.firstTime||model.capturedAt,lamps=model.lampCounts,partial=model.partial?'≥':'';
+ dlg.querySelector('h2').textContent=periodText(first,model.capturedAt)+(model.syncCount>1?` · ${model.syncCount} 次同步`:'')+(model.sourceName?` · ${model.sourceName}`:'');
+ let theme=String(opts.theme||document.body?.dataset?.artTheme||'xvx').toLowerCase(),filter='all',sort='newRating',limit=20,turn=0,drawn='';
+ if(!ATT_THEMES.some(([id])=>id===theme))theme='xvx';
+ const options=(list,value)=>list.map(([v,t])=>`<option value="${v}"${v===value?' selected':''}>${t}</option>`).join('');
+ const filters=Object.entries(ATT_FILTERS).map(([k,[t,f]])=>[k,t,model.items.filter(f).length]).filter(([k,,n])=>k==='all'||n);
+ const counts=[10,20,30,40].filter((n,i,all)=>!i||model.items.length>all[i-1]);
+ body.innerHTML=`<div class="gr-strip">
+   <div><small>Rating</small><b>${model.afterRating!=null?fixed198(model.afterRating):'—'}</b>${deltaHtml(model.beforeRating!=null?model.ratingDelta:null,fixed198)}</div>
+   <div><small>玩家 OP</small><b>${model.afterOp!=null?partial+opFixed198(model.afterOp):'—'}</b>${deltaHtml(model.beforeOp!=null&&!partial?model.opDelta:null,opFixed198)}</div>
+   <div><small>更新谱面</small><b>${model.items.length}</b><em>${model.newPlayCount?`首次游玩 ${model.newPlayCount}`:'张'}</em></div>
+   <div><small>新点灯</small><b>${lamps.fc+lamps.aj+lamps.ajc}</b>${lampText([lamps.fc,lamps.aj,lamps.ajc])}</div>
+  </div>
+  <div class="ui-seg att-switch" role="group" aria-label="查看内容"><button type="button" data-att-view="list">谱面明细</button><button type="button" data-att-view="poster">战报图</button></div>
+  <div class="att-cols">
+   <section class="att-list" aria-label="谱面明细">
+    <div class="gr-tools"><select class="select" id="attFilter" aria-label="筛选">${options(filters.map(([k,t,n])=>[k,`${t} ${n}`]),filter)}</select><select class="select" id="attSort" aria-label="排序">${options(Object.entries(ATT_SORTS).map(([k,t])=>[k,`按${t}排序`]),sort)}</select></div>
+    <div class="att-heads" aria-hidden="true"><span></span><span>谱面</span><span>单曲 RT</span><span class="att-op">OP</span><span>分数</span></div>
+    <div class="att198-items"></div>
+   </section>
+   <section class="att-poster" aria-label="战报图">
+    <div class="gr-tools"><select class="select" id="attThemeSelect222" aria-label="战报图主题">${options(ATT_THEMES,theme)}</select>${counts.length>1?`<select class="select" id="attLimit" aria-label="战报图谱面数">${options(counts.map(n=>[n,`最多 ${n} 张`]),limit)}</select>`:''}<button type="button" class="btn gold" id="attDownloadBtn198" disabled>下载 PNG</button></div>
+    <div id="attPreviewHost198"><p class="gr-note">正在绘制…</p></div>${isInAppWebView198()?'<p class="gr-note">长按图片保存到相册</p>':''}
+   </section>
+  </div>`;
+ const host=body.querySelector('#attPreviewHost198'),download=body.querySelector('#attDownloadBtn198'),list=()=>attSorted(model.items,filter,sort);
+ function paintList(){
+  const items=list(),box=body.querySelector('.att198-items'),isMvp=it=>model.mvp&&it.id===model.mvp.id&&it.level_index===model.mvp.level_index;
+  box.innerHTML=items.length?items.map(it=>`<button type="button" class="att198-item" data-att-open="${it.id}:${it.level_index}">
+    <img src="/jacket/${it.id}" width="40" height="40" loading="lazy" decoding="async" alt="">
+    <span class="att198-item-main"><b lang="ja">${isMvp(it)?'★ ':''}${esc198(it.title)}</b><small><span class="course-diff-pill107 diff-${it.level_index}">${DIFF_SHORT198[it.level_index]||''} ${Number.isFinite(it.constant)?it.constant.toFixed(1):esc198(it.level)}</span>${it.newLamp?`<span class="att-lamp${it.lampUp?' is-new':''}">${LAMP_LABEL198[it.newLamp]||''}</span>`:''}</small></span>
+    <span class="gr-num"><b>${it.newRating?fixed198(it.newRating):'—'}</b>${deltaHtml(it.isNewPlay?null:it.ratingDelta,fixed198)}</span>
+    <span class="gr-num att-op"><b>${it.newOp?opFixed198(it.newOp):'—'}</b>${deltaHtml(it.isNewPlay?null:it.opDelta,opFixed198)}</span>
+    <span class="gr-num att198-item-score"><b>${it.newScore.toLocaleString('en-US')}</b>${it.isNewPlay?'<em>首次游玩</em>':deltaHtml(it.scoreDelta,n=>Math.round(n).toLocaleString('en-US'))}</span>
+   </button>`).join(''):`<div class="gr-empty"><b>${model.baseline?'这是第一次记录':'没有谱面变化'}</b><p>${model.baseline?'之后的进步从这里算起。':''}</p></div>`;
+  box.querySelectorAll('[data-att-open]').forEach(btn=>btn.onclick=()=>{const r=rowMap.get(btn.dataset.attOpen);if(r&&typeof detail==='function')detail(r);});
  }
-
- await paint(Boolean(opts.simulated));
+ async function paintPoster(){
+  // On a narrow screen the image is only drawn once it is looked at.
+  if(!host.offsetParent)return;
+  const key=[theme,filter,sort,limit].join();if(key===drawn)return;drawn=key;
+  const mine=++turn;download.disabled=true;host.classList.add('is-busy');
+  try{
+   const image=await renderAttendanceCanvas198(model,theme,list(),limit);
+   if(mine!==turn||!host.isConnected){if(image.isObjectUrl)URL.revokeObjectURL(image.url);return;}
+   if(attObjectUrl198)URL.revokeObjectURL(attObjectUrl198);
+   attObjectUrl198=image.isObjectUrl?image.url:null;
+   host.innerHTML=`<img class="insight198-preview-img" src="${image.url}" width="${image.width}" height="${image.height}" alt="${esc198(model.playerName)}的成长战报">`;
+   download.disabled=false;
+   const days=[...new Set([first,model.capturedAt].map(dayKey))].join('_');
+   download.onclick=()=>downloadBlobOrUrl198(image.blob,image.url,`DeepChuni_Report_${theme}_${days}.png`);
+  }catch(error){
+   if(mine!==turn)return;drawn='';
+   host.innerHTML=`<div class="gr-empty"><b>战报图没有画出来</b><p>${esc198(error?.message||'')}</p><div><button type="button" class="btn small">重试</button></div></div>`;
+   host.querySelector('button').onclick=paintPoster;
+  }finally{if(mine===turn)host.classList.remove('is-busy');}
+ }
+ function look(view){body.dataset.view=view;body.querySelectorAll('[data-att-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.attView===view));paintPoster();}
+ body.querySelectorAll('[data-att-view]').forEach(b=>b.onclick=()=>look(b.dataset.attView));
+ body.querySelector('#attFilter').onchange=e=>{filter=e.target.value;paintList();paintPoster();};
+ body.querySelector('#attSort').onchange=e=>{sort=e.target.value;paintList();paintPoster();};
+ body.querySelector('#attThemeSelect222').onchange=e=>{theme=e.target.value;paintPoster();};
+ body.querySelector('#attLimit')?.addEventListener('change',e=>{limit=Number(e.target.value);paintPoster();});
+ new ResizeObserver((_,watch)=>{if(!host.isConnected)watch.disconnect();else paintPoster();}).observe(body);
+ paintList();look(opts.view==='poster'?'poster':'list');
 }
 
 // ============================================================================

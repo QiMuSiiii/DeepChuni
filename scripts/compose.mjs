@@ -163,7 +163,7 @@ const chunkJsDefs198={
  encyclopedia:['encyclopedia158.js'],
  stories:['story-archive139.js'],
  ch143:['constant-history143.js'],
- insights198:['insights198.js'],
+ insights198:['growth-combined.js','growth-records.js','insights198.js'],
  'lb-settings':['leaderboard-settings.js','privacy-settings.js'],
  toolbox:['toolbox-dialog.js'],
  'trophy-picker':['trophy-picker109.js'],
