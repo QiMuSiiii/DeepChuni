@@ -184,8 +184,9 @@ function buildAttendanceFromSnapshot198(allRows,snapshot,previous,changes,total=
   partial:Boolean(snapshot?.partial)
  };
 }
-// One sync, a run of syncs (`from`–`to`), or the latest one.
+// One sync, a run of syncs (`from`–`to`), the latest one, or a `record` put together before (综合).
 async function loadAttendanceModel198(opts){
+ if(opts.record)return buildAttendanceFromSnapshot198(getScopedRows198(),opts.record.snapshot,opts.record.previous,opts.record.changes);
  const sid=opts.sourceId||current?.sourceId;if(!sid)return null;
  const query=opts.from&&opts.to?`kind=report&from=${Number(opts.from)}&to=${Number(opts.to)}`:opts.snapshotId?`kind=report&snapshot=${Number(opts.snapshotId)}`:'kind=latest';
  const rec=await api(`/api/sources/${encodeURIComponent(sid)}/growth?${query}`);
@@ -401,7 +402,7 @@ async function renderAttendanceCanvas198(model,themeId,list,limit){
 
  ctx.fillStyle=attBs236?.muted||th.inkSub||'#475569';
  ctx.font='700 20px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
- ctx.fillText(merged?`${period}  ·  ${model.syncCount} 次同步`:period,tx,heroY+136);
+ ctx.fillText([period,merged&&`${model.syncCount} 次同步`,model.sourceName].filter(Boolean).join('  ·  '),tx,heroY+136);
 
  // Right side of Hero: Official Logo or Theme Badge + Scope Pill
  const scopeInfo=typeof ratingScope==='function'?ratingScope(model.region||libraryRegion,model.constantVersion||constantVersion):{newLabel:'XV＋XVX'};
@@ -681,10 +682,11 @@ async function openAttendanceReport198(opts={}){
   return;
  }
  if(!body.isConnected)return;
+ if(model)model.sourceName=opts.sourceName||'';
  if(!model){body.innerHTML='<div class="gr-empty"><b>还没有同步记录</b><p>同步到新成绩后就能生成战报图。</p></div>';return;}
  const {periodText,dayKey,deltaHtml,lampText}=window.DeepChuniGrowth,rowMap=new Map(getScopedRows198().map(r=>[chartKey(r),r]));
  const first=model.firstTime||model.capturedAt,lamps=model.lampCounts,partial=model.partial?'≥':'';
- dlg.querySelector('h2').textContent=periodText(first,model.capturedAt)+(model.syncCount>1?` · ${model.syncCount} 次同步`:'');
+ dlg.querySelector('h2').textContent=periodText(first,model.capturedAt)+(model.syncCount>1?` · ${model.syncCount} 次同步`:'')+(model.sourceName?` · ${model.sourceName}`:'');
  let theme=String(opts.theme||document.body?.dataset?.artTheme||'xvx').toLowerCase(),filter='all',sort='newRating',limit=20,turn=0,drawn='';
  if(!ATT_THEMES.some(([id])=>id===theme))theme='xvx';
  const options=(list,value)=>list.map(([v,t])=>`<option value="${v}"${v===value?' selected':''}>${t}</option>`).join('');

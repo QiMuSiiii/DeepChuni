@@ -3,7 +3,6 @@
 'use strict';
 const DAY=864e5,UTC8=288e5,WEEK='日一二三四五六';
 const PROVIDER={lxns:'落雪',fish:'水鱼',direct:'直连',rinnet:'RinNET',shironet:'ShiroNet',munet:'MuNET',json:'JSON',csv:'CSV'};
-const providerName=p=>PROVIDER[p]||p||'其他';
 const LAMPS=['FC','AJ','AJC'],LAMP_INDEX={fullcombo:0,alljustice:1,alljusticecritical:2};
 const CHEVRON='<svg class="gr-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 
@@ -193,42 +192,68 @@ async function openGrowthRecords(sourceId){
  const {dialog,body}=source79Dialog('成长记录');
  const annual=isAnnualReportVisible()?'<button type="button" class="btn small" data-growth-annual>年度报告</button>':'';
  body.onclick=e=>{if(e.target.closest('[data-growth-annual]'))window.openAnnualReportDialog();};
- const source=cloudSources.find(s=>s.id===sourceId)||cloudSources.find(s=>s.id===current?.sourceId)||cloudSources[0]||null;
+ const source=cloudSources.find(s=>s.id===sourceId)||cloudSources.find(s=>s.id===current?.sourceId)||cloudSources[0]||null,Combined=window.DeepChuniGrowthCombined;
  if(!source){
   body.innerHTML=`<div class="gr-empty"><b>还没有成长记录</b><p>绑定数据源后，每次同步到新成绩都会记下来。</p><div><button type="button" class="btn gold" id="growthGoBind107">${siteUser?'绑定数据源':'登录 / 注册'}</button>${annual}</div></div>`;
   body.querySelector('#growthGoBind107').onclick=()=>show(siteUser?'bindDialog':'siteAccountDialog');
   return;
  }
  const url=query=>'/api/sources/'+encodeURIComponent(source.id)+'/growth?'+query;
- const state={tab:'records',provider:'',days:'all',filter:'all',sort:'time',up:false,limit:40,metric:'rating',off:new Set(['before']),pinned:null,heat:'',day:''};
- let points=[],picked=null,activity=null,serial=0;
+ const state={tab:'records',view:'',days:'all',filter:'all',sort:'time',up:false,limit:40,metric:'rating',on:new Set(),pinned:null,heat:'',day:''};
+ // The view is chosen as on the home page: 综合, or one source. `synced` are the records of the sources, `combined` those of 综合.
+ let synced=[],combined=null,plan=Combined.plan(),views=[],ready=false,picked=null,serial=0;
  // Results of one opening: LXNS history by version, its uploads by day, and the plays of a day.
  const cache=new Map(),once=(key,load)=>{if(!cache.has(key))cache.set(key,load().catch(e=>{cache.delete(key);throw e;}));return cache.get(key);};
- const ownLxns=cloudSources.find(s=>s.provider==='lxns'&&s.mode!=='developer'),lxnsURL=query=>'/api/sources/'+encodeURIComponent(ownLxns.id)+'/growth?'+query;
+ // The LXNS account of the view, or the first one that 综合 takes in.
+ const lxns=()=>cloudSources.find(s=>s.provider==='lxns'&&s.mode!=='developer'&&(state.view==='all'?plan?.ids.includes(s.id):s.id===state.view));
+ const lxnsURL=(s,query)=>'/api/sources/'+encodeURIComponent(s.id)+'/growth?'+query;
+ const goneName=line=>(PROVIDER[line.slice(5)]||line.slice(5)||'数据源')+' · 已解绑';
+ const lineName=line=>{if(line==='all')return '综合';const s=cloudSources.find(v=>v.id===line);return s?Combined.sourceName(s):goneName(line);};
 
  body.dataset.tab='records';
- body.innerHTML=`<div class="gr-top">${seg('tab','查看内容',[['records','同步记录'],['trend','走势'],['heat','热力图']],'records')}<div class="gr-source"></div>${annual}</div><div class="gr-view"><p class="gr-note">正在读取…</p></div>`;
+ body.innerHTML=`<div class="gr-top">${seg('tab','查看内容',[['records','同步记录'],['trend','走势'],['heat','热力图']],'records')}<div class="gr-source"></div>${annual}</div><div class="gr-plan" hidden></div><div class="gr-view"><p class="gr-note">正在读取…</p></div>`;
  const view=body.querySelector('.gr-view');
  const failed=(host,error,retry)=>{host.innerHTML=`<div class="gr-empty"><b>没有读取成功</b><p>${esc(error.message)}</p><div><button type="button" class="btn small">重试</button></div></div>`;host.querySelector('button').onclick=retry;};
 
  async function load(){
-  try{points=(await api(url('kind=snapshots&limit=200&digest=1'))).points||[];}
+  try{synced=(await api(url('kind=snapshots&limit=200&digest=1&changes=1'))).points||[];}
   catch(error){if(body.isConnected)failed(view,error,load);return;}
   if(!body.isConnected)return;
-  points.forEach((p,i)=>{
-   const prev=points.slice(i+1).find(q=>q.provider===p.provider&&regionOf(q)===regionOf(p));
-   p.prev=prev||null;p.top||=[];p.lamps||=[0,0,0];
-   p.dRating=prev?gap(p.rating,prev.rating,fixed):null;
-   p.dOp=prev&&!p.partial&&!prev.partial?gap(p.op,prev.op,opFixed):null;
-  });
-  const providers=[...new Set([...points.map(p=>p.provider),...cloudSources.map(s=>s.provider)])].filter(p=>p&&p!=='manual');
-  state.provider=points.some(p=>p.provider===source.provider)?source.provider:points[0]?.provider||source.provider;
-  body.querySelector('.gr-source').innerHTML=providers.length>1?select('provider','数据源',providers.map(p=>[p,providerName(p)]),state.provider):'';
-  pickLatest();paint();
+  synced.forEach((p,i)=>{p.prev=synced.slice(i+1).find(q=>q.line===p.line&&regionOf(q)===regionOf(p))||null;p.top||=[];p.lamps||=[0,0,0];gains(p);});
+  views=[...(plan?['all']:[]),...cloudSources.map(s=>s.id),...new Set(synced.map(p=>p.line).filter(l=>l.startsWith('gone:')))];
+  // Asked for one source, or 单源 on the home page: that one. Otherwise what the home page shows.
+  state.view=!plan||cloudSources.some(s=>s.id===sourceId)||personalView()==='single'?source.id:'all';
+  body.querySelector('.gr-source').innerHTML=views.length>1?select('view','数据源',views.map(v=>[v,lineName(v)]),state.view):'';
+  await showView();
  }
- const mine=()=>points.filter(p=>p.provider===state.provider);
+ function gains(p){const q=p.prev;p.dRating=q?gap(p.rating,q.rating,fixed):null;p.dOp=q&&!p.partial&&!q.partial?gap(p.op,q.op,opFixed):null;}
+ // 综合 is worked out here from the records of its sources, the first time it is looked at and after its settings change.
+ async function loadCombined(){
+  const own=plan;if(!own)return [];
+  if(combined?.key!==own.key)combined={key:own.key,wait:Combined.build(synced,own,()=>body.isConnected&&plan===own).then(list=>{list?.forEach(gains);return list;})};
+  const entry=combined;
+  try{entry.list=await entry.wait;}catch(error){if(combined===entry)combined=null;throw error;}
+  return entry.list;
+ }
+ const combinedList=()=>combined?.key===plan?.key&&combined?.list||[];
+ async function showView(){
+  const shown=state.view,turn=++serial;ready=false;
+  Object.assign(state,{day:'',limit:40,pinned:null,on:new Set([shown,...lxns()&&shown!=='all'?['history']:[]])});picked=null;
+  const note=body.querySelector('.gr-plan');note.hidden=shown!=='all';
+  if(shown==='all'){
+   note.innerHTML=`<span>${esc(plan.text)}</span><button type="button">综合设置</button>`;
+   note.querySelector('button').onclick=()=>{openSourcePlan();$('#sourcePlanDialog').addEventListener('close',()=>{const next=Combined.plan();if(!body.isConnected||!next||next.key===plan.key)return;plan=next;showView();},{once:true});};
+   if(!combined?.list||combined.key!==plan.key){
+    view.innerHTML='<p class="gr-note">正在读取…</p>';
+    try{if(!await loadCombined())return;}catch(error){if(turn===serial&&body.isConnected)failed(view,error,showView);return;}
+    if(turn!==serial||!body.isConnected)return;
+   }
+  }
+  ready=true;pickLatest();view.innerHTML='';paint();
+ }
+ const recordsOf=line=>line==='all'?combinedList():synced.filter(p=>p.line===line),mine=()=>recordsOf(state.view);
  // A run of syncs is counted along one source and region, whatever the list is filtered or sorted by.
- const lineOf=p=>points.filter(q=>q.provider===p.provider&&regionOf(q)===regionOf(p));
+ const lineOf=p=>recordsOf(p.line).filter(q=>regionOf(q)===regionOf(p));
  const pickLatest=()=>{const p=mine()[0];picked=p?[p,p]:null;};
  const pickedRun=()=>{if(!picked)return [];const line=lineOf(picked[0]);return line.slice(line.indexOf(picked[0]),line.indexOf(picked[1])+1);};
  function togglePick(p){
@@ -242,20 +267,23 @@ async function openGrowthRecords(sourceId){
   else a=b=i;
   picked=a<0?null:[line[a],line[b]];showPicked();
  }
- const openReport=(opts)=>window.openAttendanceReport198({sourceId:source.id,...opts});
+ const openReport=(run,opts)=>{
+  const line=run[0].line,name=views.length>1?lineName(line):'';
+  return window.openAttendanceReport198({sourceId:source.id,sourceName:name,...line==='all'?{record:Combined.report(run)}:{from:run.at(-1).id,to:run[0].id},...opts});
+ };
 
  // ---- 同步记录 ----
  function rowHtml(p,{pick=true,date=false}={}){
   const lamps=p.lamps.map((n,i)=>n?`<span>${LAMPS[i]} ${n}</span>`:'').join('');
   return `<div class="gr-row" data-id="${p.id}">${pick?`<button type="button" class="gr-pick" role="checkbox" aria-checked="false" aria-label="选择 ${periodText(p.time,p.time)} 的同步"></button>`:''}<button type="button" class="gr-open">
-   <span class="gr-time">${date?`<small>${shortDay(dayKey(p.time),dayKey(p.time).slice(0,4)!==dayKey(Date.now()).slice(0,4))}</small> `:''}${clock(p.time)}</span>
+   <span class="gr-time">${date?`<small>${shortDay(dayKey(p.time),dayKey(p.time).slice(0,4)!==dayKey(Date.now()).slice(0,4))}</small> `:''}${clock(p.time)}${p.from?` <small class="gr-from">${esc(lineName(p.from))}</small>`:''}</span>
    <span class="gr-songs">${p.top.map(([id])=>`<img src="/jacket/${id}" width="32" height="32" loading="lazy" decoding="async" alt="">`).join('')}<span class="gr-count">${p.baseline?'第一次记录':p.changeCount?p.changeCount+' 张':'无谱面变化'}</span><span class="gr-lamps">${lamps}</span></span>
    <span class="gr-num gr-rating"><b>${Number.isFinite(p.rating)?fixed(p.rating):'—'}</b>${deltaHtml(p.dRating,fixed)}</span>
    <span class="gr-num gr-op"><b>${Number.isFinite(p.op)?(p.partial?'≥':'')+opFixed(p.op):'—'}</b>${deltaHtml(p.dOp,opFixed)}</span>${CHEVRON}</button></div>`;
  }
  const wireRows=root=>root.querySelectorAll('.gr-row').forEach(el=>{
-  const p=points.find(q=>q.id===Number(el.dataset.id));
-  el.querySelector('.gr-open').onclick=()=>openReport({snapshotId:p.id});
+  const p=el.closest('.gr-pinned')?state.pinned:mine().find(q=>q.id===Number(el.dataset.id));
+  el.querySelector('.gr-open').onclick=()=>openReport([p]);
   const box=el.querySelector('.gr-pick');if(box)box.onclick=()=>togglePick(p);
  });
  function inRange(){const all=mine(),from=state.days==='all'?0:dayStart(dayKey(Date.now()))-(Number(state.days)-1)*DAY;return all.filter(p=>p.time>=from);}
@@ -291,7 +319,7 @@ async function openGrowthRecords(sourceId){
   return html+(list.length>shown.length?`<button type="button" class="btn small gr-more" data-more>再显示 ${Math.min(40,list.length-shown.length)} 次</button>`:'');
  }
  function paintRecords(){
-  if(!mine().length){view.innerHTML=`<div class="gr-empty"><b>${esc(providerName(state.provider))}还没有同步记录</b><p>下次同步到新成绩后开始记录。</p></div>`;return;}
+  if(!mine().length){view.innerHTML=`<div class="gr-empty"><b>${views.length>1?esc(lineName(state.view)):''}还没有同步记录</b><p>下次同步到新成绩后开始记录。</p></div>`;return;}
   const span=(Date.now()-mine().at(-1).time)/DAY,days=[7,30,90].filter(d=>d<span).map(d=>[String(d),`近 ${d} 天`]);
   if(state.days!=='all'&&!days.some(([d])=>d===state.days))state.days='all';
   const head=k=>`<button type="button" class="gr-sort gr-${k==='time'?'time':k==='songs'?'songs':k}" data-sort="${k}" aria-pressed="${state.sort===k}"${state.sort===k?` data-up="${state.up}"`:''}>${SORTS[k]}</button>`;
@@ -303,12 +331,12 @@ async function openGrowthRecords(sourceId){
   wireRows(view);showPicked();
   view.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{const k=b.dataset.sort;state.up=state.sort===k?!state.up:false;state.sort=k;repaintKeepingFocus(`[data-sort="${k}"]`);});
   view.querySelectorAll('[data-day-pick]').forEach(b=>b.onclick=()=>{
-   const line=lineOf(points.find(p=>p.id===Number(b.closest('.gr-day').nextElementSibling.dataset.id))).filter(p=>dayKey(p.time)===b.dataset.dayPick);
+   const line=lineOf(mine().find(p=>p.id===Number(b.closest('.gr-day').nextElementSibling.dataset.id))).filter(p=>dayKey(p.time)===b.dataset.dayPick);
    picked=[line[0],line.at(-1)];showPicked();
   });
   const more=view.querySelector('[data-more]');if(more)more.onclick=()=>{state.limit+=40;paintRecords();};
   const reset=view.querySelector('[data-reset]');if(reset)reset.onclick=()=>{state.days=state.filter='all';paintRecords();};
-  view.querySelector('#growthLatestReport222').onclick=()=>openReport({from:picked[1].id,to:picked[0].id,view:'poster'});
+  view.querySelector('#growthLatestReport222').onclick=()=>openReport(pickedRun(),{view:'poster'});
  }
  function showPicked(){
   const run=pickedRun(),ids=new Set(run.map(p=>p.id)),visible=[...view.querySelectorAll('.gr-row')];
@@ -326,61 +354,73 @@ async function openGrowthRecords(sourceId){
  }
 
  // ---- 走势 ----
- const lxnsHistory=version=>once('history:'+version,async()=>{
-  const {data}=await api(lxnsURL('kind=trend'+(version?'&version='+version:''))),items=Array.isArray(data)?data:data?.trend||data?.history||[];
+ const lxnsHistory=(s,version)=>once('history:'+s.id+version,async()=>{
+  const {data}=await api(lxnsURL(s,'kind=trend'+(version?'&version='+version:''))),items=Array.isArray(data)?data:data?.trend||data?.history||[];
   return items.map(p=>({t:Date.parse(p.date),v:p.rating})).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.v)).sort((a,b)=>a.t-b.t);
  });
  async function paintTrend(){
-  const mineNow=mine(),region=regionOf(mineNow[0]||points[0]),turn=++serial,metric=METRICS[state.metric];
+  const mineNow=mine(),region=regionOf(mineNow[0]||synced[0]),turn=++serial,metric=METRICS[state.metric],own=lxns(),used=new Set();
+  // Two accounts of one kind do not share a colour.
+  const colorOf=line=>{
+   if(line==='all')return 'var(--gr-all)';
+   const kind=cloudSources.find(s=>s.id===line)?.provider||line.slice(5),name=[PROVIDER[kind]?kind:'json',...Object.keys(PROVIDER)].find(k=>!used.has(k))||'json';used.add(name);return `var(--gr-${name})`;
+  };
   // Rating and OP of two regions are different scales, so only sources of the same region share a chart.
-  const all=[...new Set(points.map(p=>p.provider))].map(provider=>({id:provider,name:providerName(provider),color:`var(--gr-${PROVIDER[provider]?provider:'json'})`,timed:true,
-   points:points.filter(p=>p.provider===provider&&regionOf(p)===region&&Number.isFinite(metric.value(p))).map(p=>({t:p.time,v:metric.value(p),ref:p})).reverse()})).filter(s=>s.points.length);
-  const lxns=state.metric==='rating'&&region==='cn'&&ownLxns?[['history','落雪历史',''],['before','落雪历史 · 中二节奏2026','23000']]:[];
+  const all=views.map(line=>({id:line,name:lineName(line),color:colorOf(line),timed:true,wait:line==='all'&&!combinedList().length,
+   points:recordsOf(line).filter(p=>regionOf(p)===region&&Number.isFinite(metric.value(p))).map(p=>({t:p.time,v:metric.value(p),ref:p})).reverse()})).filter(s=>s.points.length||s.wait);
+  const extra=state.metric==='rating'&&region==='cn'&&own?[['history','落雪历史',''],['before','落雪历史 · 中二节奏2026','23000']]:[];
   if(!view.querySelector('.gr-chart')){
    view.innerHTML=`<div class="gr-tools">${seg('metric','指标',Object.entries(METRICS).map(([k,m])=>[k,m.name]),state.metric)}<span class="gr-days"></span></div><div class="gr-legend" role="group" aria-label="显示的曲线"></div><div class="gr-chart"><p class="gr-note">正在读取…</p></div><div class="gr-pinned"></div>`;
   }
   const chart=view.querySelector('.gr-chart');chart.classList.add('is-busy');
   let problem='';
-  for(const [id,name,version] of lxns){
-   if(state.off.has(id)){all.push({id,name,color:'var(--gr-history)',points:[]});continue;}
-   try{all.push({id,name,color:id==='before'?'var(--gr-before)':'var(--gr-history)',points:await lxnsHistory(version)});}
+  for(const [id,name,version] of extra){
+   if(!state.on.has(id)){all.push({id,name,color:'var(--gr-history)',points:[]});continue;}
+   try{all.push({id,name,color:id==='before'?'var(--gr-before)':'var(--gr-history)',points:await lxnsHistory(own,version)});}
    catch(error){problem=error.message;all.push({id,name,color:'var(--gr-history)',points:[]});}
   }
   if(turn!==serial||!chart.isConnected||state.tab!=='trend')return;
   chart.classList.remove('is-busy');
-  const on=all.filter(s=>!state.off.has(s.id)&&s.points.length),end=Math.max(...on.map(s=>s.points.at(-1).t)),start=Math.min(...on.map(s=>s.points[0].t)),ranges=[30,90,365].filter(d=>d<(end-start)/DAY);
+  const on=all.filter(s=>state.on.has(s.id)&&s.points.length),end=Math.max(...on.map(s=>s.points.at(-1).t)),start=Math.min(...on.map(s=>s.points[0].t)),ranges=[30,90,365].filter(d=>d<(end-start)/DAY);
   if(state.days!=='all'&&!ranges.includes(Number(state.days)))state.days='all';
   view.querySelector('.gr-days').innerHTML=ranges.length?select('days','时间范围',[['all','全部时间'],...ranges.map(d=>[String(d),d===365?'近一年':`近 ${d} 天`])],state.days):'';
   view.querySelectorAll('[data-set="metric"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.value===state.metric));
-  view.querySelector('.gr-legend').innerHTML=all.length>1?all.map(s=>`<button type="button" data-series="${s.id}" aria-pressed="${!state.off.has(s.id)}" style="--c:${s.id==='before'?'var(--gr-before)':s.color}"><i></i>${esc(s.name)}</button>`).join('')+(problem?`<span class="gr-note">${esc(problem)}</span>`:''):'';
-  view.querySelectorAll('[data-series]').forEach(b=>b.onclick=()=>{const id=b.dataset.series;state.off.has(id)?state.off.delete(id):state.off.add(id);paintTrend();});
+  view.querySelector('.gr-legend').innerHTML=all.length>1?all.map(s=>`<button type="button" data-series="${s.id}" aria-pressed="${state.on.has(s.id)}" style="--c:${s.id==='before'?'var(--gr-before)':s.color}"><i></i>${esc(s.name)}</button>`).join('')+(problem?`<span class="gr-note">${esc(problem)}</span>`:''):'';
+  view.querySelectorAll('[data-series]').forEach(b=>b.onclick=async()=>{
+   const id=b.dataset.series;state.on.has(id)?state.on.delete(id):state.on.add(id);
+   if(id==='all'&&state.on.has(id)&&!combinedList().length){b.disabled=true;try{await loadCombined();}catch(error){toast(error.message);state.on.delete(id);}if(!body.isConnected||state.tab!=='trend')return;}
+   paintTrend();
+  });
   const from=state.days==='all'?-Infinity:end-Number(state.days)*DAY,series=on.map(s=>({...s,points:s.points.filter(p=>p.t>=from)})).filter(s=>s.points.length);
   if(series.reduce((n,s)=>n+s.points.length,0)<2)chart.innerHTML=`<div class="gr-empty"><b>${all.some(s=>s.points.length>1)?'没有选中的曲线':'再同步一次新成绩，就能看到走势'}</b></div>`;
   else lineChart(chart,{series,format:metric.format,least:metric.least,label:metric.name+'走势',onPick:p=>{state.pinned=p;pinnedRow();}});
-  if(!state.pinned||!points.includes(state.pinned))state.pinned=mineNow[0]||null;
+  if(!state.pinned)state.pinned=mineNow[0]||null;
   pinnedRow();
  }
  function pinnedRow(){
   const host=view.querySelector('.gr-pinned');if(!host)return;const p=state.pinned;
-  host.innerHTML=p?`<div class="gr-day"><b>${dayText(dayKey(p.time))}</b><span>${esc(providerName(p.provider))}</span></div>${rowHtml(p,{pick:false})}`:'';
+  host.innerHTML=p?`<div class="gr-day"><b>${dayText(dayKey(p.time))}</b><span>${esc(lineName(p.line))}</span></div>${rowHtml(p,{pick:false})}`:'';
   wireRows(host);
  }
 
  // ---- 热力图 ----
  const HEATS={plays:['游玩次数','次游玩'],updates:['成绩更新','张更新'],uploads:['落雪上传','条上传']};
  async function paintHeat(){
-  const turn=++serial;
-  if(!activity){
-   view.innerHTML='<p class="gr-note">正在读取…</p>';
-   try{activity=await api(url('kind=activity'));}catch(error){if(turn===serial&&view.isConnected)failed(view,error,paintHeat);return;}
-   if(turn!==serial||!view.isConnected)return;
+  const turn=++serial,line=state.view,merge=plan?'&sources='+plan.ids.map(encodeURIComponent).join(','):'',account=lxns();let activity;
+  if(!view.querySelector('.gr-heat'))view.innerHTML='<p class="gr-note">正在读取…</p>';
+  try{activity=await once('activity'+merge,()=>api(url('kind=activity'+merge)));}catch(error){if(turn===serial&&view.isConnected)failed(view,error,paintHeat);return;}
+  if(turn!==serial||!view.isConnected)return;
+  const own={plays:activity.plays[line]||{},updates:activity.updates[line]||{}},kinds=['plays','updates',...(account?['uploads']:[])];
+  // Days with records of 综合 count what changed in it. The annual record, which reaches further back, fills in the days before.
+  if(line==='all'&&mine().length){
+   const from=dayKey(mine().at(-1).time);own.updates=Object.fromEntries(Object.entries(own.updates).filter(([k])=>k<from));
+   for(const p of mine())if(p.changeCount)own.updates[dayKey(p.time)]=(own.updates[dayKey(p.time)]||0)+p.changeCount;
   }
-  const own={plays:activity.plays[state.provider]||{},updates:activity.updates[state.provider]||{}},kinds=['plays','updates',...(state.provider==='lxns'&&ownLxns?['uploads']:[])];
   if(!kinds.includes(state.heat))state.heat=kinds.find(k=>k==='uploads'||Object.keys(own[k]).length)||'plays';
   view.innerHTML=`<div class="gr-tools">${seg('heat','统计内容',kinds.map(k=>[k,HEATS[k][0]]),state.heat)}</div><div class="gr-heat"><p class="gr-note">正在读取…</p></div>`;
   const host=view.querySelector('.gr-heat');let days=own[state.heat];
   if(state.heat==='uploads'){
-   try{const {data}=await once('uploads',()=>api(lxnsURL('kind=heatmap')));days=Object.fromEntries(Object.entries(data||{}).filter(([k,n])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&Number.isFinite(n)&&n>0));}
+   try{const {data}=await once('uploads'+account.id,()=>api(lxnsURL(account,'kind=heatmap')));days=Object.fromEntries(Object.entries(data||{}).filter(([k,n])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&Number.isFinite(n)&&n>0));}
    catch(error){if(turn===serial&&host.isConnected)failed(host,error,paintHeat);return;}
    if(turn!==serial||!host.isConnected)return;
   }
@@ -396,24 +436,25 @@ async function openGrowthRecords(sourceId){
    const counts=[plays&&`游玩 ${plays} 次`,own.updates[day]&&`更新 ${own.updates[day]} 张`,state.heat==='uploads'&&days[day]&&`上传 ${days[day]} 条`].filter(Boolean).join(' · ');
    box.innerHTML=`<div class="gr-day"><b>${dayText(day)}</b><span>${counts||'没有记录'}</span></div>${records.map(p=>rowHtml(p,{pick:false})).join('')}<div class="gr-plays">${plays?'<p class="gr-note">正在读取…</p>':''}</div>`;
    wireRows(box);if(!plays)return;
-   const list=box.querySelector('.gr-plays'),provider=state.provider;let data;
-   try{data=await once('day:'+provider+day,()=>api(url(`kind=activity&day=${day}&provider=${encodeURIComponent(provider)}`)));}
+   const list=box.querySelector('.gr-plays'),ids=line==='all'?plan.ids:[line];let data;
+   try{data=await once('day:'+ids+day,()=>api(url(`kind=activity&day=${day}&sources=${ids.map(encodeURIComponent).join(',')}`)));}
    catch(error){if(list.isConnected)failed(list,error,dayView);return;}
    if(!list.isConnected||state.day!==day)return;
-   list.innerHTML=data.plays.map((r,i)=>`<button type="button" class="gr-play" data-play="${i}"><span class="gr-time">${r.time?clock(r.time):''}</span><img src="/jacket/${r.id}" width="32" height="32" loading="lazy" decoding="async" alt=""><span class="gr-title" lang="ja">${esc(r.title)}</span><span class="course-diff-pill107 diff-${r.level_index}">${DIFF[r.level_index]||''}</span><span class="gr-mark">${LAMPS[LAMP_INDEX[r.mark]]||''}</span><b>${r.score.toLocaleString('en-US')}</b></button>`).join('');
+   list.innerHTML=data.plays.map((r,i)=>`<button type="button" class="gr-play" data-play="${i}"><span class="gr-time">${r.time?clock(r.time):''}${line==='all'&&ids.length>1?` <small class="gr-from">${esc(lineName(r.source))}</small>`:''}</span><img src="/jacket/${r.id}" width="32" height="32" loading="lazy" decoding="async" alt=""><span class="gr-title" lang="ja">${esc(r.title)}</span><span class="course-diff-pill107 diff-${r.level_index}">${DIFF[r.level_index]||''}</span><span class="gr-mark">${LAMPS[LAMP_INDEX[r.mark]]||''}</span><b>${r.score.toLocaleString('en-US')}</b></button>`).join('');
    list.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{const r=data.plays[b.dataset.play],row=rows.find(x=>x.id===r.id&&x.level_index===r.level_index);if(row)detail(row);});
   }
   dayView();
  }
 
  // ---- Shared controls ----
- function paint(){({records:paintRecords,trend:paintTrend,heat:paintHeat})[state.tab]();}
+ // Each paint makes the answers still on their way to an earlier one void.
+ function paint(){if(!ready)return;serial++;({records:paintRecords,trend:paintTrend,heat:paintHeat})[state.tab]();}
  function repaintKeepingFocus(selector){paint();view.querySelector(selector)?.focus({preventScroll:true});}
  function set(name,value){
   if(name==='order'){state.sort=value.replace('-up','');state.up=value.endsWith('-up');}
   else state[name]=value;
-  if(name==='tab'){state.days='all';view.innerHTML='';body.dataset.tab=value;body.querySelectorAll('[data-set="tab"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.value===value));dialog.scrollTop=0;}
-  if(name==='provider'){state.day='';state.limit=40;state.pinned=null;pickLatest();}
+  if(name==='tab'){state.days='all';if(ready)view.innerHTML='';body.dataset.tab=value;body.querySelectorAll('[data-set="tab"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.value===value));dialog.scrollTop=0;}
+  if(name==='view'){showView();return;}
   repaintKeepingFocus(`[data-set="${name}"]${name==='metric'||name==='heat'?`[data-value="${value}"]`:''}`);
  }
  body.addEventListener('click',e=>{const b=e.target.closest('button[data-set]');if(b&&b.getAttribute('aria-pressed')!=='true')set(b.dataset.set,b.dataset.value);});

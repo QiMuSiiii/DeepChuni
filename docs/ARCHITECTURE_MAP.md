@@ -58,7 +58,7 @@ deploy/cloudflare/           deploy/standalone/
    - `encyclopedia`：乐曲情报与称号百科（`src/encyclopedia158.js`）
    - `stories`：CHUNITHM 角色故事归档（`src/story-archive139.js`）
    - `ch143`：22 代定数变迁可视化（`src/constant-history143.js`）
-   - `insights198`：成长记录（`src/growth-records.js`）、同步明细与战报图、劲敌对比（`src/insights198.js`）
+   - `insights198`：成长记录（`src/growth-records.js`，其中「综合」由 `src/growth-combined.js` 按综合设置还原）、同步明细与战报图、劲敌对比（`src/insights198.js`）
 
 ---
 

@@ -969,95 +969,6 @@ function renderHome(){if(!current)return;if(current.loadFailed){const {label,tit
 }
 
 let upstreamFallbackState198=null;
-function loadStoredSyncDiff198(accountKey){
- const k=String(accountKey||current?.key||'');
- if(window.__latestSyncDiff198&&(!k||window.__latestSyncDiff198.accountKey===k))return window.__latestSyncDiff198;
- if(!k)return null;
- const saved=read('chuni-sync-diff198:'+k,null);
- if(saved&&typeof saved==='object')return saved;
- return null;
-}
-function captureSyncDiff198(prevTarget,nextAccount,sourceId){
- try{
-  if(!nextAccount||!Array.isArray(nextAccount.scores))return null;
-  const cat=(queryCatalog?.meta?.queryKey===libraryRegion+':'+constantVersion)?queryCatalog:(baseCatalog||catalog);
-  if(!cat)return null;
-  const chartList=chartsForCatalog(cat);
-  const pref=preferences();
-  const ver=cat?.meta?.version;
-  const beforeRows=prevTarget?rowsForCharts(chartList,effectiveScores(prevTarget.scores||[]),pref,ver):[];
-  const afterRows=rowsForCharts(chartList,effectiveScores(nextAccount.scores||[]),pref,ver);
-  const scope=ratingScope(libraryRegion,constantVersion);
-  const beforeRt=prevTarget?profileRating(beforeRows,scope.version,scope.newVersions):null;
-  const afterRt=profileRating(afterRows,scope.version,scope.newVersions);
-  const beforeOp=prevTarget?calculateOP(beforeRows,true):null;
-  const afterOp=calculateOP(afterRows,true);
-  const beforeMap=new Map(beforeRows.map(r=>[chartKey(r),r]));
-  const lampRank=fc=>fc==='alljusticecritical'?3:fc==='alljustice'?2:fc==='fullcombo'?1:0;
-  const items=[];
-  let pbCount=0,newPlayCount=0,newFC=0,newAJ=0,newAJC=0;
-  for(const after of afterRows){
-   if(!after.played||!Number.isInteger(after.score))continue;
-   const before=beforeMap.get(chartKey(after));
-   const hadScore=Boolean(before&&before.played&&Number.isInteger(before.score));
-   const oldScore=hadScore?before.score:null;
-   const scoreUp=!hadScore||after.score>oldScore;
-   const oldL=lampRank(before?.full_combo||''),newL=lampRank(after.full_combo||'');
-   const lampUp=newL>oldL;
-   if(!scoreUp&&!lampUp)continue;
-   if(scoreUp){pbCount++;if(!hadScore)newPlayCount++;}
-   if(lampUp){
-    if(newL===3)newAJC++;
-    else if(newL===2)newAJ++;
-    else if(newL===1)newFC++;
-   }
-   const oldRating=hadScore&&Number.isFinite(before?.rating)?before.rating:0;
-   const newRating=Number.isFinite(after.rating)?after.rating:0;
-   const oldOp=hadScore&&Number.isFinite(before?.op)?before.op:0;
-   const newOp=Number.isFinite(after.op)?after.op:0;
-   items.push({
-    id:after.id,title:after.title,level_index:after.level_index,level:after.level||'',
-    constant:Number.isFinite(after.constant)?after.constant:null,
-    oldScore,newScore:after.score,scoreDelta:hadScore?after.score-oldScore:after.score,
-    oldLamp:before?.full_combo||'',newLamp:after.full_combo||'',
-    oldRating,newRating,ratingDelta:Math.max(0,newRating-oldRating),
-    oldOp,newOp,opDelta:Math.max(0,newOp-oldOp),
-    isNewPlay:!hadScore,lampUp
-   });
-  }
-  items.sort((a,b)=>(b.ratingDelta-a.ratingDelta)||(b.opDelta-a.opDelta)||(b.scoreDelta-a.scoreDelta)||((b.constant||0)-(a.constant||0)));
-  const mvpItem=items.slice().sort((a,b)=>(Number(b.newRating)||0)-(Number(a.newRating)||0)||(Number(b.constant)||0)-(Number(a.constant)||0)||(Number(b.newScore)||0)-(Number(a.newScore)||0))[0]||null;
-  const diff={
-   version:1,
-   accountKey:nextAccount.key||('cloud-'+sourceId),
-   sourceId:String(sourceId||''),
-   provider:nextAccount.meta?.provider||'云端同步',
-   playerName:nextAccount.player?.name||profilePlayerName(),
-   region:libraryRegion,
-   constantVersion:Number(constantVersion)||24527,
-   capturedAt:Date.now(),
-   prevReadAt:prevTarget?.meta?.readAt||null,
-   readAt:nextAccount.meta?.readAt||new Date().toISOString(),
-   beforeRating:beforeRt?.value??null,
-   afterRating:afterRt?.value??null,
-   ratingDelta:(beforeRt?.value!=null&&afterRt?.value!=null)?(afterRt.value-beforeRt.value):0,
-   beforeOp:beforeOp?.op??null,
-   afterOp:afterOp?.op??null,
-   opMax:afterOp?.max??null,
-   opDelta:(beforeOp?.op!=null&&afterOp?.op!=null)?(afterOp.op-beforeOp.op):0,
-   pbCount,newPlayCount,
-   lampCounts:{fc:newFC,aj:newAJ,ajc:newAJC},
-   autoUnlocked:(nextAccount.autoUnlockedSongs?.length||0)+(nextAccount.autoUnlockedCharts?.length||0),
-   mvp:mvpItem,
-   items:items.slice(0,30)
-  };
-  window.__latestSyncDiff198=diff;
-  try{localStorage.setItem('chuni-sync-diff198:'+diff.accountKey,JSON.stringify(diff));}catch{}
-  return diff;
- }catch{return null;}
-}
-if(typeof window==="object")window.getLatestSyncDiff198=loadStoredSyncDiff198;
-
 function bindRulePopovers198(profilePage){
  if(!profilePage)return;
  const supportsPopover=typeof HTMLElement!=='undefined'&&Object.hasOwn(HTMLElement.prototype,'popover');
@@ -2020,7 +1931,6 @@ syncCloud=async function(id){
   const a={...data,key:'cloud-'+id,time:Date.now()};
   accounts=accounts.filter(x=>x.sourceId!==id);accounts.push(a);
   upstreamFallbackState198=null;
-  captureSyncDiff198(prevTarget,a,id);
   const syncedAvatar=data.meta?.characterAvatar,charaNote=syncedAvatar?.matched&&prevTarget&&prevTarget.preferences?.avatar!==syncedAvatar.avatarId&&data.preferences?.avatar===syncedAvatar.avatarId?` · 角色头像已切换为「${data.meta.characterAvatar.avatarName}」`:'';
   const unlockCount180=(data.autoUnlockedSongs?.length||0)+(data.autoUnlockedCharts?.length||0);
   const unlockNote180=unlockCount180?` · 已自动解禁 ${unlockCount180} 项`:'';

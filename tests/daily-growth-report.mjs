@@ -3,6 +3,10 @@ import { createHash, randomBytes } from 'node:crypto';
 import { chromium } from 'playwright';
 import { previewServer } from './preview-server.mjs';
 
+// The records below are from the last days of 2026: this process (the server too) and the pages live on 2026-12-28.
+const RealDate = Date, shift = RealDate.parse('2026-12-28T12:00:00Z') - RealDate.now();
+globalThis.Date = class extends RealDate { constructor(...args) { if (args.length) super(...args); else super(RealDate.now() + shift); } static now() { return RealDate.now() + shift; } };
+
 const server = await previewServer();
 const DB = server.DB;
 
@@ -189,7 +193,24 @@ try {
   assert.equal((await get(`kind=report&from=${fishId}&to=${ids[0]}`)).status, 400, 'two sources are not one run');
   assert.equal((await get(`kind=report&from=${ids[0]}&to=999999`)).status, 404);
   assert.equal((await get(`kind=report&from=${ids[0]}`)).status, 400);
-  assert.equal((await get(`kind=report&from=${ids[0]}&to=${ids[1]}`, hdr2)).status, 404, 'records of another account');
+  assert.equal((await fetch(`${server.url}/api/sources/${sid2}/growth?kind=report&from=${ids[1]}&to=${ids[0]}`, { headers: hdr2 })).status, 404, 'records of another account, asked through an own source');
+  // A large sync is listed in full, opened alone or as a run
+  const many = Array.from({ length: 450 }, (_, i) => ({ id: 5000 + i, level_index: 3, before: 1000000, after: 1001000, beforeMark: null, afterMark: null, kind: 'changed' }));
+  await DB.prepare('INSERT INTO source_snapshots(source_id,recorded_at,fingerprint,summary,changes,records) VALUES(?,?,?,?,?,?)').bind(sid2, T_D3_1, 'dg2-fp-3', JSON.stringify({ provider: 'lxns', region: 'cn', rating: 16.6, op: 95400, max: 120000, played: 702, baseline: false }), JSON.stringify(many), '[]').run();
+  const big = async query => { const r = await (await fetch(`${server.url}/api/sources/${sid2}/growth?${query}`, { headers: hdr2 })).json(); return [r.snapshot.id, r.changes.length, r.total]; };
+  const [bigId] = await big('kind=latest');
+  for (const query of ['kind=latest', `kind=report&snapshot=${bigId}`, `kind=report&from=${bigId}&to=${bigId}`]) assert.deepEqual(await big(query), [bigId, 450, 450], query);
+
+  // Two accounts of one kind are two lines: neither is measured from the other, nor joined with it
+  await DB.batch([
+    DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at) VALUES('daily-growth-second',?,'lxns','personal','dg-fc-4','{}','{}',?)").bind(uid2, now),
+    ...[[T_D2_2, 14, 'a'], [T_D3_1 + 1000, 14.5, 'b']].map(([at, rating, key]) => DB.prepare('INSERT INTO source_snapshots(source_id,recorded_at,fingerprint,summary,changes,records) VALUES(?,?,?,?,?,?)').bind('daily-growth-second', at, 'dg4-' + key, JSON.stringify({ provider: 'lxns', region: 'cn', rating, op: 5000, max: 120000, played: 100, baseline: key === 'a' }), '[]', '[]')),
+  ]);
+  const own = async query => { const r = await fetch(`${server.url}/api/sources/${sid2}/growth?${query}`, { headers: hdr2 }); return { status: r.status, body: await r.json() }; };
+  const lines = (await own('kind=snapshots&limit=200')).body.points, second = lines.filter(p => p.line === 'daily-growth-second');
+  assert.deepEqual([lines.filter(p => p.line === sid2).length, second.map(p => p.rating)], [3, [14.5, 14]]);
+  assert.equal((await own(`kind=report&snapshot=${second[0].id}`)).body.previous.rating, 14, 'compared with the same account');
+  assert.equal((await own(`kind=report&from=${second[0].id}&to=${bigId}`)).status, 400);
 
   // 5. Digest of the list, and activity per day
   const digest = (await get('kind=snapshots&limit=200&digest=1')).body.points;
@@ -197,18 +218,23 @@ try {
   assert.equal(digest.find(p => p.id === ids[3]).added, 1);
   assert.deepEqual(digest.find(p => p.id === ids[0]).top, [[101, 3]]);
   const activity = (await get('kind=activity')).body;
-  assert.deepEqual(activity.updates.lxns, { '2026-12-27': 6, '2026-12-28': 1 }, 'every update by its UTC+8 day');
+  assert.deepEqual(activity.updates[sidLxns], { '2026-12-27': 6, '2026-12-28': 1 }, 'every update by its UTC+8 day');
   const play = (id, at, key, provider = 'lxns', source = sidLxns) => DB.prepare("INSERT INTO source_playlogs(source_id,user_id,provider,song_id,level_index,song_name,score,played_at_ms,dedup_key,created_at) VALUES(?,?,?,?,3,'Song',1005000,?,?,?)").bind(source, uid, provider, id, at, key, now);
   await DB.batch([play(982, T_D2_3, 'a'), play(76, T_D3_1, 'b'), play(62, T_D3_1 + 6e4, 'c'), play(982, T_D2_3, 'd', 'fish', sidFish)]);
-  assert.deepEqual((await get('kind=activity')).body.plays, { lxns: { '2026-12-27': 1, '2026-12-28': 2 }, fish: { '2026-12-27': 1 } });
-  assert.deepEqual((await get('kind=activity&day=2026-12-28&provider=lxns')).body.plays.map(p => p.id), [62, 76], 'newest first, this source only');
-  assert.equal((await get('kind=activity&day=2026-13-40&provider=lxns')).status, 400);
+  assert.deepEqual((await get('kind=activity')).body.plays, { [sidLxns]: { '2026-12-27': 1, '2026-12-28': 2 }, [sidFish]: { '2026-12-27': 1 } });
+  const both = `sources=${sidLxns},${sidFish}`;
+  assert.deepEqual((await get('kind=activity&' + both)).body.plays.all, { '2026-12-27': 1, '2026-12-28': 2 }, 'the play that both sources report counts once');
+  assert.equal((await get('kind=activity&day=2026-12-27&' + both)).body.plays.length, 1, 'and is listed once');
+  assert.deepEqual((await own(`kind=activity&day=2026-12-28&sources=${sidLxns}`)).body.plays, [], 'plays of another account');
+  assert.deepEqual((await get('kind=activity&day=2026-12-28&sources=' + sidLxns)).body.plays.map(p => p.id), [62, 76], 'newest first, this source only');
+  assert.equal((await get('kind=activity&day=2026-13-40&sources=' + sidLxns)).status, 400);
 
   // 6. The dialog on desktop and phone
   for (const vp of [{ name: 'desktop', width: 1440, height: 900 }, { name: 'mobile', width: 390, height: 844 }]) {
     const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.width < 768, hasTouch: vp.width < 768 });
     await context.addCookies([{ name: 'chuni_session', value: tok, url: server.url }]);
     const page = await context.newPage();
+    await page.clock.install({ time: Date.now() });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(server.url, { waitUntil: 'domcontentloaded' });
@@ -266,6 +292,16 @@ try {
     await growth.locator('[data-value="op"]').click();
     await growth.locator('[data-value="op"][aria-pressed="true"]').waitFor();
     await fits(growth, 'trends');
+
+    // Activity that arrives after the visitor went back to the records stays out of them
+    let answer; const held = new Promise(resolve => { answer = resolve; });
+    await page.route('**/growth?kind=activity&sources=*', async route => { await held; await route.continue(); });
+    await growth.locator('[data-value="heat"]').click();
+    await growth.locator('[data-value="records"]').click();
+    const arrived = page.waitForResponse(r => r.url().includes('kind=activity&sources='));
+    answer(); await (await arrived).finished();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.deepEqual([await growth.locator('.gr-row').count(), await growth.locator('.gr-cal').count()], [5, 0], vp.name + ' the records stay');
 
     // Activity: a day opens its syncs and plays
     await growth.locator('[data-value="heat"]').click();

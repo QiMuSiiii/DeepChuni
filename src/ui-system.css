@@ -2291,6 +2291,7 @@
   /* Compact #appearanceDialog layout & header reset action */
   /* Growth records (#growth79Dialog) and the detail of a sync with its report image (#attendanceDialog198) */
   :is(#growth79Dialog, #attendanceDialog198) {
+    --gr-all: var(--ds-ink);
     --gr-lxns: #2563eb;
     --gr-fish: #d97706;
     --gr-direct: #059669;
@@ -2365,9 +2366,31 @@
     margin-left: auto;
   }
 
-  /* The chart shows all sources at once. */
-  [data-tab="trend"] .gr-source > .select {
-    display: none;
+  /* What 综合 is put together from */
+  .gr-plan:not([hidden]) {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: -4px 0 10px;
+    color: var(--ds-ink-2);
+    font-size: 12px;
+  }
+
+  .gr-plan > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gr-plan > button {
+    flex: none;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--ds-accent-text);
+    font: inherit;
+    cursor: pointer;
   }
 
   :is(#growth79Dialog, #attendanceDialog198) .select {
@@ -3087,6 +3110,12 @@
     margin-top: 6px;
   }
 
+  /* The source of a record in 综合. Under the time where the column is narrow. */
+  .gr-play .gr-from {
+    display: block;
+    font-size: 11px;
+  }
+
   .gr-play {
     display: grid;
     grid-template-columns: 44px 32px minmax(0, 1fr) auto 30px 76px;
@@ -3349,10 +3378,6 @@
 
     .gr-source > .select {
       width: 100%;
-    }
-
-    [data-tab="trend"] > .gr-top:not(:has(> .gr-source:empty)) > :not(.ui-seg) {
-      display: none;
     }
 
     /* One source: the tabs and the annual report share a row. */

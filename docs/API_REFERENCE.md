@@ -64,7 +64,7 @@
 | **认证与会话** | `GET /api/session`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `POST /api/auth/reset-password` | 账号会话管理（HttpOnly Cookie） |
 | **第三方 OAuth** | `/api/oauth/lxns/start`, `/api/oauth/fish/start`, `/api/oauth/qq/start` 及对应 `/oauth/*/callback` | 落雪、水鱼、QQ 网站登录授权 |
 | **账号与偏好** | `/api/account`, `/api/account/preferences`, `/api/account/active-source`, `/api/account/leaderboard`, `/api/showcase/settings` | 个人资料、主题/皮肤偏好、上榜与匿名设置、公开展柜开关 |
-| **成绩源与同步** | `GET/POST /api/sources`, `POST /api/sync`, `POST /api/account/quick-sync`, `GET /api/sources/:id/growth` | 绑定/切换成绩源、一键同步；成长记录：`kind=snapshots`（`digest=1` 附代表谱面与点灯数）、`kind=latest`、`kind=report&snapshot=`、`kind=report&from=&to=`（合并连续几次同步，两端须同数据源同区服）、`kind=activity`（每日游玩与更新数，`day=&provider=` 列出当天的游玩） |
+| **成绩源与同步** | `GET/POST /api/sources`, `POST /api/sync`, `POST /api/account/quick-sync`, `GET /api/sources/:id/growth` | 绑定/切换成绩源、一键同步；成长记录：`kind=snapshots`（`digest=1` 附代表谱面与点灯数，再加 `changes=1` 附变化明细；`line` 为所属数据源）、`kind=latest`、`kind=report&snapshot=`、`kind=report&from=&to=`（合并连续几次同步，两端须同一数据源、同一区服）、`kind=activity`（各数据源每日游玩与更新数，`sources=` 另给出这些来源去重后的 `all`；`day=&sources=` 列出当天的游玩） |
 | **手动与导入** | `POST /api/import/csv`, `POST /api/import/file`, `/api/manual-scores`, `/api/todos` | CSV/JSON 导入、手动录入与待打清单 |
 | **劲敌对比** | `/api/rivals` | 劲敌列表管理与 1v1 成绩对比数据 |
 
