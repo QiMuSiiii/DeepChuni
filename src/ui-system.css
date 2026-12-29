@@ -9370,6 +9370,13 @@
     gap: 10px;
   }
 
+  .source-history-bar > .btn {
+    flex: none;
+    width: auto;
+    min-height: 34px;
+    margin-top: 0;
+  }
+
   .play-import-list {
     margin: 10px 0 0;
     padding: 0;

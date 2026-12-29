@@ -14,8 +14,8 @@ const api=new Function('CATALOG','encoder',[
 const DB=localDB(),user={id:'reader'},at=Date.UTC(2024,11,31,16),minute=60000,day=864e5;
 let blobs=0,serial=0;
 const env={DB:{prepare(sql){
- // Reading writes nothing, and does not create the table of the imports.
- assert.match(sql,/^(?:SELECT|CREATE (?:TABLE|INDEX) IF NOT EXISTS (?:idx_)?source_playlogs)/i);
+ // Reading may archive the plays a source holds. The imports are only read, and their table is not created.
+ if(!/^SELECT /i.test(sql))assert.doesNotMatch(sql,/play_imports/);
  if(sql.startsWith('SELECT data FROM play_imports'))blobs++;
  return DB.prepare(sql);
 },batch:ops=>DB.batch(ops)}};

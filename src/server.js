@@ -3794,7 +3794,7 @@ self.addEventListener('fetch',e=>{
  if(path==='/api/import/history'&&method==='GET')return json(await listPlayImports(env,(await session(request,env)).id));
  const historyRoute=path.match(/^\/api\/import\/history\/([a-z0-9-]+)$/);
  if(historyRoute&&method==='DELETE')return json(await deletePlayImport(request,env,await session(request,env),historyRoute[1]));
- if(path==='/api/import/file'&&method==='POST'){const saved=await importFileData(request,env);if(saved.sourceId)await source79Success(saved.sourceId,saved,env);return json(saved);}
+ if(path==='/api/import/file'&&method==='POST'){const saved=await importFileData(request,env);if(saved.sourceId)await source79Success(saved.sourceId,saved,env,!!saved.meta.fromImports);return json(saved);}
  const undoImportRoute=path.match(/^\/api\/import\/file\/([a-z0-9-]+)\/undo$/);
  if(undoImportRoute&&method==='POST')return json(await undoFileImport(request,env,undoImportRoute[1]));
  if(path==='/api/import/csv'&&method==='POST'){
