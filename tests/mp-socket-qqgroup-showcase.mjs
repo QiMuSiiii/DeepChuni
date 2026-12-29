@@ -267,6 +267,14 @@ await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,crede
     assert.match(songRankText, /AliceChuni/);
     assert.match(songRankText, /BobRival/);
 
+    // Scores entered or corrected by hand count in no ranking.
+    const bobSources = (await DB.prepare('SELECT id,preferences FROM sources WHERE user_id=?').bind(bobId).all()).results;
+    for (const s of bobSources) await DB.prepare('UPDATE sources SET preferences=? WHERE id=?').bind(JSON.stringify({ ...JSON.parse(s.preferences || '{}'), _scoreOverrides: { [`${masCharts[0].id}:3`]: { score: 1010000, full_combo: 'alljusticecritical', full_chain: null } } }), s.id).run();
+    assert.equal(await sendGroupMsg('群榜', 'member-alice'), rankText);
+    assert.equal(await sendGroupMsg('群op榜', 'member-alice'), opRankText);
+    assert.equal(await sendGroupMsg(`群单曲 ${sampleTitle} MAS`, 'member-alice'), songRankText);
+    for (const s of bobSources) await DB.prepare('UPDATE sources SET preferences=? WHERE id=?').bind(s.preferences, s.id).run();
+
     // H2H via @mention
     const h2hText = await sendGroupMsg('踩头 <@!member-bob>', 'member-alice', [{ id: 'member-bob', member_openid: 'member-bob', username: 'BobRival' }]);
     assert.match(h2hText, /群内踩头决斗/);
