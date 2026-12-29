@@ -51,7 +51,7 @@ async function visitor(name,modes){
  });
  const open=async(done='已读取当前档案')=>{await page.evaluate(()=>window.openAnnualReportDialog());await status(done);return read();};
  const close=()=>page.evaluate(()=>document.querySelector('#annualReportDialog').close());
- const use=async id=>{await page.evaluate(id=>loadCloud(id),id);await page.waitForFunction(id=>current.sourceId===id,id);};
+ const use=async id=>{await showSources(page,[id]);await page.waitForFunction(id=>current.sourceId===id,id);};
  const strategy=async m=>{
   const order=await page.evaluate(()=>[current.sourceId,...cloudSources.map(s=>s.id).filter(id=>id!==current.sourceId)]);
   return showSources(page,m==='single'?order.slice(0,1):order,m==='primary_fill'?m:'best');

@@ -5,7 +5,7 @@
 //  off: what the player left out. A source connected later takes part by itself.
 //  manual: the server of entered scores that name none.
 //  sig: the choice in the older fields it was saved with. Another one there was made since, by the bot or an older page.
-const SERVER_MODES=['best','primary_fill'],NEW_USER_PREFERENCES='{"serverView":{}}';
+var SERVER_MODES=['best','primary_fill'],NEW_USER_PREFERENCES='{"serverView":{}}';
 function serverGroups(sources){
  const groups={};
  for(const s of [...sources].sort((a,b)=>(a.bound||0)-(b.bound||0))){
