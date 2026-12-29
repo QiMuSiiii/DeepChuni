@@ -357,8 +357,8 @@ async function openGrowthRecords(sourceId){
  }
 
  // ---- 走势 ----
- const lxnsHistory=(s,version)=>once('history:'+s.id+version,async()=>{
-  const {data}=await api(lxnsURL(s,'kind=trend'+(version?'&version='+version:''))),items=Array.isArray(data)?data:data?.trend||data?.history||[];
+ const lxnsHistory=s=>once('history:'+s.id,async()=>{
+  const {data}=await api(lxnsURL(s,'kind=trend')),items=Array.isArray(data)?data:data?.trend||data?.history||[];
   return items.map(p=>({t:Date.parse(p.date),v:p.rating})).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.v)).sort((a,b)=>a.t-b.t);
  });
  async function paintTrend(){
@@ -371,15 +371,15 @@ async function openGrowthRecords(sourceId){
   // Rating and OP of two regions are different scales, so only sources of the same region share a chart.
   const all=views.map(line=>({id:line,name:lineName(line),color:colorOf(line),timed:true,wait:line==='all'&&!combinedList().length,
    points:recordsOf(line).filter(p=>regionOf(p)===region&&Number.isFinite(metric.value(p))).map(p=>({t:p.time,v:metric.value(p),ref:p})).reverse()})).filter(s=>s.points.length||s.wait);
-  const extra=state.metric==='rating'&&region==='cn'&&own?[['history','落雪历史',''],['before','落雪历史 · 中二节奏2026','23000']]:[];
+  const extra=state.metric==='rating'&&region==='cn'&&own?[['history','落雪历史']]:[];
   if(!view.querySelector('.gr-chart')){
    view.innerHTML=`<div class="gr-tools">${seg('metric','指标',Object.entries(METRICS).map(([k,m])=>[k,m.name]),state.metric)}<span class="gr-days"></span></div><div class="gr-legend" role="group" aria-label="显示的曲线"></div><div class="gr-chart"><p class="gr-note">正在读取…</p></div><div class="gr-pinned"></div>`;
   }
   const chart=view.querySelector('.gr-chart');chart.classList.add('is-busy');
   let problem='';
-  for(const [id,name,version] of extra){
+  for(const [id,name] of extra){
    if(!state.on.has(id)){all.push({id,name,color:'var(--gr-history)',points:[]});continue;}
-   try{all.push({id,name,color:id==='before'?'var(--gr-before)':'var(--gr-history)',points:await lxnsHistory(own,version)});}
+   try{all.push({id,name,color:'var(--gr-history)',points:await lxnsHistory(own)});}
    catch(error){problem=error.message;all.push({id,name,color:'var(--gr-history)',points:[]});}
   }
   if(turn!==serial||!chart.isConnected||state.tab!=='trend')return;
@@ -388,7 +388,7 @@ async function openGrowthRecords(sourceId){
   if(state.days!=='all'&&!ranges.includes(Number(state.days)))state.days='all';
   view.querySelector('.gr-days').innerHTML=ranges.length?select('days','时间范围',[['all','全部时间'],...ranges.map(d=>[String(d),d===365?'近一年':`近 ${d} 天`])],state.days):'';
   view.querySelectorAll('[data-set="metric"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.value===state.metric));
-  view.querySelector('.gr-legend').innerHTML=all.length>1?all.map(s=>`<button type="button" data-series="${s.id}" aria-pressed="${state.on.has(s.id)}" style="--c:${s.id==='before'?'var(--gr-before)':s.color}"><i></i>${esc(s.name)}</button>`).join('')+(problem?`<span class="gr-note">${esc(problem)}</span>`:''):'';
+  view.querySelector('.gr-legend').innerHTML=all.length>1?all.map(s=>`<button type="button" data-series="${s.id}" aria-pressed="${state.on.has(s.id)}" style="--c:${s.color}"><i></i>${esc(s.name)}</button>`).join('')+(problem?`<span class="gr-note">${esc(problem)}</span>`:''):'';
   view.querySelectorAll('[data-series]').forEach(b=>b.onclick=async()=>{
    const id=b.dataset.series;state.on.has(id)?state.on.delete(id):state.on.add(id);
    if(id==='all'&&state.on.has(id)&&!combinedList().length){b.disabled=true;try{await loadCombined();}catch(error){toast(error.message);state.on.delete(id);}if(!ready||!b.isConnected||state.tab!=='trend')return;}

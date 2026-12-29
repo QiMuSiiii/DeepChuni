@@ -2301,7 +2301,6 @@
     --gr-json: #db2777;
     --gr-csv: #db2777;
     --gr-history: #64748b;
-    --gr-before: #a16207;
     /* Mixed with the ink, so both read on light and dark themes. */
     --gr-up: color-mix(in srgb, #10b981 60%, var(--ds-ink));
     --gr-down: color-mix(in srgb, #ef4444 65%, var(--ds-ink));
@@ -3317,7 +3316,6 @@
     --gr-json: #f472b6;
     --gr-csv: #f472b6;
     --gr-history: #94a3b8;
-    --gr-before: #ca8a04;
   }
 
   @media (max-width: 900px) {
