@@ -6,7 +6,8 @@
 // Only syncs are dated. Each source is taken to have held the scores of its first record all along, so binding another
 // one is no gain, and manual scores stay as they are now. The newest state is therefore exactly the home page.
 //
-// Before the first sync, imported files and kept plays tell when each score was reached (historyProgress on the server).
+// Before the first sync of a source, imported files and kept plays tell when each score was reached (historyProgress on
+// the server). A profile that consists of files has no syncs: they tell all of it.
 // They only date scores the source has: a better score in a file is not counted, and a chart without history counts as
 // held all along. All figures of such a line use the constants chosen now.
 (function(){
@@ -23,10 +24,10 @@ function plan(){
  const list=enabled.map(id=>all.find(s=>s.id===id)).filter(s=>s&&(s.id!=='manual'||manualScores.length));
  const bound=list.filter(s=>s.id!=='manual');
  if(!bound.length||cloudSources.length<2&&list.length<2)return null;
- return {id:'all',list,enabled,ids:bound.map(s=>s.id),mode,key:[mode,...enabled].join(),text:list.map(sourceName).join('、')+(list.length>1?' · '+(mode==='best'?'最优':'补全'):'')};
+ return {id:'all',list,enabled,ids:bound.map(s=>s.id),mode,key:[mode,libraryRegion,constantVersion,...enabled].join(),text:list.map(sourceName).join('、')+(list.length>1?' · '+(mode==='best'?'最优':'补全'):'')};
 }
 // One source by itself, for the history before its first sync.
-const only=source=>({id:source.id,list:[source],enabled:[source.id],ids:[source.id],mode:'best',key:source.id+':'+source.syncedAt,text:''});
+const only=source=>({id:source.id,list:[source],enabled:[source.id],ids:[source.id],mode:'best',key:[source.id,source.syncedAt,libraryRegion,constantVersion].join(':'),text:''});
 const historyOf=(history,source)=>history?.[source?.server]||history?.[source?.id]||null;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function ready({ids},alive){
@@ -85,19 +86,38 @@ async function build(points,combined,alive,history){
   const all=[...songOP.values()],op=sumOP(all.map(s=>s.op)),max=sumOP(all.map(s=>s.max));
   return {rating:best.value,op,max,percent:max?op/max*100:null,played:all.reduce((n,s)=>n+s.played,0),region:parseLibraryRegion164(libraryRegion).base};
  };
- const out=[],steps=points.filter(p=>held.some(h=>h.id===p.line));
+ const sourceOf=h=>all.find(s=>s.id===h.id),told=held.filter(h=>historyOf(history,sourceOf(h))),files=told.filter(h=>sourceOf(h).imported);
+ const out=[],steps=points.filter(p=>held.some(h=>h.id===p.line)&&!files.some(h=>h.id===p.line));
  let now=figures(),since=performance.now();
  const undo=(own,changes)=>changes.map(([id,level,before,,mark,,kind])=>{
   const key=id+':'+level;
   if(kind==='added')own.delete(key);else own.set(key,{...(own.get(key)||{id,level_index:level}),score:before,full_combo:mark});
   return key;
  });
- const told=held.filter(h=>historyOf(history,all.find(s=>s.id===h.id)));
- if(told.length&&!steps.length){
-  const synced=combined.list.filter(s=>s.syncedAt).sort((a,b)=>b.syncedAt-a.syncedAt)[0];
-  steps.push({id:0,time:synced?.syncedAt||Date.now(),line:held[0].id,provider:synced?.provider,baseline:true,changes:[]});
+ // Where the history of each source takes over: at its first record.
+ const joins=new Map(),join=(step,h)=>joins.set(step,[...joins.get(step)||[],h]);
+ for(const h of told.filter(h=>!files.includes(h))){
+  let first=steps.findLast(p=>p.line===h.id);
+  if(!first){
+   first={id:0,time:sourceOf(h).syncedAt||Date.now(),line:h.id,provider:sourceOf(h).provider,baseline:true,changes:[]};
+   const at=steps.findIndex(p=>p.time<first.time);steps.splice(at<0?steps.length:at,0,first);
+  }
+  join(first,h);
  }
- const synced=steps.length;
+ // Days of several sources are one step.
+ const take=(list,until,i)=>{
+  const [rest,...days]=historySteps(list,h=>historyOf(history,sourceOf(h)),until);
+  steps.splice(i,0,rest);
+  for(const day of days){
+   const same=steps.find((p,k)=>k>i&&p.id===day.id&&!p.line);
+   if(same){if(day.baseline)same.time=Math.min(same.time,day.time);else{same.parts.push(...day.parts);same.time=Math.max(same.time,day.time);}continue;}
+   const at=steps.findIndex((p,k)=>k>i&&(p.id===-1||p.time<day.time));steps.splice(at<0?steps.length:at,0,day);
+  }
+  // The start of the history comes last, before any record.
+  const start=steps.findIndex(p=>p.id===-1);if(start>=0&&start<steps.length-1)steps.push(...steps.splice(start,1).map(p=>({...p,time:Math.min(p.time,steps.at(-1).time)})));
+ };
+ const earliest=steps.at(-1);
+ if(files.length)take(files,Infinity,0);
  for(let i=0;i<steps.length;i++){
   const p=steps[i],keys=p.parts?p.parts.flatMap(([h,changes])=>undo(h.scores,changes)):undo(held.find(h=>h.id===p.line).scores,p.changes||[]);
   const earlier=merge(keys),changes=[],lamps=[0,0,0],touched=new Set();
@@ -110,9 +130,9 @@ async function build(points,combined,alive,history){
    if(mark>(MARKS[a?.full_combo]||0))lamps[mark-1]++;
    touched.add(id);
   }
-  const first=p.baseline&&(i===synced-1||i===steps.length-1);
+  const first=p.baseline&&(p===earliest||i===steps.length-1&&!joins.has(p));
   // From the first record on, the days before it come from the history. What it does not date is left without a day.
-  if(i===synced-1&&told.length){const [rest,...days]=historySteps(told,h=>historyOf(history,all.find(s=>s.id===h.id)),p.time);steps.push(rest,...days);}
+  if(joins.has(p))take(joins.get(p),p.time,i+1);
   if(p.rest){if(touched.size){work(touched);now=figures();}continue;}
   if(!changes.length&&!first)continue;
   const worth=c=>bySong.get(c.id)?.find(r=>r.level_index===c.level_index)?.rating||0;

@@ -426,7 +426,8 @@ async function openGrowthRecords(sourceId){
   const own={plays:activity.plays[line]||{},updates:activity.updates[line]||{}},kinds=['plays','updates',...(account?['uploads']:[])];
   // Days with records of 综合 count what changed in it. The annual record, which reaches further back, fills in the days before.
   if(planOf(line)&&mine().length){
-   const from=dayKey(mine().at(-1).time);own.updates=Object.fromEntries(Object.entries(own.updates).filter(([k])=>k<from));
+   // Imported history can reach further back still, with days in between that only the annual record knows.
+   const synced=mine().filter(p=>!p.history&&!(p.baseline&&p.id<0)).at(-1),from=synced?dayKey(synced.time):'';own.updates=Object.fromEntries(Object.entries(own.updates).filter(([k])=>k<from));
    for(const p of mine())if(p.changeCount)own.updates[dayKey(p.time)]=(own.updates[dayKey(p.time)]||0)+p.changeCount;
   }
   if(!kinds.includes(state.heat))state.heat=kinds.find(k=>k==='uploads'||Object.keys(own[k]).length)||'plays';
