@@ -430,6 +430,7 @@ async function ensureSourcePlaylogsBackfilled(env,sourceRow,userId){
    try{payload=JSON.parse(payload||'{}');}catch{payload=null;}
   }
   if(payload&&typeof payload==='object'){
+   if(payload.meta?.playHistory)return false;
    recents=Array.isArray(payload.recents)?payload.recents:null;
    lastPlay=payload.player?.net?.lastPlay||payload.meta?.playerUploadedAt||null;
    recentsReadAt=payload.meta?.recentsReadAt||payload.meta?.readAt||null;
@@ -443,7 +444,7 @@ async function ensureSourcePlaylogsBackfilled(env,sourceRow,userId){
    COALESCE(json_extract(payload,'$.meta.recentsReadAt'),json_extract(payload,'$.meta.readAt')) AS recents_read_at,
    COALESCE(json_extract(payload,'$.jsonCatalog'),json_extract(payload,'$.meta.jsonCatalog')) AS json_catalog,
    json_extract(payload,'$.meta.region') AS meta_region
-   FROM sources WHERE id=? AND user_id=?`).bind(sid,uid).first();
+   FROM sources WHERE id=? AND user_id=? AND NOT COALESCE(json_extract(payload,'$.meta.playHistory'),0)`).bind(sid,uid).first();
   if(extracted?.recents_json){
    try{recents=JSON.parse(extracted.recents_json);}catch{recents=null;}
   }
@@ -482,9 +483,9 @@ function parsePlaylogQueryParams(u){
 }
 
 async function querySourcePlaylogs(env,{userId,sourceRows=[],page=1,limit=50,q='',songIds=[]}={}){
- await ensurePlaylogsSchema(env);
  const safePage=Number.isSafeInteger(Number(page))&&Number(page)>=1?Number(page):1;
  const safeLimit=Number.isInteger(Number(limit))&&Number(limit)>=1?Math.min(200,Number(limit)):50;
+ await ensurePlaylogsSchema(env);
  const rows=Array.isArray(sourceRows)?sourceRows.filter(s=>s&&s.id):[];
  const sourceIds=rows.map(s=>String(s.id));
  if(!rows.length){
@@ -493,6 +494,7 @@ async function querySourcePlaylogs(env,{userId,sourceRows=[],page=1,limit=50,q='
  for(const src of rows){
   await ensureSourcePlaylogsBackfilled(env,src,userId);
  }
+ const scope=historyScope(rows,await historyReadImports(env,userId));
  const cleanQ=String(q||'').trim().slice(0,120);
  const cleanSongIds=[...new Set((Array.isArray(songIds)?songIds:[]).map(Number).filter(n=>Number.isSafeInteger(n)&&n>=0))].slice(0,500);
  const whereParts=['user_id = ?'];
@@ -507,9 +509,8 @@ async function querySourcePlaylogs(env,{userId,sourceRows=[],page=1,limit=50,q='
  if(cleanQ||cleanSongIds.length){
   const searchParts=[];
   if(cleanQ){
-   const escaped=cleanQ.toLowerCase().replace(/[\\%_]/g,'\\$&');
-   searchParts.push("LOWER(song_name) LIKE ? ESCAPE '\\'");
-   params.push('%'+escaped+'%');
+   searchParts.push('instr(LOWER(song_name),?)>0');
+   params.push(cleanQ.toLowerCase());
    searchParts.push('CAST(song_id AS TEXT) = ?');
    params.push(cleanQ);
   }
@@ -521,26 +522,31 @@ async function querySourcePlaylogs(env,{userId,sourceRows=[],page=1,limit=50,q='
  }
  const whereSql=whereParts.join(' AND ');
  const offset=(safePage-1)*safeLimit;
- const countRow=await env.DB.prepare('SELECT COUNT(*) AS total FROM source_playlogs WHERE '+whereSql).bind(...params).first();
- const total=Number(countRow?.total||0);
- const dataRes=total>offset
-  ?await env.DB.prepare(`SELECT id,source_id,provider,song_id,level_index,song_name,level,score,rank,
+ let total,data;
+ if(!scope.files.length&&scope.owners.size===rows.length){
+  const countRow=await env.DB.prepare('SELECT COUNT(*) AS total FROM source_playlogs WHERE '+whereSql).bind(...params).first();
+  total=Number(countRow?.total||0);
+  data=total>offset?(await env.DB.prepare(`SELECT id,source_id,provider,song_id,level_index,song_name,level,score,rank,
    full_combo,full_chain,clear,play_time,played_at_ms,track,is_new_record,time_precision,seq_order
    FROM source_playlogs WHERE ${whereSql}
    ORDER BY played_at_ms DESC, seq_order DESC, id DESC LIMIT ? OFFSET ?`)
-   .bind(...params,safeLimit,offset).all()
-  :{results:[]};
- const srcMetaMap=new Map();
- for(const src of rows){
-  srcMetaMap.set(String(src.id),{
-   provider:String(src.provider||''),
-   label:playlogSourceLabel(src,rows)
-  });
+   .bind(...params,safeLimit,offset).all()).results:[];
+ }else{
+  const ids=new Set(cleanSongIds),needle=cleanQ.toLowerCase();
+  const matches=(id,title)=>ids.has(id)||!!needle&&(String(id)===cleanQ||title.toLowerCase().includes(needle));
+  const filter=!!needle||ids.size>0;
+  const sync=await historySyncRows(env,whereSql,params);
+  const result=await historyMerge(env,scope,sync,{offset,limit:safeLimit,
+   match:filter?(id,doc)=>matches(id,historyTitle(doc,id)):null});
+  total=result.total;
+  data=await historyPage(env,userId,result.page);
  }
- const items=(dataRes?.results||[]).map(r=>{
-  const srcMeta=srcMetaMap.get(String(r.source_id))||{provider:String(r.provider||''),label:playlogSourceLabel({provider:r.provider})};
+ const srcMetaMap=new Map(rows.map(s=>[String(s.id),{provider:String(s.provider||''),server:sourceServer(s)}]));
+ const items=data.map(r=>{
+  const {provider,server}=r.owner?{provider:r.provider,server:r.source_server}:srcMetaMap.get(String(r.source_id));
+  const file=r.source_file===true;
   return {
-   playlogId:Number(r.id),
+   playlogId:r.id==null?null:Number(r.id),
    id:Number(r.song_id),
    level_index:Number(r.level_index),
    song_name:String(r.song_name||''),
@@ -555,8 +561,10 @@ async function querySourcePlaylogs(env,{userId,sourceRows=[],page=1,limit=50,q='
    time_precision:r.time_precision||'minute',
    is_new_record:Boolean(r.is_new_record),
    source_id:String(r.source_id),
-   source_provider:srcMeta.provider,
-   source_name:srcMeta.label
+   source_provider:provider,
+   source_name:sourceMark({provider,server,file}).name,
+   source_file:file,
+   source_server:server
   };
  });
  return {

@@ -245,7 +245,7 @@ for(const fn of ['openRecommendations','openRandomSet']){
  window[fn]=makeLazyDialogStub198('tools',fn);
  window[fn].__dcLazyStub198=true;
 }
-for(const fn of ['importScoreFile','importScoreCSV','importScoreJSON','reviewFileImport','undoLastFileImport','saveLocalFileToAccount']){
+for(const fn of ['importScoreFile','importScoreCSV','importScoreJSON','reviewFileImport','undoLastFileImport','saveLocalFileToAccount','openPlayImports','confirmSourceRemoval']){
  if(typeof window[fn]==='function')continue;
  window[fn]=lazyCall198('import',fn);
  window[fn].__dcLazyStub198=true;

@@ -555,6 +555,15 @@ async function annualSourceTrim(env,sourceId){
  }
  return ops;
 }
+// Everything that is left goes into the record: the source is about to be removed.
+async function annualSourceSettle(env,sourceId){
+ const rows=(await env.DB.prepare('SELECT id,recorded_at,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id').bind(sourceId).all()).results||[],ops=[];
+ for(const year of new Set(rows.map(annualSnapshotYear))){
+  const held=await annualSourceHeld(env,sourceId,year),spec=JSON.stringify(annualSourceFold(held.rec,rows,year,held.follows));
+  if(spec.length<=15e5)ops.push(annual231Put(env,held.key,held.spec,spec));
+ }
+ return ops;
+}
 // The records of one source, or of an account together with all of its sources. Runs before those rows are deleted.
 const annualKeys=(prefix,id)=>{const keys=[];for(let y=2024;y<=annual231BjParts().year;y++)keys.push(prefix+y+':'+id);return keys;};
 const annualForget=(env,keys)=>env.DB.prepare('DELETE FROM qq_bot_contexts149 WHERE qq_id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(keys));
@@ -577,7 +586,18 @@ async function annualSourceOlder(env,source,year,since){
 const annualHundredths=months=>Object.fromEntries(Object.entries(months||{}).map(([m,v])=>[Number(m),v/100]));
 async function annualSourceView(env,source,year){
  const rec=await annualSourceRecord(env,source.id,year),older=await annualSourceOlder(env,source,year,rec?.since??Infinity);
- return {kind:'annual',year,older,record:rec&&{since:rec.since,until:rec.until,syncs:rec.syncs,region:rec.region,rating:annualHundredths(rec.rating),
+ const start=Date.UTC(year,0,1)-288e5,end=Date.UTC(year+1,0,1)-288e5,counts=new Map();
+ const scope=historyScope([source],await historyReadImports(env,source.user_id));
+ await ensurePlaylogsSchema(env);
+ const sync=await historySyncRows(env,'user_id=? AND source_id=? AND played_at_ms>=? AND played_at_ms<?',
+  [source.user_id,source.id,start,end]);
+ const {total:playTotal}=await historyMerge(env,scope,sync,{start,end,visit(id,lv){
+  const key=id+':'+lv;
+  if(!counts.has(key))counts.set(key,[id,lv,0]);
+  counts.get(key)[2]++;
+ }});
+ const plays=[...counts.values()].sort((a,b)=>b[2]-a[2]||a[0]-b[0]||a[1]-b[1]).slice(0,60);
+ return {kind:'annual',year,older,plays,playTotal,imported:scope.files.length>0,record:rec&&{since:rec.since,until:rec.until,syncs:rec.syncs,region:rec.region,rating:annualHundredths(rec.rating),
   scores:Object.entries(rec.scores).map(([key,[score,mark,...later]])=>{
    const steps=[];for(let i=0;i<later.length;i+=3)steps.push([later[i],later[i+1],ANNUAL_MARKS[later[i+2]]]);
    return [...key.split(':').map(Number),score,ANNUAL_MARKS[mark],steps];

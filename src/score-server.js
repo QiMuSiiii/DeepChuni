@@ -152,7 +152,7 @@ function sourcePreferenceData(source,scores=null){
  }
  return out;
 }
-function publicSourcePreferences(preferences){const {_scoreOverrides,_scoreRevision,_syncedBoard,_opLocksEpoch,...visible}=preferences||{};return visible;}
+function publicSourcePreferences(preferences){const {_server,_scoreOverrides,_scoreRevision,_syncedBoard,_opLocksEpoch,...visible}=preferences||{};return visible;}
 function sourceScoreView(source,scores=null){const pref=sourcePreferenceData(source,scores);return {preferences:publicSourcePreferences(pref),scoreOverrides:pref._scoreOverrides||{},scoreRevision:pref._scoreRevision||0};}
 let chartNotesIndex127=null;
 function lookupChartNoteCount127(songId,difficulty){
@@ -226,7 +226,7 @@ async function persistProfilePreferences(source,user,env,visible){
  // Preserve server-owned corrections even if profile and score editors overlap.
  for(let attempt=0;attempt<3;attempt++){
   const latest=attempt?await ownedSource(source.id,user,env):source,old=sourcePreferenceData(latest);
-  const next={...visible,_opLocksEpoch:OP_LOCKS_RESET_EPOCH,...old._scoreOverrides?{_scoreOverrides:old._scoreOverrides}:{},...old._scoreRevision?{_scoreRevision:old._scoreRevision}:{},...old._syncedBoard?{_syncedBoard:old._syncedBoard}:{}};
+  const next={...visible,_server:old._server,_opLocksEpoch:OP_LOCKS_RESET_EPOCH,...old._scoreOverrides?{_scoreOverrides:old._scoreOverrides}:{},...old._scoreRevision?{_scoreRevision:old._scoreRevision}:{},...old._syncedBoard?{_syncedBoard:old._syncedBoard}:{}};
   if(!Object.hasOwn(visible,'showCharacterLevel')&&old.showCharacterLevel===true)next.showCharacterLevel=true;
   const text=JSON.stringify(next);assertFileImportRowBudget(latest.payload,latest.credentials,text);
   const result=await env.DB.prepare('UPDATE sources SET preferences=? WHERE id=? AND user_id=? AND preferences=?').bind(text,source.id,user.id,latest.preferences||'{}').run();
@@ -239,7 +239,7 @@ function effectiveSourceTag109(provider,tag){
  return provider==='lxns'||provider==='fish'?'cn_arcade':tag||'cn_arcade';
 }
 function sourceSampleEligible(provider,mode,payload,sourceTag='cn_arcade'){
- if(mode==='prod-snapshot')return 0;
+ if(mode==='prod-snapshot'||payload?.meta?.fromImports||payload?.fromImports)return 0;
  return (!['csv','manual'].includes(provider)&&mode!=='csv'&&mode!=='manual')?1:0;
 }
 // The game region outside CN that a source plays in, or null. Such sources never use the CN catalog or board rules.
@@ -271,6 +271,7 @@ function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
   ...(provider==='json'?{mateRatingChecked:true}:{}),
   ...(provider==='lxns'||provider==='fish'||provider==='direct'?{cnRatingChecked:true,cnOpChecked:cnOp!=null}:{}),
   scoreCount:Array.isArray(payload?.scores)?payload.scores.length:0,
+  ...(payload?.meta?.fromImports?{fromImports:true}:{}),
   partial:!!payload?.partial,
   readAt:payload?.meta?.readAt||null,
   jsonCatalog:payload?.jsonCatalog||payload?.meta?.jsonCatalog||null

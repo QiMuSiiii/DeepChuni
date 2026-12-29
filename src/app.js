@@ -613,12 +613,14 @@ function lxnsCsvClear(r){
  if(LXNS_CSV_CLEARS.includes(c))return c;
  return Number(r?.score)>=800000?'clear':'failed';
 }
+// The last column is only there for scores typed in by hand, so an ordinary file is the one LXNS writes.
 function serializeLxnsScoreCSV(rows){
+ const typed=(rows||[]).some(r=>r?.manual);
  const body=(rows||[]).filter(r=>r&&Number.isInteger(Number(r.score))).map(r=>{
   const score=Number(r.score);
-  return [r.id,r.song_name??r.title??'',r.level??'',r.level_index,score,formatLxnsCsvNumber(r.rating),formatLxnsCsvNumber(r.over_power??r.op),lxnsCsvClear({...r,score}),r.full_combo||'',r.full_chain||'',r.rank||rankOf({score}),formatLxnsCsvTime(r.upload_time),formatLxnsCsvTime(r.play_time)].map(lxnsCsvCell).join(',');
+  return [r.id,r.song_name??r.title??'',r.level??'',r.level_index,score,formatLxnsCsvNumber(r.rating),formatLxnsCsvNumber(r.over_power??r.op),lxnsCsvClear({...r,score}),r.full_combo||'',r.full_chain||'',r.rank||rankOf({score}),formatLxnsCsvTime(r.upload_time),formatLxnsCsvTime(r.play_time),...(typed?[r.manual?1:'']:[])].map(lxnsCsvCell).join(',');
  });
- return [LXNS_SCORE_CSV_HEADER,...body].join('\n')+'\n';
+ return [LXNS_SCORE_CSV_HEADER+(typed?',manual':''),...body].join('\n')+'\n';
 }
 function recordsLxnsScoreCSVRows(scoreList=list,payload=current){
  const srcByKey=new Map((Array.isArray(payload?.scores)?payload.scores:[]).map(s=>[s.id+':'+s.level_index,s]));

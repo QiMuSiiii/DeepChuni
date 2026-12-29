@@ -69,10 +69,10 @@ try{
  await put({...older231,mile:{...older231.mile,syncs:{fish:5,lxns:4}}});assert.equal((await annual(only,'fish')).older,null,'Another source took part');
  await put({...older231,mile:{...older231.mile,rtStart:[1500,(start-2*day)/1000]}});assert.equal((await annual(only,'fish')).older,null,'It started before this source was bound');
 
- // Records go with their source, and with the account.
+ // Records go with the play history of their source when that is deleted too, and with the account.
  const left=async p=>(await DB.prepare("SELECT qq_id FROM qq_bot_contexts149 WHERE qq_id LIKE 'annual%' AND (qq_id LIKE ? OR qq_id LIKE ?)").bind('%'+p.ids.fish,'%'+p.id).all()).results.map(r=>r.qq_id.split(':')[0]).sort();
  assert.deepEqual(await left(many),['annual231','annual_source']);
- await call('/api/sources/'+many.ids.fish,{method:'DELETE',cookie:many.cookie});assert.deepEqual(await left(many),['annual231']);
+ await call('/api/sources/'+many.ids.fish+'?history=delete',{method:'DELETE',cookie:many.cookie});assert.deepEqual(await left(many),['annual231']);
  await call('/api/account',{method:'DELETE',cookie:only.cookie,data:{password:'annual-source-2026',confirmUsername:'only'}});assert.deepEqual(await left(only),[]);
  console.log('PASS annual-source-record: 40 syncs, trimming, simultaneous writers, older account record, clean-up');
 }finally{up.restore();DB.close();}

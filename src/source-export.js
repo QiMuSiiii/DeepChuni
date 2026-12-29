@@ -88,7 +88,7 @@ function buildSourceExportDataset(sourcePayload,catalogList,meta={}){
   const song_name=String(song?.title||r.song_name||'');
   const difficulty=EXPORT_DIFF_NAMES[r.level_index]||"WORLD'S END";
   const rank=scoreRankKey(r.score);
-  const extra={clear:r.clear||null,upload_time:r.upload_time||null,play_time:r.play_time||null};
+  const extra={clear:r.clear||null,upload_time:r.upload_time||null,play_time:r.play_time||null,...(r.manual||r.corrected||r.entered?{manual:true}:{})};
   if(isWE){
    const weMeta=parseWELevelMeta142(r.level||diff?.level||'',r.kanji??diff?.kanji??null,r.star??diff?.star??null);
    return {id:r.id,song_name,level_index:5,difficulty,level:weMeta.level||'WE',constant:null,score:r.score,rank,full_combo:r.full_combo,full_chain:r.full_chain,rating:null,over_power:null,over_power_pct:null,kanji:weMeta.kanji||null,star:weMeta.star??null,...extra};

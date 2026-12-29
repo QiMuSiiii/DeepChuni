@@ -9267,6 +9267,170 @@
     border-color: color-mix(in srgb, #f59e0b 32%, transparent);
   }
 
+  .file-mark {
+    flex: none;
+    width: 0.85em;
+    height: 1em;
+    margin-right: 3px;
+    background: currentColor;
+    clip-path: polygon(0 0, 62% 0, 100% 34%, 100% 100%, 0 100%, 0 44%, 56% 44%, 56% 56%, 14% 56%, 14% 88%, 86% 88%, 86% 40%, 56% 40%, 56% 12%, 14% 12%, 14% 44%, 0 44%);
+  }
+
+  /* Import dialog for files with every play, the list of imports, and removing a source. */
+  dialog.play-import-dialog {
+    width: min(460px, calc(100vw - 24px));
+  }
+
+  .play-import-dialog .import-file-name {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--ds-ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  .play-import-field {
+    display: grid;
+    grid-template-columns: 5em minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .play-import-field[hidden] {
+    display: none;
+  }
+
+  .play-import-field > :is(select, input) {
+    width: 100%;
+    min-height: 40px;
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .play-import-counts {
+    margin: 12px 0;
+  }
+
+  .play-import-counts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--ds-border-2);
+    font-size: 14px;
+  }
+
+  .play-import-counts dt {
+    color: var(--ds-ink-2);
+  }
+
+  .play-import-counts dd {
+    margin: 0;
+    font-family: var(--number-font);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .play-import-last {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin: 0 0 12px;
+    font-size: 14px;
+  }
+
+  .play-import-last[hidden] {
+    display: none;
+  }
+
+  .play-import-notes {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--ds-ink-2);
+  }
+
+  .play-import-card b {
+    font-family: var(--number-font);
+    font-size: 18px;
+    letter-spacing: 0.04em;
+  }
+
+  .play-import-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .play-import-list {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .play-import-list > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 76px;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--ds-border-2);
+  }
+
+  .play-import-list > li > div {
+    min-width: 0;
+  }
+
+  .play-import-list strong {
+    display: block;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .play-import-list small {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ds-ink-2);
+  }
+
+  .play-import-list .btn {
+    margin: 0;
+  }
+
+  .play-import-dialog .note:empty {
+    display: none;
+  }
+
+  /* What an import did, above the page, until it is closed. */
+  .file-import-receipt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin: 0 0 var(--ds-page-gap);
+    padding: 10px 12px;
+    border: 1px solid var(--ds-border-1);
+    border-radius: var(--ds-page-card-radius);
+    background: var(--ds-l1-bg);
+    color: var(--ds-ink);
+    font-size: 14px;
+  }
+
+  .file-import-receipt > :is(p, span) {
+    flex: 1 1 320px;
+    margin: 0;
+  }
+
   #pagination .recents-load-more-wrap {
     display: flex;
     justify-content: center;

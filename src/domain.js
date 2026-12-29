@@ -52,6 +52,14 @@ function findGameVersionByAlias(text){
 // table (confirmed by the site owner); International runs CHUNITHM Mate (2026-10-22) and JP
 // runs Mate (PLUS), both using the relaxed MATE table. Release timing: CN 07:00 UTC+8,
 // International 07:00 JST; JP data cannot track the official rollout and applies on import.
+// ── Where a score comes from: one short name for each source, the same everywhere ──
+const SERVER_NAMES={cn:'国服',intl:'国际服',jp:'日服',rinnet:'RinNET',munet:'MuNET',shironet:'ShiroNet'};
+const SOURCE_NAMES={lxns:'落雪',fish:'水鱼',direct:'直连',rinnet:'RinNET',munet:'MuNET',shironet:'ShiroNet'};
+// A file keeps the name of where it was exported and is marked as a file. `file`: an import, whatever its provider says.
+function sourceMark({provider,server,file}={}){
+ const fromFile=file===true||['csv','json','chusan'].includes(provider),known=SOURCE_NAMES[provider]||(fromFile?SERVER_NAMES[server]:'');
+ return {name:known||(fromFile?'文件':'数据源'),file:fromFile&&!!known,title:fromFile?(known?`来自导入的 ${known} 文件`:'来自导入的文件'):`数据来源：${known||'未知'}`};
+}
 const REGION_PROFILES={
  cn:{base:'cn',label:'国服',defaultVersion:24527,possessionRules:'pre-mate',release:{time:'07:00:00',offset:'+08:00'}},
  intl:{base:'intl',label:'国际服',defaultVersion:25000,possessionRules:'mate',release:{time:'07:00:00',offset:'+09:00'}},
@@ -71,6 +79,23 @@ const GRADE_TABLE=[
  {id:'bbb',min:800000,label:'BBB'},{id:'bb',min:700000,label:'BB'},{id:'b',min:600000,label:'B'},
  {id:'c',min:500000,label:'C'},{id:'d',min:0,label:'D'}
 ];
+const GAME_SERVERS=['cn','intl','jp','rinnet','munet','shironet'];
+function sourceServer(s){
+ const provider=s?.provider||s?.mode;
+ if(['rinnet','munet','shironet'].includes(provider))return provider;
+ if(['lxns','fish'].includes(provider))return 'cn';
+ const obj=value=>{try{return typeof value==='string'?JSON.parse(value):value;}catch{return null;}};
+ if(provider==='direct'){
+  const catalog=String(s.jsonCatalog||s.meta?.jsonCatalog||obj(s.summary_meta)?.jsonCatalog||'');
+  return catalog.startsWith('jp')?'jp':catalog.startsWith('intl')?'intl':'cn';
+ }
+ if(provider==='csv'||provider==='json'){
+  const server=s.server||obj(s.preferences)?._server;
+  return GAME_SERVERS.includes(server)?server:null;
+ }
+ return null;
+}
+
 // FULL CHAIN tiers (no effect on Rating / OP). Identifiers follow LXNS and the CHUNITHM-NET icon
 // names (LXNS FullChainType: fullchain = 铂, fullchain2 = 金). 虹 rainbow exists only on JP Mate PLUS
 // (2026-12-10; own AJ while an equal/higher-difficulty partner also AJs), not on CN or International.

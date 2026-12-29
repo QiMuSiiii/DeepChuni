@@ -1719,7 +1719,7 @@ const renderCardsPrevious=renderCards;renderCards=function(){
       if(isRecents&&r){
         const est=r.time_precision==='estimated'&&r.play_time;
         badges.push(`<span class="recent-time-badge${est?' is-estimated':''}" title="${est?'私服卡号无单曲时间戳，按同步窗口估算':'游玩时间'}">${esc(formatRecentTime(r.play_time,r.time_precision))}</span>`);
-        if(recArc.m==='merged'&&r.source_name)badges.push(`<span class="recent-source-badge prov-${esc(r.source_provider||'')}" title="本局所属数据源">${esc(r.source_name)}</span>`);
+        if(r.source_provider&&(recArc.m==='merged'||r.source_file))badges.push(sourceMarkHTML({provider:r.source_provider,server:r.source_server,file:r.source_file},'recent-source-badge'));
       }
       if(isB50&&(rankingMode==='official'||rankingMode==='old30'||rankingMode==='new20')){
         if(!isLegacyConstant){
