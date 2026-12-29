@@ -319,7 +319,7 @@ entries.push({sourceId:s.id,sourceName:sourceDisplayShort(s),sourceTag:s.sourceT
 }
 return entries;
 }
-window.scoreSources=()=>({strategy:personalView()==='combined'?personalPlan().mode:'single',merged:scoreParticipants(),held:secondarySources105,failed:secondaryFailed105,fetching:secondaryFetching105,stampOf:sourceStamp105,nameOf:sourceDisplayShort,entries:scoreEntries,load:ensureSecondarySourcesLoaded});
+window.scoreSources=()=>({strategy:personalView()==='combined'&&scoreParticipants().length>1?personalPlan().mode:'single',merged:scoreParticipants(),held:secondarySources105,failed:secondaryFailed105,fetching:secondaryFetching105,stampOf:sourceStamp105,nameOf:sourceDisplayShort,entries:scoreEntries,load:ensureSecondarySourcesLoaded});
 if(typeof effectiveScores==='function'&&typeof mergeMultiSourceScores==='function'){
 const effectiveBase105=effectiveScores;
 effectiveScores=function(baseScores=current?.scores||[],account=current,at=null){
