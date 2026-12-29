@@ -29,6 +29,7 @@ try{
  const at=(data,server)=>data.scores.filter(s=>s.id===record.id&&(s.server||'')===server).map(s=>s.score),send=data=>request('/api/manual-scores','POST',{...record,...data},cookie),drop=query=>request('/api/manual-scores/'+record.id+'/'+record.level_index+query,'DELETE',null,cookie);
  await send({score:1001000});await send({score:1002000,server:'cn'});saved=await send({score:1003000,server:'rinnet'});
  assert.deepEqual(['','cn','rinnet'].map(s=>at(saved.data,s)),[[1001000],[1002000],[1003000]],'entering one on a server leaves the others');
+ assert.equal((await send({score:1004000,server:'cn',from:''})).r.status,409);await drop('?server=cn');
  saved=await send({score:1004000,server:'cn',from:''});assert.deepEqual(['','cn','rinnet'].map(s=>at(saved.data,s)),[[],[1004000],[1003000]],'one that is corrected takes a server');
  for(const from of ['','munet'])assert.equal((await send({score:1009999,server:'cn',from})).r.status,409,'changed on another page meanwhile');
  assert.equal((await send({score:1009999,server:'cn',from:'rinnet'})).r.status,409,'one score does not replace that of another server');
