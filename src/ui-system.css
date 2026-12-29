@@ -119,6 +119,11 @@
         background: var(--ds-scroll-track);
       }
 
+      :is(#growth79Dialog, #attendanceDialog198, #attPreviewHost198)::-webkit-scrollbar-track:vertical {
+        margin-block: 12px;
+        border-radius: var(--ds-r-sm);
+      }
+
       ::-webkit-scrollbar-thumb {
         border: 2px solid transparent;
         border-radius: 5px;
@@ -2868,10 +2873,20 @@
     min-width: 0;
   }
 
-  .gr-songs img,
   .gr-play img,
   .att198-item > img {
     flex: none;
+  }
+
+  .gr-songs img {
+    min-width: 0;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .gr-songs img,
+  .gr-play img,
+  .att198-item > img {
     border-radius: 6px;
     background: var(--ds-l2-bg);
     object-fit: cover;
@@ -3675,7 +3690,47 @@
     }
   }
 
+  @media (max-width: 390px) {
+    .att-poster .gr-tools {
+      gap: 4px;
+    }
+
+    #attDownloadBtn198 {
+      padding-inline: 4px;
+    }
+  }
+
   @media (max-width: 359px) {
+    :is(#growth79Dialog, #attendanceDialog198) {
+      --ds-dialog-pad-x: 8px;
+    }
+
+    .gr-count {
+      margin-left: 0;
+    }
+
+    :is(#growth79Dialog, #attendanceDialog198) .gr-tools .select {
+      padding-inline: 4px 0;
+    }
+
+    .att-list > .gr-tools > #attSort {
+      flex-grow: 1.2;
+    }
+
+    .att198-item,
+    .att-heads {
+      grid-template-columns: 40px minmax(0, 1fr) 44px 70px;
+      column-gap: 4px;
+    }
+
+    .att198-item-main > small {
+      gap: 2px;
+    }
+
+    #attendanceDialog198 .att-poster .gr-tools .select {
+      font-size: 12px;
+    }
+
     .gr-strip > div {
       gap: 2px 5px;
       padding: 8px 9px;
@@ -10217,6 +10272,8 @@
 #sourcePlanDialog input[type=checkbox] { width: 18px; height: 18px; flex: none; accent-color: var(--ds-accent); }
 #sourcePlanDialog .source-plan-row small { flex: none; }
 #sourcePlanDialog { max-width: min(460px, 96vw); }
+#sourcePlanDialog[open] { display: flex; flex-direction: column; }
+#sourcePlanDialog > :is(.dialoghead, [data-plan-save]) { flex: none; }
 #sourcePlanDialog .insight-body { overflow: auto; max-height: calc(88dvh - 124px); }
 #sourcePlanDialog [data-plan-save] { margin: 8px 4%; width: 92%; }
 #sourcePlanDialog .note { margin: 6px 0; }
