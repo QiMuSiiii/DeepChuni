@@ -35,11 +35,11 @@ try{
  const {minigames,syncStats}=(await call('/api/annual/summary')).summary;
  assert.deepEqual([minigames.dailyPlays,minigames.dailyTripleDays,minigames.endlessPlays,minigames.endlessBestStreak],[3,1,2,12]);
  assert.ok(syncStats.totalSnapshots>=2,'both imports count as snapshots: '+syncStats.totalSnapshots);
- // A file goes by its player name: another player's file does not take the records over
+ // A site account is one person: a file imported again under a new player name continues the records
  await call('/api/sources/'+encodeURIComponent(second),'DELETE');
- const stranger=await importScore(1007600,'SomeoneElse');
- const lines=(await call('/api/sources/'+encodeURIComponent(stranger)+'/growth?kind=snapshots')).points;
- assert.equal(lines.filter(p=>p.line===stranger).length,1,'only its own record');
- assert.ok(lines.some(p=>p.archived&&p.line==='gone:json'),'the removed file is a line of its own');
+ const renamed=await importScore(1007600,'NewName');
+ const lines=(await call('/api/sources/'+encodeURIComponent(renamed)+'/growth?kind=snapshots')).points;
+ assert.ok(lines.some(p=>p.archived&&p.line===renamed),'the records of the removed file continue');
+ assert.ok(!lines.some(p=>p.line==='gone:json'),'none is left on a line of its own');
 }finally{DB.close();}
 console.log('PASS growth-archive-annual: snapshots of a deleted source are archived; daily, triple and endless plays are counted.');

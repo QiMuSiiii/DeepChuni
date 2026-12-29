@@ -289,8 +289,8 @@ async function archiveSourceSnapshots238(userId,sourceId,provider,env){
    .bind(GROWTH_ARCH238_PREFIX+userId,JSON.stringify(capped),Date.now()+GROWTH_ARCH238_RETENTION_MS).run();
  }catch(e){console.warn('growth238.archive_failed',e?.message||e);}
 }
-// Who a source belongs to. A file's friend_code is a random id of its own, so files go by the player name.
-const GROWTH_ACCOUNT_SQL="CASE WHEN provider IN ('csv','json') THEN COALESCE(json_extract(payload,'$.player.name'),'') ELSE friend_code END AS account";
+// The account a source belongs to. A file has none: its friend_code is a random id, and a player can change names.
+const GROWTH_ACCOUNT_SQL="CASE WHEN provider IN ('csv','json') THEN '' ELSE friend_code END AS account";
 async function readUserUnifiedSnapshots238(userId,env,includeChanges=false){
  const cols=includeChanges?'ss.id,ss.source_id,ss.recorded_at,ss.fingerprint,ss.summary,ss.changes,s.provider':'ss.id,ss.source_id,ss.recorded_at,ss.fingerprint,ss.summary,json_array_length(ss.changes) AS change_count,s.provider';
  const liveRes=await env.DB.prepare(`SELECT ${cols} FROM source_snapshots ss INNER JOIN sources s ON s.id=ss.source_id WHERE s.user_id=? ORDER BY ss.recorded_at DESC, ss.id DESC LIMIT 120`).bind(userId).all().catch(()=>({results:[]}));
