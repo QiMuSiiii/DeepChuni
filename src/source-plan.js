@@ -16,7 +16,7 @@ function manualServerField(id,{servers,shown}=manualServers(),value=shown){
  return servers.length>1?`<label for="${id}">服务器<select id="${id}">${servers.map(s=>`<option value="${s}"${s===value?' selected':''}>${SERVER_NAMES[s]}</option>`).join('')}</select></label>`:'';
 }
 async function saveManualScore(record,server,old){
- const owner=siteUser.id,result=await api('/api/manual-scores',{method:'POST',body:JSON.stringify({...record,server,from:old?.server||''})});
+ const owner=siteUser.id,result=await api('/api/manual-scores',{method:'POST',body:JSON.stringify({...record,server,...old?{from:old.server||''}:{}})});
  if(siteUser?.id!==owner)throw Error('账号已切换');
  manualScores=result.scores;
 }
