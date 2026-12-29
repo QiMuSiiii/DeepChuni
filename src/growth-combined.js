@@ -1,11 +1,18 @@
-// 综合 in 成长记录: the profile of the home page after every sync of the sources it is put together from, by the rules of
+// The lines of 成长记录 that are worked out here: 综合, and every source with play history from before its first sync.
+//
+// 综合: the profile of the home page after every sync of the sources it is put together from, by the rules of
 // 综合设置. A sync that changes nothing in the profile, such as the same plays read from a second source, is left out.
 //
 // Only syncs are dated. Each source is taken to have held the scores of its first record all along, so binding another
 // one is no gain, and manual scores stay as they are now. The newest state is therefore exactly the home page.
+//
+// Before the first sync, imported files and kept plays tell when each score was reached (historyProgress on the server).
+// They only date scores the source has: a better score in a file is not counted, and a chart without history counts as
+// held all along. All figures of such a line use the constants chosen now.
 (function(){
 'use strict';
-const MARKS={fullcombo:1,alljustice:2,alljusticecritical:3};
+const MARKS={fullcombo:1,alljustice:2,alljusticecritical:3},LAMPS=[null,...Object.keys(MARKS)];
+const dayOf=t=>Math.floor((t+28800000)/86400000);
 const sourceName=s=>{
  const name=s.provider==='manual'?'手动成绩':sourceProviderShort226(s),own=s.displayName||s.player?.name;
  return s.provider!=='manual'&&own&&cloudSources.filter(o=>sourceProviderShort226(o)===name).length>1?name+' · '+own:name;
@@ -16,8 +23,11 @@ function plan(){
  const list=enabled.map(id=>all.find(s=>s.id===id)).filter(s=>s&&(s.id!=='manual'||manualScores.length));
  const bound=list.filter(s=>s.id!=='manual');
  if(!bound.length||cloudSources.length<2&&list.length<2)return null;
- return {list,ids:bound.map(s=>s.id),mode,key:[mode,...enabled].join(),text:list.map(sourceName).join('、')+(list.length>1?' · '+(mode==='best'?'最优':'补全'):'')};
+ return {id:'all',list,enabled,ids:bound.map(s=>s.id),mode,key:[mode,...enabled].join(),text:list.map(sourceName).join('、')+(list.length>1?' · '+(mode==='best'?'最优':'补全'):'')};
 }
+// One source by itself, for the history before its first sync.
+const only=source=>({id:source.id,list:[source],enabled:[source.id],ids:[source.id],mode:'best',key:source.id+':'+source.syncedAt,text:''});
+const historyOf=(history,source)=>history?.[source?.server]||history?.[source?.id]||null;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function ready({ids},alive){
  const loader=window.scoreSources(),until=Date.now()+30000;loader.failed.clear();
@@ -35,9 +45,9 @@ async function ready({ids},alive){
  }
 }
 // `points`: every record with its changes, newest first. Returns the records of 综合, newest first, or null when `alive` ends.
-async function build(points,combined,alive){
+async function build(points,combined,alive,history){
  if(!await ready(combined,alive))return null;
- const {enabled,mode}=personalPlan(),all=personalSources(),catalog=queryCatalog,pref=preferences(),version=catalog.meta.version,scope=ratingScope(libraryRegion,constantVersion);
+ const {enabled,mode}=combined,all=personalSources(),catalog=queryCatalog,pref=preferences(),version=catalog.meta.version,scope=ratingScope(libraryRegion,constantVersion);
  const entries=window.scoreSources().entries(enabled.map(id=>all.find(s=>s.id===id)).filter(Boolean),current,current.scores||[]);
  const held=entries.map(e=>({...e,id:String(e.sourceId),scores:new Map(e.scores.map(r=>[chartKey(r),r]))}));
  const merge=keys=>{
@@ -48,24 +58,48 @@ async function build(points,combined,alive){
  for(const c of chartsForCatalog(catalog))songs.has(c.id)?songs.get(c.id).push(c):songs.set(c.id,[c]);
  // What a chart is worth depends on the scores of its own song only, so a step recalculates the songs it touches.
  // WORLD'S END counts for neither figure.
- const bySong=new Map(),worked=(list,scores)=>rowsForCharts(list,scores,pref,version,catalog).filter(r=>r.level_index<5);
+ // Its OP is kept beside it, and Rating is only sorted out again when a chart good enough for it changed.
+ const bySong=new Map(),songOP=new Map(),worked=(list,scores)=>rowsForCharts(list,scores,pref,version,catalog).filter(r=>r.level_index<5);
  const work=ids=>{
-  if(ids.size>80){bySong.clear();for(const r of worked([...songs.values()].flat(),[...merged.values()]))bySong.has(r.id)?bySong.get(r.id).push(r):bySong.set(r.id,[r]);return;}
-  for(const id of ids)if(songs.has(id))bySong.set(id,worked(songs.get(id),songs.get(id).map(c=>merged.get(chartKey(c))).filter(Boolean)));
+  const own=[...ids].filter(id=>songs.has(id)),before=own.map(id=>bySong.get(id)||[]);
+  if(own.length>80){
+   for(const id of own)bySong.set(id,[]);
+   const charts=own.flatMap(id=>songs.get(id));
+   for(const r of worked(charts,charts.map(c=>merged.get(chartKey(c))).filter(Boolean)))bySong.get(r.id).push(r);
+  }else for(const id of own){
+   // Asked for one chart at a time, it does not go through every WORLD'S END.
+   const scores=songs.get(id).map(c=>merged.get(chartKey(c))).filter(Boolean);
+   bySong.set(id,songs.get(id).filter(c=>c.level_index<5).flatMap(c=>worked([c],scores)));
+  }
+  for(const id of own){const rows=bySong.get(id),{op,max}=calculateOP(rows,true);songOP.set(id,{op,max,played:rows.filter(r=>r.played).length});}
+  if([...before,...own.map(id=>bySong.get(id))].flat().some(r=>r.rating>=least))best=null;
  };
- work(songs);
+ let best=null,least=-1;
+ work(new Set(songs.keys()));
  const figures=()=>{
-  const rows=[...bySong.values()].flat(),op=calculateOP(rows,true);
-  return {rating:profileRating(rows,scope.version,scope.newVersions).value,op:op.op,max:op.max,percent:op.max?op.op/op.max*100:null,played:rows.filter(r=>r.played).length,region:parseLibraryRegion164(libraryRegion).base};
+  if(!best){
+   const rows=[...bySong.values()].flat().filter(r=>r.played),{bests,new_bests}=bestSelection(rows,null,scope.version,scope.newVersions);
+   best={value:profileRating([...bests,...new_bests],scope.version,scope.newVersions).value};
+   least=bests.length===30&&(scope.version<23000||new_bests.length===20)?Math.min(...[...bests,...new_bests].map(r=>r.rating)):-1;
+  }
+  const all=[...songOP.values()],op=sumOP(all.map(s=>s.op)),max=sumOP(all.map(s=>s.max));
+  return {rating:best.value,op,max,percent:max?op/max*100:null,played:all.reduce((n,s)=>n+s.played,0),region:parseLibraryRegion164(libraryRegion).base};
  };
  const out=[],steps=points.filter(p=>held.some(h=>h.id===p.line));
  let now=figures(),since=performance.now();
- for(const p of steps){
-  const own=held.find(h=>h.id===p.line).scores,keys=[];
-  for(const [id,level,before,,mark,,kind] of p.changes||[]){
-   const key=id+':'+level;keys.push(key);
-   if(kind==='added')own.delete(key);else own.set(key,{...(own.get(key)||{id,level_index:level}),score:before,full_combo:mark});
-  }
+ const undo=(own,changes)=>changes.map(([id,level,before,,mark,,kind])=>{
+  const key=id+':'+level;
+  if(kind==='added')own.delete(key);else own.set(key,{...(own.get(key)||{id,level_index:level}),score:before,full_combo:mark});
+  return key;
+ });
+ const told=held.filter(h=>historyOf(history,all.find(s=>s.id===h.id)));
+ if(told.length&&!steps.length){
+  const synced=combined.list.filter(s=>s.syncedAt).sort((a,b)=>b.syncedAt-a.syncedAt)[0];
+  steps.push({id:0,time:synced?.syncedAt||Date.now(),line:held[0].id,provider:synced?.provider,baseline:true,changes:[]});
+ }
+ const synced=steps.length;
+ for(let i=0;i<steps.length;i++){
+  const p=steps[i],keys=p.parts?p.parts.flatMap(([h,changes])=>undo(h.scores,changes)):undo(held.find(h=>h.id===p.line).scores,p.changes||[]);
   const earlier=merge(keys),changes=[],lamps=[0,0,0],touched=new Set();
   for(const key of new Set(keys)){
    const a=earlier.get(key),b=merged.get(key);
@@ -76,19 +110,50 @@ async function build(points,combined,alive){
    if(mark>(MARKS[a?.full_combo]||0))lamps[mark-1]++;
    touched.add(id);
   }
-  const first=p===steps.at(-1)&&p.baseline;
+  const first=p.baseline&&(i===synced-1||i===steps.length-1);
+  // From the first record on, the days before it come from the history. What it does not date is left without a day.
+  if(i===synced-1&&told.length){const [rest,...days]=historySteps(told,h=>historyOf(history,all.find(s=>s.id===h.id)),p.time);steps.push(rest,...days);}
+  if(p.rest){if(touched.size){work(touched);now=figures();}continue;}
   if(!changes.length&&!first)continue;
   const worth=c=>bySong.get(c.id)?.find(r=>r.level_index===c.level_index)?.rating||0;
   const top=changes.filter(c=>Number.isInteger(c.after)).map(c=>[c.id,c.level_index,worth(c)]).sort((a,b)=>b[2]-a[2]||a[0]-b[0]).slice(0,5);
-  const point={...now,id:p.id,time:p.time,line:'all',from:p.line,provider:p.provider,baseline:Boolean(first),changeCount:changes.length,changes,lamps,top,added:changes.filter(c=>c.kind==='added').length,prev:null};
+  const point={...now,id:p.id,time:p.time,line:combined.id,...(combined.ids.length>1?{from:p.line}:{}),provider:p.provider,...(p.parts?{history:true}:{}),baseline:Boolean(first),changeCount:changes.length,changes,lamps,top,added:changes.filter(c=>c.kind==='added').length,prev:null};
   if(touched.size){work(touched);now=figures();}
   // The state before the oldest record is known too, which its gain is measured from.
   if(!first)point.prev={...now};
-  if(out.length)out.at(-1).prev=point;
+  if(out.length&&!out.at(-1).baseline)out.at(-1).prev=point;
   out.push(point);
   if(performance.now()-since>24){await pause(0);if(!alive())return null;since=performance.now();}
  }
  return out;
+}
+// Undoes the history below the state each source has at its first record, a day at a time, newest first.
+// The first step takes back what no play or upload accounts for.
+function historySteps(told,progressOf,until){
+ const rest={rest:true,parts:[]},days=new Map();
+ for(const h of told){
+  const {base,events}=progressOf(h),at=new Map(),left=[];
+  const reach=(key,sc,fc)=>{const own=h.scores.get(key);return own&&Number.isInteger(own.score)?[Math.min(sc,own.score),Math.min(fc,MARKS[own.full_combo]||0)]:null;};
+  for(const [id,lv,sc,fc] of base){const value=reach(id+':'+lv,sc,fc);if(value)at.set(id+':'+lv,value);}
+  for(const [t,id,lv,sc,fc] of events){
+   if(t>=until)break;
+   const key=id+':'+lv,value=reach(key,sc,fc),was=at.get(key);
+   if(!value||was&&was[0]===value[0]&&was[1]===value[1])continue;
+   at.set(key,value);
+   const day=days.get(dayOf(t))||{time:t,parts:new Map()};days.set(dayOf(t),day);day.time=Math.max(day.time,t);
+   const part=day.parts.get(h)||new Map();day.parts.set(h,part);
+   if(!part.has(key))part.set(key,[id,lv,was?.[0]??null,null,LAMPS[was?.[1]||0],null,was?'changed':'added']);
+  }
+  for(const [key,[sc,fc]] of at){
+   const own=h.scores.get(key);
+   if(own.score!==sc||(MARKS[own.full_combo]||0)!==fc)left.push([...key.split(':').map(Number),sc,null,LAMPS[fc],null,'changed']);
+  }
+  // Reached after the last upload: not held before the first record, on a day nobody knows.
+  for(const [t,id,lv,,] of events)if(t>=until&&!at.has(id+':'+lv)&&h.scores.has(id+':'+lv)){at.set(id+':'+lv,null);left.push([id,lv,null,null,null,null,'added']);}
+  rest.parts.push([h,left]);
+ }
+ const start=Math.min(...told.map(h=>progressOf(h).start));
+ return [rest,...[...days].sort((a,b)=>b[0]-a[0]).map(([day,d])=>({id:-day,time:d.time,line:'',parts:[...d.parts].map(([h,part])=>[h,[...part.values()]])})),...(start<until?[{id:-1,time:start,line:'',parts:[],baseline:true}]:[])];
 }
 // A run of records (newest first) as one report: the first state against the last one, for each chart.
 function report(run){
@@ -100,5 +165,5 @@ function report(run){
  const changes=[...byChart.values()].filter(c=>c.before!==c.after||c.beforeMark!==c.afterMark);
  return {snapshot:{...last,firstTime:first.time,syncCount:run.length},previous:first.prev||(run.length>1?first:null),changes};
 }
-window.DeepChuniGrowthCombined={plan,build,report,sourceName};
+window.DeepChuniGrowthCombined={plan,only,historyOf,build,report,sourceName};
 })();

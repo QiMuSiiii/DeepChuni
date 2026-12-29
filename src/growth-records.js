@@ -200,8 +200,16 @@ async function openGrowthRecords(sourceId){
  }
  const url=query=>'/api/sources/'+encodeURIComponent(source.id)+'/growth?'+query;
  const state={tab:'records',view:'',days:'all',filter:'all',sort:'time',up:false,limit:40,metric:'rating',on:new Set(),pinned:null,heat:'',day:''};
- // The view is chosen as on the home page: 综合, or one source. `synced` are the records of the sources, `combined` those of 综合.
- let synced=[],combined=null,plan=Combined.plan(),views=[],ready=false,picked=null,serial=0;
+ // The view is chosen as on the home page: 综合, or one source. `synced` are the records of the sources, `built` those of 综合 and of every source with history.
+ let synced=[],history={},plan=Combined.plan(),views=[],ready=false,picked=null,serial=0;
+ const built=new Map();
+ // How a view is worked out here, or null when it is just the records of its source.
+ const planOf=line=>{
+  if(line==='all')return plan;
+  const own=cloudSources.find(s=>s.id===line);
+  return own&&Combined.historyOf(history,own)?Combined.only(own):null;
+ };
+ const dated=line=>planOf(line)?.list.some(s=>Combined.historyOf(history,s))||false;
  // Results of one opening: what LXNS kept of the Rating, its uploads by day, and the plays of a day.
  const cache=new Map(),once=(key,load)=>{if(!cache.has(key))cache.set(key,load().catch(e=>{cache.delete(key);throw e;}));return cache.get(key);};
  // The LXNS account of the view, or the first one that 综合 takes in.
@@ -216,7 +224,7 @@ async function openGrowthRecords(sourceId){
  const failed=(host,error,retry)=>{host.innerHTML=`<div class="gr-empty"><b>没有读取成功</b><p>${esc(error.message)}</p><div><button type="button" class="btn small">重试</button></div></div>`;host.querySelector('button').onclick=retry;};
 
  async function load(){
-  try{synced=(await api(url('kind=snapshots&limit=200&digest=1&changes=1'))).points||[];}
+  try{const data=await api(url('kind=snapshots&limit=200&digest=1&changes=1'));synced=data.points||[];history=data.history||{};}
   catch(error){if(body.isConnected)failed(view,error,load);return;}
   if(!body.isConnected)return;
   synced.forEach((p,i)=>{p.prev=synced.slice(i+1).find(q=>q.line===p.line&&regionOf(q)===regionOf(p))||null;p.top||=[];p.lamps||=[0,0,0];gains(p);});
@@ -230,31 +238,32 @@ async function openGrowthRecords(sourceId){
   body.querySelector('.gr-source').innerHTML=views.length>1?select('view','数据源',views.map(v=>[v,lineName(v)]),state.view):'';
  }
  function gains(p){const q=p.prev;p.dRating=q?gap(p.rating,q.rating,fixed):null;p.dOp=q&&!p.partial&&!q.partial?gap(p.op,q.op,opFixed):null;}
- // 综合 is worked out here from the records of its sources, the first time it is looked at and after its settings change.
- async function loadCombined(){
-  const own=plan;if(!own)return [];
-  if(combined?.key!==own.key)combined={key:own.key,wait:Combined.build(synced,own,()=>body.isConnected&&plan===own).then(list=>{list?.forEach(gains);return list;})};
-  const entry=combined;
-  try{entry.list=await entry.wait;}catch(error){if(combined===entry)combined=null;throw error;}
+ // Worked out from the records of its sources the first time a view is looked at, and after its settings change.
+ async function loadBuilt(line){
+  const own=planOf(line);if(!own)return [];
+  if(built.get(line)?.key!==own.key)built.set(line,{key:own.key,wait:Combined.build(synced,own,()=>body.isConnected&&planOf(line)?.key===own.key,history).then(list=>{list?.forEach(gains);return list;})});
+  const entry=built.get(line);
+  try{entry.list=await entry.wait;if(!entry.list&&built.get(line)===entry)built.delete(line);}catch(error){if(built.get(line)===entry)built.delete(line);throw error;}
   return entry.list;
  }
- const combinedList=()=>combined?.key===plan?.key&&combined?.list||[];
+ const builtList=line=>{const own=planOf(line),entry=built.get(line);return own&&entry?.key===own.key&&entry.list||[];};
  async function showView(){
   const shown=state.view,turn=++serial;ready=false;
   Object.assign(state,{day:'',limit:40,pinned:null,on:new Set([shown])});picked=null;
-  const note=body.querySelector('.gr-plan');note.hidden=shown!=='all';
-  if(shown==='all'){
-   note.innerHTML=`<span>${esc(plan.text)}</span><button type="button">综合设置</button>`;
-   note.querySelector('button').onclick=()=>{openSourcePlan();$('#sourcePlanDialog').addEventListener('close',()=>{const next=Combined.plan();if(!body.isConnected||next?.key===plan?.key)return;plan=next;listViews();showView();},{once:true});};
-   if(!combined?.list||combined.key!==plan.key){
+  const note=body.querySelector('.gr-plan'),own=planOf(shown),told=dated(shown);note.hidden=!own;
+  if(own){
+   const constants=told?`按${versionLabel(CONSTANT_VERSIONS.find(v=>v.version===constantVersion))}定数计算`:'';
+   note.innerHTML=`<span>${esc([own.text,constants].filter(Boolean).join(' · '))}</span>${shown==='all'?'<button type="button">综合设置</button>':''}`;
+   if(shown==='all')note.querySelector('button').onclick=()=>{openSourcePlan();$('#sourcePlanDialog').addEventListener('close',()=>{const next=Combined.plan();if(!body.isConnected||next?.key===plan?.key)return;plan=next;listViews();showView();},{once:true});};
+   if(!builtList(shown).length){
     view.innerHTML='<p class="gr-note">正在读取…</p>';
-    try{if(!await loadCombined())return;}catch(error){if(turn===serial&&body.isConnected)failed(view,error,showView);return;}
+    try{if(!await loadBuilt(shown))return;}catch(error){if(turn===serial&&body.isConnected)failed(view,error,showView);return;}
     if(turn!==serial||!body.isConnected)return;
    }
   }
   ready=true;pickLatest();view.innerHTML='';paint();
  }
- const recordsOf=line=>line==='all'?combinedList():synced.filter(p=>p.line===line),mine=()=>recordsOf(state.view);
+ const recordsOf=line=>planOf(line)?builtList(line):synced.filter(p=>p.line===line),mine=()=>recordsOf(state.view);
  // A run of syncs is counted along one source and region, whatever the list is filtered or sorted by.
  const lineOf=p=>recordsOf(p.line).filter(q=>regionOf(q)===regionOf(p));
  const pickLatest=()=>{const p=mine()[0];picked=p?[p,p]:null;};
@@ -272,15 +281,15 @@ async function openGrowthRecords(sourceId){
  }
  const openReport=(run,opts)=>{
   const line=run[0].line,name=views.length>1?lineName(line):'';
-  return window.openAttendanceReport198({sourceId:source.id,sourceName:name,...line==='all'?{record:Combined.report(run)}:{from:run.at(-1).id,to:run[0].id},...opts});
+  return window.openAttendanceReport198({sourceId:source.id,sourceName:name,...planOf(line)?{record:Combined.report(run)}:{from:run.at(-1).id,to:run[0].id},...opts});
  };
 
  // ---- 同步记录 ----
  function rowHtml(p,{pick=true,date=false}={}){
   const lamps=p.lamps.map((n,i)=>n?`<span>${LAMPS[i]} ${n}</span>`:'').join('');
   return `<div class="gr-row" data-id="${p.id}">${pick?`<button type="button" class="gr-pick" role="checkbox" aria-checked="false" aria-label="选择 ${periodText(p.time,p.time)} 的同步"></button>`:''}<button type="button" class="gr-open">
-   <span class="gr-time">${date?`<small>${shortDay(dayKey(p.time),dayKey(p.time).slice(0,4)!==dayKey(Date.now()).slice(0,4))}</small> `:''}${clock(p.time)}${p.from?` <small class="gr-from">${esc(lineName(p.from))}</small>`:''}</span>
-   <span class="gr-songs">${p.top.map(([id])=>`<img src="/jacket/${id}" width="32" height="32" loading="lazy" decoding="async" alt="">`).join('')}<span class="gr-count">${p.baseline?'第一次记录':p.changeCount?p.changeCount+' 张':'无谱面变化'}</span><span class="gr-lamps">${lamps}</span></span>
+   <span class="gr-time">${date?`<small>${shortDay(dayKey(p.time),dayKey(p.time).slice(0,4)!==dayKey(Date.now()).slice(0,4))}</small> `:''}${p.history?'<small>当天</small>':clock(p.time)}${p.from?` <small class="gr-from">${esc(lineName(p.from))}</small>`:''}</span>
+   <span class="gr-songs">${p.top.map(([id])=>`<img src="/jacket/${id}" width="32" height="32" loading="lazy" decoding="async" alt="">`).join('')}<span class="gr-count">${p.baseline?(p.history||!dated(p.line)?'第一次记录':'第一次同步'):p.changeCount?p.changeCount+' 张':'无谱面变化'}</span><span class="gr-lamps">${lamps}</span></span>
    <span class="gr-num gr-rating"><b>${Number.isFinite(p.rating)?fixed(p.rating):'—'}</b>${deltaHtml(p.dRating,fixed)}</span>
    <span class="gr-num gr-op"><b>${Number.isFinite(p.op)?(p.partial?'≥':'')+opFixed(p.op):'—'}</b>${deltaHtml(p.dOp,opFixed)}</span>${CHEVRON}</button></div>`;
  }
@@ -302,7 +311,7 @@ async function openGrowthRecords(sourceId){
   return `<div class="gr-strip">
    ${cell('Rating',Number.isFinite(last.rating)?fixed(last.rating):'—',deltaHtml(gap(last.rating,from.rating,fixed),fixed),spark(old.map(p=>p.rating)))}
    ${cell('玩家 OP',Number.isFinite(last.op)?(last.partial?'≥':'')+opFixed(last.op):'—',last.partial||from.partial?'<em></em>':deltaHtml(gap(last.op,from.op,opFixed),opFixed),spark(old.map(p=>p.partial?null:p.op)))}
-   ${cell('更新谱面',range.reduce((n,p)=>n+(p.changeCount||0),0),`<em>${range.length} 次同步</em>`)}
+   ${cell('更新谱面',range.reduce((n,p)=>n+(p.changeCount||0),0),`<em>${range.length} ${range.some(p=>p.history)?'条记录':'次同步'}</em>`)}
    ${cell('新点灯',lamps[0]+lamps[1]+lamps[2],lampText(lamps))}
   </div>`;
  }
@@ -369,7 +378,7 @@ async function openGrowthRecords(sourceId){
    const kind=cloudSources.find(s=>s.id===line)?.provider||line.slice(5),name=[PROVIDER[kind]?kind:'json',...Object.keys(PROVIDER)].find(k=>!used.has(k))||'json';used.add(name);return `var(--gr-${name})`;
   };
   // Rating and OP of two regions are different scales, so only sources of the same region share a chart.
-  const all=views.map(line=>({id:line,name:lineName(line),color:colorOf(line),wait:line==='all'&&!combinedList().length,
+  const all=views.map(line=>({id:line,name:lineName(line),color:colorOf(line),wait:Boolean(planOf(line))&&!builtList(line).length,
    points:recordsOf(line).filter(p=>regionOf(p)===region&&Number.isFinite(metric.value(p))).map(p=>({t:p.time,v:metric.value(p),ref:p})).reverse()})).filter(s=>s.points.length||s.wait);
   if(!view.querySelector('.gr-chart')){
    view.innerHTML=`<div class="gr-tools">${seg('metric','指标',Object.entries(METRICS).map(([k,m])=>[k,m.name]),state.metric)}<span class="gr-days"></span></div><div class="gr-legend" role="group" aria-label="显示的曲线"></div><div class="gr-chart"><p class="gr-note">正在读取…</p></div><div class="gr-pinned"></div>`;
@@ -378,7 +387,7 @@ async function openGrowthRecords(sourceId){
   let problem='';
   // LXNS keeps the Rating of every upload: it leads up to the first record here, from which on the line is what was synced.
   if(state.metric==='rating'&&region==='cn')for(const s of all){
-   const account=state.on.has(s.id)&&s.points.length&&cloudSources.find(v=>v.id===s.id&&v.provider==='lxns'&&v.mode!=='developer');if(!account)continue;
+   const account=state.on.has(s.id)&&s.points.length&&cloudSources.find(v=>v.id===s.id&&v.provider==='lxns'&&v.mode!=='developer');if(!account||dated(s.id))continue;
    try{const first=s.points[0].t;s.points=[...(await lxnsHistory(account)).filter(p=>p.t<first),...s.points];}
    catch(error){problem='更早的落雪记录没有读到：'+error.message;}
   }
@@ -392,7 +401,7 @@ async function openGrowthRecords(sourceId){
   if(problem)view.querySelector('.gr-legend').insertAdjacentHTML('beforeend',`<span class="gr-note">${esc(problem)}</span>`);
   view.querySelectorAll('[data-series]').forEach(b=>b.onclick=async()=>{
    const id=b.dataset.series;state.on.has(id)?state.on.delete(id):state.on.add(id);
-   if(id==='all'&&state.on.has(id)&&!combinedList().length){b.disabled=true;try{await loadCombined();}catch(error){toast(error.message);state.on.delete(id);}if(!ready||!b.isConnected||state.tab!=='trend')return;}
+   if(planOf(id)&&state.on.has(id)&&!builtList(id).length){b.disabled=true;try{await loadBuilt(id);}catch(error){toast(error.message);state.on.delete(id);}if(!ready||!b.isConnected||state.tab!=='trend')return;}
    paintTrend();
   });
   const from=state.days==='all'?-Infinity:end-Number(state.days)*DAY,series=on.map(s=>({...s,points:s.points.filter(p=>p.t>=from)})).filter(s=>s.points.length);
@@ -416,7 +425,7 @@ async function openGrowthRecords(sourceId){
   if(turn!==serial||!view.isConnected)return;
   const own={plays:activity.plays[line]||{},updates:activity.updates[line]||{}},kinds=['plays','updates',...(account?['uploads']:[])];
   // Days with records of 综合 count what changed in it. The annual record, which reaches further back, fills in the days before.
-  if(line==='all'&&mine().length){
+  if(planOf(line)&&mine().length){
    const from=dayKey(mine().at(-1).time);own.updates=Object.fromEntries(Object.entries(own.updates).filter(([k])=>k<from));
    for(const p of mine())if(p.changeCount)own.updates[dayKey(p.time)]=(own.updates[dayKey(p.time)]||0)+p.changeCount;
   }

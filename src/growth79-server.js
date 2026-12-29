@@ -702,7 +702,7 @@ async function source79Growth(request,env,url,sourceId){
   const allItems=await readUserUnifiedSnapshots238(user.id,env,withDigest);
   const filtered=cursor===Number.MAX_SAFE_INTEGER?allItems:allItems.filter(it=>it.time<cursor||it.id<cursor);
   const slice=filtered.slice(0,limit),digest=withDigest?await growthDigest(slice,env):null;
-  return {points:slice.map(it=>({id:it.id,time:it.time,day:growthUtc8DayKey(it.time),...it.summary,provider:it.provider,line:it.line,changeCount:it.changeCount,...digest?.get(it.id),...(withChanges?{changes:it.changes.map(c=>[c.id,c.level_index,c.before,c.after,c.beforeMark,c.afterMark,c.kind])}:{})})),nextBefore:filtered.length>limit?slice[slice.length-1].time:null,scope:'本站保存的同步快照（跨数据源与解除源后均永久保留）；更早的 OP 历史不会补造。'};
+  return {points:slice.map(it=>({id:it.id,time:it.time,day:growthUtc8DayKey(it.time),...it.summary,provider:it.provider,line:it.line,changeCount:it.changeCount,...digest?.get(it.id),...(withChanges?{changes:it.changes.map(c=>[c.id,c.level_index,c.before,c.after,c.beforeMark,c.afterMark,c.kind])}:{})})),...(withChanges?{history:await playHistoryProgress(env,user.id)}:{}),nextBefore:filtered.length>limit?slice[slice.length-1].time:null,scope:'本站保存的同步快照（跨数据源与解除源后均永久保留）；更早的 OP 历史不会补造。'};
  }
  if(kind==='changes'){
   const page=Number(url.searchParams.get('page')||1);if(!Number.isSafeInteger(page)||page<1)throw new AppError('历史记录参数无效');
