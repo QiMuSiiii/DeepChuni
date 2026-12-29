@@ -127,8 +127,9 @@ try{
  await reset();
  await run("UPDATE sources SET payload=? WHERE id='c'",JSON.stringify({recents:[{id:1,level_index:3,score:990000}]}));
  assert.equal((await query([c])).items[0].time_precision,'estimated');
- assert.equal((await DB.prepare('SELECT count(*) n FROM source_playlogs').first()).n,0);
+ assert.deepEqual((await DB.prepare('SELECT source_id,score,time_precision FROM source_playlogs').all()).results.map(r=>({...r})),[{source_id:'c',score:990000,time_precision:'estimated'}],'the first reading keeps what the source holds');
  await run("UPDATE sources SET payload='{}' WHERE id='c'");
+ await reset();
  await run("UPDATE sources SET payload=? WHERE id='g'",JSON.stringify({meta:{playHistory:true,fromImports:true},
   recents:[{id:7,level_index:3,score:1009000,play_time:new Date(at).toISOString()}]}));
  const fake=await addFile('cn',[{...play(),clear:2},play(at+minute,2),play(at+2*minute,3,5)],{source:g.id});
