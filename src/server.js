@@ -1117,8 +1117,8 @@ async function importFileData(request,env,history=null){
  if(source&&!FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('只能更新文件导入的档案');
  const previous=source?JSON.parse(source.payload):null;
  if(source&&String(b.expectedRevision||'')!==String(previous.meta?.importRevision||source.synced_at))throw new AppError('这份档案已发生变化，请重新打开导入预览',409,'IMPORT_CONFLICT');
- let boundCount=0;
- if(!source){boundCount=(await env.DB.prepare("SELECT COUNT(*) n FROM sources WHERE user_id=? AND provider!='manual'").bind(user.id).first()).n;if(boundCount>=8)throw new AppError('每个账号最多保存8个数据源，可选择更新已有文件档案');}
+ let boundIds=history?.entry.sourceIds;
+ if(!source){boundIds||=(await env.DB.prepare("SELECT id FROM sources WHERE user_id=? AND provider!='manual'").bind(user.id).all()).results.map(r=>r.id);if(boundIds.length>=8)throw new AppError('每个账号最多保存8个数据源，可选择更新已有文件档案');}
  const id=source?.id||crypto.randomUUID(),now=Date.now(),revision=crypto.randomUUID(),name=String(b.name||b.player?.name||'文件导入成绩').trim().slice(0,64)||'文件导入成绩';
  if(/[\p{Cc}]/u.test(name))throw new AppError('玩家名称须为单行文字');
  const merged=source?mergeFileScores(previous.scores||[],scores):scores;
@@ -1152,11 +1152,18 @@ async function importFileData(request,env,history=null){
  const summaryMeta=sourceSummaryMetaJSON(provider,provider,id,payload);
  const defaultTag=provider==='json'?'cn_arcade':'other';
  let historyWrite=null;
+ const kept=()=>({scores,player:importedPlayer(b.player,name),format,region,name,characters:mergeOwnedCharacters137([],b.characters)});
  if(history){
   const {entry}=history;
-  const archive={scores,player:importedPlayer(b.player,name),format,region,name};
-  historyWrite=await historyInsert(env,{...entry,sourceId:id,revision:payload.meta.fromImports?null:revision},{...entry.doc,archive});
+  historyWrite=await historyInsert(env,{...entry,sourceId:id,revision:payload.meta.fromImports?null:revision},{...entry.doc,archive:kept()});
   if(history.dryRun)return {skipped};
+ }else if(payload.meta.fromImports){
+  // Without times it is still one of the files this archive consists of, to be taken back like the others.
+  const entry={userId:user.id,server:sourceServer(source)||'',kind:'file',provider:format,label:name,createdAt:now,sourceId:id,revision};
+  entry.id=await hash([user.id,id,JSON.stringify(b.scores)].join('|'));
+  entry.same=await env.DB.prepare('SELECT created_at FROM play_imports WHERE user_id=? AND id=?').bind(user.id,entry.id).first();
+  if(entry.same)entry.createdAt=Math.max(now,entry.same.created_at+1);
+  historyWrite=await historyInsert(env,entry,{format,server:entry.server,zone:'fixed',lastPlay:null,plays:historyColumns(PLAY_HISTORY_PLAY),marks:historyColumns(PLAY_HISTORY_MARK),names:{},counts:{},archive:kept()});
  }
  let write;
  if(source){
@@ -1167,7 +1174,7 @@ async function importFileData(request,env,history=null){
  }else{
   const defaultElig=sourceSampleEligible(provider,provider,payload,defaultTag);
   // Written only while the account has the sources this was decided with.
-  write=env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,source_tag,sample_eligible,synced_at,preferences) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM sources WHERE user_id=? AND provider!='manual')=?").bind(id,user.id,provider,provider,id,credentials,serialized,summaryMeta,defaultTag,defaultElig,now,initialPreferences,user.id,history?.entry.sourceCount??boundCount);
+  write=env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,source_tag,sample_eligible,synced_at,preferences) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT json_group_array(id) FROM (SELECT id FROM sources WHERE user_id=? AND provider!='manual' ORDER BY id))=?").bind(id,user.id,provider,provider,id,credentials,serialized,summaryMeta,defaultTag,defaultElig,now,initialPreferences,user.id,JSON.stringify([...boundIds].sort()));
  }
  if(historyWrite){
   await playImportBatch(env,[write,historyWrite],2);
@@ -1210,6 +1217,10 @@ async function importFileData(request,env,history=null){
 async function undoFileImport(request,env,id,history=null){
  const user=history?.user||await session(request,env),source=await ownedSource(id,user,env),b=history||await body(request),payload=JSON.parse(source.payload);
  if(!FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('该档案不是文件导入');
+ if(!history&&payload.meta?.fromImports){
+  const file=await env.DB.prepare('SELECT id FROM play_imports WHERE user_id=? AND source_id=? AND revision=?').bind(user.id,id,String(b.revision||'')).first(),done=file&&await deletePlayImport(request,env,user,file.id);
+  if(done)return done.source?{...done.source,undoAvailable:false}:{ok:true,deleted:true};
+ }
  const credentials=await unseal(source.credentials,env),undo=credentials.undo;
  if(!undo||undo.revision!==b.revision||payload.meta?.importRevision!==b.revision)throw new AppError('档案已变化，本次导入无法撤销',409,'IMPORT_CONFLICT');
  if(undo.created){if(typeof archiveSourceSnapshots238==='function')await archiveSourceSnapshots238(user.id,id,source.provider,env);const result=await env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=? AND payload=? AND preferences=?').bind(id,user.id,source.payload,undo.preferences).run();if(!result.meta.changes)throw new AppError('档案已被编辑，不能自动撤销',409,'IMPORT_CONFLICT');await env.DB.prepare('DELETE FROM source_playlogs WHERE source_id=?').bind(id).run().catch(()=>{});const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return {ok:true,deleted:true};}
@@ -1227,6 +1238,7 @@ async function undoFileImport(request,env,id,history=null){
  if(!result.meta.changes)throw new AppError('档案已被另一操作更新，不能撤销',409,'IMPORT_CONFLICT');
  await syncSourceLeaderboardCharts107(id,restored.scores||[],nowUndo,env).catch(()=>{});
  await setActiveSourceAndSyncSample(user,id,env).catch(()=>{});
+ if(history)await source79Snapshot(id,restored,env,true).catch(()=>{});
  return {...restored,sourceId:id,...sourceScoreView(source),undoAvailable:false};
 }
 

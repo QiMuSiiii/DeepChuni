@@ -291,7 +291,8 @@ async function savePlayImport(request,env){
  if(server===null)historyInvalid();
  let sourceId=archive?.sourceId||null;
  if(sourceId&&typeof sourceId!=='string')historyInvalid();
- const id=await hash([userId,server,mode==='archive'?sourceId||'new':server,JSON.stringify(raw)].join('|'));
+ // Two files can hold the same plays and different scores, and each can be taken back.
+ const id=await hash([userId,server,...(mode==='archive'?[sourceId||'new',JSON.stringify(archive.scores)]:[server]),JSON.stringify(raw)].join('|'));
  if(!dryRun)await ensurePlayHistorySchema(env);
  const tables=new Set((await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('play_imports','source_playlogs')").all()).results.map(r=>r.name));
  const hasImports=tables.has('play_imports');
@@ -324,7 +325,7 @@ async function savePlayImport(request,env){
   }
  }
  const doc=shiftPlayHistory(raw,shift),label=b.fileName.replace(/\p{Cc}/gu,'').slice(0,120);
- const entry={id,userId,server,kind:'file',provider:doc.format,sourceId,label,shift,shiftMatched,doc,same,sourceCount:all.length,
+ const entry={id,userId,server,kind:'file',provider:doc.format,sourceId,label,shift,shiftMatched,doc,same,sourceIds:all.map(s=>s.id),
   createdAt:Math.max(Date.now(),(same?.created_at||0)+1)};
  const truncated=b.fileName.length-label.length;
  if(dryRun){
@@ -341,7 +342,7 @@ async function savePlayImport(request,env){
  let source=null;
  if(archive){
   source=await importFileData(request,env,{user,b:archive,entry});
-  await source79Success(source.sourceId,source,env);
+  await source79Success(source.sourceId,source,env,true);
  }else{
   const write=await historyInsert(env,entry,doc);
   try{if(!(await write.run()).meta.changes)historyConflict();}
@@ -357,7 +358,7 @@ async function listPlayImports(env,userId){
  await ensurePlayHistorySchema(env);
  await ensurePlaylogsSchema(env);
  const imports=(await env.DB.prepare(`SELECT id,server,kind,provider,source_id AS sourceId,label,first_ms AS first,
-  last_ms AS last,plays,marks,shift,created_at AS createdAt FROM play_imports WHERE user_id=? ORDER BY created_at DESC,id`).bind(userId).all()).results;
+  last_ms AS last,plays,marks,shift,created_at AS createdAt FROM play_imports WHERE user_id=? AND (kind='file' OR plays>0) ORDER BY created_at DESC,id`).bind(userId).all()).results;
  const counts=await env.DB.prepare(`SELECT s.id,count(p.id) n FROM sources s LEFT JOIN source_playlogs p ON p.source_id=s.id
   WHERE s.user_id=? AND s.provider!='manual' GROUP BY s.id`).bind(userId).all();
  return {imports,sources:Object.fromEntries(counts.results.map(s=>[s.id,s.n]))};
@@ -450,7 +451,8 @@ async function keptPlayWrites(env,source,payload,total){
   cursor=[last.played_at_ms,last.seq_order,last.id];
  }
  if(seen!==total)historyConflict();
- if(seen)await pack(doc);
+ // Without plays it is still what finds the yearly record again, when the account is bound anew or deleted.
+ if(seen||await env.DB.prepare('SELECT 1 FROM source_snapshots WHERE source_id=? LIMIT 1').bind(source.id).first())await pack(doc);
  return writes;
 }
 
@@ -481,6 +483,7 @@ async function deleteHistorySource(env,user,source,purge,remove=null){
  }
  const {n,maxId}=await env.DB.prepare('SELECT count(*) n,COALESCE(max(id),0) maxId FROM source_playlogs WHERE source_id=? AND user_id=?').bind(id,userId).first();
  if(!purge&&!n&&!payload.meta?.playHistory&&Array.isArray(payload.recents)&&payload.recents.some(r=>playlogNormalizeItem(r,null)))historyConflict();
+ let settled=null;
  const writes=[env.DB.prepare(`DELETE FROM sources WHERE id=? AND user_id=? AND synced_at=? AND payload=? AND preferences=?
   AND (SELECT count(*) FROM source_playlogs WHERE source_id=?)=?
   AND COALESCE((SELECT max(id) FROM source_playlogs WHERE source_id=?),0)=?`)
@@ -498,11 +501,12 @@ async function deleteHistorySource(env,user,source,purge,remove=null){
   writes.push(env.DB.prepare('DELETE FROM play_imports WHERE '+matches).bind(...args),
    annualForget(env,[...ids].flatMap(s=>annualKeys(ANNUAL_SOURCE_PREFIX,s))),historyGrowthDelete(env,userId,[...ids]));
  }else{
-  writes.push(...await keptPlayWrites(env,source,payload,n),...await annualSourceSettle(env,id));
+  settled=await annualSourceSettle(env,id);
+  writes.push(...await keptPlayWrites(env,source,payload,n),...settled.ops);
   writes.push(env.DB.prepare("UPDATE play_imports SET source_id=NULL,bests=NULL WHERE user_id=? AND kind='file' AND source_id=? AND server<>''").bind(userId,id));
  }
  if(typeof preserveSourceCollectionsBeforeDelete==='function')await preserveSourceCollectionsBeforeDelete(env,userId,source);
- if(!purge)await archiveSourceSnapshots238(userId,id,source.provider,env,true);
+ if(!purge)await archiveSourceSnapshots238(userId,id,source.provider,env,settled.years);
  await playImportBatch(env,writes,remove?2:1);
  const fallbackId=await resolveUserActiveSourceId(userId,env);
  await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});
@@ -549,15 +553,12 @@ async function restoreKeptPlays(env,{userId,sourceId,provider,account}){
    }
   }
  }
- for(const old of oldIds){
-  if(old===sourceId)continue;
-  const from=annualKeys(ANNUAL_SOURCE_PREFIX,old),to=annualKeys(ANNUAL_SOURCE_PREFIX,sourceId);
-  for(let i=0;i<from.length;i++)writes.push(env.DB.prepare('UPDATE OR IGNORE qq_bot_contexts149 SET qq_id=? WHERE qq_id=?').bind(to[i],from[i]));
-  writes.push(annualForgetSource(env,old));
- }
+ oldIds.delete(sourceId);
+ const {puts,drops}=await annualSourceMove(env,oldIds,sourceId);
+ writes.push(...drops);
  if(rows.length)writes.push(env.DB.prepare("DELETE FROM play_imports WHERE user_id=? AND kind='kept' AND id IN (SELECT value FROM json_each(?))")
   .bind(userId,JSON.stringify(rows.map(r=>r.id))));
- await env.DB.batch(writes);
+ if(puts.length||writes.length)await playImportBatch(env,[...puts,...writes],puts.length);
 }
 
 // The source is bound by now. What fails here is taken up again by its next sync.
@@ -566,23 +567,31 @@ async function resumeKeptPlays(env,entry){
  catch(e){console.warn('playlogs.restore_failed',e?.message||e);}
 }
 
+// Kept plays that could not be taken over when the account was bound again.
+async function resumeKeptPlaysOf(env,source,userId){
+ if(source.friend_code&&await env.DB.prepare("SELECT 1 FROM play_imports WHERE user_id=? AND kind='kept' AND provider=? AND account=? LIMIT 1").bind(userId,source.provider,source.friend_code).first().catch(()=>null))await resumeKeptPlays(env,{userId,sourceId:source.id,provider:source.provider,account:source.friend_code});
+}
+
 // `undo`: for an archive that is older than these imports, what it held before the first of them.
 async function rebuildPlayImportSource(env,source,rows,remove,undo=null){
  const base=undo&&JSON.parse(await readFileImportUndo(undo)),payload=base||JSON.parse(source.payload),now=Date.now();
- let scores=base?.scores||[],latest,previousCount=0;
+ let scores=base?.scores||[],characters=base?.characters,player=base?.player,recents=[],latest,previousCount=0;
  for(const row of rows){
   latest=await readPlayImportDoc(env,row);
   previousCount=scores.length;
   scores=mergeFileScores(scores,latest.archive.scores);
+  player={...player,...latest.archive.player};
+  characters=mergeOwnedCharacters137(characters,latest.archive.characters,player);
+  if(latest.plays.t.length)recents=historyRecents(latest);
  }
- const {format,region,player}=latest.archive,provider=['json','chunilib-json'].includes(format)?'json':'csv';
- const recents=historyRecents(latest),readAt=new Date(now).toISOString();
+ const {format,region}=latest.archive,provider=['json','chunilib-json'].includes(format)?'json':'csv';
+ const readAt=new Date(now).toISOString();
  const meta={provider:provider==='json'?'JSON 导入':'CSV 导入',fileImport:true,playHistory:true,fromImports:!base,
   importFormat:format,jsonCatalog:region,version:region==='cn'?versionOf(env):defaultConstantVersion('jp'),
   readAt,importRevision:crypto.randomUUID(),importedCount:latest.archive.scores.length,previousCount,skipped:0,warnings:[],
   ...(player.net?.lastPlay?{playerUploadedAt:player.net.lastPlay}:{}),
   ...(recents.length?{recentsStatus:'ready',recentsReadAt:readAt}:{})};
- Object.assign(payload,{player:{...base?.player,...player},scores,recents,jsonCatalog:region,meta});
+ Object.assign(payload,{player,scores,recents,characters:characters.length?characters:undefined,jsonCatalog:region,meta});
  const avatar=matchAvatarByCharacterId(payload);
  if(avatar)meta.characterAvatar={characterId:extractPlayerCharacterId(payload),matched:true,avatarId:avatar.id,avatarName:avatar.name};
  if(provider==='json'||region!=='cn'){
@@ -598,6 +607,7 @@ async function rebuildPlayImportSource(env,source,rows,remove,undo=null){
   WHERE id=? AND user_id=? AND payload=? AND synced_at=?`)
   .bind(provider,provider,serialized,summary,credentials,eligible,now,source.id,source.user_id,source.payload,source.synced_at),remove],2);
  await syncSourceLeaderboardCharts107(source.id,scores,now,env).catch(()=>{});
+ await source79Snapshot(source.id,payload,env,true).catch(()=>{});
 }
 
 async function deletePlayImport(request,env,user,id){

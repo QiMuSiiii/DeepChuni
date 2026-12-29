@@ -255,7 +255,7 @@ async function readUserGrowthArchive238(userId,env){
  }catch{return [];}
 }
 // `settled`: the yearly record holds these changes too, and moves to the source that takes this one's place.
-async function archiveSourceSnapshots238(userId,sourceId,provider,env,settled=false){
+async function archiveSourceSnapshots238(userId,sourceId,provider,env,settled=null){
  if(!userId||!sourceId||!env?.DB)return;
  try{
   const live=(await env.DB.prepare('SELECT id,recorded_at,fingerprint,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 40').bind(sourceId).all()).results||[];
@@ -277,7 +277,7 @@ async function archiveSourceSnapshots238(userId,sourceId,provider,env,settled=fa
     fingerprint:String(r.fingerprint||''),
     provider:String(sum.provider||provider||''),
     archived:true,
-    sourceId,account,removedAt,...(settled?{settled}:{}),
+    sourceId,account,removedAt,...(settled?.has(annualSnapshotYear(r))?{settled:true}:{}),
     summary:{...sum,provider:sum.provider||provider||'',archived:true},
     changeCount:Array.isArray(chs)?chs.length:0,
     changes:Array.isArray(chs)?chs:[]
@@ -338,10 +338,16 @@ async function readUserUnifiedSnapshots238(userId,env,includeChanges=false){
  items.sort((a,b)=>(b.time-a.time)||(b.id-a.id));
  return items;
 }
-async function source79Snapshot(sourceId,payload,env){
+// `quiet`: the scores came out of files that date them, or went away with one. That is no progress of this day, only what
+// the next record is compared with.
+async function source79Snapshot(sourceId,payload,env,quiet=false){
  const source=await env.DB.prepare('SELECT user_id,provider,preferences FROM sources WHERE id=?').bind(sourceId).first();if(!source)return;
  const preferences=sourcePreferenceData(source),records=source79Compact(payload),summary=await source79Summary(payload,preferences,env,source.provider),fingerprint=await hash(JSON.stringify({records,summary})),last=await env.DB.prepare('SELECT id,fingerprint,records,summary FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 1').bind(sourceId).first();
  if(last?.fingerprint===fingerprint)return;
+ if(last&&quiet){
+  await env.DB.prepare('UPDATE source_snapshots SET fingerprint=?,records=? WHERE id=?').bind(fingerprint,JSON.stringify(records),last.id).run();
+  return;
+ }
  const changes=last?source79Changes(JSON.parse(last.records||'[]'),records):[];
  const ops=[
   env.DB.prepare('INSERT INTO source_snapshots(source_id,recorded_at,fingerprint,summary,changes,records) VALUES(?,?,?,?,?,?)').bind(sourceId,Date.now(),fingerprint,JSON.stringify({...summary,provider:source.provider,baseline:!last}),JSON.stringify(changes),JSON.stringify(records))
@@ -365,10 +371,10 @@ async function source79Snapshot(sourceId,payload,env){
   }).catch(()=>{});
  }
 }
-async function source79Success(sourceId,payload,env){
+async function source79Success(sourceId,payload,env,quiet=false){
  await env.DB.prepare("INSERT INTO source_health(source_id,status,attempted_at,succeeded_at) VALUES(?,'ready',?,?) ON CONFLICT(source_id) DO UPDATE SET status='ready',attempted_at=excluded.attempted_at,succeeded_at=excluded.succeeded_at,error_code=NULL,error_message=NULL").bind(sourceId,Date.now(),Date.now()).run();
  // A failed optional history write must never undo a successful score synchronization.
- try{await source79Snapshot(sourceId,payload,env);}catch{console.warn('growth79.snapshot_failed');}
+ try{await source79Snapshot(sourceId,payload,env,quiet);}catch{console.warn('growth79.snapshot_failed');}
 }
 async function source79Failure(sourceId,error,env){
  // Never clobber healthy status with transient SOURCE_BUSY from concurrent/double-click syncs.
@@ -384,6 +390,7 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
  try{
   if(source.mode==='fish-oauth'){
    const payload=await fishOAuthSync(source.id,user,env,ctx,cnNow);
+   await resumeKeptPlaysOf(env,source,user.id);
    const runSnap=()=>source79Snapshot(source.id,payload,env).catch(()=>{console.warn('growth79.snapshot_failed');});
    if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(runSnap());
    else await runSnap();
@@ -432,8 +439,7 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
      const playlogRegion=isPrivCard?'jp':(typeof playlogRegionFromSourceMeta==='function'?playlogRegionFromSourceMeta(source.provider,payload.jsonCatalog||payload.meta?.jsonCatalog,payload.meta?.region):'cn');
      await archiveSourcePlaylogs(env,{sourceId:source.id,userId:user.id,provider:source.provider,region:playlogRegion,recents:payload.recents,prevRecents,lastPlayDate:payload.player?.net?.lastPlay||payload.meta?.playerUploadedAt||null,syncTime:syncedNow}).catch(()=>{});
     }
-    // Kept plays that could not be taken over when the account was bound again.
-    if(source.friend_code&&await env.DB.prepare("SELECT 1 FROM play_imports WHERE user_id=? AND kind='kept' AND provider=? AND account=? LIMIT 1").bind(user.id,source.provider,source.friend_code).first().catch(()=>null))await resumeKeptPlays(env,{userId:user.id,sourceId:source.id,provider:source.provider,account:source.friend_code});
+    await resumeKeptPlaysOf(env,source,user.id);
     if(typeof syncSourceToUserCollections==='function'){
      let smBoard=null;try{smBoard=JSON.parse(summaryMeta||'{}')?.earnedBoard||null;}catch{}
      await syncSourceToUserCollections(env,user.id,source,payload,{earnedBoard:smBoard,now:syncedNow}).catch(()=>{});
@@ -795,6 +801,10 @@ async function source79Growth(request,env,url,sourceId){
   const day=growthUtc8DayKey(hit.time);
   const sameDayCount=allItems.filter(it=>it.provider===hit.provider&&(it.summary?.region||'cn')===(hit.summary?.region||'cn')&&growthUtc8DayKey(it.time)===day).length;
   return {snapshot:{id:hit.id,time:hit.time,day,sameDayCount,...hit.summary,provider:hit.provider},previous:prevHit?prevHit.summary:null,changes,total:Math.max(changes.length,Number(hit.changeCount)||0),day,sameDayCount};
+ }
+ if(kind==='annual-plays'){
+  const ids=(url.searchParams.get('sources')||'').split(',').slice(0,8),own=(await env.DB.prepare("SELECT id,provider,mode,json_extract(preferences,'$._server') server,json_extract(summary_meta,'$.jsonCatalog') jsonCatalog FROM sources WHERE user_id=? AND provider!='manual' AND id IN (SELECT value FROM json_each(?)) ORDER BY id").bind(user.id,JSON.stringify(ids)).all()).results||[];
+  return annualPlays(env,user.id,own,annual231Year(url.searchParams.get('year')));
  }
  if(kind==='annual')return annualSourceView(env,source,annual231Year(url.searchParams.get('year')));
  if(source.provider!=='lxns'||source.mode==='developer')throw new AppError('这项历史需要绑定本人的落雪完整成绩',400,'LXNS_HISTORY_SOURCE');

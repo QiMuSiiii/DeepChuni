@@ -557,12 +557,35 @@ async function annualSourceTrim(env,sourceId){
 }
 // Everything that is left goes into the record: the source is about to be removed.
 async function annualSourceSettle(env,sourceId){
- const rows=(await env.DB.prepare('SELECT id,recorded_at,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id').bind(sourceId).all()).results||[],ops=[];
+ const rows=(await env.DB.prepare('SELECT id,recorded_at,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id').bind(sourceId).all()).results||[],ops=[],years=new Set();
  for(const year of new Set(rows.map(annualSnapshotYear))){
   const held=await annualSourceHeld(env,sourceId,year),spec=JSON.stringify(annualSourceFold(held.rec,rows,year,held.follows));
-  if(spec.length<=15e5)ops.push(annual231Put(env,held.key,held.spec,spec));
+  if(spec.length>15e5)continue;
+  years.add(year);ops.push(annual231Put(env,held.key,held.spec,spec));
  }
- return ops;
+ return {ops,years};
+}
+// Two records of one account and year, the source having been removed and bound again in between.
+function annualSourceJoin(a,b){
+ if(a.last>b.last)[a,b]=[b,a];
+ const rating=a.region===b.region?{...a.rating}:{},scores={...a.scores};
+ for(const [month,value] of Object.entries(b.rating))rating[month]=Math.max(value,rating[month]||0);
+ for(const [chart,steps] of Object.entries(b.scores))scores[chart]=scores[chart]?[...scores[chart],...steps.slice(2)]:steps;
+ return {...b,since:Math.min(a.since,b.since),syncs:a.syncs+b.syncs,rating,scores};
+}
+// The records of removed sources continue in the one that took their place. `puts` must all succeed before `drops`.
+async function annualSourceMove(env,from,to){
+ const puts=[],drops=[],keys=[...from,to].flatMap(id=>annualKeys(ANNUAL_SOURCE_PREFIX,id));
+ const held=new Map(((await env.DB.prepare('SELECT qq_id,spec FROM qq_bot_contexts149 WHERE qq_id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(keys)).all()).results||[]).map(r=>[r.qq_id,r.spec]));
+ for(const id of from)annualKeys(ANNUAL_SOURCE_PREFIX,id).forEach((key,i)=>{
+  const target=annualKeys(ANNUAL_SOURCE_PREFIX,to)[i],old=held.get(key),now=held.get(target)??null;
+  if(!old)return;
+  const spec=now?JSON.stringify(annualSourceJoin(JSON.parse(old),JSON.parse(now))):old;
+  if(spec.length>15e5)return;
+  held.set(target,spec);puts.push(annual231Put(env,target,now,spec));
+  drops.push(env.DB.prepare('DELETE FROM qq_bot_contexts149 WHERE qq_id=?').bind(key));
+ });
+ return {puts,drops};
 }
 // The records of one source, or of an account together with all of its sources. Runs before those rows are deleted.
 const annualKeys=(prefix,id)=>{const keys=[];for(let y=2024;y<=annual231BjParts().year;y++)keys.push(prefix+y+':'+id);return keys;};
@@ -584,20 +607,18 @@ async function annualSourceOlder(env,source,year,since){
  return {since:start,opGain:(Number(mile.syncStats?.totalOpGain100)||0)/100,rating:annualHundredths(mile.rtM),gains:counts.manual>0?[]:(mile.bigPush||[]).map(([id,diff,before,after])=>[id,diff,before,after])};
 }
 const annualHundredths=months=>Object.fromEntries(Object.entries(months||{}).map(([m,v])=>[Number(m),v/100]));
+// How often each chart was played that year. Plays that several of the sources report count once.
+async function annualPlays(env,userId,sources,year){
+ const start=Date.UTC(year,0,1)-288e5,end=Date.UTC(year+1,0,1)-288e5,counts=new Map(),scope=historyScope(sources,await historyReadImports(env,userId));
+ await ensurePlaylogsSchema(env);
+ const sync=await historySyncRows(env,'user_id=? AND source_id IN (SELECT value FROM json_each(?)) AND played_at_ms>=? AND played_at_ms<?',[userId,JSON.stringify(sources.map(s=>s.id)),start,end]);
+ const {total}=await historyMerge(env,scope,sync,{start,end,visit(id,lv){const key=id+':'+lv;if(!counts.has(key))counts.set(key,[id,lv,0]);counts.get(key)[2]++;}});
+ return {plays:[...counts.values()].sort((a,b)=>b[2]-a[2]||a[0]-b[0]||a[1]-b[1]).slice(0,60),playTotal:total,imported:scope.files.length>0};
+}
 async function annualSourceView(env,source,year){
  const rec=await annualSourceRecord(env,source.id,year),older=await annualSourceOlder(env,source,year,rec?.since??Infinity);
- const start=Date.UTC(year,0,1)-288e5,end=Date.UTC(year+1,0,1)-288e5,counts=new Map();
- const scope=historyScope([source],await historyReadImports(env,source.user_id));
- await ensurePlaylogsSchema(env);
- const sync=await historySyncRows(env,'user_id=? AND source_id=? AND played_at_ms>=? AND played_at_ms<?',
-  [source.user_id,source.id,start,end]);
- const {total:playTotal}=await historyMerge(env,scope,sync,{start,end,visit(id,lv){
-  const key=id+':'+lv;
-  if(!counts.has(key))counts.set(key,[id,lv,0]);
-  counts.get(key)[2]++;
- }});
- const plays=[...counts.values()].sort((a,b)=>b[2]-a[2]||a[0]-b[0]||a[1]-b[1]).slice(0,60);
- return {kind:'annual',year,older,plays,playTotal,imported:scope.files.length>0,record:rec&&{since:rec.since,until:rec.until,syncs:rec.syncs,region:rec.region,rating:annualHundredths(rec.rating),
+ const {plays,playTotal,imported}=await annualPlays(env,source.user_id,[source],year);
+ return {kind:'annual',year,older,plays,playTotal,imported,record:rec&&{since:rec.since,until:rec.until,syncs:rec.syncs,region:rec.region,rating:annualHundredths(rec.rating),
   scores:Object.entries(rec.scores).map(([key,[score,mark,...later]])=>{
    const steps=[];for(let i=0;i<later.length;i+=3)steps.push([later[i],later[i+1],ANNUAL_MARKS[later[i+2]]]);
    return [...key.split(':').map(Number),score,ANNUAL_MARKS[mark],steps];

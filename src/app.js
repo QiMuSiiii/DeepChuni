@@ -628,7 +628,7 @@ function recordsLxnsScoreCSVRows(scoreList=list,payload=current){
  return (scoreList||[]).filter(r=>r.played&&Number.isInteger(r.score)).map(r=>{
   const src=srcByKey.get(r.id+':'+r.level_index)||{},scoreChanged=Number.isInteger(src.score)&&src.score!==r.score;
   const storedRating=src.rating==null||src.rating===''?NaN:Number(src.rating),storedOp=src.over_power==null||src.over_power===''?NaN:Number(src.over_power);
-  return {id:r.id,song_name:r.title||src.song_name||'',level:r.level||src.level||'',level_index:r.level_index,score:r.score,rating:!scoreChanged&&Number.isFinite(storedRating)?storedRating:r.rating,over_power:!scoreChanged&&Number.isFinite(storedOp)?storedOp:r.op,clear:r.clear||src.clear,full_combo:r.full_combo,full_chain:r.full_chain,rank:rankOf(r),upload_time:src.upload_time||r.upload_time||fallbackUpload,play_time:r.play_time||src.play_time||''};
+  return {id:r.id,song_name:r.title||src.song_name||'',level:r.level||src.level||'',level_index:r.level_index,score:r.score,rating:!scoreChanged&&Number.isFinite(storedRating)?storedRating:r.rating,over_power:!scoreChanged&&Number.isFinite(storedOp)?storedOp:r.op,clear:r.clear||src.clear,full_combo:r.full_combo,full_chain:r.full_chain,rank:rankOf(r),upload_time:src.upload_time||r.upload_time||fallbackUpload,play_time:r.play_time||src.play_time||'',...(r.manual||r.corrected||src.entered?{manual:true}:{})};
  });
 }
 function exportCSV(){

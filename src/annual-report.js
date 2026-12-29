@@ -250,13 +250,20 @@ function boundSources(){
  const own=s=>String(s.id)===String(current?.sourceId);
  return [...cloudSources.filter(own),...cloudSources.filter(s=>!own(s))];
 }
-// How often each chart was played this year, once a file tells. Sources of one server report the same plays; those of another add to them.
+// How often each chart was played this year, once a file tells. The server counts what the sources of one server have in
+// common once; until it did, the highest count of them is shown. Another server adds to them.
+const playsKey=ids=>'plays:'+[...ids].sort();
 function yearPlaysOf(chosen,saved){
  const total=new Map(),servers=new Map();
  if(!chosen.some(s=>saved[s.id]?.imported))return total;
  for(const s of chosen){
-  const server=s.source.server||s.id,most=servers.get(server)||new Map();servers.set(server,most);
-  for(const [id,level,n] of saved[s.id]?.plays||[])most.set(id+':'+level,Math.max(n,most.get(id+':'+level)||0));
+  const server=s.source.server||s.id;
+  (servers.get(server)||servers.set(server,[]).get(server)).push(s.id);
+ }
+ for(const [server,ids] of servers){
+  const most=new Map(),together=saved[playsKey(ids)];
+  for(const [id,level,n] of together||ids.flatMap(id=>saved[id]?.plays||[]))most.set(id+':'+level,Math.max(n,most.get(id+':'+level)||0));
+  servers.set(server,most);
  }
  for(const most of servers.values())for(const [chart,n] of most)total.set(chart,(total.get(chart)||0)+n);
  return total;
@@ -540,6 +547,8 @@ async function refresh(again=false){
  const growthURL=(s,query)=>'/api/sources/'+encodeURIComponent(s.id)+'/growth?'+query;
  const jobs=[read('summary',YEAR+' 年记录','/api/annual/summary?year='+YEAR,d=>d?.hasData&&(d.year==null||String(d.year)===YEAR)?d.summary:null),
   ...sources.filter(s=>s.id!=='manual').map(s=>read(s.id,YEAR+' 年记录',growthURL(s,'kind=annual&year='+YEAR),d=>({record:d?.record||null,older:d?.older||null,plays:d?.plays||null,imported:!!d?.imported})))];
+ const groups=Map.groupBy?.(chosen.filter(s=>s.id!=='manual'&&s.source.server),s=>s.source.server)||new Map();
+ for(const own of groups.values())if(own.length>1)jobs.push(read(playsKey(own.map(s=>s.id)),YEAR+' 年记录',growthURL(own[0],'kind=annual-plays&year='+YEAR+'&sources='+own.map(s=>encodeURIComponent(s.id))),d=>d?.plays||null));
  // 中二节奏2026 is over: once its history was read, it does not change any more.
  if(lxns&&!saved['history:'+lxns.id])jobs.push(read('history:'+lxns.id,'落雪的 Rating 历史',growthURL(lxns,'kind=trend&version=23000'),d=>{
   const points=(Array.isArray(d?.data)?d.data:d?.data?.trend||[]).map(p=>({time:Date.parse(p.date),value:Number(p.rating)})).filter(p=>Number.isFinite(p.time)&&p.value>0).sort((a,b)=>a.time-b.time);
