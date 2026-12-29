@@ -3457,23 +3457,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .source79-lookup-
   border-color: rgba(46, 242, 184, 0.38) !important;
   color: #f0faf8 !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .source79-heatmap > div {
-  background: color-mix(in srgb, #2ef2b8 calc(var(--heat, 0) * 62%), #162032) !important;
-  color: #eef7f6 !important;
-  border-color: rgba(84, 198, 172, 0.20) !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .source79-tabs {
-  background: rgba(12, 16, 24, 0.78) !important;
-  border-color: rgba(84, 198, 172, 0.28) !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .source79-history-row,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .source79-chart figcaption {
-  color: #dcefed !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .source79-chart > div,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .source79-empty {
-  color: #9cb8c4 !important;
-}
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .source79-error,
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .err,
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .oauth-status93 {

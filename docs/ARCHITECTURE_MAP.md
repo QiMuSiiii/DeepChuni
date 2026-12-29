@@ -58,7 +58,7 @@ deploy/cloudflare/           deploy/standalone/
    - `encyclopedia`：乐曲情报与称号百科（`src/encyclopedia158.js`）
    - `stories`：CHUNITHM 角色故事归档（`src/story-archive139.js`）
    - `ch143`：22 代定数变迁可视化（`src/constant-history143.js`）
-   - `insights198`：今日出勤战报、理想 B50 模拟器与谱面座学工坊（`src/insights198.js`）
+   - `insights198`：成长记录（`src/growth-records.js`）、同步明细与战报图、劲敌对比（`src/insights198.js`）
 
 ---
 
@@ -76,7 +76,7 @@ deploy/cloudflare/           deploy/standalone/
 - `src/page.html`：经典 8 标签单页应用骨架（个人主页 / 乐曲成绩 / 分类 OP / 收藏品进度 / 统计数据 / 计算器 / 排行榜 / 小游戏）
 - `src/theme-controller.js` / `src/theme-boot181.js` / `src/clean-ui174.js`：11 套官方主题与单骨架极简皮肤切换
 - `src/share-export.js` / `src/level-export99.js` / `src/qqbot-render150.js` / `src/profile-card-maker.js`：B50、拟合 B50、竖版社交 B50、OP 进度图、分数列表、定数表、名片卡导出
-- `src/community.js` / `src/social100.js` / `src/insights198.js`：站内/站外统计、排行榜、劲敌 1v1 对比、公开展柜与今日出勤战报
+- `src/community.js` / `src/social100.js` / `src/insights198.js`：站内/站外统计、排行榜、劲敌 1v1 对比、公开展柜、同步明细与战报图
 
 ### C. 服务端路由、持久化与外部集成
 - `src/server.js`：主 HTTP Router、Session/Auth、CSP 与缓存响应头、SSR 入口（`/`、`/u/{handle}`、`/qq-bot`）

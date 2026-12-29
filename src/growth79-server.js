@@ -515,48 +515,95 @@ function mergeSnapshotChangesChronological(snapsAsc){
  }
  return merged.sort((a,b)=>((b.after??0)-(b.before??0))-((a.after??0)-(a.before??0))||a.id-b.id||a.level_index-b.level_index);
 }
+// Several syncs of one source and region as one step: what changed between the state before the first and after the last.
+// `indexes` point into `allItems` (newest first) and are in the same order.
+function foldGrowthSnapshots(allItems,indexes){
+ const snapsDesc=indexes.map(i=>allItems[i]),snapsAsc=snapsDesc.slice().reverse(),latest=snapsDesc[0],earliest=snapsAsc[0];
+ const provider=String(latest.provider||''),changes=mergeSnapshotChangesChronological(snapsAsc),prevSnap=earlierSnapshot(allItems,indexes.at(-1));
+ const startFromEarliestBaseline=snapsAsc.length>1&&Boolean(earliest.summary?.baseline)&&(!Array.isArray(earliest.changes)||earliest.changes.length===0);
+ const previous=startFromEarliestBaseline?earliest.summary:(prevSnap?prevSnap.summary:null);
+ const baseline=snapsAsc.length===1&&Boolean(latest.summary?.baseline);
+ return {
+  provider,
+  region:latest.summary?.region||'cn',
+  id:latest.id,
+  time:latest.time,
+  firstTime:earliest.time,
+  syncCount:snapsDesc.length,
+  snapshotIds:snapsDesc.map(s=>s.id),
+  summary:{...latest.summary,provider,baseline},
+  baseline,
+  previous,
+  changes,
+  changeCount:changes.length
+ };
+}
 function buildDailyGrowthGroups(allItems){
- const regionOf=it=>it.summary?.region||'cn';
  const buckets=new Map();
- for(let i=0;i<allItems.length;i++){
-  const it=allItems[i];
-  const day=growthUtc8DayKey(it.time)||`snap-${it.id}`;
-  const provider=String(it.provider||'');
-  const region=regionOf(it);
-  const key=`${day}|${provider}|${region}`;
-  if(!buckets.has(key))buckets.set(key,{day,provider,region,entries:[]});
-  buckets.get(key).entries.push({item:it,idx:i});
+ allItems.forEach((it,i)=>{
+  const day=growthUtc8DayKey(it.time)||`snap-${it.id}`,key=`${day}|${it.provider||''}|${it.summary?.region||'cn'}`;
+  if(!buckets.has(key))buckets.set(key,{day,indexes:[]});
+  buckets.get(key).indexes.push(i);
+ });
+ return [...buckets.values()].map(b=>({day:b.day,...foldGrowthSnapshots(allItems,b.indexes)})).sort((a,b)=>(b.time-a.time)||(b.id-a.id));
+}
+// Every sync from one snapshot to another, in either order. Both ends have to be of the same source type and region.
+function foldGrowthRange(allItems,fromId,toId){
+ const regionOf=it=>it.summary?.region||'cn',ends=[fromId,toId].map(id=>allItems.findIndex(it=>it.id===id));
+ if(ends.includes(-1))throw new AppError('找不到这次同步记录',404);
+ const [a,b]=ends.sort((x,y)=>x-y),head=allItems[a];
+ if(allItems[b].provider!==head.provider||regionOf(allItems[b])!==regionOf(head))throw new AppError('只能合并同一个数据源、同一区服的同步记录');
+ const indexes=[];
+ for(let i=a;i<=b;i++)if(allItems[i].provider===head.provider&&regionOf(allItems[i])===regionOf(head))indexes.push(i);
+ return foldGrowthSnapshots(allItems,indexes);
+}
+function growthRangeParams(url){
+ if(!url.searchParams.has('from')&&!url.searchParams.has('to'))return null;
+ const ids=['from','to'].map(k=>Number(url.searchParams.get(k)));
+ if(ids.some(id=>!Number.isSafeInteger(id)||id<1))throw new AppError('历史记录参数无效');
+ return ids;
+}
+// What the list shows of a sync without its changes: the highest rated charts, lamps gained and charts played for the first time.
+async function growthDigest(items,env){
+ const maps=new Map(),out=new Map();
+ for(const it of items){
+  const region=it.summary?.region||'cn',version=it.summary?.constantVersion||defaultConstantVersion(region),key=region+':'+version;
+  if(!maps.has(key))maps.set(key,await sampleRegionalCharts107(region,version,env).catch(()=>new Map()));
+  const charts=maps.get(key),lamps=[0,0,0];let added=0;
+  const top=[];
+  for(const c of it.changes||[]){
+   if(c.kind==='added')added++;
+   const mark=lampRank108(c.afterMark);if(mark>lampRank108(c.beforeMark)&&mark<=3)lamps[mark-1]++;
+   if(Number.isInteger(c.after)){const constant=charts.get(c.id+':'+c.level_index)?.constant;top.push([c.id,c.level_index,Number.isFinite(constant)?rating(constant,c.after):0]);}
+  }
+  top.sort((a,b)=>b[2]-a[2]||a[0]-b[0]);
+  out.set(it.id,{top:top.slice(0,5).map(([id,level])=>[id,level]),lamps,added});
  }
- const groups=[];
- for(const b of buckets.values()){
-  const snapsDesc=b.entries.map(e=>e.item);
-  const snapsAsc=snapsDesc.slice().reverse();
-  const latest=snapsDesc[0];
-  const earliestEntry=b.entries[b.entries.length-1];
-  const earliest=earliestEntry.item;
-  const changes=mergeSnapshotChangesChronological(snapsAsc);
-  const prevSnap=earlierSnapshot(allItems,earliestEntry.idx);
-  const startFromEarliestBaseline=snapsAsc.length>1&&Boolean(earliest.summary?.baseline)&&(!Array.isArray(earliest.changes)||earliest.changes.length===0);
-  const previous=startFromEarliestBaseline?earliest.summary:(prevSnap?prevSnap.summary:null);
-  const baseline=snapsAsc.length===1&&Boolean(latest.summary?.baseline);
-  groups.push({
-   day:b.day,
-   provider:b.provider,
-   region:b.region,
-   id:latest.id,
-   time:latest.time,
-   firstTime:earliest.time,
-   syncCount:snapsDesc.length,
-   snapshotIds:snapsDesc.map(s=>s.id),
-   summary:{...latest.summary,provider:b.provider,baseline},
-   baseline,
-   previous,
-   changes,
-   changeCount:changes.length
-  });
+ return out;
+}
+// Activity per day (UTC+8) and source type. Plays come from the playlog archive; updates are dated changes of the scores,
+// kept for longer than the snapshots by the annual record.
+async function growthActivity(user,env){
+ const plays={},updates={},add=(into,provider,day,n)=>{if(day&&n>0){const days=into[provider]??={};days[day]=(days[day]||0)+n;}};
+ const sources=(await env.DB.prepare("SELECT id,user_id,provider,mode,synced_at FROM sources WHERE user_id=? AND provider!='manual'").bind(user.id).all()).results||[];
+ for(const s of sources)await ensureSourcePlaylogsBackfilled(env,s,user.id).catch(()=>{});
+ await ensurePlaylogsSchema(env);
+ const rows=(await env.DB.prepare("SELECT provider,date(played_at_ms/1000+28800,'unixepoch') AS day,COUNT(*) AS n FROM source_playlogs WHERE user_id=? AND played_at_ms>0 GROUP BY provider,day").bind(user.id).all()).results||[];
+ for(const r of rows)add(plays,r.provider,r.day,Number(r.n));
+ const year=annual231Year();
+ for(const s of sources)for(const y of [year-1,year]){
+  const rec=await annualSourceRecord(env,s.id,y).catch(()=>null);
+  for(const steps of Object.values(rec?.scores||{}))for(let i=2;i<steps.length;i+=3)add(updates,s.provider,growthUtc8DayKey(steps[i]),1);
  }
- groups.sort((a,b)=>(b.time-a.time)||(b.id-a.id));
- return groups;
+ for(const a of await readUserGrowthArchive238(user.id,env))add(updates,String(a.provider||a.summary?.provider||''),growthUtc8DayKey(a.time),Number(a.changeCount)||0);
+ return {plays,updates};
+}
+async function growthDayPlays(user,env,day,provider){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw new AppError('日期参数无效');
+ const start=Date.parse(day+'T00:00:00+08:00');if(!Number.isFinite(start))throw new AppError('日期参数无效');
+ await ensurePlaylogsSchema(env);
+ const rows=(await env.DB.prepare('SELECT song_id,level_index,song_name,score,full_combo,played_at_ms,time_precision,is_new_record FROM source_playlogs WHERE user_id=? AND provider=? AND played_at_ms>=? AND played_at_ms<? ORDER BY played_at_ms DESC,seq_order DESC,id DESC LIMIT 200').bind(user.id,provider,start,start+864e5).all()).results||[];
+ return {day,plays:rows.map(r=>({id:Number(r.song_id),level_index:Number(r.level_index),title:r.song_name,score:Number(r.score),mark:r.full_combo||null,time:r.time_precision==='estimated'?null:Number(r.played_at_ms),best:Boolean(r.is_new_record)}))};
 }
 function findDailyGrowthGroup(groups,{day='',snapshotId=null,provider='',region=''}={}){
  if(Number.isSafeInteger(snapshotId)&&snapshotId>0){
@@ -579,12 +626,14 @@ function findDailyGrowthGroup(groups,{day='',snapshotId=null,provider='',region=
  }
  return groups[0]||null;
 }
+// Far above what play adds in a few weeks; a first import can hold every chart.
+const GROWTH_REPORT_CHANGES=1000;
 async function source79Growth(request,env,url,sourceId){
  const user=await session(request,env),source=await ownedSource(sourceId,user,env),kind=url.searchParams.get('kind')||'snapshots';
  const groupMode=url.searchParams.get('group')===''||url.searchParams.get('group')==null?(kind==='daily'?'day':''):String(url.searchParams.get('group'));
  if(kind==='snapshots'||kind==='daily'){
   const cursor=Number(url.searchParams.get('before')||Number.MAX_SAFE_INTEGER);if(!Number.isSafeInteger(cursor)||cursor<1)throw new AppError('分页位置无效');
-  const rawLimit=Number(url.searchParams.get('limit')||20),limit=Number.isInteger(rawLimit)&&rawLimit>=1?Math.min(60,rawLimit):20;
+  const rawLimit=Number(url.searchParams.get('limit')||20),limit=Number.isInteger(rawLimit)&&rawLimit>=1?Math.min(200,rawLimit):20,withDigest=url.searchParams.get('digest')==='1';
   if(groupMode==='day'){
    const allItems=await readUserUnifiedSnapshots238(user.id,env,true);
    const groups=buildDailyGrowthGroups(allItems);
@@ -612,10 +661,10 @@ async function source79Growth(request,env,url,sourceId){
     scope:'本站保存的同步快照按自然日（北京时间）合并汇总（跨数据源与解除源后均永久保留）；更早的 OP 历史不会补造。'
    };
   }
-  const allItems=await readUserUnifiedSnapshots238(user.id,env,false);
+  const allItems=await readUserUnifiedSnapshots238(user.id,env,withDigest);
   const filtered=cursor===Number.MAX_SAFE_INTEGER?allItems:allItems.filter(it=>it.time<cursor||it.id<cursor);
-  const slice=filtered.slice(0,limit);
-  return {points:slice.map(it=>({id:it.id,time:it.time,day:growthUtc8DayKey(it.time),...it.summary,provider:it.provider,changeCount:it.changeCount})),nextBefore:filtered.length>limit?slice[slice.length-1].time:null,scope:'本站保存的同步快照（跨数据源与解除源后均永久保留）；更早的 OP 历史不会补造。'};
+  const slice=filtered.slice(0,limit),digest=withDigest?await growthDigest(slice,env):null;
+  return {points:slice.map(it=>({id:it.id,time:it.time,day:growthUtc8DayKey(it.time),...it.summary,provider:it.provider,changeCount:it.changeCount,...digest?.get(it.id)})),nextBefore:filtered.length>limit?slice[slice.length-1].time:null,scope:'本站保存的同步快照（跨数据源与解除源后均永久保留）；更早的 OP 历史不会补造。'};
  }
  if(kind==='changes'){
   const page=Number(url.searchParams.get('page')||1);if(!Number.isSafeInteger(page)||page<1)throw new AppError('历史记录参数无效');
@@ -655,7 +704,16 @@ async function source79Growth(request,env,url,sourceId){
   }
   return {changes:changes.slice((page-1)*20,page*20),total:changes.length,page,time:recordedAt,day:growthUtc8DayKey(recordedAt),baseline:!!summaryObj.baseline};
  }
+ if(kind==='activity'){
+  const day=url.searchParams.get('day');
+  return day==null?growthActivity(user,env):growthDayPlays(user,env,day,String(url.searchParams.get('provider')||''));
+ }
  if(kind==='latest'||kind==='report'){
+  const range=kind==='report'?growthRangeParams(url):null;
+  if(range){
+   const hit=foldGrowthRange(await readUserUnifiedSnapshots238(user.id,env,true),...range);
+   return {snapshot:{id:hit.id,time:hit.time,firstTime:hit.firstTime,syncCount:hit.syncCount,snapshotIds:hit.snapshotIds,...hit.summary},previous:hit.previous,changes:hit.changes.slice(0,GROWTH_REPORT_CHANGES),total:hit.changes.length,truncated:hit.changes.length>GROWTH_REPORT_CHANGES,firstTime:hit.firstTime,syncCount:hit.syncCount,snapshotIds:hit.snapshotIds};
+  }
   // Latest or any specific historical snapshot (or UTC+8 daily aggregation) as the authoritative source for Growth/Attendance report.
   if(groupMode==='day'){
    const rawDay=String(url.searchParams.get('day')||'').trim();
