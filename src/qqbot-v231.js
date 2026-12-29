@@ -582,30 +582,41 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  }
  // Without a source the score is kept like one entered on the website, and counts once a server is bound.
  const loose=!source||source.provider==='manual';
- if(loose)source={id:'',provider:'manual',payload:'{}',preferences:JSON.stringify({_scoreOverrides:Object.fromEntries((await manualScoresFor(user,env)).filter(r=>!r.server).map(r=>[r.id+':'+r.level_index,r]))})};
+ if(loose){
+  // Those from before that were held where the website does not look.
+  const {results:old}=await env.DB.prepare("SELECT id,preferences FROM sources WHERE user_id=? AND provider='manual' AND json_type(preferences,'$._scoreOverrides')='object'").bind(user.id).all();
+  for(const row of old)await env.DB.batch([...await manualScoresOfSource(user,row,env),env.DB.prepare("UPDATE sources SET preferences=json_remove(preferences,'$._scoreOverrides') WHERE id=? AND user_id=? AND preferences=?").bind(row.id,user.id,row.preferences)]);
+  source={id:'',provider:'manual',payload:'{}',preferences:'{}'};
+ }
+ const [chartId,chartLevel]=[Number(song.id),dIdx],enteredHere=async()=>(await manualScoresFor(user,env)).filter(r=>r.id===chartId&&r.level_index===chartLevel);
  // One chart at a time, so that two messages at once do not undo each other.
- const keepScore=(key,record)=>{
-  if(loose){const [id,level_index]=key.split(':').map(Number);return saveManualScores(user,{[key]:record&&{...record,id,level_index,manual:true}},env);}
+ const keepScore=async(key,record)=>{
+  if(loose){await saveManualScores(user,{[key]:{...record,id:chartId,level_index:chartLevel,manual:true,bot:true}},env);return true;}
   const at='$._scoreOverrides."'+key+'"',held="COALESCE(NULLIF(preferences,''),'{}')",rev=`'$._scoreRevision',COALESCE(json_extract(${held},'$._scoreRevision'),0)+1`;
-  return record
-   ?env.DB.prepare(`UPDATE sources SET preferences=json_set(CASE WHEN json_type(${held},'$._scoreOverrides')='object' THEN preferences ELSE json_set(${held},'$._scoreOverrides',json('{}')) END,?,json(?),${rev}) WHERE id=? AND user_id=?`).bind(at,JSON.stringify(record),source.id,user.id).run()
-   :env.DB.prepare(`UPDATE sources SET preferences=json_set(json_remove(${held},?),${rev}) WHERE id=? AND user_id=?`).bind(at,source.id,user.id).run();
+  const done=await (record
+   ?env.DB.prepare(`UPDATE sources SET preferences=json_set(CASE WHEN json_type(${held},'$._scoreOverrides')='object' THEN preferences ELSE json_set(${held},'$._scoreOverrides',json('{}')) END,?,json(?),${rev}) WHERE id=? AND user_id=?`).bind(at,JSON.stringify(record),source.id,user.id)
+   :env.DB.prepare(`UPDATE sources SET preferences=json_set(json_remove(${held},?),${rev}) WHERE id=? AND user_id=?`).bind(at,source.id,user.id)).run();
+  return done.meta.changes>0;
  };
+ const GONE='⚠️ 数据源刚刚有变化，这次没有保存，请重新发送。';
 
  const rawPayload=(()=>{try{return JSON.parse(source.payload||'{}');}catch{return {};}})();
  const pref=sourcePreferenceData(source);
  const prevOvs={...(pref._scoreOverrides||{})};
  const key=`${song.id}:${dIdx}`;
+ if(loose)for(const r of await manualScoresFor(user,env))if(!r.server)prevOvs[r.id+':'+r.level_index]=r;
 
  const baseScores=Array.isArray(rawPayload.scores)?rawPayload.scores:[];
  const mergedBefore=applyScoreOverrides(baseScores,prevOvs);
  const existing=mergedBefore.find(r=>Number(r.id)===Number(song.id)&&Number(r.level_index)===dIdx)||null;
 
  if(isUndo){
-  if(!Object.prototype.hasOwnProperty.call(prevOvs,key)){
-   return `「${song.title}」[${QQ132_DIFFS[dIdx]}] 当前没有本地手动传分覆盖记录。`;
-  }
-  await keepScore(key,null);
+  const own=!loose&&Object.hasOwn(prevOvs,key);
+  if(own&&!await keepScore(key,null))return GONE;
+  // Or it was sent while another source, or none, was bound.
+  const server=loose?'':sourceServer({...source,jsonCatalog:rawPayload.jsonCatalog||rawPayload.meta?.jsonCatalog})||'',moved=(await enteredHere()).filter(r=>r.bot&&(loose||['',server].includes(r.server||'')));
+  if(!own&&!moved.length)return `「${song.title}」[${QQ132_DIFFS[dIdx]}] 当前没有本地手动传分覆盖记录。`;
+  if(moved.length)await saveManualScores(user,Object.fromEntries(moved.map(r=>[manualKey(chartId,chartLevel,r.server),null])),env);
   const baseRow=baseScores.find(r=>Number(r.id)===Number(song.id)&&Number(r.level_index)===dIdx)||null;
   return baseRow
    ?`↩️ 已撤销「${song.title}」[${QQ132_DIFFS[dIdx]}] 的本地传分覆盖，已还原为同步成绩：${Number(baseRow.score).toLocaleString()} ${qq231FmtLampFch(baseRow.score,baseRow.full_combo,baseRow.full_chain)}`
@@ -635,7 +646,7 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
 
  const server=sourceServer({...source,jsonCatalog:rawPayload.jsonCatalog||rawPayload.meta?.jsonCatalog});
  const nextOvs={...prevOvs,[key]:{...validated,...server?{server}:{}}};
- await keepScore(key,nextOvs[key]);
+ if(!await keepScore(key,nextOvs[key]))return GONE;
 
  // Recompute single-chart RT & B50 delta
  const chartConst=Number(chartObj.level_value??chartObj.constant);

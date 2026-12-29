@@ -325,7 +325,7 @@ async function savePlayImport(request,env){
   }
  }
  const doc=shiftPlayHistory(raw,shift),label=b.fileName.replace(/\p{Cc}/gu,'').slice(0,120);
- const entry={id,userId,server,kind:'file',provider:doc.format,sourceId,label,shift,shiftMatched,doc,same,sourceIds:all.map(s=>s.id),
+ const entry={id,userId,server,kind:'file',provider:doc.format,sourceId,label,shift,shiftMatched,doc,same,sourceIds:all.map(s=>s.id),placed:sourceId&&sourceServer(all.find(s=>s.id===sourceId))||'',
   createdAt:Math.max(Date.now(),(same?.created_at||0)+1)};
  const truncated=b.fileName.length-label.length;
  if(dryRun){

@@ -14,9 +14,10 @@ const qq=async text=>{const stamp=String(Math.floor(Date.now()/1000)),body=JSON.
  await worker.fetch(new Request('https://test.local/api/qq-bot/webhook',{method:'POST',body,headers:{'X-Bot-Appid':'12345678','X-Signature-Timestamp':stamp,'X-Signature-Ed25519':sign(null,Buffer.from(stamp+body),pk).toString('hex')}}),env,{waitUntil:p=>tasks.push(p)});while(tasks.length)await tasks.shift();return replies.slice(at).join(' / ');};
 await qq('状态').catch(()=>{});await link();
 const list=async()=>(await call('/api/manual-scores','GET',null,cookie)).data.scores.map(r=>[r.id,r.level_index,r.server||'',r.score].join(':')).sort();
-const cat=(await call('/api/catalog/query?region=cn&constantVersion=25000')).data.songs.filter(s=>s.difficulties.some(d=>d.difficulty===3)).slice(0,30);
+const cat=(await call('/api/catalog/query?region=cn&constantVersion=25000')).data.songs.filter(s=>s.difficulties.some(d=>d.difficulty===3)).slice(0,31);
 const say=(s,score)=>qq(`传分 ${s.id} MAS ${score}`);
 await say(cat[0],1001000);ok('listed without a source',(await list()).join()===`${cat[0].id}:3::1001000`,await list());
+{const said=await say(cat[1],1005000),b50=said.match(/B50：([\d.]+)/);ok('the total counts those before',Number(b50?.[1])>0,said);await qq(`撤销传分 ${cat[1].id} MAS`);}
 await qq(`撤销传分 ${cat[0].id} MAS`);ok('taken back',!(await list()).length,await list());
 const bind=async(code='c1',provider='fish')=>{const id=randomUUID();await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,synced_at) VALUES(?,?,?,?,?,'{}',?,'{}',?)").bind(id,uid,provider,provider,code,JSON.stringify({player:{name:'x'},scores:[{id:cat[5].id,level_index:3,score:900000}],recents:[],meta:{}}),Date.now()-9000).run();return id;};
 let id=await bind();
@@ -26,7 +27,37 @@ l=await list();const del=await call('/api/sources/'+id,'DELETE',null,cookie);ok(
 id=await bind();ok('not twice once bound again',JSON.stringify(await list())===JSON.stringify(l),await list());
 await call(`/api/manual-scores/${cat[1].id}/3?server=cn`,'DELETE',null,cookie);ok('deleted on the website',(await list()).length===28);
 await say(cat[1],1004000);ok('sent again after that',(await list()).includes(`${cat[1].id}:3:cn:1004000`),await list());
-await call(`/api/manual-scores/${cat[1].id}/3?server=cn`,'DELETE',null,cookie);await call('/api/sources/'+id,'DELETE',null,cookie);ok('what was deleted does not come back',!(await list()).some(x=>x.startsWith(cat[1].id+':')),await list());
-id=await bind();await say(cat[0],1005000);await call('/api/sources/'+id+'?history=delete','DELETE',null,cookie);ok('deleting everything includes them',!(await list()).some(x=>x.startsWith(cat[0].id+':')),await list());
+const drop=async(query='')=>{const r=await call('/api/sources/'+id+query,'DELETE',null,cookie);ok('source removed',r.status===200,r);ok('source gone',!await DB.prepare('SELECT 1 FROM sources WHERE id=?').bind(id).first());};
+const has=async s=>(await list()).filter(x=>x.startsWith(s.id+':'));
+await call(`/api/manual-scores/${cat[1].id}/3?server=cn`,'DELETE',null,cookie);await drop();ok('what was deleted does not come back',!(await has(cat[1])).length,await list());
+// Deleted or changed on the website while the source is being removed: what is newer stays.
+id=await bind();await say(cat[1],1006000);await say(cat[2],1006000);
+{const batch=DB.batch.bind(DB);let raced=false;DB.batch=async ops=>{
+  if(!raced){raced=true;const later=Date.now()+60000,put=(s,r)=>DB.prepare("UPDATE sources SET payload=json_set(payload,?,json(?)) WHERE user_id=? AND provider='manual' AND friend_code='manual'").bind(`$.records."${s.id}:3:cn"`,JSON.stringify(r),uid).run();
+   await put(cat[1],{deleted:true,updated_at:later});await put(cat[2],{id:cat[2].id,level_index:3,score:999000,server:'cn',manual:true,updated_at:later});}
+  return batch(ops);};
+ try{await drop();}finally{DB.batch=batch;}ok('raced',raced);}
+ok('a newer deletion wins',!(await has(cat[1])).length,await list());ok('a newer score wins',(await has(cat[2])).join()===`${cat[2].id}:3:cn:999000`,await list());
+// Taken back after its source went, and once another one is bound.
+id=await bind();await say(cat[0],1005000);await drop();ok('kept',(await has(cat[0])).length===1,await list());
+id=await bind();const back=await qq(`撤销传分 ${cat[0].id} MAS`);ok('taken back once bound again',!(await has(cat[0])).length,back);
+id&&await say(cat[0],1005000);await drop();await qq(`撤销传分 ${cat[0].id} MAS`);ok('taken back without a source',!(await has(cat[0])).length,await list());
+// Entered on the website: not the bot's to take back.
+const typed=await call('/api/manual-scores','POST',{id:cat[0].id,level_index:3,score:1001000},cookie);ok('entered',typed.status===200,typed);
+await qq(`撤销传分 ${cat[0].id} MAS`);ok('what the website entered stays',(await has(cat[0])).length===1,await list());
+await call(`/api/manual-scores/${cat[0].id}/3`,'DELETE',null,cookie);
+// Held by earlier versions where only the bot looked.
+await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,synced_at) VALUES(?,?,'manual','manual','','{}','{\"scores\":[]}',?,1)").bind(randomUUID(),uid,JSON.stringify({_scoreOverrides:{[cat[30].id+':3']:{score:1002000,updatedAt:Date.now()}}})).run();
+await say(cat[3],1009000);ok('old ones are listed',(await has(cat[30])).join()===`${cat[30].id}:3::1002000`,await list());
+await qq(`撤销传分 ${cat[30].id} MAS`);ok('old ones can be taken back',!(await has(cat[30])).length,await list());
+const held=await DB.prepare("SELECT count(*) n FROM sources WHERE user_id=? AND provider='manual' AND json_type(preferences,'$._scoreOverrides') IS NOT NULL").bind(uid).first();ok('and are held in one place',held.n===0,held);
+// The source goes while a score is on its way: say so.
+id=await bind();{const prepare=DB.prepare.bind(DB);DB.prepare=sql=>{if(sql.includes('json_set(CASE WHEN json_type')){DB.prepare=prepare;const real=prepare(sql);return {bind:(...v)=>({run:async()=>{await prepare('DELETE FROM sources WHERE id=?').bind(id).run();return real.bind(...v).run();}})};}return prepare(sql);};
+ let said;try{said=await say(cat[0],1005000);}finally{DB.prepare=prepare;}ok('not reported as kept',said.includes('没有保存'),said);}
+// Taking back a file keeps the scores sent meanwhile.
+const file=await call('/api/import/file','POST',{format:'csv',region:'cn',name:'file',scores:[{id:cat[5].id,level_index:3,score:900000}]},cookie);ok('file bound',file.status===200,file);
+id=file.data.sourceId;await say(cat[0],1005000);const undone=await call('/api/import/file/'+id+'/undo','POST',{revision:file.data.meta.importRevision},cookie);
+ok('file taken back',undone.data.deleted===true,undone);ok('its score stays',(await has(cat[0])).length===1,await list());
+id=await bind();await say(cat[4],1009000);ok('sent',(await has(cat[4])).some(x=>x.endsWith(':1009000')),await list());await drop('?history=delete');ok('deleting everything includes them',!(await has(cat[4])).some(x=>x.endsWith(':1009000')),await list());
 globalThis.fetch=realFetch;DB.close();
 console.log('Passed: scores sent to the bot are kept when their source goes.');

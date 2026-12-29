@@ -711,17 +711,19 @@ async function manualScoresWrite(user,records,env){
   .bind(crypto.randomUUID(),user.id,await seal({mode:'manual'},env),JSON.stringify({records}),now,...keys.flatMap(k=>['$.records."'+k+'"',JSON.stringify(records[k])]));
 }
 // Scores entered through the bot are held with a source. They are the player's own: when the source goes, they join the others.
+// Compared when they are written, as the website may delete or change the same score meanwhile. `bot`: 撤销传分 finds it again.
 async function manualScoresOfSource(user,source,env){
- const held=Object.entries(sourcePreferenceData(source)._scoreOverrides||{}).filter(([,r])=>Number.isInteger(r?.score)&&!r.deleted);if(!held.length)return [];
- const row=await env.DB.prepare("SELECT json_extract(payload,'$.records') records FROM sources WHERE user_id=? AND provider='manual' AND friend_code='manual'").bind(user.id).first();
- const saved=JSON.parse(row?.records||'{}'),time=r=>Number(r?.updated_at||r?.updatedAt||0),moved=[];
- for(const [chart,r] of held){
-  const [id,level_index]=chart.split(':').map(Number),key=manualKey(id,level_index,r.server);
-  if(!saved[key]||time(r)>time(saved[key]))moved.push([key,{...r,id,level_index,manual:true,updated_at:time(r)}]);
+ const moved={},time=v=>`COALESCE(json_extract(${v}.value,'$.updated_at'),json_extract(${v}.value,'$.updatedAt'),0)`;
+ for(const [chart,r] of Object.entries(sourcePreferenceData(source)._scoreOverrides||{})){
+  if(!Number.isInteger(r?.score)||r.deleted)continue;
+  const [id,level_index]=chart.split(':').map(Number);
+  moved[manualKey(id,level_index,r.server)]={...r,id,level_index,manual:true,...r.base===undefined?{bot:true}:{},updated_at:r.updated_at||r.updatedAt||0};
  }
- // D1 takes at most 32 arguments in one call of json_set.
- const writes=[];for(let i=0;i<moved.length;i+=12)writes.push(await manualScoresWrite(user,Object.fromEntries(moved.slice(i,i+12)),env));
- return writes;
+ if(!Object.keys(moved).length)return [];
+ return [await manualScoresWrite(user,{},env),env.DB.prepare(`UPDATE sources SET payload=json_set(payload,'$.records',json((SELECT json_group_object(key,json(value)) FROM (
+  SELECT h.key,h.value FROM json_each(sources.payload,'$.records') h WHERE NOT EXISTS(SELECT 1 FROM json_each(?1) m WHERE m.key=h.key AND ${time('m')}>${time('h')})
+  UNION ALL SELECT m.key,m.value FROM json_each(?1) m WHERE NOT EXISTS(SELECT 1 FROM json_each(sources.payload,'$.records') h WHERE h.key=m.key AND ${time('h')}>=${time('m')})))))
+  WHERE user_id=?2 AND provider='manual' AND friend_code='manual'`).bind(JSON.stringify(moved),user.id)];
 }
 async function manualScoresFor(user,env){
  if(!user)return [];
@@ -1141,8 +1143,8 @@ async function importFileData(request,env,history=null){
  const source=b.sourceId?await ownedSource(String(b.sourceId),user,env):null;
  if(source&&!FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('只能更新文件导入的档案');
  const previous=source?JSON.parse(source.payload):null;
- const placed=history&&source?sourceServer({...source,jsonCatalog:previous.jsonCatalog||previous.meta?.jsonCatalog}):null;
- if(source&&(String(b.expectedRevision||'')!==String(previous.meta?.importRevision||source.synced_at)||placed&&placed!==history.entry.server))throw new AppError('这份档案已发生变化，请重新打开导入预览',409,'IMPORT_CONFLICT');
+ const placed=source?sourceServer({...source,jsonCatalog:previous.jsonCatalog||previous.meta?.jsonCatalog})||'':'';
+ if(source&&(String(b.expectedRevision||'')!==String(previous.meta?.importRevision||source.synced_at)||history&&placed!==history.entry.placed))throw new AppError('这份档案已发生变化，请重新打开导入预览',409,'IMPORT_CONFLICT');
  let boundIds=history?.entry.sourceIds;
  if(!source){boundIds||=(await env.DB.prepare("SELECT id FROM sources WHERE user_id=? AND provider!='manual'").bind(user.id).all()).results.map(r=>r.id);if(boundIds.length>=8)throw new AppError('每个账号最多保存8个数据源，可选择更新已有文件档案');}
  const id=source?.id||crypto.randomUUID(),now=Date.now(),revision=crypto.randomUUID(),name=String(b.name||b.player?.name||'文件导入成绩').trim().slice(0,64)||'文件导入成绩';
@@ -1196,8 +1198,8 @@ async function importFileData(request,env,history=null){
  if(source){
   const nextTag=source.source_tag||defaultTag,nextElig=sourceSampleEligible(provider,provider,payload,nextTag);
   write=env.DB.prepare(`UPDATE sources SET provider=?,mode=?,credentials=?,payload=?,summary_meta=?,sample_eligible=?,synced_at=?${history?',preferences=?':''}
-   WHERE id=? AND user_id=? AND payload=? AND synced_at=?${history?' AND preferences=?':''}`)
-   .bind(provider,provider,credentials,serialized,summaryMeta,nextElig,now,...(history?[initialPreferences]:[]),id,user.id,source.payload,source.synced_at,...(history?[source.preferences]:[]));
+   WHERE id=? AND user_id=? AND payload=? AND synced_at=? AND ${history?'preferences=?':"json_extract(COALESCE(preferences,'{}'),'$._server') IS ?"}`)
+   .bind(provider,provider,credentials,serialized,summaryMeta,nextElig,now,...(history?[initialPreferences]:[]),id,user.id,source.payload,source.synced_at,history?source.preferences:JSON.parse(source.preferences||'{}')._server??null);
  }else{
   const defaultElig=sourceSampleEligible(provider,provider,payload,defaultTag);
   // Written only while the account has the sources this was decided with.
@@ -1250,7 +1252,13 @@ async function undoFileImport(request,env,id,history=null){
  }
  const credentials=await unseal(source.credentials,env),undo=credentials.undo;
  if(!undo||undo.revision!==b.revision||payload.meta?.importRevision!==b.revision)throw new AppError('档案已变化，本次导入无法撤销',409,'IMPORT_CONFLICT');
- if(undo.created){if(typeof archiveSourceSnapshots238==='function')await archiveSourceSnapshots238(user.id,id,source.provider,env);const result=await env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=? AND payload=? AND preferences=?').bind(id,user.id,source.payload,undo.preferences).run();if(!result.meta.changes)throw new AppError('档案已被编辑，不能自动撤销',409,'IMPORT_CONFLICT');await env.DB.prepare('DELETE FROM source_playlogs WHERE source_id=?').bind(id).run().catch(()=>{});const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return {ok:true,deleted:true};}
+ if(undo.created){if(typeof archiveSourceSnapshots238==='function')await archiveSourceSnapshots238(user.id,id,source.provider,env);
+  // Scores sent through the bot are not an edit of the archive, and stay.
+  const edited=text=>{const {_scoreOverrides,_scoreRevision,...rest}=JSON.parse(text||'{}');return JSON.stringify(rest);};
+  if(edited(source.preferences)!==edited(undo.preferences))throw new AppError('档案已被编辑，不能自动撤销',409,'IMPORT_CONFLICT');
+  await ensurePlayHistorySchema(env);
+  await playImportBatch(env,[env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=? AND payload=? AND preferences=?').bind(id,user.id,source.payload,source.preferences),...await manualScoresOfSource(user,source,env)]);
+  await env.DB.prepare('DELETE FROM source_playlogs WHERE source_id=?').bind(id).run().catch(()=>{});const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return {ok:true,deleted:true};}
  let restored;try{restored=JSON.parse(await readFileImportUndo(undo));}catch(error){if(error instanceof AppError)throw error;throw new AppError('撤销记录损坏，请重新导入原成绩文件',409,'IMPORT_UNDO');}restored.meta={...restored.meta,importRevision:crypto.randomUUID()};
  const provider=restored.meta?.provider==='JSON 导入'?'json':'csv';
  const restoredRegion=restored.jsonCatalog||restored.meta?.jsonCatalog||null;
