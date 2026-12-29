@@ -452,7 +452,7 @@ async function keptPlayWrites(env,source,payload,total){
  }
  if(seen!==total)historyConflict();
  // Without plays it is still what finds the yearly record again, when the account is bound anew or deleted.
- if(seen||await env.DB.prepare('SELECT 1 FROM source_snapshots WHERE source_id=? LIMIT 1').bind(source.id).first())await pack(doc);
+ if(seen||!isFileImportProvider(source.provider)&&await env.DB.prepare('SELECT 1 FROM source_snapshots WHERE source_id=? LIMIT 1').bind(source.id).first())await pack(doc);
  return writes;
 }
 
@@ -501,7 +501,8 @@ async function deleteHistorySource(env,user,source,purge,remove=null){
   writes.push(env.DB.prepare('DELETE FROM play_imports WHERE '+matches).bind(...args),
    annualForget(env,[...ids].flatMap(s=>annualKeys(ANNUAL_SOURCE_PREFIX,s))),historyGrowthDelete(env,userId,[...ids]));
  }else{
-  settled=await annualSourceSettle(env,id);
+  // A file cannot be bound again, so nothing would find its yearly record any more.
+  settled=isFileImportProvider(source.provider)?{ops:[annualForgetSource(env,id)],years:null}:await annualSourceSettle(env,id);
   writes.push(...await keptPlayWrites(env,source,payload,n),...settled.ops);
   writes.push(env.DB.prepare("UPDATE play_imports SET source_id=NULL,bests=NULL WHERE user_id=? AND kind='file' AND source_id=? AND server<>''").bind(userId,id));
  }
@@ -627,7 +628,7 @@ async function deletePlayImport(request,env,user,id){
   WHERE user_id=? AND source_id=? AND kind='file' AND id<>? ORDER BY created_at,rowid`).bind(user.id,sid,id).all()).results:[];
  if(meta?.fromImports){
   if(!remaining.length){
-   await deleteHistorySource(env,user,source,false,remove);
+   await deleteHistorySource(env,user,source,true,remove);
    return {...result,sourceDeleted:true};
   }
   await rebuildPlayImportSource(env,source,remaining,remove);
