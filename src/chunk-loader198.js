@@ -377,52 +377,6 @@ function escDt223(v){
  return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
 
-// Keep the touch target wider than the visible grip without widening the dialog.
-let detailScrollObserver223;
-function installDetailGrip223(shell,area){
- if(typeof ResizeObserver==='undefined'||!CSS.supports('selector(:has(*))')||!CSS.supports('scrollbar-width: none'))return;
- const rail=document.createElement('div'),grip=document.createElement('div');
- rail.className='dt223-scroll-rail';
- rail.setAttribute('aria-hidden','true');
- grip.className='dt223-scroll-grip';
- rail.append(grip);
- shell.append(rail);
- let drag=null,travel=0,range=0;
- const position=()=>{
-  if(travel>0)grip.style.transform='translateY('+area.scrollTop*travel/range+'px)';
- };
- const measure=()=>{
-  const h=rail.clientHeight;
-  range=area.scrollHeight-area.clientHeight;
-  const size=h&&range>0?Math.max(32,h*area.clientHeight/area.scrollHeight):0;
-  travel=size?h-size:0;
-  grip.hidden=travel<=0;
-  grip.style.height=size+'px';
-  position();
- };
- detailScrollObserver223?.disconnect();
- detailScrollObserver223=new ResizeObserver(measure);
- for(const el of [rail,area,...area.children])detailScrollObserver223.observe(el);
- area.addEventListener('scroll',position,{passive:true});
- // The grip sits beside the scrollport, so wheel events cannot bubble to it.
- grip.addEventListener('wheel',e=>{
-  if(e.ctrlKey||!e.deltaY)return;
-  e.preventDefault();
-  const unit=e.deltaMode===1?16:e.deltaMode===2?area.clientHeight:1;
-  area.scrollTop+=e.deltaY*unit;
- },{passive:false});
- grip.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary||e.button!==0||travel<=0)return;
-  grip.setPointerCapture(e.pointerId);
-  drag={id:e.pointerId,y:e.clientY,top:area.scrollTop};
-  e.preventDefault();
- });
- grip.addEventListener('pointermove',e=>{
-  if(drag?.id===e.pointerId&&travel>0)area.scrollTop=drag.top+(e.clientY-drag.y)*range/travel;
- });
- grip.addEventListener('lostpointercapture',()=>{drag=null;});
-}
-
 function organizeDetailDialog223(box,r){
  if(!box||!r)return;
  const dlg=document.getElementById('detailDialog');
@@ -756,7 +710,6 @@ function organizeDetailDialog223(box,r){
  bodyArea.addEventListener('scroll',()=>{shell.classList.toggle('is-scrolled',title.getBoundingClientRect().bottom<bodyArea.getBoundingClientRect().top+20);},{passive:true});
  box.innerHTML='';
  box.append(shell);
- installDetailGrip223(shell,bodyArea);
  // Difficulty pills keep their full text. When they don't fit, the row scrolls, fades at the
  // edge that has more, and starts with the current difficulty in view.
  if(diffRecords){
