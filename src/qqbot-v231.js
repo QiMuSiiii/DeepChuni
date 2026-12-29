@@ -584,21 +584,24 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  const loose=!source||source.provider==='manual';
  if(loose){
   // Those from before that were held where the website does not look.
-  const {results:old}=await env.DB.prepare("SELECT id,preferences FROM sources WHERE user_id=? AND provider='manual' AND json_type(preferences,'$._scoreOverrides')='object'").bind(user.id).all();
+  const {results:old}=await env.DB.prepare("SELECT id,provider,preferences FROM sources WHERE user_id=? AND provider='manual' AND json_type(preferences,'$._scoreOverrides')='object'").bind(user.id).all();
   for(const row of old)await env.DB.batch([...await manualScoresOfSource(user,row,env),env.DB.prepare("UPDATE sources SET preferences=json_remove(preferences,'$._scoreOverrides') WHERE id=? AND user_id=? AND preferences=?").bind(row.id,user.id,row.preferences)]);
   source={id:'',provider:'manual',payload:'{}',preferences:'{}'};
  }
- const [chartId,chartLevel]=[Number(song.id),dIdx],enteredHere=async()=>(await manualScoresFor(user,env)).filter(r=>r.id===chartId&&r.level_index===chartLevel);
+ const [chartId,chartLevel]=[Number(song.id),dIdx],enteredHere=async()=>{
+  const row=await env.DB.prepare("SELECT json_extract(payload,'$.records') records FROM sources WHERE user_id=? AND provider='manual' AND friend_code='manual'").bind(user.id).first();
+  return Object.entries(JSON.parse(row?.records||'{}')).filter(([k,r])=>r&&!r.deleted&&k.split(':').slice(0,2).join(':')===chartId+':'+chartLevel).map(([k,r])=>({...r,key:k,server:k.split(':')[2]||''}));
+ };
  // One chart at a time, so that two messages at once do not undo each other.
  const keepScore=async(key,record)=>{
-  if(loose){await saveManualScores(user,{[key]:{...record,id:chartId,level_index:chartLevel,manual:true,bot:true}},env);return true;}
+  if(loose){await saveManualScores(user,{[key]:{...record,id:chartId,level_index:chartLevel,manual:true}},env);return true;}
   const at='$._scoreOverrides."'+key+'"',held="COALESCE(NULLIF(preferences,''),'{}')",rev=`'$._scoreRevision',COALESCE(json_extract(${held},'$._scoreRevision'),0)+1`;
   const done=await (record
    ?env.DB.prepare(`UPDATE sources SET preferences=json_set(CASE WHEN json_type(${held},'$._scoreOverrides')='object' THEN preferences ELSE json_set(${held},'$._scoreOverrides',json('{}')) END,?,json(?),${rev}) WHERE id=? AND user_id=?`).bind(at,JSON.stringify(record),source.id,user.id)
    :env.DB.prepare(`UPDATE sources SET preferences=json_set(json_remove(${held},?),${rev}) WHERE id=? AND user_id=?`).bind(at,source.id,user.id)).run();
   return done.meta.changes>0;
  };
- const GONE='⚠️ 数据源刚刚有变化，这次没有保存，请重新发送。';
+ const GONE='⚠️ 数据源刚刚有变化，这次没有生效，请重新发送。';
 
  const rawPayload=(()=>{try{return JSON.parse(source.payload||'{}');}catch{return {};}})();
  const pref=sourcePreferenceData(source);
@@ -613,10 +616,14 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  if(isUndo){
   const own=!loose&&Object.hasOwn(prevOvs,key);
   if(own&&!await keepScore(key,null))return GONE;
-  // Or it was sent while another source, or none, was bound.
-  const server=loose?'':sourceServer({...source,jsonCatalog:rawPayload.jsonCatalog||rawPayload.meta?.jsonCatalog})||'',moved=(await enteredHere()).filter(r=>r.bot&&(loose||['',server].includes(r.server||'')));
-  if(!own&&!moved.length)return `「${song.title}」[${QQ132_DIFFS[dIdx]}] 当前没有本地手动传分覆盖记录。`;
-  if(moved.length)await saveManualScores(user,Object.fromEntries(moved.map(r=>[manualKey(chartId,chartLevel,r.server),null])),env);
+  // Or it was sent while another source, or none, was bound. Only one is taken back, and only as it was read.
+  const server=loose?'':sourceServer({...source,jsonCatalog:rawPayload.jsonCatalog||rawPayload.meta?.jsonCatalog})||'',mine=(await enteredHere()).filter(r=>r.bot).sort((x,y)=>(y.updated_at||0)-(x.updated_at||0));
+  const moved=loose?mine[0]:mine.find(r=>r.server===server)||(own?null:mine.find(r=>!r.server));
+  if(!own&&!moved)return `「${song.title}」[${QQ132_DIFFS[dIdx]}] 当前没有本地手动传分覆盖记录。`;
+  if(moved){
+   const at='$.records."'+moved.key+'"',gone=await env.DB.prepare("UPDATE sources SET payload=json_set(payload,?1,json(?2)) WHERE user_id=?3 AND provider='manual' AND friend_code='manual' AND json_extract(payload,?1||'.updated_at') IS ?4").bind(at,JSON.stringify({deleted:true,updated_at:Date.now()}),user.id,moved.updated_at??null).run();
+   if(!own&&!gone.meta.changes)return GONE;
+  }
   const baseRow=baseScores.find(r=>Number(r.id)===Number(song.id)&&Number(r.level_index)===dIdx)||null;
   return baseRow
    ?`↩️ 已撤销「${song.title}」[${QQ132_DIFFS[dIdx]}] 的本地传分覆盖，已还原为同步成绩：${Number(baseRow.score).toLocaleString()} ${qq231FmtLampFch(baseRow.score,baseRow.full_combo,baseRow.full_chain)}`
@@ -645,7 +652,7 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  }
 
  const server=sourceServer({...source,jsonCatalog:rawPayload.jsonCatalog||rawPayload.meta?.jsonCatalog});
- const nextOvs={...prevOvs,[key]:{...validated,...server?{server}:{}}};
+ const nextOvs={...prevOvs,[key]:{...validated,bot:true,...server?{server}:{}}};
  if(!await keepScore(key,nextOvs[key]))return GONE;
 
  // Recompute single-chart RT & B50 delta

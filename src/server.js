@@ -711,13 +711,13 @@ async function manualScoresWrite(user,records,env){
   .bind(crypto.randomUUID(),user.id,await seal({mode:'manual'},env),JSON.stringify({records}),now,...keys.flatMap(k=>['$.records."'+k+'"',JSON.stringify(records[k])]));
 }
 // Scores entered through the bot are held with a source. They are the player's own: when the source goes, they join the others.
-// Compared when they are written, as the website may delete or change the same score meanwhile. `bot`: 撤销传分 finds it again.
+// Compared when they are written, as the website may delete or change the same score meanwhile. Those marked `bot` can still be taken back there.
 async function manualScoresOfSource(user,source,env){
  const moved={},time=v=>`COALESCE(json_extract(${v}.value,'$.updated_at'),json_extract(${v}.value,'$.updatedAt'),0)`;
  for(const [chart,r] of Object.entries(sourcePreferenceData(source)._scoreOverrides||{})){
   if(!Number.isInteger(r?.score)||r.deleted)continue;
   const [id,level_index]=chart.split(':').map(Number);
-  moved[manualKey(id,level_index,r.server)]={...r,id,level_index,manual:true,...r.base===undefined?{bot:true}:{},updated_at:r.updated_at||r.updatedAt||0};
+  moved[manualKey(id,level_index,r.server)]={...r,id,level_index,manual:true,...source.provider==='manual'?{bot:true}:{},updated_at:r.updated_at||r.updatedAt||0};
  }
  if(!Object.keys(moved).length)return [];
  return [await manualScoresWrite(user,{},env),env.DB.prepare(`UPDATE sources SET payload=json_set(payload,'$.records',json((SELECT json_group_object(key,json(value)) FROM (
@@ -1254,7 +1254,7 @@ async function undoFileImport(request,env,id,history=null){
  if(!undo||undo.revision!==b.revision||payload.meta?.importRevision!==b.revision)throw new AppError('档案已变化，本次导入无法撤销',409,'IMPORT_CONFLICT');
  if(undo.created){if(typeof archiveSourceSnapshots238==='function')await archiveSourceSnapshots238(user.id,id,source.provider,env);
   // Scores sent through the bot are not an edit of the archive, and stay.
-  const edited=text=>{const {_scoreOverrides,_scoreRevision,...rest}=JSON.parse(text||'{}');return JSON.stringify(rest);};
+  const edited=text=>{const {_scoreOverrides:held={},_scoreRevision,...rest}=JSON.parse(text||'{}');return JSON.stringify([rest,Object.entries(held).filter(([,r])=>!r?.bot)]);};
   if(edited(source.preferences)!==edited(undo.preferences))throw new AppError('档案已被编辑，不能自动撤销',409,'IMPORT_CONFLICT');
   await ensurePlayHistorySchema(env);
   await playImportBatch(env,[env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=? AND payload=? AND preferences=?').bind(id,user.id,source.payload,source.preferences),...await manualScoresOfSource(user,source,env)]);

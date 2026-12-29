@@ -32,6 +32,7 @@ const has=async s=>(await list()).filter(x=>x.startsWith(s.id+':'));
 await call(`/api/manual-scores/${cat[1].id}/3?server=cn`,'DELETE',null,cookie);await drop();ok('what was deleted does not come back',!(await has(cat[1])).length,await list());
 // Deleted or changed on the website while the source is being removed: what is newer stays.
 id=await bind();await say(cat[1],1006000);await say(cat[2],1006000);
+ok('both are held',(await has(cat[1])).some(r=>r.endsWith(':1006000'))&&(await has(cat[2])).some(r=>r.endsWith(':1006000')),await list());
 {const batch=DB.batch.bind(DB);let raced=false;DB.batch=async ops=>{
   if(!raced){raced=true;const later=Date.now()+60000,put=(s,r)=>DB.prepare("UPDATE sources SET payload=json_set(payload,?,json(?)) WHERE user_id=? AND provider='manual' AND friend_code='manual'").bind(`$.records."${s.id}:3:cn"`,JSON.stringify(r),uid).run();
    await put(cat[1],{deleted:true,updated_at:later});await put(cat[2],{id:cat[2].id,level_index:3,score:999000,server:'cn',manual:true,updated_at:later});}
@@ -42,6 +43,13 @@ ok('a newer deletion wins',!(await has(cat[1])).length,await list());ok('a newer
 id=await bind();await say(cat[0],1005000);await drop();ok('kept',(await has(cat[0])).length===1,await list());
 id=await bind();const back=await qq(`撤销传分 ${cat[0].id} MAS`);ok('taken back once bound again',!(await has(cat[0])).length,back);
 id&&await say(cat[0],1005000);await drop();await qq(`撤销传分 ${cat[0].id} MAS`);ok('taken back without a source',!(await has(cat[0])).length,await list());
+// One for each of two servers: only the last one sent is taken back.
+id=await bind();await say(cat[0],1005000);await drop();id=await bind('r1','rinnet');await say(cat[0],1006000);await drop();ok('one for each',(await has(cat[0])).length===2,await list());
+await qq(`撤销传分 ${cat[0].id} MAS`);ok('the other server keeps its own',(await has(cat[0])).join()===`${cat[0].id}:3:cn:1005000`,await list());
+// The website changes it just before it is taken back.
+{const prepare=DB.prepare.bind(DB);let raced=false;DB.prepare=sql=>{if(!sql.includes("||'.updated_at')"))return prepare(sql);const real=prepare(sql);return {bind:(...v)=>({run:async()=>{raced=true;await prepare("UPDATE sources SET payload=json_set(payload,?,json(?)) WHERE user_id=? AND provider='manual' AND friend_code='manual'").bind(`$.records."${cat[0].id}:3:cn"`,JSON.stringify({score:1007000,server:'cn',updated_at:Date.now()+5}),uid).run();return real.bind(...v).run();}})};};
+ let said;try{said=await qq(`撤销传分 ${cat[0].id} MAS`);}finally{DB.prepare=prepare;}ok('changed meanwhile: not taken back',raced&&said.includes('没有生效')&&(await has(cat[0])).join()===`${cat[0].id}:3:cn:1007000`,said);}
+await call(`/api/manual-scores/${cat[0].id}/3?server=cn`,'DELETE',null,cookie);
 // Entered on the website: not the bot's to take back.
 const typed=await call('/api/manual-scores','POST',{id:cat[0].id,level_index:3,score:1001000},cookie);ok('entered',typed.status===200,typed);
 await qq(`撤销传分 ${cat[0].id} MAS`);ok('what the website entered stays',(await has(cat[0])).length===1,await list());
@@ -53,11 +61,15 @@ await qq(`撤销传分 ${cat[30].id} MAS`);ok('old ones can be taken back',!(awa
 const held=await DB.prepare("SELECT count(*) n FROM sources WHERE user_id=? AND provider='manual' AND json_type(preferences,'$._scoreOverrides') IS NOT NULL").bind(uid).first();ok('and are held in one place',held.n===0,held);
 // The source goes while a score is on its way: say so.
 id=await bind();{const prepare=DB.prepare.bind(DB);DB.prepare=sql=>{if(sql.includes('json_set(CASE WHEN json_type')){DB.prepare=prepare;const real=prepare(sql);return {bind:(...v)=>({run:async()=>{await prepare('DELETE FROM sources WHERE id=?').bind(id).run();return real.bind(...v).run();}})};}return prepare(sql);};
- let said;try{said=await say(cat[0],1005000);}finally{DB.prepare=prepare;}ok('not reported as kept',said.includes('没有保存'),said);}
+ let said;try{said=await say(cat[0],1005000);}finally{DB.prepare=prepare;}ok('not reported as kept',said.includes('没有生效'),said);}
 // Taking back a file keeps the scores sent meanwhile.
 const file=await call('/api/import/file','POST',{format:'csv',region:'cn',name:'file',scores:[{id:cat[5].id,level_index:3,score:900000}]},cookie);ok('file bound',file.status===200,file);
 id=file.data.sourceId;await say(cat[0],1005000);const undone=await call('/api/import/file/'+id+'/undo','POST',{revision:file.data.meta.importRevision},cookie);
 ok('file taken back',undone.data.deleted===true,undone);ok('its score stays',(await has(cat[0])).length===1,await list());
+// A correction made on the website is an edit of the archive.
+{const f=await call('/api/import/file','POST',{format:'csv',region:'cn',name:'edited',scores:[{id:cat[6].id,level_index:3,score:900000}]},cookie),fid=f.data.sourceId;
+ await DB.prepare("UPDATE sources SET preferences=json_set(preferences,'$._scoreOverrides',json(?)) WHERE id=?").bind(JSON.stringify({[cat[6].id+':3']:{score:950000,base:900000,updatedAt:1}}),fid).run();
+ const r=await call('/api/import/file/'+fid+'/undo','POST',{revision:f.data.meta.importRevision},cookie);ok('an edited archive is not taken back',r.status===409,r);await DB.prepare('DELETE FROM sources WHERE id=?').bind(fid).run();}
 id=await bind();await say(cat[4],1009000);ok('sent',(await has(cat[4])).some(x=>x.endsWith(':1009000')),await list());await drop('?history=delete');ok('deleting everything includes them',!(await has(cat[4])).some(x=>x.endsWith(':1009000')),await list());
 globalThis.fetch=realFetch;DB.close();
 console.log('Passed: scores sent to the bot are kept when their source goes.');
