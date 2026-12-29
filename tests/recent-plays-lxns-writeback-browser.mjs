@@ -1,3 +1,4 @@
+import {showSources} from './server-view-page.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright';
@@ -319,6 +320,8 @@ async function main() {
         assert.equal(recIdx, delIdx + 1, '最近游玩 must sit immediately to the right of 删除曲目: ' + JSON.stringify(segButtons));
       }
 
+      // The plays of the direct source alone; put together with 落雪 there are more.
+      await showSources(page, [okPush.sourceId]);
       // Click 最近游玩 and verify 3 cards render with BOTH duplicate plays intact!
       await page.click('#recordsTools [data-record-view="recents"]');
       await page.waitForSelector('#cards .scorecard');

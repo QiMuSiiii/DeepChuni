@@ -57,3 +57,10 @@ test('a removed server falls back to one that is left',()=>{
  const prefs=save(fresh(),[L,R],{...api.serverViewState(fresh(),[L,R]),view:'rinnet'});
  assert.equal(pick(prefs,[L]).view,'cn');
 });
+test('entered scores take part in the server they name, and those without one where they always did',()=>{
+ const prefs=save(fresh(),[L,R],api.serverViewState(fresh(),[L,R]));
+ assert.deepEqual(pick(prefs,[L,R],null,'rinnet').sourceIds,['ri','manual']);
+ // Whoever left them out keeps them out, whatever the server they would belong to.
+ const alone={personalSource:{mode:'single',sourceId:'ri',sourceIds:[]}};
+ assert.deepEqual(pick(alone,[L,R]),{view:'rinnet',tabs:['cn','rinnet','all'],mode:'single',sourceId:'ri',sourceIds:[]});
+});

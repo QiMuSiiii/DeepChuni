@@ -51,7 +51,7 @@ async function visitor(name,modes){
  });
  const open=async(done='已读取当前档案')=>{await page.evaluate(()=>window.openAnnualReportDialog());await status(done);return read();};
  const close=()=>page.evaluate(()=>document.querySelector('#annualReportDialog').close());
- const use=async id=>{await page.evaluate(id=>loadCloud(id),id);await page.waitForFunction(id=>current.sourceId===id,id);};
+ const use=async id=>{await showSources(page,[id]);await page.waitForFunction(id=>current.sourceId===id,id);};
  const strategy=async m=>{
   const order=await page.evaluate(()=>[current.sourceId,...cloudSources.map(s=>s.id).filter(id=>id!==current.sourceId)]);
   return showSources(page,m==='single'?order.slice(0,1):order,m==='primary_fill'?m:'best');
@@ -95,6 +95,8 @@ async function strategies(){
   }
  }
  // A plan that includes manual scores keeps the report's growth: manual scores have no history of their own.
+ // This one is lower than the synced score of its chart, so only its taking part shows.
+ await page.evaluate(id=>saveManualScore({id,level_index:3,score:900000,full_combo:null},'cn'),late.lxns[0].chart.id);
  await use(ids.personal);
  await showSources(page,await page.evaluate(()=>[current.sourceId,...cloudSources.map(s=>s.id).filter(id=>id!==current.sourceId),'manual']));
  await page.waitForFunction(n=>document.querySelector('#sqStatPlayed').textContent===String(n),merged('best',late.lxns,late.fish).length);
@@ -195,7 +197,7 @@ async function range(){
  // 管理数据源 opens on top of the report, and the numbers follow what is changed there.
  await page.locator('[data-ar-action="sources"]').click();await page.locator('#siteAccountDialog[open] #accountMergeSection351 button').click();
  await page.locator('#sourcePlanDialog [data-plan-view="all"]').click();await page.locator('#sourcePlanDialog [data-plan-mode="best"]').click();
- await page.locator('#sourcePlanDialog .source-plan-row').filter({hasText:'手动成绩'}).locator('input').uncheck();
+ await page.locator('#sourcePlanDialog .source-plan-row').filter({hasText:'手动成绩'}).locator('input').count().then(n=>assert.equal(n,0,'Without entered scores they are not offered'));
  await page.locator('#sourcePlanDialog [data-plan-save]').click();
  await page.locator('#sourcePlanDialog').waitFor({state:'hidden'});await page.evaluate(()=>chooseServerView('all'));
  assert.ok(await page.locator('#siteAccountDialog').evaluate(d=>d.open));

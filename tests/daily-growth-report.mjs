@@ -308,10 +308,10 @@ try {
 
     // Activity that arrives after the visitor went back to the records stays out of them
     let answer; const held = new Promise(resolve => { answer = resolve; });
-    await page.route('**/growth?kind=activity&sources=*', async route => { await held; await route.continue(); });
+    await page.route('**/growth?kind=activity*', async route => { await held; await route.continue(); });
     await growth.locator('[data-value="heat"]').click();
     await growth.locator('[data-value="records"]').click();
-    const arrived = page.waitForResponse(r => r.url().includes('kind=activity&sources='));
+    const arrived = page.waitForResponse(r => r.url().includes('kind=activity'));
     answer(); await (await arrived).finished();
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.deepEqual([await growth.locator('.gr-row').count(), await growth.locator('.gr-cal').count()], [5, 0], vp.name + ' the records stay');

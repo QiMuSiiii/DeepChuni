@@ -78,6 +78,7 @@ sb.syncSource79 = async () => ({
 });
 sb.fetch = async () => { throw new Error('offline'); };
 const synced = await sb.__qq221.qq132Command(env, event, sb.__qq221.qq132Parse('同步 落雪'));
-assert.match(String(synced), /同步/, 'sync response mentions sync');
+assert.match(String(synced), /^✅ 落雪 · Audit · /, 'the one channel that can sync is done, and nothing is left to offer');
+assert.doesNotMatch(String(synced), /同步 全部/);
 assert.match(String(synced), /成绩 1 条/, 'sync response reports score count');
 console.log('v221 QQ sync parser/file-import/success checks passed');
