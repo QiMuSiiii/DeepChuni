@@ -288,9 +288,9 @@ function scoreParticipants(account=current){
 if(!siteUser||!account?.sourceId)return [];
 const view=personalView(),all=personalSources();
 const ids=view==='combined'?personalPlan().enabled:view==='manual'?['manual']:[account.sourceId];
-const list=ids.map(id=>all.find(s=>s.id===id)).filter(Boolean);
-// Entered scores alone, when there are none, are nothing to show.
-return list.some(s=>s.id!=='manual'||manualScores.length)?list:all.filter(s=>s.id===account.sourceId);
+const list=ids.map(id=>all.find(s=>s.id===id)).filter(s=>s&&(s.id!=='manual'||manualScores.length));
+// Without anything that takes part, the source itself is shown.
+return list.length?list:all.filter(s=>s.id===account.sourceId);
 }
 // `more`: sources that are not merged here, but asked for elsewhere.
 function ensureSecondarySourcesLoaded(more=[]){
@@ -319,7 +319,7 @@ entries.push({sourceId:s.id,sourceName:sourceDisplayShort(s),sourceTag:s.sourceT
 }
 return entries;
 }
-window.scoreSources=()=>({strategy:personalView()==='combined'?personalPlan().mode:'single',merged:scoreParticipants(),held:secondarySources105,failed:secondaryFailed105,fetching:secondaryFetching105,stampOf:sourceStamp105,nameOf:sourceDisplayShort,entries:scoreEntries,load:ensureSecondarySourcesLoaded});
+window.scoreSources=()=>({strategy:personalView()==='combined'&&scoreParticipants().length>1?personalPlan().mode:'single',merged:scoreParticipants(),held:secondarySources105,failed:secondaryFailed105,fetching:secondaryFetching105,stampOf:sourceStamp105,nameOf:sourceDisplayShort,entries:scoreEntries,load:ensureSecondarySourcesLoaded});
 if(typeof effectiveScores==='function'&&typeof mergeMultiSourceScores==='function'){
 const effectiveBase105=effectiveScores;
 effectiveScores=function(baseScores=current?.scores||[],account=current,at=null){
