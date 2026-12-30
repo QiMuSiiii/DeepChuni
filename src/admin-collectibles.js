@@ -276,7 +276,7 @@ const adminVault = (() => {
   const d=new Date(Number(time));
   return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,19);
  }
- function listingDialog(items,row,currency,reload,quick=false) {
+ function listingDialog(items,row,currency,onSaved,quick=false) {
   const available=items.filter(i=>i.status!=='archived'||i.id===row.itemId);
   if(!available.length){status('请先创建可上架的收藏品',true);return;}
   const names=Object.fromEntries(available.map(i=>[i.id,i.name+' · '+types[i.type]+' · '+tags[i.sourceTag]]));
@@ -307,7 +307,7 @@ const adminVault = (() => {
    if(exclusive()&&!f.override.checked)throw Error('请确认解除课题独占');
    const startsAt=Date.parse(f.startsAt.value)||null, endsAt=Date.parse(f.endsAt.value)||null;
    if(startsAt && endsAt && endsAt<=startsAt)throw Error('结束时间必须晚于开始时间');
-   await saveWithExclusiveConfirmation(path('shop',row.id),row.id?'PUT':'POST',{
+   const result=await saveWithExclusiveConfirmation(path('shop',row.id),row.id?'PUT':'POST',{
     itemId:f.itemId.value,price:Number(f.price.value),
     expectedRevision:row.updatedAt,
     stock:row.id&&f.stock.value===String(row.stock??'')?undefined:f.stock.value===''?null:Number(f.stock.value),
@@ -315,7 +315,7 @@ const adminVault = (() => {
     confirmExclusiveOverride:exclusive()&&f.override.checked
    });
    dlg.close();
-   await reload('商品已保存');
+   await onSaved('商品已保存',result.listing);
   });
  }
  function remove(kind,id,name,reload) {
@@ -416,7 +416,7 @@ const adminVault = (() => {
   startBtn.addEventListener('click',()=>runQueue(pending));
   retryBtn.addEventListener('click',()=>runQueue(failedQueue));
  }
- function vaultPage(root,data,reload) {
+ function vaultPage(root,data,reload,listings) {
   const {items=[]}=data,currency=coinName(data);
   root.innerHTML=`<div class="vault-layout"><section class="panel vault-edit"></section>
    <section class="panel vault-preview"><h3>三尺度实时巡检</h3>
@@ -439,10 +439,39 @@ const adminVault = (() => {
   });
   editor(root,{},currency,reload);
   const grid=root.querySelector('.vault-grid');
+  // A source tag isn't a listing. Multiple time slots may reference the same collectible.
+  const shelf=new Map();
+  function rememberListing(row){
+   if(!row.active)return;
+   if(!shelf.has(row.itemId))shelf.set(row.itemId,[]);
+   shelf.get(row.itemId).push(row);
+  }
+  listings?.forEach(rememberListing);
+  function listingState(id,now){
+   const slots=shelf.get(id)||[];
+   if(slots.some(r=>(r.startsAt==null||r.startsAt<=now)&&(r.endsAt==null||r.endsAt>=now)))return '已上架';
+   return slots.some(r=>r.startsAt>now)?'待上架':'';
+  }
+  function setListingButton(btn,now){
+   const label=listings?listingState(btn.dataset.list,now):'状态未知';
+   btn.disabled=!!label;
+   btn.textContent=label||'一键上架商店';
+   btn.classList.toggle('is-listed',label==='已上架');
+  }
+  function listed(msg,listing){
+   if(!root.isConnected)return;
+   if(!listing){status('商品已保存，请刷新核对货架状态',true);return;}
+   rememberListing(listing);
+   const btn=grid.querySelector('[data-list="'+CSS.escape(listing.itemId)+'"]');
+   if(btn)setListingButton(btn,Date.now());
+   status(msg);
+  }
   filters(root,items,rows=>{
    grid.innerHTML=rows.map(i=>`<article data-item="${esc(i.id)}">${caption(i)}
-    <div class="action-strip"><button data-edit>编辑</button><button data-list ${i.status==='archived'?'disabled':''}>一键上架商店</button>
+    <div class="action-strip"><button data-edit>编辑</button><button data-list="${esc(i.id)}" ${i.status==='archived'?'disabled':''}>一键上架商店</button>
     <button class="danger" data-remove>归档 / 删除</button></div></article>`).join('')||'暂无匹配的收藏品';
+   const now=Date.now();
+   grid.querySelectorAll('[data-list]:enabled').forEach(btn=>setListingButton(btn,now));
    hydrateTrophies(grid);
   });
   grid.addEventListener('click',e=>{
@@ -452,7 +481,10 @@ const adminVault = (() => {
     editor(root,item,currency,reload);
     root.querySelector('.vault-edit').scrollIntoView({block:'start'});
    }
-   if(e.target.matches('[data-list]'))listingDialog(items,{itemId:item.id},currency,reload,true);
+   if(e.target.matches('[data-list]:enabled')){
+    const now=Date.now();
+    listingDialog(items.filter(i=>!listingState(i.id,now)),{itemId:item.id},currency,listed,true);
+   }
    if(e.target.matches('[data-remove]'))remove('collectibles',item.id,item.name,reload);
   });
  }
@@ -548,9 +580,13 @@ const adminVault = (() => {
   }));
   try{
    const get=kind=>api(base+kind,'GET',null,{fresh});
-   const [data,vault]=await Promise.all([get(current),current==='shop'?get('collectibles'):null]);
+   const [data,vault,shop]=await Promise.all([get(current),current==='shop'?get('collectibles'):null,
+    current==='collectibles'?get('shop').catch(()=>null):null]);
    if(ticket!==state.request||!root.isConnected)return;
-   if(current==='collectibles')vaultPage(root,data,reload);
+   if(current==='collectibles'){
+    if(!shop?.listings)status('货架读取失败，一键上架暂不可用，请刷新重试',true);
+    vaultPage(root,data,reload,shop?.listings);
+   }
    if(current==='shop')shopPage(root,data,vault.items||[],reload);
    if(current==='currency')currencyPage(root,data,reload);
   }catch(err){root.textContent='读取失败，请刷新重试。'+err.message;}
