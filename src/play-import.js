@@ -75,7 +75,7 @@ async function reviewPlayImport(prepared){
    const missed=(prepared.skipped||0)+(p.skipped||0);
    if(chosen.mode!=='history'&&missed)notes.push(`有 ${fmt(missed)} 条没有分数或认不出，不计入成绩。`);
    if(p.same)notes.push('这份文件已经导入过，再次导入不会重复。');
-   else if(p.known)notes.push(`有 ${fmt(p.known)} 次游玩已在记录里，不会重复计算。`);
+   else if(p.known)notes.push(`有 ${fmt(p.known)} 条游玩记录已经有了，不会重复计算。`);
    if(p.replaced)notes.push(`有 ${fmt(p.replaced)} 条估算时间的记录，改用文件里的准确时间。`);
    if(p.uncertain)notes.push(`有 ${fmt(p.uncertain)} 张谱面的记录不全，可能与已有记录重复。`);
    if(p.unknown)notes.push('暂未识别的会保留，曲库更新后自动识别。');
@@ -155,7 +155,7 @@ function offerCardBinding(dialog,cardOf){
 
 function showPlayReceipt(result,chosen,owner){
  const root=importReceipt();
- const parts=[result.plays?result.plays.toLocaleString()+' 次游玩':'',result.marks?result.marks.toLocaleString()+' 条成绩进步':''].filter(Boolean).join('、');
+ const parts=[result.plays?result.plays.toLocaleString()+' 条游玩记录':'',result.marks?result.marks.toLocaleString()+' 条成绩进步':''].filter(Boolean).join('、');
  root.innerHTML=`<p>${result.duplicate?'这份文件之前导入过，没有重复添加':'已导入 '+parts+(chosen.mode==='archive'?'':'，归到'+SERVER_NAMES[chosen.server])}</p>${result.source&&result.source.sourceId!==current?.sourceId?'<button class="btn small" data-view>查看这份成绩</button>':''}${result.duplicate?'':'<button class="btn small" data-undo>撤销本次导入</button>'}<button class="textbtn" data-dismiss aria-label="关闭导入结果">关闭</button>`;
  root.querySelector('[data-dismiss]').onclick=()=>root.remove();
  root.querySelector('[data-view]')?.addEventListener('click',async e=>{
@@ -200,7 +200,7 @@ async function openPlayImports(){
  try{
   const {imports}=await api('/api/import/history');
   if(!imports.length){body.innerHTML='<p class="note">还没有导入过游玩记录。导入落雪的 CSV，或 RinNET、MuNET、ShiroNet 的 JSON 后，会列在这里。</p>';return;}
-  body.innerHTML='<p class="note">导入的文件和解绑后保留的记录。撤销只影响那一次。</p><ul class="play-import-list">'+imports.map(item=>`<li><div><strong>${esc(playImportName(item))}</strong><small>${[item.server?SERVER_NAMES[item.server]:'独立档案',item.plays?item.plays.toLocaleString()+' 次游玩':'',item.marks?item.marks.toLocaleString()+' 条成绩进步':'',item.plays||item.marks?'':'只有成绩',item.first?importDay(item.first)+' – '+importDay(item.last):''].filter(Boolean).join(' · ')}</small></div><button type="button" class="btn small" data-remove="${esc(item.id)}">${item.kind==='kept'?'删除':'撤销'}</button></li>`).join('')+'</ul>';
+  body.innerHTML='<p class="note">导入的文件和解绑后保留的记录。撤销只影响那一次。</p><ul class="play-import-list">'+imports.map(item=>`<li><div><strong>${esc(playImportName(item))}</strong><small>${[item.server?SERVER_NAMES[item.server]:'独立档案',item.plays?item.plays.toLocaleString()+' 条游玩记录':'',item.marks?item.marks.toLocaleString()+' 条成绩进步':'',item.plays||item.marks?'':'只有成绩',item.first?importDay(item.first)+' – '+importDay(item.last):''].filter(Boolean).join(' · ')}</small></div><button type="button" class="btn small" data-remove="${esc(item.id)}">${item.kind==='kept'?'删除':'撤销'}</button></li>`).join('')+'</ul>';
   body.querySelectorAll('[data-remove]').forEach(button=>button.onclick=async()=>{
    const item=imports.find(i=>i.id===button.dataset.remove);
    // Kept plays exist nowhere else, so removing them asks once more on the same button.

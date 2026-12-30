@@ -436,7 +436,7 @@ async function openGrowthRecords(sourceId){
  }
 
  // ---- 热力图 ----
- const HEATS={plays:['游玩次数','次游玩'],updates:['成绩更新','张更新'],uploads:['落雪上传','条上传']};
+ const HEATS={plays:['游玩曲数','首'],updates:['成绩更新','张更新'],uploads:['落雪上传','条上传']};
  async function paintHeat(){
   const turn=++serial,line=state.view,group=plans.get(line),merge=group?'&sources='+group.ids.map(encodeURIComponent).join(','):'',account=lxns();let activity;
   if(!view.querySelector('.gr-heat'))view.innerHTML='<p class="gr-note">正在读取…</p>';
@@ -466,7 +466,7 @@ async function openGrowthRecords(sourceId){
   calendar(host.querySelector('.gr-cal-box'),{days,unit,selected:state.day,onPick:k=>{state.day=k;dayView();}});
   async function dayView(){
    const box=host.querySelector('.gr-dayview'),day=state.day,records=mine().filter(p=>dayKey(p.time)===day),plays=own.plays[day]||0;
-   const counts=[plays&&`游玩 ${plays} 次`,own.updates[day]&&`更新 ${own.updates[day]} 张`,state.heat==='uploads'&&days[day]&&`上传 ${days[day]} 条`].filter(Boolean).join(' · ');
+   const counts=[plays&&`游玩 ${plays} 首`,own.updates[day]&&`更新 ${own.updates[day]} 张`,state.heat==='uploads'&&days[day]&&`上传 ${days[day]} 条`].filter(Boolean).join(' · ');
    box.innerHTML=`<div class="gr-day"><b>${dayText(day)}</b><span>${counts||'没有记录'}</span></div>${records.map(p=>rowHtml(p,{pick:false})).join('')}<div class="gr-plays">${plays?'<p class="gr-note">正在读取…</p>':''}</div>`;
    wireRows(box);if(!plays)return;
    const list=box.querySelector('.gr-plays'),ids=plans.get(line)?.ids||[line];let data;
