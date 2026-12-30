@@ -2538,7 +2538,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .pb226-sub{color:#94a3b8}
   font-size:13px!important;
   font-weight:500!important;
   line-height:1.45;
-  margin:0 var(--ds-space-4) var(--ds-space-3)!important;
+  margin:0!important;
   padding:0!important;
   cursor:pointer;
 }
