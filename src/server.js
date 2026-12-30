@@ -1164,6 +1164,8 @@ async function importFileData(request,env,history=null){
  if(history||previous?.meta?.playHistory){
   payload.meta.playHistory=true;
   payload.meta.fromImports=history&&!source||!!previous?.meta?.fromImports;
+  const gameVersion=Math.max(previous?.meta?.gameVersion||0,history?.entry.doc.versions?.at(-1)[1]||0);
+  if(gameVersion)payload.meta.gameVersion=gameVersion;
   if(history?.entry.server)initialPreferences=JSON.stringify({...JSON.parse(initialPreferences),_server:history.entry.server});
  }
  if(provider==='json'||region==='jp'||region==='jp_all'){
