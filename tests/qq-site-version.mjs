@@ -19,8 +19,8 @@ const [xverse,plus]=[await songsOf('jp',24000),await songsOf('jp',25500)];
 // A chart whose constant changed after X-VERSE.
 const moved=xverse.find(s=>constantOf(xverse,s.id)&&constantOf(plus,s.id)&&constantOf(xverse,s.id)!==constantOf(plus,s.id));
 assert.ok(moved);
-const bind=async(provider,meta={},preferences={},readAt=Date.now())=>{const id=randomUUID();await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,synced_at) VALUES(?,?,?,?,?,'{}',?,?,?)")
- .bind(id,uid,provider,provider,id,JSON.stringify({player:{name:'x'},scores:[{id:moved.id,level_index:3,score:1005000}],...provider==='fish'?{}:{jsonCatalog:'jp'},meta}),JSON.stringify(preferences),readAt).run();return id;};
+const bind=async(provider,meta={},preferences={},readAt=Date.now(),region=provider==='fish'?'':'jp')=>{const id=randomUUID();await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,synced_at) VALUES(?,?,?,?,?,'{}',?,?,?)")
+ .bind(id,uid,provider,provider,id,JSON.stringify({player:{name:'x'},scores:[{id:moved.id,level_index:3,score:1005000}],...region?{jsonCatalog:region}:{},meta}),JSON.stringify(preferences),readAt).run();return id;};
 const drop=()=>DB.prepare('DELETE FROM sources WHERE user_id=?').bind(uid).run();
 const listed=async()=>(await call('/api/sources','GET',null,cookie)).data.sources;
 const says=async(text,scope,constant,what)=>{const said=await qq(text);ok(what,said.startsWith(scope+' · ')&&(constant==null||said.includes(' · '+constant.toFixed(1))),said);};
@@ -29,6 +29,10 @@ const ask='查分 '+moved.id+' MAS';
 await bind('rinnet',{romVersion:'2.40.00'});
 assert.equal((await listed())[0].gameVersion,24000,'the website is told as well');
 await says(ask,'日服 · X-VERSE',constantOf(xverse,moved.id),'by what the server runs');
+// A summary from before it told the version, which the next sync would replace.
+await DB.prepare("UPDATE sources SET summary_meta=json_remove(summary_meta,'$.gameVersion') WHERE user_id=?").bind(uid).run();
+assert.equal((await listed())[0].gameVersion,24000,'an old summary');
+await says(ask,'日服 · X-VERSE',constantOf(xverse,moved.id),'an old summary');
 await says(ask+' MATE+','日服 · MATE PLUS',constantOf(plus,moved.id),'the command comes first');
 // Another source of the same server has seen an update since; one of another server says nothing about it.
 await bind('json',{gameVersion:24500},{_server:'rinnet'},1);await bind('munet',{romVersion:'2.55.00'},{},2);
@@ -37,6 +41,8 @@ await drop();await bind('rinnet');
 await says(ask,'日服 · MATE PLUS',constantOf(plus,moved.id),'without a word from the server, as before');
 await drop();await bind('rinnet',{romVersion:'2.40.00'},{libraryRegion:'jp',constantVersion:25000});
 await says(ask,'日服 · MATE',null,'what was chosen on the website comes before the server');
+// A file placed with a private server counts there, though every song of it is in the Chinese version too.
+await drop();await bind('json',{gameVersion:24000},{_server:'rinnet'},Date.now(),'cn');await says(ask,'日服 · X-VERSE',constantOf(xverse,moved.id),'a file placed with it');
 // The Chinese version, by the choice on the website or without one.
 const cn=(await songsOf('cn',23026)).find(s=>constantOf([s],s.id));
 const own='查分 '+cn.id+' MAS';
@@ -48,6 +54,8 @@ const b50=said=>Number(said.match(/B50：[\d.]+ → ([\d.]+)/)?.[1]);
 await drop();await bind('rinnet',{romVersion:'2.40.00'});const older=b50(await qq(`传分 ${moved.id} MAS 1009000`));
 await drop();await bind('rinnet');const newer=b50(await qq(`传分 ${moved.id} MAS 1009000`));
 const box=songs=>Math.floor((constantOf(songs,moved.id)+2.15)/50*100+1e-6)/100;
+await drop();await bind('direct',{},{},Date.now(),'intl');const away=b50(await qq(`传分 ${moved.id} MAS 1009000`)),home=(await songsOf('cn',24527));
+ok('without a choice elsewhere as before',away===box(home),[away,box(home)]);
 ok('a sent score counts by that version',older===box(xverse)&&newer===box(plus),[older,newer,box(xverse),box(plus)]);
 globalThis.fetch=realFetch;DB.close();
 console.log('Passed: the bot shows the version of the website.');
