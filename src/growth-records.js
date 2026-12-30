@@ -56,29 +56,42 @@ function niceTicks(lo,hi,count,least){
  for(let v=Math.ceil(lo/step-1e-9)*step;v<=hi+step*1e-6;v+=step)out.push(Number(v.toFixed(6)));
  return {ticks:out,digits:Math.min(3,Math.max(0,-Math.floor(Math.log10(step)+1e-9)+(String(step/mag).includes('.')?1:0)))};
 }
+// The points of one version of the game. A new one starts the line anew, as its figures are not those of the one before.
+const versionRuns=points=>points.reduce((runs,p)=>{const last=runs.at(-1);if(last&&last.at(-1).ref?.version===p.ref?.version)last.push(p);else runs.push([p]);return runs;},[]);
+const versionName=v=>versionLabel(CONSTANT_VERSIONS.find(c=>c.version===v));
 function lineChart(host,{series,format,least,label,onPick}){
  host.innerHTML='<div class="gr-plot" tabindex="0" role="group"></div><p class="sr-only197" aria-live="polite"></p>';
  const plot=host.firstElementChild,live=host.lastElementChild;
  plot.setAttribute('aria-label',label+'。用左右方向键查看每次记录，回车选中');
  const stops=[...new Set(series.flatMap(s=>s.points.map(p=>p.t)))].sort((a,b)=>a-b);
+ const updates=versionRuns(series[0].points).slice(1).map(run=>({t:run[0].t,name:versionName(run[0].ref.version).replace('中二节奏','中二')}));
  let geo=null,active=-1,tip=null;
  const asOf=(s,t)=>s.points.findLast(p=>p.t<=t)||null;
  function draw(){
   const W=plot.clientWidth,H=plot.clientHeight;if(!W||!H)return;
   const values=series.flatMap(s=>s.points.map(p=>p.v)),min=Math.min(...values),max=Math.max(...values),room=(max-min)*0.12||Math.max(0.05,Math.abs(max)*0.0005);
   const lo=min>=0?Math.max(0,min-room):min-room,hi=max+room,{ticks,digits}=niceTicks(lo,hi,H>240?5:4,least);
-  const text=ticks.map(v=>v.toFixed(digits)),left=Math.max(...text.map(t=>t.length))*6.6+12,right=14,top=12,bottom=26;
+  const text=ticks.map(v=>v.toFixed(digits)),left=Math.max(...text.map(t=>t.length))*6.6+12,right=14,top=updates.length?28:12,bottom=26;
   const t0=stops[0],t1=stops.at(-1),x=t=>t1>t0?left+(t-t0)/(t1-t0)*(W-left-right):(left+W-right)/2,y=v=>top+(hi-v)/(hi-lo)*(H-top-bottom);
   const years=dayKey(t0).slice(0,4)!==dayKey(t1).slice(0,4),n=Math.max(1,Math.min(Math.floor((W-left)/90),Math.round((t1-t0)/DAY)));
   const dates=t1>t0?Array.from({length:n+1},(_,i)=>t0+(t1-t0)*i/n):[t0];
+  let named=left;
   geo={x,y};
   plot.innerHTML=`<svg width="${W}" height="${H}" aria-hidden="true">
    ${ticks.map((v,i)=>`<line class="gr-grid" x1="${left}" x2="${W-right}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text x="${left-8}" y="${(y(v)+4).toFixed(1)}" text-anchor="end">${text[i]}</text>`).join('')}
    ${dates.map((t,i)=>`<text x="${x(t).toFixed(1)}" y="${H-7}" text-anchor="${dates.length===1?'middle':i===0?'start':i===dates.length-1?'end':'middle'}">${shortDay(dayKey(t),years)}</text>`).join('')}
+   ${updates.map((u,i)=>{
+    // Named beside its line, on the side with room for it, or not at all.
+    const px=x(u.t),room=(updates[i+1]?x(updates[i+1].t):W-right)-px,width=[...u.name].reduce((n,c)=>n+(c>'\u2e80'?11:7),6),end=room<width&&px-named>=width;
+    if(end)named=px;else if(room>=width)named=px+width;
+    return `<line class="gr-update" x1="${px.toFixed(1)}" x2="${px.toFixed(1)}" y1="${top-8}" y2="${H-bottom}"/>`+(room>=width||end?`<text x="${(px+(end?-4:4)).toFixed(1)}" y="${top-10}" text-anchor="${end?'end':'start'}">${esc(u.name)}</text>`:'');
+   }).join('')}
    ${series.map(s=>{
-    const d=s.points.map((p,i)=>(i?'L':'M')+x(p.t).toFixed(1)+' '+y(p.v).toFixed(1)).join('');
-    const area=series.length===1&&s.points.length>1?`<path class="gr-area" d="${d}L${x(s.points.at(-1).t).toFixed(1)} ${H-bottom}L${x(s.points[0].t).toFixed(1)} ${H-bottom}Z"/>`:'';
-    return `<g style="--c:${s.color}">${area}<path class="gr-line" d="${d}"/>${s.points.length<=60?s.points.map(p=>`<circle cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${s.points.length<=30?4:3}"/>`).join(''):''}</g>`;
+    const paths=versionRuns(s.points).map(run=>{
+     const d=run.map((p,i)=>(i?'L':'M')+x(p.t).toFixed(1)+' '+y(p.v).toFixed(1)).join('');
+     return (series.length===1&&run.length>1?`<path class="gr-area" d="${d}L${x(run.at(-1).t).toFixed(1)} ${H-bottom}L${x(run[0].t).toFixed(1)} ${H-bottom}Z"/>`:'')+`<path class="gr-line" d="${d}${run.length>1?'':'h0'}"/>`;
+    }).join('');
+    return `<g style="--c:${s.color}">${paths}${s.points.length<=60?s.points.map(p=>`<circle cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${s.points.length<=30?4:3}"/>`).join(''):''}</g>`;
    }).join('')}
    <g class="gr-cross" hidden><line y1="${top}" y2="${H-bottom}"/>${series.map(s=>`<circle r="6" style="--c:${s.color}"/>`).join('')}</g>
   </svg>`;
@@ -94,7 +107,7 @@ function lineChart(host,{series,format,least,label,onPick}){
    dot.toggleAttribute('hidden',p?.t!==t);
    if(!p)return;
    if(p.t===t){dot.setAttribute('cx',px);dot.setAttribute('cy',geo.y(p.v));}
-   const before=s.points[s.points.indexOf(p)-1],d=p.t===t&&before?gap(p.v,before.v,format):null;
+   const before=s.points[s.points.indexOf(p)-1],d=p.t===t&&before&&before.ref?.version===p.ref?.version?gap(p.v,before.v,format):null;
    lines.push({color:s.color,value:format(p.v)+(d?` (${signed(d,format)})`:''),name:s.name});
   });
   const title=dayText(dayKey(t))+(series.some(s=>s.points.some(p=>p.t===t&&p.ref))?' '+clock(t):'');
@@ -252,14 +265,19 @@ async function openGrowthRecords(sourceId){
   Object.assign(state,{day:'',limit:40,pinned:null,on:new Set([shown])});picked=null;
   const note=body.querySelector('.gr-plan'),own=planOf(shown),told=dated(shown);note.hidden=!own;
   if(own){
-   const constants=told?`按${versionLabel(CONSTANT_VERSIONS.find(v=>v.version===constantVersion))}定数计算`:'';
-   note.innerHTML=`<span>${esc([own.text,constants].filter(Boolean).join(' · '))}</span>${shown==='all'?'<button type="button">综合设置</button>':''}`;
+   note.innerHTML=`<span>${esc(own.text)}</span>${shown==='all'?'<button type="button">综合设置</button>':''}`;
    if(shown==='all')note.querySelector('button').onclick=()=>{openSourcePlan();$('#sourcePlanDialog').addEventListener('close',()=>{const next=Combined.plan();if(!body.isConnected||next?.key===plan?.key)return;plan=next;listViews();showView();},{once:true});};
    if(!builtList(shown).length){
     view.innerHTML='<p class="gr-note">正在读取…</p>';
     try{if(!await loadBuilt(shown))return;}catch(error){if(turn===serial&&body.isConnected)failed(view,error,showView);return;}
     if(turn!==serial||!body.isConnected)return;
    }
+  }
+  if(own){
+   // Known once the records are there. The chart names the versions.
+   const ran=[...new Set(builtList(shown).map(p=>p.version))];
+   const by=ran.length>1?'按当时的版本计算'+(ran.some(v=>canonicalConstantVersion151(v)<23000)?'，VERSE 以前只算 B30':''):told?`按${versionName(ran[0]??own.scope.version)}定数计算`:'';
+   note.querySelector('span').textContent=[own.text,by].filter(Boolean).join(' · ');
   }
   ready=true;pickLatest();view.innerHTML='';paint();
  }
