@@ -300,7 +300,9 @@ async function openGrowthRecords(sourceId){
  }
  const openReport=(run,opts)=>{
   const line=run[0].line,name=views.length>1?lineName(line):'';
-  return window.openAttendanceReport198({sourceId:source.id,sourceName:name,...planOf(line)?{record:Combined.report(run)}:{from:run.at(-1).id,to:run[0].id},...opts});
+  // Another profile than the one of the home page has its own name.
+  const own=cloudSources.find(s=>s.id===(plans.get(line)?.ids[0]||line)),playerName=own&&own.id!==current?.sourceId?own.player?.name:'';
+  return window.openAttendanceReport198({sourceId:source.id,sourceName:name,playerName,...planOf(line)?{record:Combined.report(run)}:{from:run.at(-1).id,to:run[0].id},...opts});
  };
 
  // ---- 同步记录 ----
