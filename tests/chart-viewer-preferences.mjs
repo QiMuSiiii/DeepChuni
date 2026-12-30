@@ -21,8 +21,9 @@ assert.equal((await call('/api/session')).chartKit,undefined);
 env.CHART_VIEWER='all';
 assert.equal((await call('/api/session')).chartKit,'fixture');
 await call('/api/auth/register','POST',{username:'viewer_player',password:'viewer-test-password'},201);
-const path='/api/account/preferences',settings={speed:7,fieldWallLevel:3,layers:{tempo:true}};
+const path='/api/account/preferences',settings={speed:7,measuresPerColumn:null,fieldWallLevel:3,layers:{tempo:true}};
 await call(path,'PUT',{chartViewer:settings});
+await call(path,'PUT',{chartViewerOwner:'different-account',chartViewer:{}},409);
 for(const chartViewer of [null,[],true,'bad',{text:'谱'.repeat(700)}]){
  await call(path,'PUT',{chartViewer},400);
 }

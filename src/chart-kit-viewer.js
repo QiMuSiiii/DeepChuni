@@ -65,7 +65,7 @@ const openKitViewer=(()=>{
   }
   siteUser.preferences={...siteUser.preferences,chartViewer};
   writes=writes.then(async()=>{
-   if(siteUser?.id===owner)await api('/api/account/preferences',{method:'PUT',body:JSON.stringify({chartViewer}),keepalive:true});
+   if(siteUser?.id===owner)await api('/api/account/preferences',{method:'PUT',body:JSON.stringify({chartViewer,chartViewerOwner:owner}),keepalive:true});
   }).catch(()=>{if(siteUser?.id===owner)toast('谱面设置未同步，请稍后重试');});
  }
  async function search(query,songs,directory,signal){

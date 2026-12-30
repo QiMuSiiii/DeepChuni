@@ -463,12 +463,14 @@ function renderLegacyViewer(host,payload){
   }
  }
  host.innerHTML='<div class="arcade-loading151">正在加载 CHUNITHM 本地高清谱面库（EXP / MAS / ULT / WE）…</div>';
+ const loading=host.firstElementChild;
  Promise.all([
   core.loadSdvxInIndex(),
   typeof core.loadChartleCrops==='function'?core.loadChartleCrops().catch(()=>({charts:{}})):Promise.resolve({charts:{}})
  ]).then(([sdvxIndex,cropsIndex])=>{
-  paintViewer151(host,sdvxIndex,cropsIndex);
+  if(host.firstElementChild===loading)paintViewer151(host,sdvxIndex,cropsIndex);
  }).catch(err=>{
+  if(host.firstElementChild!==loading)return;
   host.innerHTML=`<div class="arcade-empty151"><b>谱面索引读取失败</b><p>${esc(err?.message||'请稍后重试')}</p></div>`;
  });
 }

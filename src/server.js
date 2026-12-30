@@ -3593,10 +3593,22 @@ self.addEventListener('fetch',e=>{
   if(method==='GET')return json({preferences:user.preferences||{}});
   if(method==='PUT'){
    const b=await body(request,10000),allowed=['chartViewer','shortcuts','cardMetric','sort','sortDirection','hideFriendCode','artTheme','lowMotion','libraryRegion','defaultIncludeDeleted','constantVersion','viewSource','personalSource','serverView','mergeStrategy','pureCnOnly','panelStrength','sceneStrength','penguinOutfit','syncPenguinOutfit','syncWriteLxns','updatedAt'],next={...(user.preferences||{})};
+   // Check the merged size atomically, including any preferences saved concurrently.
+   const savePreferences=async(update,params)=>{
+    const saved=await env.DB.prepare("UPDATE users SET preferences_json="+update+" WHERE id=? AND length(CAST("+update+" AS BLOB))<=8192 RETURNING preferences_json")
+     .bind(...params,user.id,...params).first();
+    if(!saved)throw new AppError('偏好配置过大',413);
+    return json({ok:true,preferences:JSON.parse(saved.preferences_json)});
+   };
    if(Object.hasOwn(b,'chartViewer')){
     const value=b.chartViewer;
-    if(!value||typeof value!=='object'||Array.isArray(value)||new TextEncoder().encode(JSON.stringify(value)).length>2048)
+    if(b.chartViewerOwner!==undefined&&b.chartViewerOwner!==user.id)throw new AppError('账号已切换，请刷新页面',409);
+    if(!value||typeof value!=='object'||Array.isArray(value)||encoder.encode(JSON.stringify(value)).length>2048)
      throw new AppError('谱面设置无效或超过 2 KB');
+    // Slider writes must not replace unrelated preferences from a stale session snapshot.
+    if(Object.keys(b).every(k=>k==='chartViewer'||k==='chartViewerOwner')){
+     return await savePreferences("json_set(COALESCE(preferences_json,'{}'),'$.chartViewer',json(?))",[JSON.stringify(value)]);
+    }
    }
    for(const k of allowed)if(Object.hasOwn(b,k))next[k]=b[k];
    if(Object.hasOwn(b,'libraryRegion')){const normReg=normalizeSavedLibraryRegion(b.libraryRegion);if(normReg)next.libraryRegion=normReg;else delete next.libraryRegion;}
@@ -3646,8 +3658,12 @@ self.addEventListener('fetch',e=>{
    const chosen=['personalSource','serverView','viewSource','mergeStrategy','pureCnOnly'],keep=['qqBotSource',...chosen.some(k=>Object.hasOwn(b,k))?[]:chosen];
    for(const k of keep)delete next[k];
    const general=JSON.stringify(next),merged=`json_patch(?,json_object(${keep.map(k=>`'${k}',preferences_json->'$.${k}'`).join()}))`;
-   const saved=await env.DB.prepare("UPDATE users SET preferences_json=CASE WHEN json_type(preferences_json,'$.leaderboard')='object' THEN json_set("+merged+",'$.leaderboard',json_extract(preferences_json,'$.leaderboard')) ELSE "+merged+" END WHERE id=? RETURNING preferences_json").bind(general,general,user.id).first();
-   return json({ok:true,preferences:JSON.parse(saved.preferences_json)});
+   // json_patch would strip nested nulls such as the automatic column length.
+   const preserveObject=(field,base)=>`CASE WHEN json_type(preferences_json,'$.${field}')='object' THEN json_set(${base},'$.${field}',json_extract(preferences_json,'$.${field}')) ELSE ${base} END`;
+   const withChart=Object.hasOwn(b,'chartViewer')?merged:preserveObject('chartViewer',merged);
+   const update=preserveObject('leaderboard',withChart);
+   const params=Array(Object.hasOwn(b,'chartViewer')?2:4).fill(general);
+   return await savePreferences(update,params);
   }
  }
  if(path==='/api/todos'&&method==='GET'){
