@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import worker from '../worker/index.js';
+import { localDB } from '../scripts/local-db.mjs';
+
+const origin='https://viewer.test';
+const env={DB:localDB(),DATA_KEY:randomBytes(32).toString('hex'),SOCIAL_IMAGES:{},
+ CHART_KIT_VERSION:'fixture',MUNIPLAY_CHART_MASTER_KEY:randomBytes(32).toString('hex')};
+let cookie='';
+async function call(path,method='GET',body,status=200){
+ const jobs=[];
+ const res=await worker.fetch(new Request(origin+path,{method,headers:{Origin:origin,Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify(body)}),env,{waitUntil:p=>jobs.push(p)});
+ await Promise.all(jobs);
+ assert.equal(res.status,status,path);
+ if(res.headers.has('set-cookie'))cookie=res.headers.get('set-cookie').split(';')[0];
+ return res.json();
+}
+assert.equal((await call('/api/session')).chartKit,undefined);
+env.CHART_VIEWER='admin';
+assert.equal((await call('/api/session')).chartKit,undefined);
+env.CHART_VIEWER='all';
+assert.equal((await call('/api/session')).chartKit,'fixture');
+await call('/api/auth/register','POST',{username:'viewer_player',password:'viewer-test-password'},201);
+const path='/api/account/preferences',settings={speed:7,fieldWallLevel:3,layers:{tempo:true}};
+await call(path,'PUT',{chartViewer:settings});
+for(const chartViewer of [null,[],true,'bad',{text:'谱'.repeat(700)}]){
+ await call(path,'PUT',{chartViewer},400);
+}
+await call(path,'PUT',{lowMotion:true});
+assert.deepEqual((await call(path)).preferences.chartViewer,settings);
+assert.deepEqual((await call('/api/session')).user.preferences.chartViewer,settings);

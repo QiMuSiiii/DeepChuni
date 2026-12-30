@@ -47,6 +47,10 @@ async function chartKitRequest(request,env,ctx,path){
  const prefix='/chart-kit/'+version+'/';
  if(!path.startsWith(prefix))return fail(404);
  const file=path.slice(prefix.length);
+ // Executable modules come only from the site's static assets, never the image bucket.
+ if(/^sdk\/(?:(?:viewer|chart|overview|player)|chunks\/[\w-]+)\.js$/.test(file)){
+  return env.ASSETS?env.ASSETS.fetch(request):fail(404);
+ }
  if(!/^(?:catalog\.json|songs\/\d{4}\.json|charts\/[a-f0-9]{64}\.mck|assets\/(?:[\w-]+\/)*[\w-]+\.(?:audio\.json|json|webp|webp\.bin|bin))$/.test(file))return fail(404);
  const url=new URL(request.url);
  url.search='';

@@ -173,6 +173,33 @@ html:root body dialog.arcade-hub-dialog151 .arcade-tabs151.arcade-seg-tabs152 .a
  border-color:transparent;
  color:#ffffff;
 }
+.kit-viewer{
+ display:flex;flex:1 1 auto;flex-direction:column;min-height:0;height:85vh;height:85dvh;
+ background:#111925;color:#f4f8ff;
+}
+.kit-info,.kit-song{display:flex;align-items:center;gap:10px}
+.kit-info{padding:7px 12px;background:#1b293d;justify-content:space-between}
+.kit-song{flex:1}
+.kit-song,.kit-caption{min-width:0}
+.kit-story{margin-left:auto}
+.kit-revision{display:none}
+@media(max-width:640px){
+ .kit-revision{display:block;grid-area:3/2/4/4;font-size:11px;color:#9bddff}
+}
+.kit-song img{border-radius:6px}
+.kit-caption strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kit-caption .cv151-myscore{color:#c1d6eb;font-size:12px}
+.kit-stage{flex:1;min-height:0;overflow:hidden}
+@media(max-width:640px),(max-height:480px){
+ .kit-info{padding:5px 7px;gap:5px}
+ .kit-song{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:2px 6px;font-size:13px}
+ .kit-caption{display:contents}
+ .kit-caption strong{grid-area:1/2/2/3}
+ .kit-song img{grid-area:1/1/3/2}
+ .kit-story{grid-area:1/3/2/4}
+ .kit-song img{width:32px;height:32px}
+ .kit-caption .cv151-myscore{grid-area:2/2/3/4;margin:0;gap:3px;font-size:11px}
+}
 .arcade-body151{
  padding:10px 14px 16px;
  overflow-y:auto;

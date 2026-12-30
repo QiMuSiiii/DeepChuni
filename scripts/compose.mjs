@@ -158,7 +158,7 @@ const chunkJsDefs198={
  pinyin:['vendor/pinyin-pro-3.27.0.js'],
  'creator-search':['creator-search103.js'],
  'qqbot-render':['qqbot-help-commands.js','qqbot-render150.js'],
- arcade:['chart-viewer151.js','games-chartle151.js','games-guess151.js','tierlist-bingo151.js'],
+ arcade:['chart-kit-viewer.js','chart-viewer151.js','games-chartle151.js','games-guess151.js','tierlist-bingo151.js'],
  mp:['mp-rooms189.js'],
  encyclopedia:['encyclopedia158.js'],
  stories:['story-archive139.js'],
