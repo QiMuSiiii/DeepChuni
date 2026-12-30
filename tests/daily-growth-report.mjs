@@ -308,10 +308,10 @@ try {
 
     // Activity that arrives after the visitor went back to the records stays out of them
     let answer; const held = new Promise(resolve => { answer = resolve; });
-    await page.route('**/growth?kind=activity&sources=*', async route => { await held; await route.continue(); });
+    await page.route('**/growth?kind=activity*', async route => { await held; await route.continue(); });
     await growth.locator('[data-value="heat"]').click();
     await growth.locator('[data-value="records"]').click();
-    const arrived = page.waitForResponse(r => r.url().includes('kind=activity&sources='));
+    const arrived = page.waitForResponse(r => r.url().includes('kind=activity'));
     answer(); await (await arrived).finished();
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.deepEqual([await growth.locator('.gr-row').count(), await growth.locator('.gr-cal').count()], [5, 0], vp.name + ' the records stay');
@@ -320,7 +320,7 @@ try {
     await growth.locator('[data-value="heat"]').click();
     await growth.locator('.gr-cal [data-day="2026-12-28"]').click();
     await growth.locator('.gr-play').nth(1).waitFor();
-    assert.match(await growth.locator('.gr-dayview .gr-day').innerText(), /游玩 2 次 · 更新 1 张/, vp.name);
+    assert.match(await growth.locator('.gr-dayview .gr-day').innerText(), /游玩 2 首 · 更新 1 张/, vp.name);
     await fits(growth, 'activity');
 
     assert.deepEqual(errors, [], vp.name + ' no page errors');

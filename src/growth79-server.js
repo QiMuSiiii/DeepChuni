@@ -188,7 +188,7 @@ async function syncSourceLeaderboardCharts107(sourceId,scores,syncedAt,env){
  await ensureLeaderboardTables107(env);
  const dedup=new Map();
  for(const r of scores||[]){
-  if(!r||!Number.isSafeInteger(r.id)||r.id<0||!Number.isInteger(r.level_index)||r.level_index<0||r.level_index>=5||!Number.isInteger(r.score)||r.score<0||r.score>1010000)continue;
+  if(!r||r.entered||r.manual||!Number.isSafeInteger(r.id)||r.id<0||!Number.isInteger(r.level_index)||r.level_index<0||r.level_index>=5||!Number.isInteger(r.score)||r.score<0||r.score>1010000)continue;
   const clean=typeof sanitizeScoreRecord127==='function'?sanitizeScoreRecord127(r):r;
   if(!clean)continue;
   const k=clean.id+':'+clean.level_index,prev=dedup.get(k);
@@ -254,7 +254,8 @@ async function readUserGrowthArchive238(userId,env){
   return Array.isArray(parsed)?parsed:[];
  }catch{return [];}
 }
-async function archiveSourceSnapshots238(userId,sourceId,provider,env){
+// `settled`: the yearly record holds these changes too, and moves to the source that takes this one's place.
+async function archiveSourceSnapshots238(userId,sourceId,provider,env,settled=null){
  if(!userId||!sourceId||!env?.DB)return;
  try{
   const live=(await env.DB.prepare('SELECT id,recorded_at,fingerprint,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 40').bind(sourceId).all()).results||[];
@@ -276,7 +277,7 @@ async function archiveSourceSnapshots238(userId,sourceId,provider,env){
     fingerprint:String(r.fingerprint||''),
     provider:String(sum.provider||provider||''),
     archived:true,
-    sourceId,account,removedAt,
+    sourceId,account,removedAt,...(settled?.has(annualSnapshotYear(r))?{settled:true}:{}),
     summary:{...sum,provider:sum.provider||provider||'',archived:true},
     changeCount:Array.isArray(chs)?chs.length:0,
     changes:Array.isArray(chs)?chs:[]
@@ -328,7 +329,7 @@ async function readUserUnifiedSnapshots238(userId,env,includeChanges=false){
    time:Number(a.time)||0,
    fingerprint:String(a.fingerprint||''),
    provider:String(a.provider||a.summary?.provider||''),
-   line:lineOf(a),
+   line:lineOf(a),settled:a.settled===true,
    summary:{...(a.summary||{}),provider:a.provider||a.summary?.provider||'',archived:true},
    changeCount:Number(a.changeCount??(Array.isArray(a.changes)?a.changes.length:0)),
    ...(includeChanges?{changes:Array.isArray(a.changes)?a.changes:[]}:{})
@@ -337,10 +338,16 @@ async function readUserUnifiedSnapshots238(userId,env,includeChanges=false){
  items.sort((a,b)=>(b.time-a.time)||(b.id-a.id));
  return items;
 }
-async function source79Snapshot(sourceId,payload,env){
+// `quiet`: the scores came out of files that date them, or went away with one. That is no progress of this day, only what
+// the next record is compared with.
+async function source79Snapshot(sourceId,payload,env,quiet=false){
  const source=await env.DB.prepare('SELECT user_id,provider,preferences FROM sources WHERE id=?').bind(sourceId).first();if(!source)return;
  const preferences=sourcePreferenceData(source),records=source79Compact(payload),summary=await source79Summary(payload,preferences,env,source.provider),fingerprint=await hash(JSON.stringify({records,summary})),last=await env.DB.prepare('SELECT id,fingerprint,records,summary FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 1').bind(sourceId).first();
  if(last?.fingerprint===fingerprint)return;
+ if(last&&quiet){
+  await env.DB.prepare('UPDATE source_snapshots SET fingerprint=?,records=? WHERE id=?').bind(fingerprint,JSON.stringify(records),last.id).run();
+  return;
+ }
  const changes=last?source79Changes(JSON.parse(last.records||'[]'),records):[];
  const ops=[
   env.DB.prepare('INSERT INTO source_snapshots(source_id,recorded_at,fingerprint,summary,changes,records) VALUES(?,?,?,?,?,?)').bind(sourceId,Date.now(),fingerprint,JSON.stringify({...summary,provider:source.provider,baseline:!last}),JSON.stringify(changes),JSON.stringify(records))
@@ -364,10 +371,10 @@ async function source79Snapshot(sourceId,payload,env){
   }).catch(()=>{});
  }
 }
-async function source79Success(sourceId,payload,env){
+async function source79Success(sourceId,payload,env,quiet=false){
  await env.DB.prepare("INSERT INTO source_health(source_id,status,attempted_at,succeeded_at) VALUES(?,'ready',?,?) ON CONFLICT(source_id) DO UPDATE SET status='ready',attempted_at=excluded.attempted_at,succeeded_at=excluded.succeeded_at,error_code=NULL,error_message=NULL").bind(sourceId,Date.now(),Date.now()).run();
  // A failed optional history write must never undo a successful score synchronization.
- try{await source79Snapshot(sourceId,payload,env);}catch{console.warn('growth79.snapshot_failed');}
+ try{await source79Snapshot(sourceId,payload,env,quiet);}catch{console.warn('growth79.snapshot_failed');}
 }
 async function source79Failure(sourceId,error,env){
  // Never clobber healthy status with transient SOURCE_BUSY from concurrent/double-click syncs.
@@ -383,6 +390,7 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
  try{
   if(source.mode==='fish-oauth'){
    const payload=await fishOAuthSync(source.id,user,env,ctx,cnNow);
+   await resumeKeptPlaysOf(env,source,user.id);
    const runSnap=()=>source79Snapshot(source.id,payload,env).catch(()=>{console.warn('growth79.snapshot_failed');});
    if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(runSnap());
    else await runSnap();
@@ -432,6 +440,7 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
      const playlogRegion=isPrivCard?'jp':(typeof playlogRegionFromSourceMeta==='function'?playlogRegionFromSourceMeta(source.provider,payload.jsonCatalog||payload.meta?.jsonCatalog,payload.meta?.region):'cn');
      await archiveSourcePlaylogs(env,{sourceId:source.id,userId:user.id,provider:source.provider,region:playlogRegion,recents:payload.recents,prevRecents,lastPlayDate:payload.player?.net?.lastPlay||payload.meta?.playerUploadedAt||null,syncTime:syncedNow}).catch(()=>{});
     }
+    await resumeKeptPlaysOf(env,source,user.id);
     if(typeof syncSourceToUserCollections==='function'){
      let smBoard=null;try{smBoard=JSON.parse(summaryMeta||'{}')?.earnedBoard||null;}catch{}
      await syncSourceToUserCollections(env,user.id,source,payload,{earnedBoard:smBoard,now:syncedNow}).catch(()=>{});
@@ -600,22 +609,29 @@ async function growthDigest(items,env){
 // them report (same minute, chart and score) counts once, and so does a chart that several of them update on one day.
 async function growthActivity(user,env,merge=[]){
  const plays={},updates={},add=(into,line,day,n)=>{if(day&&n>0){const days=into[line]??={};days[day]=(days[day]||0)+n;}};
- const sources=(await env.DB.prepare("SELECT id,user_id,provider,mode,synced_at FROM sources WHERE user_id=? AND provider!='manual'").bind(user.id).all()).results||[];
+ const sources=(await env.DB.prepare("SELECT id,user_id,provider,mode,synced_at,json_extract(preferences,'$._server') server,json_extract(summary_meta,'$.jsonCatalog') jsonCatalog FROM sources WHERE user_id=? AND provider!='manual'").bind(user.id).all()).results||[];
  for(const s of sources)await ensureSourcePlaylogsBackfilled(env,s,user.id).catch(()=>{});
  await ensurePlaylogsSchema(env);
- const rows=(await env.DB.prepare("SELECT source_id,date(played_at_ms/1000+28800,'unixepoch') AS day,COUNT(*) AS n FROM source_playlogs WHERE user_id=? AND played_at_ms>0 GROUP BY source_id,day").bind(user.id).all()).results||[];
- for(const r of rows)add(plays,r.source_id,r.day,Number(r.n));
- if(merge.length){
-  const once=(await env.DB.prepare(`SELECT day,COUNT(*) AS n FROM (SELECT DISTINCT date(played_at_ms/1000+28800,'unixepoch') AS day,CASE WHEN time_precision='estimated' THEN 'e'||id ELSE played_at_ms/60000 END AS at,song_id,level_index,score FROM source_playlogs WHERE user_id=? AND played_at_ms>0 AND source_id IN (SELECT value FROM json_each(?))) GROUP BY day`).bind(user.id,JSON.stringify(merge)).all()).results||[];
-  for(const r of once)add(plays,'all',r.day,Number(r.n));
- }
+ const imports=await historyReadImports(env,user.id,true);
+ const sync=await historySyncRows(env,'user_id=? AND played_at_ms>0',[user.id]);
+ const count=async(line,selected)=>{
+  const scope=historyScope(selected,imports),days=new Map();
+  const rows=sync.filter(r=>scope.groups.has(r.source_id));
+  const daily=(day,n)=>days.set(day,(days.get(day)||0)+n);
+  if(!scope.files.length&&selected.length===1){
+   for(const r of rows)daily(Math.floor((r.played_at_ms+288e5)/864e5),1);
+  }else await historyMerge(env,scope,rows,{daily});
+  for(const [day,n] of days)add(plays,line,new Date(day*864e5).toISOString().slice(0,10),n);
+ };
+ for(const s of sources)await count(s.id,[s]);
+ if(merge.length)await count('all',sources.filter(s=>merge.includes(s.id)));
  const year=annual231Year(),merged=new Set();
  const update=(line,chart,day)=>{add(updates,line,day,1);const key=day+':'+chart;if(merge.includes(line)&&!merged.has(key)){merged.add(key);add(updates,'all',day,1);}};
  for(const s of sources)for(const y of [year-1,year]){
   const rec=await annualSourceRecord(env,s.id,y).catch(()=>null);
   for(const [chart,steps] of Object.entries(rec?.scores||{}))for(let i=2;i<steps.length;i+=3)update(s.id,chart,growthUtc8DayKey(steps[i]));
  }
- for(const it of (await readUserUnifiedSnapshots238(user.id,env,true)).filter(it=>it.summary.archived)){
+ for(const it of (await readUserUnifiedSnapshots238(user.id,env,true)).filter(it=>it.summary.archived&&!(it.settled&&sources.some(s=>s.id===it.line)))){
   for(const c of it.changes)update(it.line,c.id+':'+c.level_index,growthUtc8DayKey(it.time));
   add(updates,it.line,growthUtc8DayKey(it.time),it.changeCount-it.changes.length);
  }
@@ -625,9 +641,16 @@ async function growthDayPlays(user,env,day,sources){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw new AppError('日期参数无效');
  const start=Date.parse(day+'T00:00:00+08:00');if(!Number.isFinite(start))throw new AppError('日期参数无效');
  await ensurePlaylogsSchema(env);
- const rows=(await env.DB.prepare('SELECT source_id,song_id,level_index,song_name,score,full_combo,played_at_ms,time_precision,is_new_record FROM source_playlogs WHERE user_id=? AND source_id IN (SELECT value FROM json_each(?)) AND played_at_ms>=? AND played_at_ms<? ORDER BY played_at_ms DESC,seq_order DESC,id DESC LIMIT 400').bind(user.id,JSON.stringify(sources),start,start+864e5).all()).results||[];
- const seen=new Set(),plays=rows.filter(r=>{if(r.time_precision==='estimated')return true;const key=[Math.floor(r.played_at_ms/6e4),r.song_id,r.level_index,r.score].join();return !seen.has(key)&&Boolean(seen.add(key));});
- return {day,plays:plays.map(r=>({source:r.source_id,id:Number(r.song_id),level_index:Number(r.level_index),title:r.song_name,score:Number(r.score),mark:r.full_combo||null,time:r.time_precision==='estimated'?null:Number(r.played_at_ms),best:Boolean(r.is_new_record)}))};
+ const owned=(await env.DB.prepare("SELECT id,provider,mode,json_extract(preferences,'$._server') server,json_extract(summary_meta,'$.jsonCatalog') jsonCatalog FROM sources WHERE user_id=? AND provider!='manual' AND id IN (SELECT value FROM json_each(?))").bind(user.id,JSON.stringify(sources)).all()).results;
+ const selected=sources.map(id=>owned.find(s=>s.id===id)).filter(Boolean);
+ const scope=historyScope(selected,await historyReadImports(env,user.id));
+ const ids=[...scope.groups.keys()],end=start+864e5;
+ const sync=await historySyncRows(env,'user_id=? AND source_id IN (SELECT value FROM json_each(?)) AND played_at_ms>=? AND played_at_ms<?',
+  [user.id,JSON.stringify(ids),start,end]);
+ const {page}=await historyMerge(env,scope,sync,{start,end,limit:400});
+ const rows=await historyPage(env,user.id,page);
+ return {day,plays:rows.map(r=>({source:r.owner||r.source_id,...(r.owner?{file:true}:{}),id:Number(r.song_id),level_index:Number(r.level_index),
+  title:r.song_name,score:Number(r.score),mark:r.full_combo||null,time:r.time_precision==='estimated'?null:Number(r.played_at_ms),best:Boolean(r.is_new_record)}))};
 }
 function findDailyGrowthGroup(groups,{day='',snapshotId=null,provider='',region=''}={}){
  if(Number.isSafeInteger(snapshotId)&&snapshotId>0){
@@ -686,7 +709,7 @@ async function source79Growth(request,env,url,sourceId){
   const allItems=await readUserUnifiedSnapshots238(user.id,env,withDigest);
   const filtered=cursor===Number.MAX_SAFE_INTEGER?allItems:allItems.filter(it=>it.time<cursor||it.id<cursor);
   const slice=filtered.slice(0,limit),digest=withDigest?await growthDigest(slice,env):null;
-  return {points:slice.map(it=>({id:it.id,time:it.time,day:growthUtc8DayKey(it.time),...it.summary,provider:it.provider,line:it.line,changeCount:it.changeCount,...digest?.get(it.id),...(withChanges?{changes:it.changes.map(c=>[c.id,c.level_index,c.before,c.after,c.beforeMark,c.afterMark,c.kind])}:{})})),nextBefore:filtered.length>limit?slice[slice.length-1].time:null,scope:'本站保存的同步快照（跨数据源与解除源后均永久保留）；更早的 OP 历史不会补造。'};
+  return {points:slice.map(it=>({id:it.id,time:it.time,day:growthUtc8DayKey(it.time),...it.summary,provider:it.provider,line:it.line,changeCount:it.changeCount,...digest?.get(it.id),...(withChanges?{changes:it.changes.map(c=>[c.id,c.level_index,c.before,c.after,c.beforeMark,c.afterMark,c.kind])}:{})})),...(withChanges?{history:await playHistoryProgress(env,user.id)}:{}),nextBefore:filtered.length>limit?slice[slice.length-1].time:null,scope:'本站保存的同步快照（跨数据源与解除源后均永久保留）；更早的 OP 历史不会补造。'};
  }
  if(kind==='changes'){
   const page=Number(url.searchParams.get('page')||1);if(!Number.isSafeInteger(page)||page<1)throw new AppError('历史记录参数无效');
@@ -779,6 +802,10 @@ async function source79Growth(request,env,url,sourceId){
   const day=growthUtc8DayKey(hit.time);
   const sameDayCount=allItems.filter(it=>it.provider===hit.provider&&(it.summary?.region||'cn')===(hit.summary?.region||'cn')&&growthUtc8DayKey(it.time)===day).length;
   return {snapshot:{id:hit.id,time:hit.time,day,sameDayCount,...hit.summary,provider:hit.provider},previous:prevHit?prevHit.summary:null,changes,total:Math.max(changes.length,Number(hit.changeCount)||0),day,sameDayCount};
+ }
+ if(kind==='annual-plays'){
+  const ids=(url.searchParams.get('sources')||'').split(',').slice(0,8),own=(await env.DB.prepare("SELECT id,provider,mode,json_extract(preferences,'$._server') server,json_extract(summary_meta,'$.jsonCatalog') jsonCatalog FROM sources WHERE user_id=? AND provider!='manual' AND id IN (SELECT value FROM json_each(?)) ORDER BY id").bind(user.id,JSON.stringify(ids)).all()).results||[];
+  return annualPlays(env,user.id,own,annual231Year(url.searchParams.get('year')));
  }
  if(kind==='annual')return annualSourceView(env,source,annual231Year(url.searchParams.get('year')));
  if(source.provider!=='lxns'||source.mode==='developer')throw new AppError('这项历史需要绑定本人的落雪完整成绩',400,'LXNS_HISTORY_SOURCE');

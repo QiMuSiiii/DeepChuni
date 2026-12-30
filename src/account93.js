@@ -4,13 +4,10 @@ const renderAccountBefore93=renderAccountCenter;
 renderAccountCenter=function(){
  renderAccountBefore93();const root=$('#siteAccountBody'),dialog=$('#siteAccountDialog');if(!root||!dialog)return;
  dialog.dataset.accountState=siteUser?'member':authMode;
- const title=siteUser?esc(siteUser.display_name):authMode==='register'?'创建账号':authMode==='reset'?'重置密码':'欢迎回来';
- root.insertAdjacentHTML('afterbegin',siteUser?accountBrand93(title,'@'+esc(siteUser.username)):accountBrand93(title));
- if(siteUser){const brand=root.querySelector('.account-brand93'),actions=document.createElement('div'),logout=root.querySelector('#logoutAccount');actions.className='account-head-actions93';if(logout)actions.append(logout);brand.append(actions);}
- if(!siteUser){
-  const copy=root.querySelector(':scope>p');if(copy&&authMode!=='reset')copy.remove();
-  const oauth=root.querySelector('.source79-auth');if(oauth){oauth.classList.add('account-oauth93');oauth.insertAdjacentHTML('afterend','<div class="account-divider93">或使用本站账号</div>');}
- }
+ if(siteUser)return;
+ root.insertAdjacentHTML('afterbegin',accountBrand93(authMode==='register'?'创建账号':authMode==='reset'?'重置密码':'欢迎回来'));
+ const copy=root.querySelector(':scope>p');if(copy&&authMode!=='reset')copy.remove();
+ const oauth=root.querySelector('.source79-auth');if(oauth){oauth.classList.add('account-oauth93');oauth.insertAdjacentHTML('afterend','<div class="account-divider93">或使用本站账号</div>');}
 };
 
 // Same-origin JSON startup keeps failures inside the card and prevents duplicate clicks.

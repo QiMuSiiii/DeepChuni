@@ -1,4 +1,4 @@
-// 账号中心: each data source is one short card with all its actions in a line, settings follow the cards.
+// 账号中心: each data source is one row under its server, with what is used less in a menu.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { previewServer } from './preview-server.mjs';
@@ -13,15 +13,22 @@ try {
   await page.goto(server.url);
   await page.waitForFunction(() => !!siteUser && cloudSources.length === 2 && !document.body.classList.contains('app-loading'));
   await page.evaluate(() => { renderAccountCenter(); show('siteAccountDialog'); });
-  const body = page.locator('#siteAccountBody'), cards = body.locator('.source79-card'), top = async (l) => (await l.boundingBox()).y;
-  assert.equal(await cards.count(), 2);
-  for (const card of await cards.all()) {
-    const tops = await card.locator('.source79-card-acts226 > *').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-    assert.equal(tops.length, 4, 'use, growth, export, unbind; an imported file has nothing to sync');
-    assert.ok(Math.max(...tops) - Math.min(...tops) <= 4, 'all actions in one line: ' + tops);
+  const body = page.locator('#siteAccountBody'), rows = body.locator('.ac-source'), top = async (l) => (await l.boundingBox()).y;
+  assert.equal(await rows.count(), 2);
+  for (const row of await rows.all()) {
+    assert.ok((await row.boundingBox()).height <= 76, 'one short row each');
+    await row.locator('.ac-more summary').click();
+    assert.deepEqual(await row.locator('.source-export-opt').allTextContents(), ['成长记录', '导出 JSON', '导出 CSV', '解绑']);
+    assert.equal(await row.locator('.ac-acts > [data-assign-server]').innerText(), '归到服务器', 'what is still to do stays outside the menu');
+    const menu = await row.locator('.source-export-popover').boundingBox();
+    assert.ok(menu.x >= 0 && menu.x + menu.width <= 375, 'the menu stays on the screen');
+    await page.keyboard.press('Escape');
+    assert.equal(await row.locator('.ac-more').evaluate((d) => d.open), false, 'Escape closes the menu first');
   }
-  assert.ok(await top(cards.last()) < await top(body.locator('#accountMergeSection351')), 'settings follow the cards');
-  await body.locator('#accountMergeSection351 button').click();
+  assert.ok(await page.locator('#siteAccountDialog').isVisible());
+  assert.equal(await body.locator('[data-source-tag105]').count(), 0, 'no label to choose for QQ');
+  assert.ok(await top(rows.last()) < await top(body.locator('#serverHeadAll')), '综合 follows the sources');
+  await body.locator('[data-server-plan="all"]').click();
   const hint = page.locator('[data-plan-hint]'), before = await hint.innerText();
   await page.locator('[data-plan-mode="primary_fill"]').click();
   assert.notEqual(await hint.innerText(), before, 'the note explains the chosen way only');

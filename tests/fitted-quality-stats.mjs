@@ -84,7 +84,7 @@ const env = {
   assert.ok(Number.isFinite(qStats.fitMean) && Number.isFinite(qStats.officialMixedMean), 'means stay finite');
   assert.ok(qStats.netDiff > 0 && qStats.netDiff < 0.02, 'netDiff vs official mixed B5: ' + qStats.netDiff);
 
-  // 1c. JP player Fitted B50 auto-detection (merged CN+JP, mate suffix, and score-based JP detection!)
+  // 1c. Fitted B50 of a player with a CN and a JP source, and with a version named
   const now = Date.now();
   await DB.prepare('INSERT INTO users(id,username,display_name,password_hash,password_salt,created_at,active_source_id,preferences_json) VALUES(?,?,?,?,?,?,?,?)')
     .bind('u-mix189', 'u_mix189', 'MixJP', 'h', 's', now, 's-cn189', JSON.stringify({ qqBotSource: { mode: 'best', sourceId: 's-cn189', sourceIds: ['s-cn189', 's-jp189'] } })).run();
@@ -96,8 +96,8 @@ const env = {
   await DB.prepare('INSERT INTO qq_bot_links132(qq_id,user_id,linked_at) VALUES(?,?,?)').bind(qMix, 'u-mix189', now).run();
 
   const mixFit = await qq132Command(env, { group: true, recipient: 'G189', sender: 'MIX189' }, qq132Parse('拟合b50'));
-  assert.equal(mixFit.spec.region, 'jp_all', 'Merged CN+JP player auto-uses JP+deleted catalog for 拟合b50!');
-  assert.equal(mixFit.spec.version, 25500);
+  assert.equal(mixFit.spec.region, 'cn_all', 'The first source decides, as on the home page');
+  assert.equal(mixFit.spec.version, 24527);
   assert.ok(mixFit.spec.command.includes('拟合混合') && mixFit.spec.command.includes('b50'));
 
   // Pure CN player explicitly typing "拟合b50 mate" -> JP MATE (+deleted in v206)!
@@ -112,4 +112,4 @@ const env = {
   assert.equal(cnMate.spec.version, 25000);
   assert.equal(cnMate.spec.command, '拟合混合 b50', 'mate is NOT leaked into song-version filter!');
 }
-console.log('PASS fitted-quality-stats: 干货/水分 thresholds and quality stats, Japanese fitted B50 detection.');
+console.log('PASS fitted-quality-stats: 干货/水分 thresholds and quality stats, fitted B50 by the region of the home page.');

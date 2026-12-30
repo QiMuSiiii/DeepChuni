@@ -1,3 +1,4 @@
+import {showSources} from './server-view-page.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright';
@@ -319,6 +320,8 @@ async function main() {
         assert.equal(recIdx, delIdx + 1, '最近游玩 must sit immediately to the right of 删除曲目: ' + JSON.stringify(segButtons));
       }
 
+      // The plays of the direct source alone; put together with 落雪 there are more.
+      await showSources(page, [okPush.sourceId]);
       // Click 最近游玩 and verify 3 cards render with BOTH duplicate plays intact!
       await page.click('#recordsTools [data-record-view="recents"]');
       await page.waitForSelector('#cards .scorecard');
@@ -336,9 +339,7 @@ async function main() {
       assert.equal(cardData[0].score, '1,009,400');
       assert.equal(cardData[1].score, '1,007,600');
       assert.equal(cardData[2].score, '1,008,100');
-      const expD = new Date('2026-12-12T12:20:00.000Z');
-      const pad2 = n => String(n).padStart(2, '0');
-      const expTime = `${expD.getFullYear()}-${pad2(expD.getMonth() + 1)}-${pad2(expD.getDate())} ${pad2(expD.getHours())}:${pad2(expD.getMinutes())}`;
+      const expTime = '2026-12-12 20:20'; // 北京时间 on every device
       assert.ok(cardData[0].timeBadge.includes(expTime) && !/\bT\d+\b/.test(cardData[0].timeBadge), 'recent badge shows play date/time without track: ' + cardData[0].timeBadge);
       await snap(page, 'recents-1440.png');
 

@@ -152,7 +152,7 @@ function sourcePreferenceData(source,scores=null){
  }
  return out;
 }
-function publicSourcePreferences(preferences){const {_scoreOverrides,_scoreRevision,_syncedBoard,_opLocksEpoch,...visible}=preferences||{};return visible;}
+function publicSourcePreferences(preferences){const {_server,_scoreOverrides,_scoreRevision,_syncedBoard,_opLocksEpoch,...visible}=preferences||{};return visible;}
 function sourceScoreView(source,scores=null){const pref=sourcePreferenceData(source,scores);return {preferences:publicSourcePreferences(pref),scoreOverrides:pref._scoreOverrides||{},scoreRevision:pref._scoreRevision||0};}
 let chartNotesIndex127=null;
 function lookupChartNoteCount127(songId,difficulty){
@@ -226,7 +226,7 @@ async function persistProfilePreferences(source,user,env,visible){
  // Preserve server-owned corrections even if profile and score editors overlap.
  for(let attempt=0;attempt<3;attempt++){
   const latest=attempt?await ownedSource(source.id,user,env):source,old=sourcePreferenceData(latest);
-  const next={...visible,_opLocksEpoch:OP_LOCKS_RESET_EPOCH,...old._scoreOverrides?{_scoreOverrides:old._scoreOverrides}:{},...old._scoreRevision?{_scoreRevision:old._scoreRevision}:{},...old._syncedBoard?{_syncedBoard:old._syncedBoard}:{}};
+  const next={...visible,_server:old._server,_opLocksEpoch:OP_LOCKS_RESET_EPOCH,...old._scoreOverrides?{_scoreOverrides:old._scoreOverrides}:{},...old._scoreRevision?{_scoreRevision:old._scoreRevision}:{},...old._syncedBoard?{_syncedBoard:old._syncedBoard}:{}};
   if(!Object.hasOwn(visible,'showCharacterLevel')&&old.showCharacterLevel===true)next.showCharacterLevel=true;
   const text=JSON.stringify(next);assertFileImportRowBudget(latest.payload,latest.credentials,text);
   const result=await env.DB.prepare('UPDATE sources SET preferences=? WHERE id=? AND user_id=? AND preferences=?').bind(text,source.id,user.id,latest.preferences||'{}').run();
@@ -239,7 +239,7 @@ function effectiveSourceTag109(provider,tag){
  return provider==='lxns'||provider==='fish'?'cn_arcade':tag||'cn_arcade';
 }
 function sourceSampleEligible(provider,mode,payload,sourceTag='cn_arcade'){
- if(mode==='prod-snapshot')return 0;
+ if(mode==='prod-snapshot'||payload?.meta?.fromImports||payload?.fromImports)return 0;
  return (!['csv','manual'].includes(provider)&&mode!=='csv'&&mode!=='manual')?1:0;
 }
 // The game region outside CN that a source plays in, or null. Such sources never use the CN catalog or board rules.
@@ -257,6 +257,7 @@ function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
  const cnOp=useCnMetrics?(payload?.meta?.cnOp??null):null;
  const cnOpMax=useCnMetrics?(payload?.meta?.cnOpMax??null):null;
  const cnOpPct=useCnMetrics?(payload?.meta?.cnOpPct??null):null;
+ const gameVersion=gameVersionIn(payload);
  const effectiveRating=useCnMetrics?(cnRating??p.rating??null):(mateRating??p.rating??null);
  return JSON.stringify({
   player:{name:p.name||null,rating:effectiveRating,rating_possession:p.rating_possession||'none',friend_code:p.friend_code||friendCode||null,level:p.level??null,reborn_count:p.reborn_count??null,trophy:(p.trophy&&typeof reconcileTrophyWithCatalog299==='function'?reconcileTrophyWithCatalog299(p.trophy,payload?.scores):(p.trophy||null)),characterId:extractPlayerCharacterId(payload),characterLevel:equippedCharacterLevel(p),characterName:typeof p.character?.name==='string'?p.character.name.trim().slice(0,100)||null:null,class_emblem:p.class_emblem||null},
@@ -271,6 +272,8 @@ function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
   ...(provider==='json'?{mateRatingChecked:true}:{}),
   ...(provider==='lxns'||provider==='fish'||provider==='direct'?{cnRatingChecked:true,cnOpChecked:cnOp!=null}:{}),
   scoreCount:Array.isArray(payload?.scores)?payload.scores.length:0,
+  ...(payload?.meta?.fromImports?{fromImports:true}:{}),
+  ...(gameVersion?{gameVersion}:{}),
   partial:!!payload?.partial,
   readAt:payload?.meta?.readAt||null,
   jsonCatalog:payload?.jsonCatalog||payload?.meta?.jsonCatalog||null
@@ -288,7 +291,8 @@ async function reconcileTodosAfterSync(user,scores,env){
  try{
   const pending=(await env.DB.prepare("SELECT id,song_id,difficulty,target_type,target_value,note FROM user_todos WHERE user_id=? AND status='pending'").bind(user.id).all()).results||[];
   if(!pending.length)return [];
-  const map=new Map(scores.map(r=>[r.id+':'+r.level_index,r])),now=Date.now(),completed=[];
+  // Done by what the home page shows, not by a source that takes no part in it.
+  const shown=(await homeProfile(env,user.id))?.data.scores||scores,map=new Map(shown.map(r=>[r.id+':'+r.level_index,r])),now=Date.now(),completed=[];
   for(const todo of pending){
    const r=map.get(todo.song_id+':'+todo.difficulty);
    if(!todoTargetMet(todo,r))continue;

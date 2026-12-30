@@ -189,17 +189,16 @@ try {
   await page.waitForFunction(() => document.querySelector('#restoreCommunity') && !document.querySelector('#restoreCommunity').hidden);
   assert.ok((await page.locator('#communityResult').innerText()).includes('2 个站内样本'));
 
-  // Reload page & verify withdrawal persisted + the account center says so; 隐私设置 brings it back
+  // Reload page & verify withdrawal persisted; 隐私设置 brings it back
   await page.reload();
   await page.waitForFunction(() => !!siteUser && !!current && !queryBusy);
   await page.locator('#siteAccountBtn').click();
-  assert.ok((await page.locator('#sourceHub79 .source105-sample-flag').innerText()).includes('已退出站内统计'));
   await page.locator('#accountPrivacyBtn').click();
   const sample = page.locator('#privacyDialog [data-privacy-sample]');
   await sample.waitFor();
   assert.equal(await sample.isChecked(), false);
   await sample.check();
-  await page.waitForFunction(() => document.querySelector('#sourceHub79 .source105-sample-flag')?.textContent.includes('已纳入站内统计'));
+  await page.waitForFunction(() => cloudSources[0].sampleOptedOut === false && !document.querySelector('#privacyDialog [data-privacy-sample]').disabled);
   // The choice is stored even when the refresh after it fails, so the switch must not turn back.
   await page.route('**/api/session', (route) => route.fulfill({ status: 503, json: { error: 'busy' } }));
   await sample.uncheck();

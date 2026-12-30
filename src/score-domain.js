@@ -1,18 +1,116 @@
-// The website and personal bot queries share this view. Never use it for leaderboard selection.
-function personalSourceChoice(prefs,sources,fallbackId){
- const saved=prefs?.personalSource||prefs?.qqBotSource||{},ids=sources.map(s=>s.id);
+// ---- One profile per server ----
+// A player looks at a server, at 综合 (all of them together), or at a file that belongs to no server yet. The website and
+// personal bot queries share this choice. Never use it for leaderboard selection.
+// prefs.serverView: {view, servers:{cn:{mode,order,off}}, all:{mode,order,off}, manual, asked, sig}
+//  off: what the player left out. A source connected later takes part by itself.
+//  manual: the server of entered scores that name none, as those from before servers came in do.
+//  sig: the choice in the older fields it was saved with. Another one there was made since, by the bot or an older page.
+var SERVER_MODES=['best','primary_fill'],NEW_USER_PREFERENCES='{"serverView":{}}';
+function serverGroups(sources){
+ const groups={};
+ for(const s of [...sources].sort((a,b)=>(a.bound||0)-(b.bound||0))){
+  const server=s.server!==undefined?s.server:sourceServer(s);
+  (groups[server||'source:'+s.id]??=[]).push(s.id);
+ }
+ return groups;
+}
+// Entered scores without a server: the one in use when servers came in, 国服 where nothing says otherwise. Once settled it
+// stays, also while nothing is bound there: they wait until it is bound again.
+function manualHome(state,groups,primary){
+ if(GAME_SERVERS.includes(state?.manual))return state.manual;
+ const homes=GAME_SERVERS.filter(s=>groups[s]);
+ return homes.find(s=>groups[s].includes(primary))||homes[0]||Object.keys(groups)[0]||'';
+}
+// The older choice of sources as a view, with exactly the same sources, order and mode.
+function legacyServerView(prefs,sources,fallbackId){
+ const saved=prefs?.personalSource||prefs?.qqBotSource||{},ids=sources.map(s=>s.id),groups=serverGroups(sources);
+ const homeOf=id=>Object.keys(groups).find(k=>groups[k].includes(id));
+ if(!ids.length)return {view:'',servers:{},manual:''};
  const primary=[saved.sourceId,prefs?.viewSource,fallbackId,...ids].find(id=>ids.includes(id));
- const mode=['best','primary_fill'].includes(saved.mode||prefs?.mergeStrategy)?saved.mode||prefs.mergeStrategy:'single';
- const plan=saved.plan,all=[...ids,'manual'];
+ const mode=SERVER_MODES.includes(saved.mode||prefs?.mergeStrategy)?saved.mode||prefs.mergeStrategy:'single';
  // Old QQ selections had an implicit primary and an empty list meant all bound sources.
- const legacy=saved.sourceIds?.length>=2?saved.sourceIds:ids;
- const previous=plan?.order||[primary,...legacy];
+ const plan=saved.plan,all=[...ids,'manual'],previous=plan?.order||[primary,...(saved.sourceIds?.length>=2?saved.sourceIds:ids)];
  const order=[...new Set([...previous,...all])].filter(id=>all.includes(id));
  const enabled=order.filter(id=>plan?plan.enabled.includes(id):previous.includes(id)||(!saved.mode&&!prefs?.mergeStrategy));
  if(!enabled.length&&primary)enabled.push(primary);
- const sourceId=mode==='single'?primary:enabled.find(id=>id!=='manual')||primary;
- return {mode,sourceId,sourceIds:mode==='single'?[]:enabled,manualOnly:saved.manualOnly===true,
-  plan:{order,enabled,mode:(plan?.mode||mode)==='primary_fill'?'primary_fill':'best'}};
+ const state={view:homeOf(primary)||'',servers:{},all:{mode:(plan?.mode||mode)==='primary_fill'?'primary_fill':'best',order,off:order.filter(id=>!enabled.includes(id))},manual:manualHome(null,groups,primary)};
+ if(saved.manualOnly){state.view=state.manual;state.servers[state.view]={mode:'best',order:[],off:[]};}
+ else if(mode!=='single'){
+  const homes=[...new Set(enabled.filter(id=>id!=='manual').map(homeOf))];
+  // Entered scores alone still show the name and level of the chosen source.
+  if(!homes.length){homes.push(homeOf(primary));order.sort((a,b)=>(b===primary)-(a===primary));}
+  const [home]=homes,sole=Object.keys(groups).length===1||!home.startsWith('source:');
+  if(homes.length===1&&sole&&(state.manual===home||!enabled.includes('manual'))){
+   state.view=home;
+   state.servers[home]={mode:state.all.mode,order:order.filter(id=>groups[home].includes(id)||id==='manual'),off:[...groups[home],'manual'].filter(id=>!enabled.includes(id))};
+  }else state.view='all';
+ }else if(state.view)state.servers[state.view]={mode:state.all.mode,order:plan?order.filter(id=>groups[state.view].includes(id)||id==='manual'):[primary],off:[...groups[state.view],'manual'].filter(id=>id!==primary)};
+ if(!saved.manualOnly&&(mode==='single'||!enabled.includes('manual'))&&state.manual){
+  const home=state.servers[state.manual]??={mode:'best',order:[],off:[]};
+  if(!home.off.includes('manual'))home.off.push('manual');
+ }
+ // Left out because the old choice had no word on them, not because the player said so: `quiet`, until one is entered.
+ if(plan?.enabled.includes('manual')!==false)for(const part of [...Object.values(state.servers),state.all])if(part.off.includes('manual'))part.quiet=true;
+ return state;
+}
+// Someone who enters a score wants it to count: on its server and in 综合, unless entered scores were turned off there.
+// Null when there is nothing to change.
+function countEntered(state,server){
+ const next=structuredClone(state),parts=[next.servers?.[server],next.all].filter(p=>p?.quiet);
+ for(const part of parts){part.off=part.off.filter(id=>id!=='manual');delete part.quiet;}
+ return parts.length?next:null;
+}
+function personalSourceSig(prefs){
+ const s=prefs?.personalSource;
+ return s?[s.mode,s.sourceId,...(s.sourceIds||[]),s.manualOnly?'manual':''].join('|'):'';
+}
+function serverViewState(prefs,sources,fallbackId){
+ const own=prefs?.serverView;
+ if(!own||typeof own!=='object')return legacyServerView(prefs,sources,fallbackId);
+ if((own.sig||'')===personalSourceSig(prefs))return {view:'',servers:{},...own};
+ return serverViewSince(own,legacyServerView(prefs,sources,fallbackId));
+}
+// A choice in the older fields decides about what it shows, and leaves the other servers as they were.
+function serverViewSince(own,since){
+ const {view,servers}=since;
+ return {...own,view,servers:{...servers,...own.servers,...servers[view]?{[view]:servers[view]}:{}},...view==='all'?{all:since.all}:{}};
+}
+// {view, tabs, manual, mode, sourceId, sourceIds, plan}: the tabs to offer, and what the view is put together from, in order.
+// sourceId gives name, level and friend code. mode is 'single' when one source stands alone.
+function personalSourceChoice(prefs,sources,fallbackId,wanted){
+ const groups=serverGroups(sources),state=serverViewState(prefs,sources,fallbackId);
+ const servers=GAME_SERVERS.filter(s=>groups[s]),tabs=[...servers,...Object.keys(groups).filter(k=>k.startsWith('source:'))];
+ const first=servers.includes('cn')?'cn':Object.keys(groups)[0]||'';
+ if(tabs.length>1)tabs.push('all');
+ const view=[wanted,state.view,first].find(v=>tabs.includes(v))||'',manual=manualHome(state,groups,groups[first]?.[0]);
+ const saved=(view==='all'?state.all:state.servers?.[view])||{},own=view==='all'?Object.values(groups).flat():groups[view]||[],pool=GAME_SERVERS.includes(view)||[manual,'all'].includes(view)?[...own,'manual']:own;
+ const off=saved.off||(view==='all'?Object.values(state.servers||{}).flatMap(s=>s.off||[]).filter(id=>id!=='manual'):[]);
+ const order=[...new Set([...(saved.order||[]),...pool])].filter(id=>pool.includes(id));
+ let enabled=order.filter(id=>!off.includes(id));
+ if(!enabled.length)enabled=own.slice(0,1);
+ const mode=saved.mode==='primary_fill'?'primary_fill':'best',real=enabled.filter(id=>id!=='manual');
+ const sourceId=real[0]||order.find(id=>id!=='manual'),alone=enabled.length===1&&real.length===1;
+ return {view,tabs,manual,mode:alone?'single':mode,sourceId,sourceIds:alone?[]:enabled,plan:{mode,order,enabled}};
+}
+
+// The entered scores a choice counts: those of the server it shows, or of every bound one for 综合.
+function manualScoresOf({view,tabs,manual},records){
+ if(!tabs.length)return records;
+ const best=new Map();
+ for(const r of records){
+  const server=r.server||manual;
+  if(view==='all'?!tabs.includes(server):server!==view)continue;
+  const k=r.id+':'+r.level_index,held=best.get(k);
+  best.set(k,held?mergeManualScores([held],[r])[0]:r);
+ }
+ return [...best.values()];
+}
+
+// What is stored for a view: the older fields say the same, for pages opened before and for the bot's own commands.
+function serverViewFields(prefs,sources,fallbackId,state){
+ const choice=personalSourceChoice({...prefs,serverView:{...state,sig:personalSourceSig(prefs)}},sources,fallbackId);
+ const personalSource={mode:choice.mode,sourceId:choice.sourceId,manualOnly:false,sourceIds:choice.sourceIds,plan:choice.plan};
+ return {choice,personalSource,serverView:{...state,manual:state.manual||choice.manual,sig:personalSourceSig({personalSource})}};
 }
 
 // Shared by the browser and server; explicit corrections always follow best-score merges.

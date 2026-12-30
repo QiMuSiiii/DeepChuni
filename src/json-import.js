@@ -1,17 +1,18 @@
 const MAX_SCORE_JSON_BYTES=50_000_000;
 
 // Read the score list without retaining unrelated parts of a full player export.
-function readScoreJSON(text){
+function scoreJSONData(text){
  if(typeof text!=='string'||text.length>MAX_SCORE_JSON_BYTES)throw Error('JSON 文件不能超过 50 MB');
  const input=text.replace(/^\uFEFF/,'').trim();
- let data;
- try{data=JSON.parse(input);}
+ try{return JSON.parse(input);}
  catch{
   // A record copied out of an array can still have its separating comma.
   if(!input.endsWith(','))throw Error('JSON 格式有误，请检查文件中的括号和逗号');
-  try{data=JSON.parse(input.slice(0,-1));}
+  try{return JSON.parse(input.slice(0,-1));}
   catch{throw Error('JSON 格式有误，请检查文件中的括号和逗号');}
  }
+}
+function readScoreJSON(text,data=scoreJSONData(text)){
  const records=[];
  let chunilibDetected=false;
  const parseDiffStr=raw=>{
@@ -242,6 +243,7 @@ function normalizeScoreJSON({records,player,characters,recents,trophyIds,penguin
   const nativeChain=native&&Number.isInteger(nativeFcInt)?(nativeFcInt===3?'fullchainrainbow':nativeFcInt===2?'fullchain2':nativeFcInt===1?'fullchain':null):null;
   const item={id,level_index,score,full_combo:score===1010000?'alljusticecritical':CSV_COMBOS.includes(combo)?combo:null,full_chain:CSV_CHAINS.includes(node.full_chain)?node.full_chain:nativeChain};
   if(rawName)item.song_name=rawName;
+  if(node.manual===true||node.entered===true)item.entered=true;
   if(level_index===5){
    const rawLv=!native&&typeof node.level==='string'?node.level.trim().slice(0,24):'';
    if(rawLv||rawWeKanji||(rawWeStar!==undefined&&rawWeStar!==null&&rawWeStar!=='')){
@@ -331,7 +333,7 @@ async function importScoreJSON(file,text){
  if(!scores.length){toast('没有可导入的成绩 · 已跳过 '+skipped+' 条曲库未收录记录');return;}
  const format=parsed.chunilib?'chunilib-json':'json';
  const name=typeof player?.name==='string'&&player.name.trim()||file.name.replace(/\.json$/i,'').trim()||(parsed.chunilib?'CHUNILIB 成绩':'JSON 成绩');
- if(typeof reviewFileImport==='function')return reviewFileImport({format,name:name.slice(0,64),player,scores,characters,recents,trophyIds,penguinOutfit,merged,skipped,deletedCount,region,fileName:file.name});
+ if(typeof reviewFileImport==='function')return reviewFileImport({format,name:name.slice(0,64),player,scores,characters,recents,trophyIds,penguinOutfit,merged,skipped,deletedCount,region,fileName:file.name,history:parsed.history,card:parsed.card});
  const now=Date.now(),a={key:'import-'+now,ownerId,player:{...player,name:name.slice(0,64)},scores,...(characters?.length?{characters}:{}),...(recents?.length?{recents}:{}),time:now,jsonCatalog:region};
  accounts.push(a);
  activate(a);
@@ -341,15 +343,22 @@ async function importScoreJSON(file,text){
  toast('已导入 '+scores.length+' 张谱面'+(details.length?' · '+details.join(' · '):''));
 }
 
+// Private-server exports also carry every play. The card number stays beside the result and is never part of it.
+function readExportJSON(text){
+ const data=scoreJSONData(text),shape=playExportShape(data);
+ const parsed=readScoreJSON(text,shape?.format==='shironet'?shape.data:data);
+ const history=shape&&playHistoryFromExport(shape);
+ return history?.stats.plays?{...parsed,history,card:playExportCard(data)}:parsed;
+}
+
 // Parse large unrelated export sections away from the UI thread when available.
 async function parseScoreJSONAsync(text){
- if(typeof Worker==='undefined'||typeof URL==='undefined'||typeof Blob==='undefined'||text.length<500000)return readScoreJSON(text);
+ if(typeof Worker==='undefined'||typeof URL==='undefined'||typeof Blob==='undefined'||text.length<500000)return readExportJSON(text);
  let worker,url;
  try{
-  const levelHelper=typeof equippedCharacterLevel==='function'?equippedCharacterLevel.toString():'function equippedCharacterLevel(player){const level=player?.character?.level;return Number.isSafeInteger(level)&&level>=1&&level<=200?level:null;}';
-  const charaHelper=typeof normalizeOwnedCharacters137==='function'?normalizeOwnedCharacters137.toString():'';
-  url=URL.createObjectURL(new Blob(['const MAX_SCORE_JSON_BYTES=50000000;\n'+levelHelper+'\n'+charaHelper+'\n'+readScoreJSON.toString()+'\nself.onmessage=e=>{try{self.postMessage({value:readScoreJSON(e.data)})}catch(err){self.postMessage({error:err.message})}}'],{type:'text/javascript'}));
+  const helpers=[equippedCharacterLevel,normalizeOwnedCharacters137,chainRank,sdhdJsonBool305,playExportCard,playExportShape,playFileClean,playFileInt,playFileTime,playFileColumns,playFileHistory,gameVersionOf,risingVersions,playHistoryFromExport,scoreJSONData,readScoreJSON,readExportJSON];
+  url=URL.createObjectURL(new Blob(['const MAX_SCORE_JSON_BYTES='+MAX_SCORE_JSON_BYTES+',FULL_CHAIN_ORDER='+JSON.stringify(FULL_CHAIN_ORDER)+',CONSTANT_VERSIONS='+JSON.stringify(CONSTANT_VERSIONS)+';\n'+helpers.join('\n')+'\nself.onmessage=e=>{try{self.postMessage({value:readExportJSON(e.data)})}catch(err){self.postMessage({error:err.message})}}'],{type:'text/javascript'}));
   worker=new Worker(url);
   return await new Promise((resolve,reject)=>{worker.onmessage=e=>e.data.error?reject(Error(e.data.error)):resolve(e.data.value);worker.onerror=()=>reject(Error('JSON 解析失败，请检查文件内容'));worker.postMessage(text)});
- }catch(e){if(!worker)return readScoreJSON(text);throw e;}finally{worker?.terminate();if(url)URL.revokeObjectURL(url);}
+ }catch(e){if(!worker)return readExportJSON(text);throw e;}finally{worker?.terminate();if(url)URL.revokeObjectURL(url);}
 }

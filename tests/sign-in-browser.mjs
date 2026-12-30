@@ -1,3 +1,4 @@
+import {showSources} from './server-view-page.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import cf from '../deploy/cloudflare/entry.mjs';
@@ -21,10 +22,11 @@ try{
    const record=first.find(r=>r.played&&r.level_index===3);await commitScoreCorrection(record,'update',{score:1000000,full_combo:null,full_chain:null});
    const revised=analysisRows(),raw=rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(),preferences()),metrics=profileScopedMetrics(),scope=ratingScope(libraryRegion,constantVersion);
    const original=revised.find(r=>key(r)===key(record)).score;
-   await choosePersonalSource('manual');
-   const updated=analysisRows().find(r=>key(r)===key(record)).score;
-   return {same,invalidated:first!==revised,original,updated,parity:JSON.stringify(metrics.op)===JSON.stringify(calculateOP(raw,true))&&metrics.rating.value===profileRating(raw,scope.version,scope.newVersions).value};
-  });assert.deepEqual(cache,{same:true,invalidated:true,original:1009000,updated:1000000,parity:true});
+   return {same,invalidated:first!==revised,original,chart:key(record),parity:JSON.stringify(metrics.op)===JSON.stringify(calculateOP(raw,true))&&metrics.rating.value===profileRating(raw,scope.version,scope.newVersions).value};
+  });
+  await showSources(page,['manual']);
+  cache.updated=await page.evaluate(chart=>analysisRows().find(r=>key(r)===chart).score,cache.chart);delete cache.chart;
+  assert.deepEqual(cache,{same:true,invalidated:true,original:1009000,updated:1000000,parity:true});
   await context.close();
  }
  // A 200 login response without a retained Cookie must never display success.

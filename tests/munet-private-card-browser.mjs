@@ -391,8 +391,8 @@ try {
   assert.equal(lbBadgeText?.trim(), 'MuNET', 'Leaderboard UI must display MuNET source badge');
 
   // 6. Source plan UI verification:
-  // - Homepage (#homeSourceBar226) lists 综合 beside 手动成绩 chips; legacy account-merge and 仅落雪/水鱼 switches are gone
-  // - 管理数据源 opens #siteAccountDialog where 综合设置 opens #sourcePlanDialog with 最优/补全 mode toggle
+  // - Homepage (#homeSourceBar226) lists the servers and 综合; legacy account-merge and 仅落雪/水鱼 switches are gone
+  // - 管理数据源 opens #siteAccountDialog where 合并设置 opens #sourcePlanDialog with 最优/补全 mode toggle
   // - Source bar and dialog stay overflow-free at all tested viewports
   for (const [vw, vh] of [[320, 568], [375, 812], [1440, 900]]) {
     await page.setViewportSize({ width: vw, height: vh });
@@ -407,19 +407,18 @@ try {
       const homeBar = document.getElementById('homeSourceBar226');
       const list = homeBar?.querySelector('.hsb-list226');
       const listRect = list?.getBoundingClientRect();
-      const combinedChip = homeBar?.querySelector('.hsb-chip226[data-home-switch226="combined"]');
-      const manualChip = homeBar?.querySelector('.hsb-chip226[data-home-switch226="manual"]');
-      const rCombined = combinedChip?.getBoundingClientRect();
-      const rManual = manualChip?.getBoundingClientRect();
+      const chips = [...(homeBar?.querySelectorAll('.hsb-chip226') || [])];
+      const rFirst = chips[0]?.getBoundingClientRect();
+      const rLast = chips.at(-1)?.getBoundingClientRect();
       const mgrRect = document.getElementById('homeQuickManageBtn226')?.getBoundingClientRect();
       const legacyIds = ['mergeControlWrap105', 'mergeStrategy105', 'accountMergeStrategy351', 'pureCnToggle105', 'allScoresModeBtn164', 'scoreScopeWrap164'];
       const legacyPresent = legacyIds.filter((id) => document.getElementById(id));
       const homeLegacyMergeOpts = homeBar?.querySelectorAll('[data-merge-opt351]').length || 0;
-      // Open 管理数据源 (#siteAccountDialog) and open 综合设置 from it
+      // Open 管理数据源 (#siteAccountDialog) and open 合并设置 from it
       document.getElementById('homeQuickManageBtn226')?.click();
       const manageDialog = document.getElementById('siteAccountDialog');
       const acctLegacyMergeOpts = document.querySelectorAll('#siteAccountBody [data-merge-opt351]').length;
-      const planEntry = [...document.querySelectorAll('#siteAccountBody button')].find((b) => b.textContent.trim() === '综合设置');
+      const planEntry = [...document.querySelectorAll('#siteAccountBody button')].find((b) => b.textContent.trim() === '合并设置');
       if (planEntry) planEntry.click();
       const planDialog = document.getElementById('sourcePlanDialog');
       const modeBtns = [...(planDialog?.querySelectorAll('[data-plan-mode]') || [])];
@@ -438,12 +437,10 @@ try {
         planBody ? planBody.scrollWidth - planBody.clientWidth : 999
       );
       const result = {
-        combinedText: combinedChip?.querySelector('.hsb-chip-txt226')?.textContent?.trim() || '',
-        manualText: manualChip?.querySelector('.hsb-chip-txt226')?.textContent?.trim() || '',
-        chipsSameRow: Boolean(rCombined && rManual && Math.abs((rCombined.top + rCombined.height / 2) - (rManual.top + rManual.height / 2)) <= 2),
-        chipsSameList: Boolean(combinedChip && manualChip && combinedChip.parentElement === manualChip.parentElement),
+        chipTexts: chips.map((b) => b.querySelector('.hsb-chip-txt226')?.textContent?.trim()),
+        chipsSameRow: Boolean(rFirst && rLast && Math.abs((rFirst.top + rFirst.height / 2) - (rLast.top + rLast.height / 2)) <= 2),
         barH: Math.round((homeBar?.getBoundingClientRect().height || 0) * 10) / 10,
-        barSingleRow: Boolean(rCombined && mgrRect && Math.abs((rCombined.top + rCombined.height / 2) - (mgrRect.top + mgrRect.height / 2)) <= 3),
+        barSingleRow: Boolean(rFirst && mgrRect && Math.abs((rFirst.top + rFirst.height / 2) - (mgrRect.top + mgrRect.height / 2)) <= 3),
         listClearOfManage: Boolean(listRect && mgrRect && listRect.right <= mgrRect.left + 2),
         legacyPresent,
         homeLegacyMergeOpts,
@@ -465,26 +462,24 @@ try {
       manageDialog?.close();
       return result;
     });
-    assert.equal(bar2Check.combinedText, '综合', `Homepage source bar must show 综合 chip at ${vw}x${vh}`);
-    assert.equal(bar2Check.manualText, '手动成绩', `Homepage source bar must show 手动成绩 chip at ${vw}x${vh}`);
-    assert.equal(bar2Check.chipsSameRow, true, `综合 and 手动成绩 chips must sit on one row at ${vw}x${vh}: ${JSON.stringify(bar2Check)}`);
-    assert.equal(bar2Check.chipsSameList, true, `综合 and 手动成绩 chips must be listed together at ${vw}x${vh}`);
+    assert.deepEqual(bar2Check.chipTexts, ['国服', 'MuNET', '综合'], `Homepage must list the servers and 综合 at ${vw}x${vh}`);
+    assert.equal(bar2Check.chipsSameRow, true, `Server chips must sit on one row at ${vw}x${vh}: ${JSON.stringify(bar2Check)}`);
     assert.ok(bar2Check.barH <= 46 && bar2Check.barSingleRow, `Home source bar must stay one compact row at ${vw}x${vh}: ${JSON.stringify(bar2Check)}`);
     assert.equal(bar2Check.listClearOfManage, true, `Source chips must not collide with 管理数据源 at ${vw}x${vh}: ${JSON.stringify(bar2Check)}`);
     assert.deepEqual(bar2Check.legacyPresent, [], `Legacy account-merge / 仅落雪/水鱼 switches must not exist at ${vw}x${vh}: ${JSON.stringify(bar2Check.legacyPresent)}`);
     assert.equal(bar2Check.homeLegacyMergeOpts, 0, `Homepage must not contain legacy merge options at ${vw}x${vh}`);
     assert.equal(bar2Check.acctLegacyMergeOpts, 0, `管理数据源 must not contain legacy merge options at ${vw}x${vh}`);
     assert.equal(bar2Check.manageOpen, true, `管理数据源 dialog must open at ${vw}x${vh}`);
-    assert.equal(bar2Check.planEntryFound, true, `管理数据源 must expose 综合设置 entry at ${vw}x${vh}`);
-    assert.equal(bar2Check.planOpen, true, `综合设置 must open #sourcePlanDialog at ${vw}x${vh}`);
-    assert.deepEqual(bar2Check.modeTexts, ['最优', '补全'], `综合设置 must expose 最优/补全 toggle: ${JSON.stringify(bar2Check.modeTexts)}`);
+    assert.equal(bar2Check.planEntryFound, true, `管理数据源 must expose 合并设置 entry at ${vw}x${vh}`);
+    assert.equal(bar2Check.planOpen, true, `合并设置 must open #sourcePlanDialog at ${vw}x${vh}`);
+    assert.deepEqual(bar2Check.modeTexts, ['最优', '补全'], `合并设置 must expose 最优/补全 toggle: ${JSON.stringify(bar2Check.modeTexts)}`);
     assert.deepEqual(bar2Check.activeBefore, [true, false], `最优 must be active by default at ${vw}x${vh}: ${JSON.stringify(bar2Check)}`);
     assert.deepEqual(bar2Check.pressedBefore, ['true', 'false'], `最优 aria-pressed must be true by default at ${vw}x${vh}`);
     assert.deepEqual(bar2Check.activeAfter, [false, true], `Clicking 补全 must switch active mode at ${vw}x${vh}: ${JSON.stringify(bar2Check)}`);
     assert.deepEqual(bar2Check.pressedAfter, ['false', 'true'], `Clicking 补全 must update aria-pressed at ${vw}x${vh}`);
-    assert.equal(bar2Check.hintBefore, '每张谱面分别取最高分和最高达成灯。', `最优 mode hint must describe best-per-chart at ${vw}x${vh}`);
+    assert.equal(bar2Check.hintBefore, '每张谱面分别取最高分、最高灯和最高 FULL CHAIN。', `最优 mode hint must describe best-per-chart at ${vw}x${vh}`);
     assert.equal(bar2Check.hintAfter, '从上往下，采用第一份已有成绩及其标记。', `补全 mode hint must describe first-available-fill at ${vw}x${vh}`);
-    assert.ok(bar2Check.planDialogOvf <= 1, `综合设置 dialog must not overflow at ${vw}x${vh}: ${JSON.stringify(bar2Check)}`);
+    assert.ok(bar2Check.planDialogOvf <= 1, `合并设置 dialog must not overflow at ${vw}x${vh}: ${JSON.stringify(bar2Check)}`);
     assert.ok(bar2Check.docOvf <= 1, `Zero horizontal overflow at ${vw}x${vh}: ${bar2Check.docOvf}px`);
   }
 
@@ -544,8 +539,7 @@ try {
           hdrBottom: Math.round(hdrRect?.bottom || 0),
           headingTop: Math.round(headRect?.top || 0),
           tabsTop: Math.round(tabsRect?.top || 0),
-          homeCombinedText: homeBar?.querySelector('.hsb-chip226[data-home-switch226="combined"] .hsb-chip-txt226')?.textContent?.trim() || '',
-          homeManualText: homeBar?.querySelector('.hsb-chip226[data-home-switch226="manual"] .hsb-chip-txt226')?.textContent?.trim() || '',
+          chipTexts: [...(homeBar?.querySelectorAll('.hsb-chip226 .hsb-chip-txt226') || [])].map((b) => b.textContent.trim()),
           legacyPresent: legacyIds.filter((id) => document.getElementById(id))
         };
       } finally {
@@ -558,8 +552,7 @@ try {
     assert.equal(desktopCheck.sidebarCode, '好友码 ••••••', 'Sidebar #playerCode must respect hideFriendCode privacy mask');
     assert.equal(desktopCheck.scrollY, 0, `goto('profile') must not scroll nav.tabs under sticky header at ${vw}x${vh}`);
     assert.ok(desktopCheck.tabsTop >= desktopCheck.hdrBottom && desktopCheck.headingTop >= desktopCheck.hdrBottom, `nav.tabs (${desktopCheck.tabsTop}px) & .workspace-heading (${desktopCheck.headingTop}px) must clear sticky header (${desktopCheck.hdrBottom}px) at ${vw}x${vh}`);
-    assert.equal(desktopCheck.homeCombinedText, '综合', `Homepage source bar must show 综合 chip at ${vw}x${vh}`);
-    assert.equal(desktopCheck.homeManualText, '手动成绩', `Homepage source bar must show 手动成绩 chip at ${vw}x${vh}`);
+    assert.ok(desktopCheck.chipTexts.includes('综合') && !desktopCheck.chipTexts.includes('手动成绩'), `Homepage lists servers, not the entered scores, at ${vw}x${vh}: ${desktopCheck.chipTexts}`);
     assert.deepEqual(desktopCheck.legacyPresent, [], `Legacy account-merge / 仅落雪/水鱼 switches must not exist at ${vw}x${vh}: ${JSON.stringify(desktopCheck.legacyPresent)}`);
   }
 

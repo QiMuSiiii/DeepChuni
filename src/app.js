@@ -613,12 +613,14 @@ function lxnsCsvClear(r){
  if(LXNS_CSV_CLEARS.includes(c))return c;
  return Number(r?.score)>=800000?'clear':'failed';
 }
+// The last column is only there for scores typed in by hand, so an ordinary file is the one LXNS writes.
 function serializeLxnsScoreCSV(rows){
+ const typed=(rows||[]).some(r=>r?.manual);
  const body=(rows||[]).filter(r=>r&&Number.isInteger(Number(r.score))).map(r=>{
   const score=Number(r.score);
-  return [r.id,r.song_name??r.title??'',r.level??'',r.level_index,score,formatLxnsCsvNumber(r.rating),formatLxnsCsvNumber(r.over_power??r.op),lxnsCsvClear({...r,score}),r.full_combo||'',r.full_chain||'',r.rank||rankOf({score}),formatLxnsCsvTime(r.upload_time),formatLxnsCsvTime(r.play_time)].map(lxnsCsvCell).join(',');
+  return [r.id,r.song_name??r.title??'',r.level??'',r.level_index,score,formatLxnsCsvNumber(r.rating),formatLxnsCsvNumber(r.over_power??r.op),lxnsCsvClear({...r,score}),r.full_combo||'',r.full_chain||'',r.rank||rankOf({score}),formatLxnsCsvTime(r.upload_time),formatLxnsCsvTime(r.play_time),...(typed?[r.manual?1:'']:[])].map(lxnsCsvCell).join(',');
  });
- return [LXNS_SCORE_CSV_HEADER,...body].join('\n')+'\n';
+ return [LXNS_SCORE_CSV_HEADER+(typed?',manual':''),...body].join('\n')+'\n';
 }
 function recordsLxnsScoreCSVRows(scoreList=list,payload=current){
  const srcByKey=new Map((Array.isArray(payload?.scores)?payload.scores:[]).map(s=>[s.id+':'+s.level_index,s]));
@@ -626,7 +628,7 @@ function recordsLxnsScoreCSVRows(scoreList=list,payload=current){
  return (scoreList||[]).filter(r=>r.played&&Number.isInteger(r.score)).map(r=>{
   const src=srcByKey.get(r.id+':'+r.level_index)||{},scoreChanged=Number.isInteger(src.score)&&src.score!==r.score;
   const storedRating=src.rating==null||src.rating===''?NaN:Number(src.rating),storedOp=src.over_power==null||src.over_power===''?NaN:Number(src.over_power);
-  return {id:r.id,song_name:r.title||src.song_name||'',level:r.level||src.level||'',level_index:r.level_index,score:r.score,rating:!scoreChanged&&Number.isFinite(storedRating)?storedRating:r.rating,over_power:!scoreChanged&&Number.isFinite(storedOp)?storedOp:r.op,clear:r.clear||src.clear,full_combo:r.full_combo,full_chain:r.full_chain,rank:rankOf(r),upload_time:src.upload_time||r.upload_time||fallbackUpload,play_time:r.play_time||src.play_time||''};
+  return {id:r.id,song_name:r.title||src.song_name||'',level:r.level||src.level||'',level_index:r.level_index,score:r.score,rating:!scoreChanged&&Number.isFinite(storedRating)?storedRating:r.rating,over_power:!scoreChanged&&Number.isFinite(storedOp)?storedOp:r.op,clear:r.clear||src.clear,full_combo:r.full_combo,full_chain:r.full_chain,rank:rankOf(r),upload_time:src.upload_time||r.upload_time||fallbackUpload,play_time:r.play_time||src.play_time||'',...(r.manual||r.corrected||src.entered?{manual:true}:{})};
  });
 }
 function exportCSV(){

@@ -580,72 +580,6 @@ body:is([data-art-theme="star"],[data-art-theme="origin"]) #pagination .page-jum
   #pagination .page-jump-input222{width:48px;}
 }
 
-#siteAccountDialog .account-admin-shortcut222{
-  display:flex;
-  flex-direction:column;
-  gap:6px;
-  margin:0 0 9px;
-  padding:8px 10px;
-  border-radius:12px;
-  background:linear-gradient(135deg,color-mix(in srgb,var(--ds-accent-2,#0ea5e9) 12%,var(--ds-l3-bg,#fff)),color-mix(in srgb,var(--art-accent,#6366f1) 10%,var(--ds-l3-bg,#fff)));
-  border:1px solid color-mix(in srgb,var(--art-accent,#6366f1) 28%,transparent);
-}
-#siteAccountDialog .account-admin-head222{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  flex-wrap:nowrap;
-}
-#siteAccountDialog .account-admin-head222 a.btn{
-  width:auto!important;
-  flex:0 0 auto;
-  display:inline-flex!important;
-  align-items:center;
-  justify-content:center;
-  min-height:29px!important;
-  height:29px!important;
-  padding:0 11px!important;
-  margin:0!important;
-  font-size:12px!important;
-  font-weight:800!important;
-  text-decoration:none!important;
-  white-space:nowrap!important;
-}
-#siteAccountDialog .account-admin-badge222{
-  display:inline-flex;
-  align-items:center;
-  padding:3px 9px;
-  border-radius:999px;
-  font-size:11px;
-  font-weight:800;
-  color:#fff;
-  background:linear-gradient(135deg,#5b4ef0,#0ea5e9);
-  white-space:nowrap;
-}
-#siteAccountDialog .account-admin-links222{
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:5px;
-}
-#siteAccountDialog .account-admin-links222 a.btn{
-  width:100%!important;
-  min-width:0!important;
-  display:inline-flex!important;
-  align-items:center;
-  justify-content:center;
-  min-height:28px!important;
-  height:28px!important;
-  padding:0 3px!important;
-  margin:0!important;
-  font-size:11px!important;
-  font-weight:700!important;
-  border-radius:8px!important;
-  text-decoration:none!important;
-  white-space:nowrap!important;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
 
 /* ============================================================================
    DeepChuni v223 · Sleek Collapsible Filter Panel (#filterPanel.filterpanel223)
@@ -2387,53 +2321,6 @@ body.lowmotion .direct-cloud-box226.is-direct-focus237{
 }
 
 /* 3. Compact Account Center source79-card (goodbye 4-row full-width bloat!) */
-#siteAccountBody #sourceHub79 > .source79-top-bind226{
-  display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  gap:7px!important;
-  margin:8px 0 10px!important;
-}
-#siteAccountBody #sourceHub79 > .source79-top-bind226:empty{display:none!important;}
-#siteAccountBody #sourceHub79 > .source79-top-bind226 > .source79-auth > .btn{
-  grid-column:auto!important;
-  width:100%!important;
-  min-height:36px!important;
-  height:36px!important;
-  padding:0 10px!important;
-  font-size:13px!important;
-  margin:0!important;
-}
-#siteAccountBody .source79-list{
-  gap:8px!important;
-  margin:8px 0 12px!important;
-}
-#siteAccountBody .source79-card{
-  padding:10px 12px!important;
-  border-radius:12px!important;
-  display:grid!important;
-  gap:5px!important;
-}
-#siteAccountBody .source79-card.is-current226{
-  border-color:var(--ds-accent,#0284c7)!important;
-  box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ds-accent,#0284c7) 22%,transparent)!important;
-}
-.source79-head226{
-  display:flex!important;
-  align-items:center!important;
-  justify-content:flex-start!important;
-  flex-wrap:wrap!important;
-  gap:6px!important;
-  min-width:0;
-}
-.source79-head226 > strong{
-  font-size:14px!important;
-  line-height:1.25!important;
-  max-width:100%;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  margin-right:auto;
-}
 .source79-prov226{
   display:inline-flex;
   align-items:center;
@@ -2470,75 +2357,11 @@ body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"],[data-art-t
 html[data-ui-style="clean"][data-clean-scheme="dark"] .source79-prov226.prov-munet{background:rgba(20,184,166,.24);color:#5eead4}
 body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) :is(#siteAccountDialog,#profileEditor,.profile-bound-item) :is(.source79-prov226.prov-json,.source79-prov226.prov-csv),
 html[data-ui-style="clean"][data-clean-scheme="dark"] :is(.source79-prov226.prov-json,.source79-prov226.prov-csv){background:rgba(139,92,246,.24);color:#c4b5fd}
-.source79-meta226{
-  font-size:12px;
-  line-height:1.35;
-  color:#64748b;
-}
-#siteAccountBody .source79-card .source105-tag-row{
-  display:flex!important;
-  align-items:center!important;
-  justify-content:space-between!important;
-  flex-wrap:wrap!important;
-  gap:6px!important;
-  margin:2px 0 0!important;
-  padding:5px 0 0!important;
-  border-top:1px solid rgba(148,163,184,.2)!important;
-}
 
-#siteAccountBody .source79-card .source79-card-acts226{
-  display:flex!important;
-  gap:6px!important;
-  margin:4px 0 0!important;
-}
-#siteAccountBody .source79-card .source79-card-acts226 > .btn{
-  flex:1 1 auto!important;
-  width:auto!important;
-  min-width:0!important;
-  min-height:33px!important;
-  height:33px!important;
-  padding:0 8px!important;
-  font-size:13px!important;
-  font-weight:700!important;
-  border-radius:9px!important;
-  margin:0!important;
-  white-space:nowrap!important;
-  display:inline-flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-}
-#siteAccountBody .source79-card .source79-card-acts226 > .btn.is-selected226,
 .accountitem .btn.is-selected226{
   background:color-mix(in srgb,#059669 14%,#ffffff)!important;
   border-color:rgba(5,150,105,.45)!important;
   color:#047857!important;
-}
-.source79-foot226{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  margin-top:1px;
-}
-.source79-foot226 .source79-auth{
-  margin:0!important;
-  flex:0 0 auto!important;
-  width:auto!important;
-}
-.source79-foot226 .source79-reauth-btn226{
-  width:auto!important;
-  min-height:26px!important;
-  height:26px!important;
-  padding:0 10px!important;
-  font-size:12px!important;
-  font-weight:700!important;
-  border-radius:7px!important;
-  margin:0!important;
-}
-#siteAccountBody .source79-card .source79-del226:hover{color:#dc2626!important}
-@media(max-width:360px){
-  #siteAccountBody .source79-card .source79-card-acts226{gap:4px!important}
-  #siteAccountBody .source79-card .source79-card-acts226 :is(.btn,.source-export-toggle){padding:0 5px!important}
 }
 
 /* 4. Profile Editor clickable bound source cards (1-tap direct switch!) */
@@ -2644,9 +2467,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .profile-bound-item.is-cli
 body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"]) .pb226-name,
 html[data-ui-style="clean"][data-clean-scheme="dark"] .pb226-name{color:#f1f5f9}
 body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"]) .pb226-sub,
-body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"]) .source79-meta226,
-html[data-ui-style="clean"][data-clean-scheme="dark"] .pb226-sub,
-html[data-ui-style="clean"][data-clean-scheme="dark"] .source79-meta226{color:#94a3b8}
+html[data-ui-style="clean"][data-clean-scheme="dark"] .pb226-sub{color:#94a3b8}
 
 /* ============================================================================
    v228 / v230: Compact Open API & Personal Auth Key Card inside Account Center
@@ -2717,7 +2538,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .source79-meta226{color:#9
   font-size:13px!important;
   font-weight:500!important;
   line-height:1.45;
-  margin:0 var(--ds-space-4) var(--ds-space-3)!important;
+  margin:0!important;
   padding:0!important;
   cursor:pointer;
 }
@@ -3588,65 +3409,6 @@ html:root body #communityPage .sample-lamp-desktop > small{
   width:14px;
   height:14px;
   margin:0;
-}
-#siteAccountDialog #siteAccountBody label.account-pref-del313{
-  display:flex;
-  flex-direction:row;
-  align-items:center;
-  gap:10px;
-  box-sizing:border-box;
-  width:100%;
-  min-block-size:44px;
-  margin:10px 0 12px;
-  padding:10px 14px;
-  border-radius:12px;
-  border:1px solid var(--ds-border-ctrl,rgba(148,163,184,.35));
-  background:var(--ds-l2-bg,rgba(248,250,252,.78));
-  font-size:13px;
-  font-weight:700;
-  line-height:1.45;
-  cursor:pointer;
-}
-#siteAccountDialog #siteAccountBody label.account-pref-del313 input[type="checkbox"]{
-  inline-size:1.25em;
-  width:1.25em;
-  min-width:16px;
-  max-width:20px;
-  height:1.25em;
-  min-height:16px;
-  aspect-ratio:1;
-  padding:0;
-  margin:0;
-  border:0;
-  border-radius:4px;
-  box-shadow:none;
-  flex:0 0 auto;
-  cursor:pointer;
-  accent-color:var(--ds-accent,#0284c7);
-}
-#siteAccountDialog #siteAccountBody label.account-pref-del313 input[type="checkbox"]:focus-visible{
-  outline:2px solid var(--ds-accent,#0284c7);
-  outline-offset:2px;
-}
-#siteAccountDialog #siteAccountBody label.account-pref-del313 input[type="checkbox"]:disabled{
-  cursor:not-allowed;
-  opacity:.5;
-}
-#siteAccountDialog #siteAccountBody label.account-pref-del313 span{
-  min-width:0;
-  flex:1 1 auto;
-  overflow-wrap:break-word;
-}
-body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"]) #siteAccountDialog #siteAccountBody label.account-pref-del313,
-html[data-ui-style="clean"][data-clean-scheme="dark"] #siteAccountDialog #siteAccountBody label.account-pref-del313{
-  background:rgba(15,23,42,.86);
-  border-color:rgba(148,163,184,.32);
-  color:#e2e8f0;
-  color-scheme:dark;
-}
-body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"]) #siteAccountDialog #siteAccountBody label.account-pref-del313 input[type="checkbox"],
-html[data-ui-style="clean"][data-clean-scheme="dark"] #siteAccountDialog #siteAccountBody label.account-pref-del313 input[type="checkbox"]{
-  accent-color:#38bdf8;
 }
 
 /* v316: Multi-select Genre & Song Version popover filters for Score List & Constant Table export */

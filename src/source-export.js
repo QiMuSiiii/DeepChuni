@@ -88,7 +88,7 @@ function buildSourceExportDataset(sourcePayload,catalogList,meta={}){
   const song_name=String(song?.title||r.song_name||'');
   const difficulty=EXPORT_DIFF_NAMES[r.level_index]||"WORLD'S END";
   const rank=scoreRankKey(r.score);
-  const extra={clear:r.clear||null,upload_time:r.upload_time||null,play_time:r.play_time||null};
+  const extra={clear:r.clear||null,upload_time:r.upload_time||null,play_time:r.play_time||null,...(r.manual||r.corrected||r.entered?{manual:true}:{})};
   if(isWE){
    const weMeta=parseWELevelMeta142(r.level||diff?.level||'',r.kanji??diff?.kanji??null,r.star??diff?.star??null);
    return {id:r.id,song_name,level_index:5,difficulty,level:weMeta.level||'WE',constant:null,score:r.score,rank,full_combo:r.full_combo,full_chain:r.full_chain,rating:null,over_power:null,over_power_pct:null,kanji:weMeta.kanji||null,star:weMeta.star??null,...extra};
@@ -96,9 +96,10 @@ function buildSourceExportDataset(sourcePayload,catalogList,meta={}){
   const cRaw=diff?.level_value??diff?.constant;
   const constant=Number.isFinite(Number(cRaw))&&Number(cRaw)>0?Number(cRaw):null;
   const level=String(diff?.level||r.level||'');
-  const storedOk=!r.manual&&!r.corrected;
+  // What the source noted is by the version its server runs now, so it does not stand for another one.
+  const storedOk=!r.manual&&!r.corrected&&(meta.asNow!==false||constant===null);
   const storedRating=storedOk&&r.rating!=null&&r.rating!==''?Number(r.rating):NaN,storedOp=storedOk&&r.over_power!=null&&r.over_power!==''?Number(r.over_power):NaN;
-  const rtVal=Number.isFinite(storedRating)?storedRating:(constant!==null&&typeof rating==='function'?rating(constant,r.score):null);
+  const rtVal=Number.isFinite(storedRating)?storedRating:(constant!==null&&typeof rating==='function'?rating(constant,r.score,meta.version):null);
   const opVal=Number.isFinite(storedOp)?storedOp:(constant!==null&&typeof power==='function'?power(constant,r.score,r.full_combo):null);
   const maxOp=constant!==null&&typeof chartMaxOp==='function'?chartMaxOp(constant):null;
   const opPct=opVal!==null&&Number.isFinite(maxOp)&&maxOp>0?Number((opVal/maxOp*100).toFixed(2)):null;
@@ -189,7 +190,7 @@ function buildMergedSourceExportDataset(sourceItems,catalogList,meta={}){
  const mergedRegion=meta.region||(regions.size===1?[...regions][0]:'mixed');
  const playerName=meta.playerName||primary.playerName||items.find(x=>x.playerName)?.playerName||'玩家档案';
  const primaryPlayer={...(primary.payload?.player||{}),name:playerName};
- const dataset=buildSourceExportDataset({player:primaryPlayer,scores:mergedScores},catalogList,{
+ const dataset=buildSourceExportDataset({player:primaryPlayer,scores:mergedScores},catalogList,{version:meta.version,asNow:meta.asNow,
   provider:'merged-best',
   label:meta.label||`多数据源合并最优（${items.length} 个数据源）`,
   friendCode:primary.friendCode,
@@ -244,8 +245,11 @@ function downloadExportDataset(dataset,format,toastMessage=''){
  toast(toastMessage||`已导出 ${dataset.scores.length} 条成绩（${fmt.toUpperCase()}）`);
  return {dataset,filename};
 }
-function triggerSourceFileDownload(payload,meta,format){
- const dataset=buildSourceExportDataset(payload,collectExportCatalogs(),meta);
+const ratedAsNow=(region,version)=>canonicalConstantVersion151(version)===canonicalConstantVersion151(defaultConstantVersion(parseLibraryRegion164(region).base));
+// A source goes by its own region and constants, whatever the home page shows.
+async function triggerSourceFileDownload(payload,meta,format){
+ const own=cloudSources.find(s=>s.id===meta.sourceId),{libraryRegion:region,constantVersion:version}=own?sourceScope(own,payload):{libraryRegion,constantVersion};
+ const dataset=buildSourceExportDataset(payload,[await fetchQueryCatalog(region,version),...collectExportCatalogs()],{...meta,region,version,asNow:ratedAsNow(region,version)});
  return downloadExportDataset(dataset,format);
 }
 async function runMergedCloudExport(format,triggerBtn){
@@ -299,7 +303,7 @@ async function runMergedCloudExport(format,triggerBtn){
   const fmt=String(format||'json').toLowerCase()==='csv'?'csv':'json';
   const primary=fetched[0];
   const playerName=primary.payload?.player?.name||primary.meta?.displayName||primary.meta?.player?.name||(typeof siteUser==='object'&&siteUser?.display_name)||'';
-  const dataset=buildMergedSourceExportDataset(fetched,collectExportCatalogs(),{playerName});
+  const dataset=buildMergedSourceExportDataset(fetched,collectExportCatalogs(),{playerName,version:constantVersion,asNow:ratedAsNow(libraryRegion,constantVersion)});
   const res=downloadExportDataset(dataset,fmt,`已导出合并最优成绩：${dataset.scores.length} 条（${fetched.length} 个数据源 · ${fmt.toUpperCase()}）`);
   if(menu)menu.open=false;
   return res;
@@ -322,8 +326,8 @@ async function runCloudSourceExport(sid,format,triggerBtn){
   const payload=isCurrent?current:await api('/api/sources/'+encodeURIComponent(sid));
   const provider=metaRec?.provider||payload?.provider||payload?.meta?.importFormat||'source';
   const label=metaRec?(typeof sourceProviderLabel==='function'?sourceProviderLabel(metaRec):metaRec.provider):(payload?.meta?.provider||provider);
-  const meta={provider,label,friendCode:metaRec?.friend_code||payload?.player?.friend_code||'',playerName:payload?.player?.name||metaRec?.displayName||metaRec?.player?.name||''};
-  triggerSourceFileDownload(payload,meta,format);
+  const meta={sourceId:metaRec?.id,provider,label,friendCode:metaRec?.friend_code||payload?.player?.friend_code||'',playerName:payload?.player?.name||metaRec?.displayName||metaRec?.player?.name||''};
+  await triggerSourceFileDownload(payload,meta,format);
   if(menu)menu.open=false;
  }catch(err){
   toast('导出失败：'+(err?.message||'请重试'));

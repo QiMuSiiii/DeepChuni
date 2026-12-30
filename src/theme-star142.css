@@ -1722,10 +1722,7 @@ html:root body[data-art-theme="star"] :is(dialog, .insight-dialog, #toolboxDialo
   color: #e0c9b2;
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog) :is(
-  .source79-card,
-  .source79-identity,
   .account-oauth93,
-  .account-password-card,
   .import-options,
   .insight-card,
   .insight-result,
@@ -1994,11 +1991,6 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #siteAccountDia
   background: linear-gradient(135deg, rgba(64, 34, 16, 0.94) 0%, rgba(78, 17, 32, 0.94) 100%) !important;
   border-color: rgba(251, 191, 36, 0.50) !important;
   color: #fefce8 !important;
-}
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #siteAccountDialog .source79-state {
-  background: rgba(251, 191, 36, 0.16) !important;
-  border-color: rgba(251, 191, 36, 0.42) !important;
-  color: #fef08a !important;
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #bindDialog .bind-method93 h3::before {
   background: var(--ds-prism-line) !important;

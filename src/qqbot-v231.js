@@ -572,7 +572,7 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
 
  // 3. Load active source (or auto-create manual source if none bound)
  const userPrefs=(()=>{try{return JSON.parse(user.preferences_json||'{}');}catch{return {};}})();
- const prefSrcId=userPrefs?.personalSource?.sourceId||userPrefs?.qqBotSource?.sourceId||user.active_source_id||null;
+ const bound=await qq157ListUserSources(env.DB,user.id,user.active_source_id),prefSrcId=personalSourceChoice(userPrefs,bound,user.active_source_id).sourceId||user.active_source_id||null;
  let source=null;
  if(prefSrcId){
   source=await env.DB.prepare('SELECT id,user_id,provider,mode,friend_code,payload,preferences,credentials,synced_at FROM sources WHERE id=? AND user_id=?').bind(prefSrcId,user.id).first();
@@ -580,36 +580,55 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  if(!source){
   source=await env.DB.prepare("SELECT id,user_id,provider,mode,friend_code,payload,preferences,credentials,synced_at FROM sources WHERE user_id=? ORDER BY CASE WHEN provider='manual' THEN 1 ELSE 0 END, synced_at DESC LIMIT 1").bind(user.id).first();
  }
- if(!source){
-  if(isUndo)return '当前没有可撤销的本地传分记录。';
-  const newId=crypto.randomUUID();
-  const emptyPayload=JSON.stringify({player:{name:user.display_name||user.username,friend_code:'',rating:0},scores:[],recents:[],meta:{source:'manual'}});
-  const initPref=JSON.stringify({_scoreOverrides:{},_scoreRevision:0});
-  await env.DB.prepare('INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,summary_meta,sample_eligible,synced_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
-   .bind(newId,user.id,'manual','manual','', '{}', emptyPayload, initPref, '{}', 0, Date.now()).run();
-  source=await env.DB.prepare('SELECT id,user_id,provider,mode,friend_code,payload,preferences,credentials,synced_at FROM sources WHERE id=?').bind(newId).first();
+ // Without a source the score is kept like one entered on the website, and counts once a server is bound.
+ const loose=!source||source.provider==='manual';
+ if(loose){
+  // Those from before that were held where the website does not look.
+  const {results:old}=await env.DB.prepare("SELECT id,provider,preferences FROM sources WHERE user_id=? AND provider='manual' AND json_type(preferences,'$._scoreOverrides')='object'").bind(user.id).all();
+  for(const row of old)await env.DB.batch([...await manualScoresOfSource(user,row,env),env.DB.prepare("UPDATE sources SET preferences=json_remove(preferences,'$._scoreOverrides') WHERE id=? AND user_id=? AND preferences=?").bind(row.id,user.id,row.preferences)]);
+  source={id:'',provider:'manual',payload:'{}',preferences:'{}'};
  }
+ const [chartId,chartLevel]=[Number(song.id),dIdx],enteredHere=async()=>{
+  const {results}=await env.DB.prepare("SELECT h.key,h.value FROM sources,json_each(payload,'$.records') h WHERE user_id=? AND provider='manual' AND friend_code='manual'").bind(user.id).all();
+  return results.filter(r=>r.key.split(':').slice(0,2).join(':')===chartId+':'+chartLevel).map(({key,value})=>({...JSON.parse(value),key,server:key.split(':')[2]||'',text:value})).filter(r=>!r.deleted);
+ };
+ // One chart at a time, so that two messages at once do not undo each other.
+ const keepScore=async(key,record)=>{
+  if(loose){await saveManualScores(user,{[key]:{...record,id:chartId,level_index:chartLevel,manual:true}},env);return true;}
+  const at='$._scoreOverrides."'+key+'"',held="COALESCE(NULLIF(preferences,''),'{}')",rev=`'$._scoreRevision',COALESCE(json_extract(${held},'$._scoreRevision'),0)+1`;
+  const done=await (record
+   ?env.DB.prepare(`UPDATE sources SET preferences=json_set(CASE WHEN json_type(${held},'$._scoreOverrides')='object' THEN preferences ELSE json_set(${held},'$._scoreOverrides',json('{}')) END,?,json(?),${rev}) WHERE id=? AND user_id=?`).bind(at,JSON.stringify(record),source.id,user.id)
+   :env.DB.prepare(`UPDATE sources SET preferences=json_set(json_remove(${held},?),${rev}) WHERE id=? AND user_id=?`).bind(at,source.id,user.id)).run();
+  return done.meta.changes>0;
+ };
+ const GONE='⚠️ 数据源刚刚有变化，这次没有生效，请重新发送。';
 
  const rawPayload=(()=>{try{return JSON.parse(source.payload||'{}');}catch{return {};}})();
  const pref=sourcePreferenceData(source);
  const prevOvs={...(pref._scoreOverrides||{})};
  const key=`${song.id}:${dIdx}`;
+ if(loose)for(const r of await manualScoresFor(user,env))if(!r.server)prevOvs[r.id+':'+r.level_index]=r;
 
  const baseScores=Array.isArray(rawPayload.scores)?rawPayload.scores:[];
  const mergedBefore=applyScoreOverrides(baseScores,prevOvs);
- const existing=mergedBefore.find(r=>Number(r.id)===Number(song.id)&&Number(r.level_index)===dIdx)||null;
+ // What the home page shows, so that the receipt says what it will show next.
+ const chartIn=scores=>scores.find(r=>Number(r.id)===Number(song.id)&&Number(r.level_index)===dIdx)||null;
+ const before=loose?null:await homeProfile(env,user.id),existing=chartIn(before?before.data.scores:mergedBefore);
 
  if(isUndo){
-  if(!Object.prototype.hasOwnProperty.call(prevOvs,key)){
-   return `「${song.title}」[${QQ132_DIFFS[dIdx]}] 当前没有本地手动传分覆盖记录。`;
+  const own=!loose&&Object.hasOwn(prevOvs,key);
+  if(own&&!await keepScore(key,null))return GONE;
+  // Or it was sent while another source, or none, was bound. Only one is taken back, and only as it was read.
+  const server=loose?'':sourceServer({...source,jsonCatalog:rawPayload.jsonCatalog||rawPayload.meta?.jsonCatalog})||'',mine=(await enteredHere()).filter(r=>r.bot).sort((x,y)=>(y.updated_at||0)-(x.updated_at||0));
+  const moved=loose?mine[0]:mine.find(r=>r.server===server)||(own?null:mine.find(r=>!r.server));
+  if(!own&&!moved)return `「${song.title}」[${QQ132_DIFFS[dIdx]}] 当前没有本地手动传分覆盖记录。`;
+  if(moved){
+   const at='$.records."'+moved.key+'"',gone=await env.DB.prepare("UPDATE sources SET payload=json_set(payload,?1,json(?2)) WHERE user_id=?3 AND provider='manual' AND friend_code='manual' AND json_extract(payload,?1) IS ?4").bind(at,JSON.stringify({deleted:true,updated_at:moved.updated_at||0}),user.id,moved.text).run();
+   if(!own&&!gone.meta.changes)return GONE;
   }
-  const nextOvs={...prevOvs};
-  delete nextOvs[key];
-  const nextPref=JSON.stringify({...pref,_scoreOverrides:nextOvs,_scoreRevision:(Number(pref._scoreRevision)||0)+1});
-  await env.DB.prepare('UPDATE sources SET preferences=? WHERE id=? AND user_id=?').bind(nextPref,source.id,user.id).run();
-  const baseRow=baseScores.find(r=>Number(r.id)===Number(song.id)&&Number(r.level_index)===dIdx)||null;
-  return baseRow
-   ?`↩️ 已撤销「${song.title}」[${QQ132_DIFFS[dIdx]}] 的本地传分覆盖，已还原为同步成绩：${Number(baseRow.score).toLocaleString()} ${qq231FmtLampFch(baseRow.score,baseRow.full_combo,baseRow.full_chain)}`
+  const left=chartIn(loose?baseScores:(await homeProfile(env,user.id))?.data.scores||[]);
+  return left
+   ?`↩️ 已撤销「${song.title}」[${QQ132_DIFFS[dIdx]}] 的本地传分，${left.manual||left.entered?'现在是手动成绩':'已还原为同步成绩'}：${Number(left.score).toLocaleString()} ${qq231FmtLampFch(left.score,left.full_combo,left.full_chain)}`
    :`↩️ 已清除「${song.title}」[${QQ132_DIFFS[dIdx]}] 的本地传分记录（原无上游成绩）。`;
  }
 
@@ -634,38 +653,30 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
   }
  }
 
- const nextOvs={...prevOvs,[key]:validated};
- const nextPref=JSON.stringify({...pref,_scoreOverrides:nextOvs,_scoreRevision:(Number(pref._scoreRevision)||0)+1});
- await env.DB.prepare('UPDATE sources SET preferences=? WHERE id=? AND user_id=?').bind(nextPref,source.id,user.id).run();
+ const server=sourceServer({...source,jsonCatalog:rawPayload.jsonCatalog||rawPayload.meta?.jsonCatalog});
+ const nextOvs={...prevOvs,[key]:{...validated,bot:true,...server?{server}:{}}};
+ if(!await keepScore(key,nextOvs[key]))return GONE;
+ if(!loose)await qqCountEntered(env,user.id,server);
 
- // Recompute single-chart RT & B50 delta
- const chartConst=Number(chartObj.level_value??chartObj.constant);
+ // By the region and constants of the home page. A song it does not have still has a Rating of its own.
+ const after=loose?null:await homeProfile(env,user.id),now=(after?chartIn(after.data.scores):null)||nextOvs[key];
  const oldScore=existing?Number(existing.score||0):0;
- const oldRt=Number.isFinite(chartConst)&&existing?rating(chartConst,oldScore,verUsed):0;
- const newRt=Number.isFinite(chartConst)?rating(chartConst,validated.score,verUsed):0;
- const rtDiff=Number.isFinite(newRt)&&Number.isFinite(oldRt)?(newRt-oldRt):0;
-
- const mergedAfter=applyScoreOverrides(baseScores,nextOvs);
- let b50Line='';
+ let chartConst=Number(chartObj.level_value??chartObj.constant),b50Line='';
  try{
-  const calcReg=regionUsed==='cn'?'cn':'jp';
-  const calcVer=defaultConstantVersion(calcReg);
-  const calcCat=calcReg==='cn'?cnCat:await queryCatalogFor('jp',calcVer,env);
-  const charts=qq132Charts(calcCat.songs||[],false);
-  const scope=ratingScope(calcReg,calcVer);
-  // Keep the player's own OP lock/unlock choices; overrides are already merged in.
-  const {_scoreOverrides:_ignored,...lockPref}=pref||{};
-  const mOld=qq199ComputePlayerMetrics(qq132PlayerRows(charts,{data:{scores:mergedBefore},pref:lockPref,overridesApplied:true},scope.version),scope);
-  const mNew=qq199ComputePlayerMetrics(qq132PlayerRows(charts,{data:{scores:mergedAfter},pref:lockPref,overridesApplied:true},scope.version),scope);
-  if(Number.isFinite(mOld?.rating)&&Number.isFinite(mNew?.rating)){
-   const bd=mNew.rating-mOld.rating;
-   b50Line=` ｜ B50：${fixed(mOld.rating)} → ${fixed(mNew.rating)} (${bd>=0?'+':''}${fixed(bd)})`;
-  }
+  const site=after?.site,region=site?.base||(regionUsed==='cn'?'cn':'jp'),version=qqSiteVersion(site,region),scope=ratingScope(region,version);
+  const charts=qq132Charts((await queryCatalogFor(region,version,env)).songs||[],false),own=charts.find(c=>c.id===chartId&&c.level_index===chartLevel);
+  if(Number.isFinite(own?.constant)){chartConst=own.constant;verUsed=version;}
+  const of=player=>qq199ComputePlayerMetrics(qq132PlayerRows(charts,player,scope.version),scope).rating;
+  const loosely=scores=>({data:{scores},pref:{},overridesApplied:true}),mOld=of(before||loosely(mergedBefore)),mNew=of(after||loosely(applyScoreOverrides(baseScores,nextOvs))),bd=mNew-mOld;
+  if(Number.isFinite(bd))b50Line=` ｜ B50：${fixed(mOld)} → ${fixed(mNew)} (${bd>=0?'+':''}${fixed(bd)})`;
  }catch{}
+ const oldRt=Number.isFinite(chartConst)&&existing?rating(chartConst,oldScore,verUsed):0;
+ const newRt=Number.isFinite(chartConst)?rating(chartConst,Number(now.score),verUsed):0;
+ const rtDiff=Number.isFinite(newRt)&&Number.isFinite(oldRt)?(newRt-oldRt):0;
 
  // Auto-reconcile pending Todos
  let doneTodos=[];
- try{doneTodos=await reconcileTodosAfterSync(user,mergedAfter,env);}catch{}
+ try{doneTodos=await reconcileTodosAfterSync(user,[now],env);}catch{}
 
  // Hook Annual Ledger (non-blocking)
  if(typeof annual231RecordScorePush==='function'){
@@ -678,7 +689,8 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
 
  const diffTag=`${QQ132_DIFFS[dIdx]||'MAS'}${chartObj.level?' '+chartObj.level:''}${Number.isFinite(chartConst)?' · '+chartConst.toFixed(1):''}`;
  const oldText=existing?`${oldScore.toLocaleString()} ${qq231FmtLampFch(oldScore,existing.full_combo,existing.full_chain)}`.trim():'未游玩';
- const newText=`${validated.score.toLocaleString()} ${qq231FmtLampFch(validated.score,validated.full_combo,validated.full_chain)}`.trim();
+ const textOf=r=>`${Number(r.score).toLocaleString()} ${qq231FmtLampFch(r.score,r.full_combo,r.full_chain)}`.trim(),newText=textOf(now);
+ const kept=['score','full_combo','full_chain'].some(k=>(now[k]||null)!==(validated[k]||null));
  const lines=[
   `✅ 已记录「${song.title}」[${diffTag}]`,
   `分数：${oldText} → ${newText}`
@@ -686,6 +698,7 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  if(Number.isFinite(chartConst)){
   lines.push(`单曲 RT：${fixed(oldRt)} → ${fixed(newRt)} (${rtDiff>=0?'+':''}${fixed(rtDiff)})${b50Line}`);
  }
+ if(kept)lines.push(after?.choice.sourceIds.includes('manual')?`这次的 ${textOf(validated)} 已保存，首页仍采用更高的成绩`:`这次的 ${textOf(validated)} 已保存，但首页没有计入手动成绩，可以在网站的「合并设置」里勾选`);
  if(doneTodos.length)lines.push(`🎯 已自动完成 ${doneTodos.length} 条待打清单目标`);
  lines.push('ⓘ 已写入 DeepChuni 个人存档（本地覆盖，不计入全站榜/样本；下次同步高于此分自动覆盖，发「撤销传分 歌名 难度」可还原）');
  return lines.join('\n');

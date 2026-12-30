@@ -343,7 +343,7 @@ function renderHomeNextGoals(){
  renderHomeChallengeEntry();
  if(tab!=='profile'||!current||current.empty)return;
  renderHomeQuickBar();
- const all=analysisRows(),stamp=analysisContextKey()+'|'+!!insightStatsIndex;
+ const all=analysisRows(),stamp=[analysisContextKey(),queryCatalog?.meta?.queryKey,!!insightStatsIndex].join('|');
  if(evolutionHomeStamp!==stamp){
   evolutionHomeStamp=stamp;
   const ratingItems=recommendRating(all,{region:libraryRegion,version:constantVersion,limit:Infinity,statsIndex:insightStatsIndex,excludeInTable:true}).map(r=>({...r,goalKind:'rating'}));
@@ -634,8 +634,6 @@ function applyEvolution(){
  const sort=$('#sortSelect');if(sort&&!sort.dataset.evolutionSort){sort.dataset.evolutionSort='1';const prior=sort.onchange;sort.insertAdjacentHTML('beforeend','<option value="sample_sssp">chunirec SSS+ 率</option><option value="sample_aj">chunirec AJ 率</option>');sort.onchange=e=>{if(sort.value.startsWith('sample_'))ensureInsightStats().then(()=>render()).catch(()=>toast('公开样本暂不可用'));if(sort.value==='op'||sort.value==='op_value'){cardMetric=sort.value;localStorage.setItem('chuni-card-metric',JSON.stringify(cardMetric));}prior?.call(sort,e);if($('#cardMetric'))$('#cardMetric').value=cardMetric;renderEvolutionCardMetrics();};}
  if($('#bindBtn')){$('#bindBtn').textContent='数据源';$('#bindBtn').onclick=()=>{if(siteUser){renderAccountCenter();show('siteAccountDialog');}else show('bindDialog');};}
  if($('#globalSync'))$('#globalSync').hidden=!siteUser;
- const quickTarget=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
- if($('#homeSync')&&typeof isFileSource==='function'&&isFileSource(current)&&quickTarget?.mode!=='priority'){$('#homeSync').textContent='重新导入';$('#homeSync').onclick=()=>show('bindDialog');}
  if(tab==='calculator'&&!$('#toleranceToolButton'))$('#calculatorPage').insertAdjacentHTML('beforeend','<div class="insight-actions"><button class="btn" id="toleranceToolButton">谱面物量与容错</button><button class="btn" id="calculatorAdvice">补 OP</button><button class="btn" id="calculatorImpact">定数变化</button></div>');
  if($('#toleranceToolButton')){$('#toleranceToolButton').onclick=openTolerancePicker;$('#calculatorAdvice').onclick=()=>openRecommendations('op');$('#calculatorImpact').onclick=()=>openVersionImpact().catch(toastToolError);}
  const actOn=activityEconomyOn();

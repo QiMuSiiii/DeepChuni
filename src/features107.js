@@ -47,7 +47,7 @@ function getDeletedRows107(){
  const delSongs=rawDeletedSongs107();
  if(!delSongs.length)return [];
  const eff=typeof effectiveScores==='function'?effectiveScores():(current?.scores||[]);
- const stamp=libraryRegion+':'+(current?.key||'')+':'+(current?.time||0)+':'+(current?.scoreRevision||0)+':'+eff.length+':'+delSongs.length;
+ const stamp=libraryRegion+':'+(current?.key||'')+':'+(current?.time||0)+':'+(current?.scoreRevision||0)+':'+eff.length+':'+delSongs.length+':'+constantVersion+':'+(window.effectiveScoresStamp105?.()||'');
  if(deletedRowsCacheKey107===stamp&&deletedRowsCache107.length)return deletedRowsCache107;
  const scoreMap=new Map(eff.map(r=>[`${r.id}:${r.level_index}`,r]));
  const out=[];
@@ -2077,21 +2077,9 @@ function leaderboardPlayerAvatar138(url,size,extra='',eq=null){
  return eq?.avatar_frame&&typeof window.renderAvatarFrameHtml==='function'?window.renderAvatarFrameHtml(inner,eq.avatar_frame,{size:'sm',dense:true}):inner;
 }
 
-const LB_SOURCE_META={
- lxns:{label:'落雪',title:'数据来源：落雪查分器'},
- fish:{label:'水鱼',title:'数据来源：水鱼查分器'},
- direct:{label:'直连',title:'数据来源：DeepChuni 直连'},
- rinnet:{label:'RinNET',title:'数据来源：RinNET 私服卡号'},
- shironet:{label:'ShiroNet',title:'数据来源：ShiroNet 私服卡号'},
- munet:{label:'MuNET',title:'数据来源：MuNET 私服卡号'},
- json:{label:'文件导入',title:'数据来源：文件导入（JSON / CSV）'},
- csv:{label:'文件导入',title:'数据来源：文件导入（JSON / CSV）'}
-};
-function lbSourceBadgeMarkup(origin){
- const key=String(origin||'').trim().toLowerCase();
- const meta=LB_SOURCE_META[key];
- if(!meta)return '';
- return `<span class="lb-prov-pill107 prov-${esc(key)}" data-lb-source="${esc(key)}" title="${esc(meta.title)}">${esc(meta.label)}</span>`;
+function lbSourceBadgeMarkup(origin,row){
+ const provider=String(origin||'').trim().toLowerCase();
+ return SOURCE_NAMES[provider]||['csv','json','chusan'].includes(provider)?sourceMarkHTML({provider,file:row.sourceFile,server:row.sourceServer},'lb-prov-pill107'):'';
 }
 
 function formatLbDateTime107(ts){
@@ -2165,7 +2153,7 @@ function renderLbMyBanner107(d){
   const eq=e.equippedCollectibles||null;
   ensureLbCollectiblesReady107(eq);
   const charTierAttr=d.type==='character'&&typeof characterRankTier137==='function'?` data-char-tier="${characterRankTier137(e.characterLevel)}"`:'';
-  const sourcePill=lbSourceBadgeMarkup(e.sourceOrigin);
+  const sourcePill=lbSourceBadgeMarkup(e.sourceOrigin,e);
   return `<section class="lb-my-banner107 is-ranked board-${esc(e.board||'none')}"${charTierAttr} aria-label="我的排名">
    <div class="lb-my-head107">
     <div class="lb-my-rank-pill107">
@@ -2195,7 +2183,7 @@ function renderLbMyBanner107(d){
 }
 
 function renderLbRow107(row,type){
- const sourcePill=lbSourceBadgeMarkup(row.sourceOrigin);
+ const sourcePill=lbSourceBadgeMarkup(row.sourceOrigin,row);
  const eq=row.equippedCollectibles||null;
  ensureLbCollectiblesReady107(eq);
  const siteTrophy=eq?.site_trophy&&typeof window.renderSiteTrophyHtml==='function'?window.renderSiteTrophyHtml(eq.site_trophy,{compact:true,dense:true}):'';

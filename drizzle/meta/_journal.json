@@ -176,6 +176,13 @@
       "when": 1798531200000,
       "tag": "0024_user_collections",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1798560000000,
+      "tag": "0025_play_imports",
+      "breakpoints": true
     }
   ]
 }

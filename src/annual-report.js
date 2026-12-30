@@ -225,7 +225,7 @@ function normalize(input){
 }
 let draft,dialog,canvas,scene,timer;
 let activeTab='content',renderSerial=0,pendingRender=Promise.resolve(),refreshSerial=0;
-let selected=-1,slotIndex=-1,moreTitles=false,category='notes',drag=null,summary=null,history=null,growth=null,rises=null,found={},profileRating='',profileNumbers={};
+let selected=-1,slotIndex=-1,moreTitles=false,category='notes',drag=null,summary=null,history=null,growth=null,rises=null,yearPlays=new Map(),found={},profileRating='',profileNumbers={};
 const images=new Map(),missing=new Set(),records=new Map(),asked=new Map(),rowSets=new WeakMap(),siteTrophiesByName=new Map();
 const copyDraft=source=>({...source,trophySiteItem:source.trophySiteItem?{...source.trophySiteItem}:null,...Object.fromEntries(['tiles','picks','notes','layers'].map(key=>[key,source[key].map(item=>({...item}))]))});
 const html=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -250,10 +250,28 @@ function boundSources(){
  const own=s=>String(s.id)===String(current?.sourceId);
  return [...cloudSources.filter(own),...cloudSources.filter(s=>!own(s))];
 }
+// How often each chart was played this year, once a file tells. The server counts what the sources of one server have in
+// common once; until it did, the highest count of them is shown. Another server adds to them.
+const playsKey=ids=>'plays:'+[...ids].sort();
+function yearPlaysOf(chosen,saved){
+ const total=new Map(),servers=new Map();
+ if(!chosen.some(s=>saved[s.id]?.imported))return total;
+ for(const s of chosen){
+  const server=s.source.server||s.id;
+  (servers.get(server)||servers.set(server,[]).get(server)).push(s.id);
+ }
+ for(const [server,ids] of servers){
+  const most=new Map(),together=saved[playsKey(ids)];
+  for(const [id,level,n] of together||ids.flatMap(id=>saved[id]?.plays||[]))most.set(id+':'+level,Math.max(n,most.get(id+':'+level)||0));
+  servers.set(server,most);
+ }
+ for(const most of servers.values())for(const [chart,n] of most)total.set(chart,(total.get(chart)||0)+n);
+ return total;
+}
 function scoreSource(){
  const {strategy,merged,held:copies,failed,fetching,stampOf,nameOf}=window.scoreSources();
  const read=s=>{
-  const id=String(s.id),own=id===String(current?.sourceId),held=copies.get(id),data=id==='manual'?{scores:manualScores}:own?current:held?.data,name=nameOf(s);
+  const id=String(s.id),own=id===String(current?.sourceId),held=copies.get(id),data=id==='manual'?{scores:manualScoresIn()}:own?current:held?.data,name=nameOf(s);
   const state=id==='manual'||own||held?.stamp===stampOf(s)?'ready':failed.has(id)&&!fetching.has(id)?'failed':'loading';
   const catalog=s.jsonCatalog||data?.jsonCatalog||data?.meta?.jsonCatalog,twin=cloudSources.filter(v=>v.provider===s.provider).length>1&&s.player?.name;
   return {id,source:s,name:name+(twin?`（${twin}）`:''),provider:s.provider,mode:s.mode,state,player:data?.player,scores:data?.scores,
@@ -359,16 +377,43 @@ function profileCharacter(){
  return localImage(pref.avatarData)&&pref.avatar!=='custom-penguin-244'?{imageData:pref.avatarData,caption:'我的头像'}:{avatarId:id,caption:characterName(id)};
 }
 // LXNS keeps the Rating of every upload. Only points before the version change count as 中二节奏2026.
-function ratingHistory(){
- const points=(history||[]).filter(p=>p.time<CN2026_END),months=new Map(),first=FIRST_DAY;
+function ratingHistory(list=history,until=CN2026_END){
+ const points=(list||[]).filter(p=>p.time<until),months=new Map(),first=FIRST_DAY;
  const month=p=>new Date(p.time+288e5).getUTCMonth()+1,inYear=points.filter(p=>p.time>=first);
  for(const p of inYear)months.set(month(p),Math.max(p.value,months.get(month(p))||0));
  const january=inYear.find(p=>month(p)===1);
  return {start:(january||points.filter(p=>p.time<first).at(-1))?.value,end:inYear.at(-1)?.value,months:[...months]};
 }
+// Cut off after two digits, as in the game.
+const cutRating=value=>Math.floor(value*100+1e-7)/100;
+// The year out of the records of 成长记录, newest first. Each counts by the version of its day, so an update is no gain.
+function yearOf(list){
+ const year=list.filter(p=>p.time>=FIRST_DAY).reverse(),charts=new Map();
+ for(const p of year)for(const {id,level_index,before,after} of p.changes){const k=id+':'+level_index;charts.set(k,[charts.has(k)?charts.get(k)[0]:before,after]);}
+ return {points:list.filter(p=>p.rating>0).map(p=>({time:p.time,value:cutRating(p.rating)})).reverse(),since:Math.max(FIRST_DAY,list.at(-1).time),
+  op:year.reduce((n,p)=>p.prev?n+p.op-p.prev.op:n,0),gains:new Map([...charts].flatMap(([k,[from,to]])=>from>0&&to>from?[[k,to-from]]:[]))};
+}
+// Where 成长记录 works a line out, because of several sources or an imported history, the report shows the same, for the home page and for the range of 年度之最.
+async function readLines(saved,chosen,alive){
+ await window.ensureChunk198('insights198');
+ const Combined=window.DeepChuniGrowthCombined,own=Combined.home();if(!own)return;
+ const {points=[],history={}}=await ask('/api/sources/'+encodeURIComponent(own.ids[0])+'/growth?kind=snapshots&limit=200&digest=1&changes=1');
+ const list=chosen.map(s=>s.source),ids=list.map(s=>s.id),bound=ids.filter(id=>id!=='manual');
+ const range={...own,id:'range',list,enabled:ids,ids:bound,mode:'best'},same=own.enabled.join()===ids.join()&&(own.mode==='best'||ids.length<2);
+ const work=async plan=>{const found=bound.length&&(plan.list.length>1||Combined.dated(plan,history))?await Combined.build(points,plan,alive,history):null;return found?.length?yearOf(found):null;};
+ const line=await work(own),best=same?line:await work(range);
+ if(alive())Object.assign(saved,{line,best});
+}
 // Rating by month. The curve follows the current source: 落雪 has its own history of 中二节奏2026, which 补全 only uses
 // for the months another source did not record. 最优 takes the best of the merged ones.
 function monthlyRatings(official,saved){
+ const {line,...synced}=saved;
+ if(line){
+  // Only the latest syncs are kept one by one. What was noted of the months before them still counts, if by the same version.
+  const months=ratingHistory(line.points,Infinity).months,first=Math.min(13,...months.map(v=>v[0]));
+  const noted=Number(constantVersion)===defaultConstantVersion(parseLibraryRegion164(libraryRegion).base)?monthlyRatings(official,synced):official;
+  return [...new Map([...noted.filter(v=>v[0]<first||official.some(o=>o[0]===v[0])),...months])].sort((a,b)=>a[0]-b[0]);
+ }
  const {strategy,same}=scoreSource(),recorded=new Map(),best=(m,v)=>recorded.set(m,Math.max(v,recorded.get(m)||0));
  for(const s of strategy==='best'?same:same.slice(0,1)){
   const {record,older}=saved[s.id]||{};
@@ -448,7 +493,10 @@ function slotsFor(played){
  for(const s of chosen.length?chosen:[current])for(const r of s?.scores||[]){const k=r.id+':'+r.level_index;counts.set(k,Math.max(counts.get(k)||0,Number(r.play_count??r.playCount)||0));}
  const plays=r=>counts.get(r.id+':'+r.level_index)||Number(r.play_count??r.playCount)||0;
  const most=charts.filter(plays).sort((a,b)=>plays(b)-plays(a)||byScore(a,b));
- take('plays',most.filter(r=>plays(r)===plays(most[0])),r=>'累计 '+plays(r)+' 次');
+ // An imported history knows this year by itself; the sources only count since the account began.
+ const thisYear=r=>yearPlays.get(r.id+':'+r.level_index)||0,often=Math.max(0,...charts.map(thisYear));
+ if(often)take('plays',charts.filter(r=>thisYear(r)===often).sort(byScore),()=>'今年 '+often+' 次');
+ else take('plays',most.filter(r=>plays(r)===plays(most[0])),r=>'累计 '+plays(r)+' 次');
  const gained=r=>rises?.gains.get(r.id+':'+r.level_index)||0,rise=Math.max(0,...charts.map(gained));
  if(rise)take('gain',charts.filter(r=>gained(r)===rise).sort(byScore),()=>'+'+count(rise)+' 分'+(rises.since>FIRST_DAY?`（${dayOf(rises.since)}起）`:''));
  return out;
@@ -480,10 +528,14 @@ function applyProfile(settled,last,saved){
  draft.emblem=emblem&&(emblem.base||emblem.medal)?(emblem.base||0)+'-'+(emblem.medal||0):'';
  if(!isEdited('trophyText'))resetTrophy(draft);
  const fixed=v=>v!=null&&Number.isFinite(Number(v))?Number(v).toFixed(2):'',value=metrics?.rating?.value;
- const past=ratingHistory();
+ const past=ratingHistory(),line=saved.line;
+ if(line){past.start=ratingHistory(line.points,Infinity).start??past.start;if(parseLibraryRegion164(libraryRegion).base==='cn')past.end=ratingHistory(line.points).end??past.end;}
  set('ratingStart',fixed(past.start));set('rating2026',fixed(past.end));
- profileRating=value!=null?(Math.floor(value*100+1e-7)/100).toFixed(2):'';set('ratingNow',profileRating);
- growth=homeGrowth(saved);rises=rangeGrowth(saved);
+ profileRating=value!=null?cutRating(value).toFixed(2):'';set('ratingNow',profileRating);
+ // Whichever reaches further back.
+ const longer=(a,b)=>a&&b?a.since<=b.since?a:b:a||b;
+ growth=longer(line,homeGrowth(saved));rises=longer(saved.best,rangeGrowth(saved));
+ yearPlays=yearPlaysOf(scoreSource().chosen,saved);
  draft.trend=monthlyRatings(past.months,saved);
  if(!isEdited('tiles')){
   const wanted=['op','opGain','sssp','aj','ajc','sss','fc','played'];
@@ -524,12 +576,16 @@ async function refresh(again=false){
  };
  const growthURL=(s,query)=>'/api/sources/'+encodeURIComponent(s.id)+'/growth?'+query;
  const jobs=[read('summary',YEAR+' 年记录','/api/annual/summary?year='+YEAR,d=>d?.hasData&&(d.year==null||String(d.year)===YEAR)?d.summary:null),
-  ...sources.filter(s=>s.id!=='manual').map(s=>read(s.id,YEAR+' 年记录',growthURL(s,'kind=annual&year='+YEAR),d=>({record:d?.record||null,older:d?.older||null})))];
+  ...sources.filter(s=>s.id!=='manual').map(s=>read(s.id,YEAR+' 年记录',growthURL(s,'kind=annual&year='+YEAR),d=>({record:d?.record||null,older:d?.older||null,plays:d?.plays||null,imported:!!d?.imported})))];
+ const groups=new Map();for(const s of chosen)if(s.id!=='manual'&&s.source.server)groups.set(s.source.server,[...groups.get(s.source.server)||[],s]);
+ for(const own of groups.values())if(own.length>1)jobs.push(read(playsKey(own.map(s=>s.id)),YEAR+' 年记录',growthURL(own[0],'kind=annual-plays&year='+YEAR+'&sources='+own.map(s=>encodeURIComponent(s.id))),d=>d?.plays||null));
  // 中二节奏2026 is over: once its history was read, it does not change any more.
  if(lxns&&!saved['history:'+lxns.id])jobs.push(read('history:'+lxns.id,'落雪的 Rating 历史',growthURL(lxns,'kind=trend&version=23000'),d=>{
   const points=(Array.isArray(d?.data)?d.data:d?.data?.trend||[]).map(p=>({time:Date.parse(p.date),value:Number(p.rating)})).filter(p=>Number.isFinite(p.time)&&p.value>0).sort((a,b)=>a.time-b.time);
   return points.length?points:null;
  }));
+ // Not while a source is on its way or failed: the report says so, and is read again when it is there.
+ if(sources.every(s=>s.state==='ready'))jobs.push(readLines(saved,chosen,live).then(()=>{if(live())show(false);},()=>{failed.push('成长记录');}));
  for(const base of awayRegions())if(!catalogOf(base))jobs.push(loadCatalogOf(base).then(()=>{if(!catalogOf(base))failed.push(REGIONS[base]+'曲库');else if(live())show(false);}));
  const waiting=sources.filter(s=>s.state==='loading').map(s=>s.name).join('、'),absent=sources.filter(s=>s.state==='failed').map(s=>s.name+'的成绩');
  say(waiting?`正在读取${waiting}的成绩…`:'正在读取 '+YEAR+' 年记录…');

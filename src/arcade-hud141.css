@@ -527,7 +527,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #filterPanel .chi
 }
 
 /* PARADISE LOST Inner Cards inside #siteAccountDialog, #bindDialog & #recommendDialog (0 White Slabs!) */
-html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]):not(#_):not(#__) #siteAccountDialog :is(.account-oauth93, .source79-card, .source79-identity, .account-password-card),
+html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]):not(#_):not(#__) #siteAccountDialog :is(.account-oauth93),
 html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]):not(#_):not(#__) #bindDialog .import-options {
   background: linear-gradient(150deg, rgba(20, 29, 44, 0.94) 0%, rgba(15, 22, 35, 0.94) 100%) !important;
   border-color: rgba(46, 242, 184, 0.30) !important;
@@ -542,11 +542,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #siteAccountDialo
   background: linear-gradient(135deg, rgba(16, 62, 66, 0.94) 0%, rgba(46, 26, 78, 0.94) 100%) !important;
   border-color: rgba(46, 242, 184, 0.48) !important;
   color: #ecfdf5 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #siteAccountDialog .source79-state {
-  background: rgba(46, 242, 184, 0.14) !important;
-  border-color: rgba(46, 242, 184, 0.38) !important;
-  color: #7bfce0 !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#siteAccountDialog, #bindDialog) .dialoghead > button {
   background: rgba(24, 35, 52, 0.95);
@@ -3457,7 +3452,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .source79-lookup-
   border-color: rgba(46, 242, 184, 0.38) !important;
   color: #f0faf8 !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .source79-error,
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .err,
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .oauth-status93 {
   color: #fda4af !important;
@@ -3507,11 +3501,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #shareExportDialo
   background: rgba(16, 24, 38, 0.94) !important;
   border: 1px solid rgba(46, 242, 184, 0.42) !important;
   color: #7bfce0 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #siteAccountBody .account-quick-sync95 {
-  background: linear-gradient(150deg, rgba(20, 29, 44, 0.94), rgba(15, 22, 35, 0.94)) !important;
-  border-color: rgba(46, 242, 184, 0.30) !important;
-  color: #f0faf8 !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #lxnsRegisterDialog .dialoghead > button,
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #leaderboardSettings .dialoghead > button {

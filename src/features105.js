@@ -281,14 +281,16 @@ function sourceDisplayShort(s){return !s?'数据源':s.provider==='manual'?'手�
 const sourceStamp105=s=>(s.syncedAt||0)+':'+(s.scoreRevision??0);
 function effectiveScoresStamp105(){
 const secParts=[...secondarySources105].map(([id,held])=>id+':'+(held.data?.scores?.length||0)+':'+held.stamp).sort();
-return [personalView(),personalPlan().mode,personalPlan().enabled.join(','),manualScores.map(r=>r.updated_at||r.updatedAt).sort().join(','),secParts.join(',')].join('~');
+return [personalView(),personalPlan().mode,personalPlan().enabled.join(','),manualScoresIn().map(r=>r.updated_at||r.updatedAt).sort().join(','),secParts.join(',')].join('~');
 }
 window.effectiveScoresStamp105=effectiveScoresStamp105;
 function scoreParticipants(account=current){
 if(!siteUser||!account?.sourceId)return [];
 const view=personalView(),all=personalSources();
 const ids=view==='combined'?personalPlan().enabled:view==='manual'?['manual']:[account.sourceId];
-return ids.map(id=>all.find(s=>s.id===id)).filter(Boolean);
+const list=ids.map(id=>all.find(s=>s.id===id)).filter(s=>s&&(s.id!=='manual'||s.scores.length));
+// Without anything that takes part, the source itself is shown.
+return list.length?list:all.filter(s=>s.id===account.sourceId);
 }
 // `more`: sources that are not merged here, but asked for elsewhere.
 function ensureSecondarySourcesLoaded(more=[]){
@@ -311,13 +313,13 @@ document.dispatchEvent(new CustomEvent('chuni:profile-data'));
 function scoreEntries(list,account,baseScores,at){
 const entries=[];
 for(const s of list){
-const scores=s.id==='manual'?manualScores:s.id===account?.sourceId?baseScores:secondarySources105.get(s.id)?.data?.scores;
+const scores=s.id==='manual'?s.scores:s.id===account?.sourceId?baseScores:secondarySources105.get(s.id)?.data?.scores;
 if(!Array.isArray(scores))continue;
 entries.push({sourceId:s.id,sourceName:sourceDisplayShort(s),sourceTag:s.sourceTag||'cn_arcade',scores:at&&s.id!=='manual'?at(s.id,scores):scores});
 }
 return entries;
 }
-window.scoreSources=()=>({strategy:personalView()==='combined'?personalPlan().mode:'single',merged:scoreParticipants(),held:secondarySources105,failed:secondaryFailed105,fetching:secondaryFetching105,stampOf:sourceStamp105,nameOf:sourceDisplayShort,entries:scoreEntries,load:ensureSecondarySourcesLoaded});
+window.scoreSources=()=>({strategy:personalView()==='combined'&&scoreParticipants().length>1?personalPlan().mode:'single',merged:scoreParticipants(),held:secondarySources105,failed:secondaryFailed105,fetching:secondaryFetching105,stampOf:sourceStamp105,nameOf:sourceDisplayShort,entries:scoreEntries,load:ensureSecondarySourcesLoaded});
 if(typeof effectiveScores==='function'&&typeof mergeMultiSourceScores==='function'){
 const effectiveBase105=effectiveScores;
 effectiveScores=function(baseScores=current?.scores||[],account=current,at=null){
@@ -327,9 +329,10 @@ if(!siteUser||!account?.sourceId)return effectiveBase105(baseScores,account);
 if(!cloudSources.some(s=>s.id===account.sourceId))return baseScores;
 ensureSecondarySourcesLoaded();
 const entries=scoreEntries(scoreParticipants(account),account,baseScores,at);
-if(entries.length<2)return entries[0]?.scores||[];
+const manual=r=>provenance.set(r.id+':'+r.level_index,{name:'手动成绩',manual:true});
+if(entries.length<2){if(entries[0]?.sourceId==='manual')entries[0].scores.forEach(manual);return entries[0]?.scores||[];}
 const merged=mergeMultiSourceScores(entries[0],entries.slice(1),personalPlan().mode==='primary_fill'?'ordered_fill':'best');
-for(const r of merged)if(r.mergedFromSecondary||r.mergedLampFrom)provenance.set(r.id+':'+r.level_index,{name:r.mergedSourceName,tag:r.mergedSourceTag,lampFrom:r.mergedLampFrom});
+for(const r of merged)if(r.manual)manual(r);else if(r.mergedFromSecondary||r.mergedLampFrom)provenance.set(r.id+':'+r.level_index,{name:r.mergedSourceName,tag:r.mergedSourceTag,lampFrom:r.mergedLampFrom});
 return merged;
 };
 }
@@ -1348,7 +1351,9 @@ let editingNoteDraft='';
 const diffShortNames=['BAS','ADV','EXP','MAS','ULT'];
 const regionKey=libraryRegion==='cn'?'cn':(libraryRegion==='jp_all'?'jp_all':'mate');
 const baseCourseRows=courseRowsForVersion105(regionKey);
-const allRows=(typeof rows!=='undefined'&&Array.isArray(rows)&&rows.length&&libraryRegion==='intl')?rows:baseCourseRows;
+// Another version than the newest one, or the international server: the charts of the home page, not those of 段位.
+const {base:todoBase}=parseLibraryRegion164(libraryRegion),ownRows=todoBase==='intl'||todoBase==='jp'&&canonicalConstantVersion151(constantVersion)!==defaultConstantVersion('jp');
+const allRows=ownRows&&rows?.length?rows:baseCourseRows;
 const {songMap,chartMap,allUniqueSongs}=getTodoSongCatalog166(allRows);
 const songBestOpMap=buildSongBestOpMap264(allRows);
 const fastLookup=(sid,di)=>chartMap.get(Number(sid)+':'+Number(di))||rowByKey105(sid,di);
@@ -3493,69 +3498,7 @@ const p=provenanceMap105.get(k);
 if(!p||el.querySelector('.provenance-badge105'))return;
 let row=el.querySelector('.scorecard-badge-row');
 if(!row){el.classList.add('has-badge-row');el.insertAdjacentHTML('afterbegin','<div class="scorecard-badge-row"></div>');row=el.querySelector('.scorecard-badge-row');}
-row.insertAdjacentHTML('beforeend',`<span class="provenance-badge105 ${p.lampFrom?'is-split':''}" title="合并来源：${esc(p.name)}">${esc(p.name)}${p.lampFrom?'+他源灯':''}</span>`);
-});
-};
-}
-// 11. Inject quick tools, sourceTag & sample withdrawal controls in #sourceHub79 inside Account Center + wire render()
-if(typeof renderAccountCenter==='function'){
-const renderAcctBase105=renderAccountCenter;
-renderAccountCenter=function(){
-renderAcctBase105();
-const body=$('#siteAccountBody');
-if(body&&!$('#accountToolsRow106')){
-const toolsHost=body.querySelector('.account-head-actions93');
-(toolsHost||body).insertAdjacentHTML(toolsHost?'afterbegin':'beforeend','<div id="accountToolsRow106"><button type="button" class="btn small" id="accountAvatarLibraryBtn106">角色收藏</button><button type="button" class="btn small" id="accountAppearanceBtn106">外观设置</button><button type="button" class="btn small" id="accountPrivacyBtn">隐私设置</button></div>');
-$('#accountPrivacyBtn').onclick=()=>window.openPrivacySettings();
-$('#accountAvatarLibraryBtn106').onclick=()=>{if(typeof openAvatarLibrary==='function')openAvatarLibrary();};
-$('#accountAppearanceBtn106').onclick=()=>{$('#appearanceBtn')?.click();};
-}
-const hub=$('#sourceHub79');if(!hub||!siteUser)return;
-if(cloudSources.length&&!hub.querySelector('#accountMergeSection351')){
-const card=document.createElement('div');
-card.id='accountMergeSection351';card.className='account-merge-row351';
-card.innerHTML='<button type="button" class="btn small">综合设置</button>';
-(hub.querySelector('.account-quick-sync95')||hub).append(card);
-card.querySelector('button').onclick=openSourcePlan;
-}
-const activeId=(typeof session79!=='undefined'&&session79?.activeSourceId)||current?.sourceId||quickSyncSourceId||cloudSources[0]?.id;
-hub.querySelectorAll('.source79-card').forEach(card=>{
-const sid=card.querySelector('[data-cloud-view]')?.dataset.cloudView;
-const s=cloudSources.find(x=>String(x.id)===String(sid));
-if(!sid||!s||card.querySelector('.source105-sample-flag'))return;
-const tag=s.sourceTag||'cn_arcade';
-const eligible=s.sampleEligible!==false&&!['csv','manual'].includes(s.provider)&&s.mode!=='csv'&&s.mode!=='manual';
-const optedOut=Boolean(s.sampleOptedOut);
-const isActive=String(sid)===String(activeId);
-let flagCls='is-off',flagText='不计入站内统计';
-if(eligible){
-if(optedOut){
-flagText='已退出站内统计';
-}else if(isActive){
-flagCls='is-ok';
-flagText='已纳入站内统计';
-}else{
-flagText='使用后计入站内统计';
-}
-}
-card.querySelector('.source79-meta226').insertAdjacentHTML('beforeend',` · <span class="source105-sample-flag ${flagCls}">${flagText}</span>`);
-if(!['json','csv'].includes(s.provider))return;
-const row=document.createElement('div');
-row.className='source105-tag-row';
-row.innerHTML=`<label>档案归属 <select data-source-tag105="${esc(sid)}"><option value="cn_arcade" ${tag==='cn_arcade'?'selected':''}>国服 / 默认</option><option value="hand" ${tag==='hand'?'selected':''}>手台 / 跨区来源</option><option value="other" ${tag==='other'?'selected':''}>其他归档</option></select></label>`;
-const acts=card.querySelector('.source79-actions');
-if(acts)acts.before(row);else card.append(row);
-const tagSelect=row.querySelector('select');
-if(tagSelect)tagSelect.onchange=async e=>{
-const nextTag=e.target.value;e.target.disabled=true;
-try{
-const res=await api('/api/sources/'+encodeURIComponent(sid)+'/tag',{method:'PATCH',body:JSON.stringify({sourceTag:nextTag})});
-s.sourceTag=nextTag;s.sampleEligible=Boolean(res.sampleEligible);
-if(window.idbCache105)window.idbCache105.invalidateSource(sid);
-await refreshSession();renderAccountCenter();if(typeof updateCommunitySourceStatus==='function')updateCommunitySourceStatus();if(typeof setRows==='function')setRows();if(typeof render==='function')render();
-toast('已更新数据源归属标签');
-}catch(err){toast('修改失败：'+err.message);renderAccountCenter();}
-};
+row.insertAdjacentHTML('beforeend',`<span class="provenance-badge105 ${p.lampFrom?'is-split':''}" title="${p.manual?'这份成绩是手动录入的':'合并来源：'+esc(p.name)}">${esc(p.name)}${p.lampFrom?'+他源灯':''}</span>`);
 });
 };
 }

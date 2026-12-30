@@ -1,5 +1,6 @@
 // 综合 in 成长记录: the same profile as the home page after every sync, whichever source it came from.
 // Scores come from stand-ins for 落雪 and 水鱼 through real binding and syncing.
+import {showSources} from './server-view-page.mjs';
 import assert from 'node:assert/strict';
 import {server,browser,errors,run} from './annual-report-studio.mjs';
 import {upstreams} from './score-upstreams.mjs';
@@ -35,7 +36,7 @@ async function combined(){
 
  await page.goto(url,{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>typeof current!=='undefined'&&current?.sourceId&&!queryBusy&&queryCatalog&&cloudSources.length===2);
- const use=(view,mode='best')=>page.evaluate(([view,mode,ids])=>choosePersonalSource(view,{order:[...ids,'manual'],enabled:[...ids,'manual'],mode}),[view,mode,[own,other]]);
+ const use=(...ids)=>showSources(page,ids);
  const growth=page.locator('#growth79Dialog'),report=page.locator('#attendanceDialog198'),rows=growth.locator('.gr-row');
  // Through the toolbox, as a visitor does; it stays open underneath.
  const open=async()=>{if(!await page.locator('#toolboxDialog[open]').count())await page.locator('#openToolboxBtn').click();await page.locator('#toolboxDialog [data-toolbox-id="growth"]').click();await rows.first().waitFor();};
@@ -49,8 +50,8 @@ async function combined(){
  assert.equal(await view(),other);assert.deepEqual(await songs(),[['','2 张'],['','1 张'],['','第一次记录']],'水鱼 on its own');
  assert.equal(await growth.locator('.gr-plan').isVisible(),false);
  await page.keyboard.press('Escape');
- await use('combined');await page.waitForFunction(()=>!window.scoreSources().fetching.size);await open();
- assert.equal(await view(),'all');assert.deepEqual(await growth.locator('[data-set="view"] option').allTextContents().then(t=>[t[0],...t.slice(1).sort()]),['综合',...['落雪','水鱼'].sort()]);
+ await use(own,other,'manual');await page.waitForFunction(()=>!window.scoreSources().fetching.size);await open();
+ assert.equal(await view(),'cn');assert.deepEqual(await growth.locator('[data-set="view"] option').allTextContents().then(t=>[t[0],...t.slice(1).sort()]),['国服',...['落雪','水鱼'].sort()]);
  assert.equal(await growth.locator('.gr-plan span').textContent(),'落雪、水鱼 · 最优');
  // The second report of the same play, and a score below the held one, are no change of the profile.
  assert.deepEqual(await songs(),[['水鱼','1 张'],['落雪','2 张'],['落雪','第一次记录']]);
@@ -58,7 +59,7 @@ async function combined(){
 
  // Every record against a full recalculation with the functions of the home page.
  const replay=()=>page.evaluate(async()=>{
-  const C=window.DeepChuniGrowthCombined,plan=C.plan(),points=(await api('/api/sources/'+current.sourceId+'/growth?kind=snapshots&limit=200&digest=1&changes=1')).points,list=await C.build(points,plan,()=>true),held=window.scoreSources().held;
+  const C=window.DeepChuniGrowthCombined,plan=C.plans().get('cn'),points=(await api('/api/sources/'+current.sourceId+'/growth?kind=snapshots&limit=200&digest=1&changes=1')).points,list=await C.build(points,plan,()=>true),held=window.scoreSources().held;
   const state=new Map(plan.ids.map(id=>[id,new Map((id===current.sourceId?current.scores:held.get(id).data.scores).map(r=>[r.id+':'+r.level_index,r]))]));
   const now=()=>{const s=ratingScope(libraryRegion,constantVersion),r=rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(current.scores,current,id=>[...state.get(String(id)).values()]),preferences(),queryCatalog.meta.version,queryCatalog);return [profileRating(r,s.version,s.newVersions).value.toFixed(4),calculateOP(r,true).op.toFixed(4)];};
   const want=[],got=list.map(p=>[p.id,p.rating.toFixed(4),p.op.toFixed(4)]);
@@ -73,30 +74,30 @@ async function combined(){
  // A report over both sources counts every chart once and names what it shows.
  await growth.locator('.gr-pick').nth(1).click();await growth.locator('#growthLatestReport222').click();
  await report.locator('.insight198-preview-img').waitFor();
- assert.match(await report.locator('h2').innerText(),/12月25日 – 26日 · 2 次同步 · 综合/);
+ assert.match(await report.locator('h2').innerText(),/12月25日 – 26日 · 2 次同步 · 国服/);
  assert.deepEqual((await report.locator('.att198-item').evaluateAll(l=>l.map(e=>Number(e.dataset.attOpen.split(':')[0])))).sort((a,b)=>a-b),[0,25,40].map(i=>charts[i].id));
  assert.match(await report.locator('.gr-strip').innerText(),/新点灯\s*2/);
  await page.keyboard.press('Escape');
 
  // The chart and the calendar follow the same choice.
  await growth.locator('[data-value="trend"]').click();await growth.locator('.gr-plot svg').waitFor();
- assert.equal(await growth.locator('[data-series][aria-pressed="true"]').textContent(),'综合');
+ assert.equal(await growth.locator('[data-series][aria-pressed="true"]').textContent(),'国服');
  await growth.locator('[data-value="heat"]').click();await growth.locator('[data-value="updates"]').click();
  assert.match(await growth.locator('.gr-heat .gr-strip').innerText(),/成绩更新\s*3/);
 
- // 综合设置 opens on top; the records are worked out again by the new rule.
+ // 合并设置 opens on top; the records are worked out again by the new rule.
  await growth.locator('.gr-plan button').click();await page.locator('#sourcePlanDialog [data-plan-mode="primary_fill"]').click();await page.locator('#sourcePlanDialog [data-plan-save]').click();
  await page.waitForFunction(()=>document.querySelector('#growth79Dialog .gr-plan span').textContent==='落雪、水鱼 · 补全'&&document.querySelector('#growth79Dialog .gr-heat .gr-strip'));
  await growth.locator('[data-value="records"]').click();await rows.first().waitFor();
  assert.deepEqual(await newest(),await home(),'and still agrees with the home page');
  r=await replay();assert.deepEqual(r.got,r.want);
- // Choosing 综合 while its curve is still being worked out for the chart leaves the dialog usable.
- await growth.locator('[data-set="view"]').selectOption(own);await growth.locator('[data-value="trend"]').click();await growth.locator('[data-series="all"]').waitFor();
- await page.evaluate(()=>{document.querySelector('#growth79Dialog [data-series="all"]').click();const s=document.querySelector('#growth79Dialog [data-set="view"]');s.value='all';s.dispatchEvent(new Event('change',{bubbles:true}));});
+ // Choosing the server while its curve is still being worked out for the chart leaves the dialog usable.
+ await growth.locator('[data-set="view"]').selectOption(own);await growth.locator('[data-value="trend"]').click();await growth.locator('[data-series="cn"]').waitFor();
+ await page.evaluate(()=>{document.querySelector('#growth79Dialog [data-series="cn"]').click();const s=document.querySelector('#growth79Dialog [data-set="view"]');s.value='cn';s.dispatchEvent(new Event('change',{bubbles:true}));});
  await growth.locator('.gr-plan').waitFor();await growth.locator('[data-value="records"]').click();await page.waitForFunction(()=>document.querySelectorAll('#growth79Dialog .gr-row').length===3);
  await growth.locator('[data-set="view"]').selectOption(own);
  await page.waitForFunction(()=>document.querySelectorAll('#growth79Dialog .gr-row').length===2);
  assert.deepEqual(await songs(),[['','2 张'],['','第一次记录']],'落雪 on its own');
  await ctx.close();
 }
-await run('growth-combined-browser: 综合 follows the home page, counts a play once, agrees with a full recalculation',[combined]);
+await run('growth-combined-browser: the server follows the home page, counts a play once, agrees with a full recalculation',[combined]);

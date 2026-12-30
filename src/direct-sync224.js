@@ -1373,6 +1373,7 @@ async function saveDirectSource224(user,parsed,env,{serverVerified=false}={}){
  };
 
  const id=existingSrc?.id||crypto.randomUUID();
+ if(!existingSrc)await keepServerView(user.id,env);
  const summaryMeta=await sourceSummaryMetaWithRating108(provider,parsed.mode,identity,payload,existingPref,env);
  const elig=sourceSampleEligible(provider,parsed.mode,payload,sourceTag);
  const cred={provider,mode:parsed.mode,region:parsed.region,updatedAt:now};
@@ -1382,6 +1383,7 @@ async function saveDirectSource224(user,parsed,env,{serverVerified=false}={}){
  ).bind(id,user.id,provider,parsed.mode,identity,await seal(cred,env),JSON.stringify(payload),summaryMeta,sourceTag,elig,now,now).run();
 
  const row=await env.DB.prepare('SELECT id,preferences FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();
+ await resumeKeptPlays(env,{userId:user.id,sourceId:id,provider,account:identity});
  if(recentsReadNow&&typeof archiveSourcePlaylogs==='function'){
   await archiveSourcePlaylogs(env,{sourceId:row.id,userId:user.id,provider:'direct',region:parsed.region,recents:parsed.recents,prevRecents,lastPlayDate:mergedPlayer?.net?.lastPlay||null,syncTime:now}).catch(()=>{});
  }

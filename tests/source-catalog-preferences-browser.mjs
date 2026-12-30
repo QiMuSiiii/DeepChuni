@@ -1,5 +1,5 @@
 // End-to-end verification: each bound data source owns its own catalog region & constant version.
-// First bind defaults: direct (CN) / lxns / fish -> CN + 24527; all other sources -> JP + 25500.
+// First bind defaults: direct (CN) / lxns / fish -> CN + 24527; a private server -> JP + the version it runs; all other sources -> JP + 25500.
 // Switching catalog or constant version saves to the source and restores across source switches and fresh logins.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -30,7 +30,7 @@ try {
   await server.DB.prepare('INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at,preferences) VALUES(?,?,?,?,?,?,?,?,?)')
     .bind(lxnsId, userId, 'lxns', 'personal', '100000000000001', 'fixture', JSON.stringify({ player: { name: 'LXNSPlayer', rating: 16.5, friend_code: '100000000000001' }, scores: sampleScore, meta: { provider: '落雪', readAt: new Date(now).toISOString() } }), now, '{}').run();
   await server.DB.prepare('INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at,preferences) VALUES(?,?,?,?,?,?,?,?,?)')
-    .bind(rinnetId, userId, 'rinnet', 'rinnet', 'rin-1001', 'fixture', JSON.stringify({ player: { name: 'RinNetPlayer', rating: 16.8 }, scores: sampleScore, jsonCatalog: 'jp', meta: { provider: 'RinNET', jsonCatalog: 'jp', readAt: new Date(now - 1000).toISOString() } }), now - 1000, '{}').run();
+    .bind(rinnetId, userId, 'rinnet', 'rinnet', 'rin-1001', 'fixture', JSON.stringify({ player: { name: 'RinNetPlayer', rating: 16.8 }, scores: sampleScore, jsonCatalog: 'jp', meta: { provider: 'RinNET', jsonCatalog: 'jp', romVersion: '2.40.00', readAt: new Date(now - 1000).toISOString() } }), now - 1000, '{}').run();
   await server.DB.prepare('INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at,preferences) VALUES(?,?,?,?,?,?,?,?,?)')
     .bind(jsonId, userId, 'json', 'json', jsonId, 'fixture', JSON.stringify({ player: { name: 'JsonPlayer', rating: 16.2 }, scores: sampleScore, meta: { provider: 'JSON 导入', readAt: new Date(now - 2000).toISOString() } }), now - 2000, '{}').run();
 
@@ -70,6 +70,9 @@ try {
     munet: defaultCatalogForSourceProvider('munet'),
     json: defaultCatalogForSourceProvider('json'),
     csv: defaultCatalogForSourceProvider('csv'),
+    csvCn: defaultCatalogForSourceProvider('csv', null, false, 'cn'),
+    jsonIntl: defaultCatalogForSourceProvider('json', null, false, 'intl'),
+    jsonRinnet: defaultCatalogForSourceProvider('json', null, false, 'rinnet'),
   }));
   assert.deepEqual(defaults.lxns, { libraryRegion: 'cn', constantVersion: 24527 });
   assert.deepEqual(defaults.fish, { libraryRegion: 'cn', constantVersion: 24527 });
@@ -81,14 +84,18 @@ try {
   assert.deepEqual(defaults.munet, { libraryRegion: 'jp', constantVersion: 25500 });
   assert.deepEqual(defaults.json, { libraryRegion: 'jp', constantVersion: 25500 });
   assert.deepEqual(defaults.csv, { libraryRegion: 'jp', constantVersion: 25500 });
+  // A file whose server is known counts by the version of that server.
+  assert.deepEqual(defaults.csvCn, defaults.lxns);
+  assert.deepEqual(defaults.jsonIntl, defaults.directIntl);
+  assert.deepEqual(defaults.jsonRinnet, defaults.rinnet);
 
   // First-bind LXNS opens as CN + 24527
   const stateLxnsInit = await page1.evaluate(() => ({ sourceId: current.sourceId, libraryRegion, constantVersion }));
   assert.deepEqual(stateLxnsInit, { sourceId: lxnsId, libraryRegion: 'cn', constantVersion: 24527 });
 
-  // Switch to RinNET (first time) -> automatically defaults to JP + 25500
+  // Switch to RinNET (first time) -> automatically defaults to JP + 24000
   await page1.evaluate((id) => loadCloud(id, true), rinnetId);
-  await page1.waitForFunction((id) => current?.sourceId === id && libraryRegion === 'jp' && Number(constantVersion) === 25500 && queryCatalog?.meta?.queryKey === 'jp:25500' && !queryBusy, rinnetId, { timeout: 15000 });
+  await page1.waitForFunction((id) => current?.sourceId === id && libraryRegion === 'jp' && Number(constantVersion) === 24000 && queryCatalog?.meta?.queryKey === 'jp:24000' && !queryBusy, rinnetId, { timeout: 15000 });
 
   // Switch to JSON import (first time) -> automatically defaults to JP + 25500
   await page1.evaluate((id) => loadCloud(id, true), jsonId);
@@ -111,9 +118,9 @@ try {
   assert.equal((await patchLxns2).status(), 200);
   await page1.waitForFunction(() => libraryRegion === 'jp' && Number(constantVersion) === 25000 && !queryBusy, null, { timeout: 15000 });
 
-  // Switch to RinNET -> still RinNET's JP + 25500; user switches RinNET to INTL (25000) -> saves to RinNET
+  // Switch to RinNET -> still RinNET's JP + 24000; user switches RinNET to INTL (25000) -> saves to RinNET
   await page1.evaluate((id) => loadCloud(id, true), rinnetId);
-  await page1.waitForFunction((id) => current?.sourceId === id && libraryRegion === 'jp' && Number(constantVersion) === 25500 && !queryBusy, rinnetId, { timeout: 15000 });
+  await page1.waitForFunction((id) => current?.sourceId === id && libraryRegion === 'jp' && Number(constantVersion) === 24000 && !queryBusy, rinnetId, { timeout: 15000 });
   const patchRin = page1.waitForResponse((r) => r.url().includes(`/api/sources/${rinnetId}/preferences`) && r.request().method() === 'PATCH');
   await page1.locator('#libraryRegion').selectOption('intl');
   assert.equal((await patchRin).status(), 200);

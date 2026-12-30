@@ -584,8 +584,6 @@ body #communityPage .table-scroll {
   box-shadow: var(--ds-shadow-2) !important;
 }
 /* Mobile External Stats dropdowns: custom sleek chevron + balanced 4-column grid so "全分段" / "全部难度" / "全部等级" / "玩家数" NEVER clip */
-@media (max-width: 760px) {
-}
 body[data-art-theme="mate"] #profilePage .insight-home h2,
 body[data-art-theme="mate"] #profilePage .insight-home h3 {
   color: #b45309 !important;
@@ -2297,7 +2295,6 @@ html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #tool
   color: #bfd6dc;
 }
 html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #toolboxDialog, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #feedbackDialog, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings, #courseModeDialog105, #mapExplorerDialog107, #b50SandboxDialog105, #todoQueueDialog105) :is(
-  .source79-card,
   .course-card105,
   .course-track105,
   .course-summary-bar107,
@@ -2321,7 +2318,6 @@ html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #tool
   .oplock-filters108,
   .export-theme-card108,
   .export-preview-stage108,
-  .account-password-card,
   .profile-bound-section,
   .profile-bound-item,
   .detailgrid > div,
@@ -4234,31 +4230,6 @@ dialog .insight-body,
 }
 
 /* 11. Account Center Self-Service Danger Zone (PIPL) */
-.account-danger-card127 {
-  margin-top: 18px;
-  padding: 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(220, 38, 38, 0.34);
-  background: rgba(254, 242, 242, 0.85);
-}
-body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .account-danger-card127,
-html[data-ui-style="clean"][data-clean-scheme="dark"] .account-danger-card127 {
-  background: rgba(69, 10, 10, 0.56);
-  border-color: rgba(248, 113, 113, 0.42);
-  color: #fde2e2;
-}
-.account-danger-card127 h4 {
-  margin: 0 0 4px;
-  color: #b91c1c;
-}
-body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .account-danger-card127 h4,
-html[data-ui-style="clean"][data-clean-scheme="dark"] .account-danger-card127 h4 {
-  color: #fca5a5;
-}
-body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .account-danger-card127 :is(p, label, b),
-html[data-ui-style="clean"][data-clean-scheme="dark"] .account-danger-card127 :is(p, label, b) {
-  color: #fecaca;
-}
 
 /* ============================================================================
    12. Toolbox Recommendations (#recommendDialog: 推 Rating & 补 OP) Redesign

@@ -82,17 +82,17 @@ function writeLocalSourceCatalogPref(k,reg,ver){
  if(!k||(!r&&!v))return;
  try{const p=read(SOURCE_CATALOG_PREFS_KEY,{});localStorage.setItem(SOURCE_CATALOG_PREFS_KEY,JSON.stringify({...(p&&typeof p==='object'?p:{}),[String(k)]:{...(r?{libraryRegion:r}:{}),...(v?{constantVersion:v}:{})}}));}catch{}
 }
-function resolveSourceCatalogPreference(a){
+function resolveSourceCatalogPreference(a,sources=cloudSources){
  if(!a)return null;
  const wantDel=Boolean(typeof window!=='undefined'&&window.readDefaultIncludeDeleted313?.());
  if(a.sourceId){
-  const cs=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(a.sourceId)):null;
-  const def=defaultCatalogForSourceProvider(a.provider||cs?.provider||'',a,wantDel);
+  const cs=Array.isArray(sources)?sources.find(s=>String(s.id)===String(a.sourceId)):null;
+  const def=defaultCatalogForSourceProvider(a.provider||cs?.provider||'',a,wantDel,Object.hasOwn(a,'server')?a.server:cs?.server);
   const pR=normalizeSavedLibraryRegion(a.preferences?.libraryRegion),pV=normalizeSavedConstantVersion(a.preferences?.constantVersion);
   const cR=normalizeSavedLibraryRegion(cs?.libraryRegion),cV=normalizeSavedConstantVersion(cs?.constantVersion);
   const lP=!pR&&!cR&&!pV&&!cV?readLocalSourceCatalogPref(a.key):null;
   const reg=pR||cR||lP?.libraryRegion||def.libraryRegion,base=parseLibraryRegion164(reg).base;
-  return {libraryRegion:reg,constantVersion:pV||cV||lP?.constantVersion||defaultConstantVersion(base),saved:Boolean(pR||cR||pV||cV||lP)};
+  return {libraryRegion:reg,constantVersion:pV||cV||lP?.constantVersion||base==='jp'&&privateServerVersion(cs,sources)||defaultConstantVersion(base),saved:Boolean(pR||cR||pV||cV||lP)};
  }
  if(a.empty&&siteUser){
   const pR=normalizeSavedLibraryRegion(siteUser.preferences?.libraryRegion),pV=normalizeSavedConstantVersion(siteUser.preferences?.constantVersion);
@@ -111,6 +111,12 @@ function resolveSourceCatalogPreference(a){
  }
  return null;
 }
+// What a private server runs can change with a sync, a file or the server a file is placed with.
+function followServerVersion(){
+ const source=cloudSources.find(s=>s.id===current?.sourceId);if(!source||!privateServerVersion(source,cloudSources))return;
+ const next=resolveSourceCatalogPreference(current);if(next.saved||next.constantVersion===constantVersion)return;
+ libraryRegion=next.libraryRegion;constantVersion=next.constantVersion;changeQueryCatalog({persist:false});
+}
 let sourceCatalogSaveChain=Promise.resolve();
 function persistActiveSourceCatalogPref(){
  const reg=normalizeSavedLibraryRegion(libraryRegion),ver=normalizeSavedConstantVersion(constantVersion);
@@ -119,10 +125,11 @@ function persistActiveSourceCatalogPref(){
   const sid=current.sourceId,acctRef=current;
   writeLocalSourceCatalogPref(acctRef.key,reg,ver);
   acctRef.preferences={...(acctRef.preferences||{}),libraryRegion:reg,constantVersion:ver};
-  const cs=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(sid)):null;
-  if(cs){cs.libraryRegion=reg;cs.constantVersion=ver;}
+  // They belong to the server, whichever of its sources comes first later on.
+  const own=(serverGroups(cloudSources)[serverOfSource(sid)]||[sid]).map(id=>cloudSources.find(s=>s.id===id)).filter(Boolean);
+  for(const s of own){s.libraryRegion=reg;s.constantVersion=ver;}
   const body=JSON.stringify({libraryRegion:reg,constantVersion:ver});
-  sourceCatalogSaveChain=sourceCatalogSaveChain.then(async()=>{
+  for(const {id:sid} of own)sourceCatalogSaveChain=sourceCatalogSaveChain.then(async()=>{
    try{
     const res=await fetch('/api/sources/'+encodeURIComponent(sid)+'/preferences',{method:'PATCH',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body});
     if(res?.ok){
@@ -151,7 +158,7 @@ function sourceLoadHelp(e){
  if(e?.status===429)return {title:'操作太频繁',advice:'请等一分钟，再点「重试」。',detail:kept};
  return {title:e?.code==='UPSTREAM_TIMEOUT'?'本站响应太慢':'本站暂时出错',advice:'这不是你的账号、落雪或水鱼的问题。请过几分钟再点「重试」；一直不行，可以把下面的错误代码发到交流群。',detail:kept+'错误代码：'+(e?.code||e?.status||'未知')};
 }
-async function selectSessionPlayer(preferred,linked=false){const shown=current;if(!siteUser){const demoId=typeof preferred==='string'&&preferred.startsWith('demo-')?preferred.slice(5):'sample-rainbow';activate(demoAccount(demoId));return}const local=accounts.find(a=>a.key===preferred&&!a.sourceId&&!a.empty&&canViewAccount(a,siteUser,cloudSources));if(local){activate(local);return}const own=cloudSources.find(s=>'cloud-'+s.id===preferred),choice=personalSourceChoice(siteUser.preferences,cloudSources,own?.id||quickSyncSourceId),source=linked&&own||cloudSources.find(s=>s.id===choice.sourceId);if(source){try{await loadCloud(source.id,linked);return}catch(e){if(current!==shown){toast(siteUser?'另一份成绩没有打开：'+sourceLoadHelp(e).title:e.message);return}if(siteUser){activate({...emptyAccount(),loadFailed:{label:sourceProviderLabel(source),...sourceLoadHelp(e),retry:()=>selectSessionPlayer(preferred,linked)}});return}}}activate(siteUser?emptyAccount():demoAccount());}
+async function selectSessionPlayer(preferred,linked=false){const shown=current;if(!siteUser){const demoId=typeof preferred==='string'&&preferred.startsWith('demo-')?preferred.slice(5):'sample-rainbow';activate(demoAccount(demoId));return}const local=accounts.find(a=>a.key===preferred&&!a.sourceId&&!a.empty&&canViewAccount(a,siteUser,cloudSources));if(local){activate(local);return}const own=cloudSources.find(s=>'cloud-'+s.id===preferred),choice=personalSourceChoice(personalPrefs(own?.id||quickSyncSourceId),cloudSources,own?.id||quickSyncSourceId),source=linked&&own||cloudSources.find(s=>s.id===choice.sourceId);if(source){try{await loadCloud(source.id,linked);return}catch(e){if(current!==shown){toast(siteUser?'另一份成绩没有打开：'+sourceLoadHelp(e).title:e.message);return}if(siteUser){activate({...emptyAccount(),loadFailed:{label:sourceProviderLabel(source),...sourceLoadHelp(e),retry:()=>selectSessionPlayer(preferred,linked)}});return}}}activate(siteUser?emptyAccount():demoAccount());}
 function profilePlayerName(a=current){
  const demoLabel=demoIdentity(a)?DEMO_HOME_LABELS[a.demoId]:null;
  return a?.preferences?.displayName||(demoLabel?'演示数据 · '+demoLabel:a?.player?.name)||'玩家';
@@ -314,9 +321,8 @@ function render(){
  if(requested==='calculator'){calculator();ratingCalculator();}if(requested==='profile'){renderQueryTools();renderHome();}if(requested==='versions')renderVersionPage();if(requested==='op'){renderQueryTools();if(!waitingForHistorical){renderGroups();renderFilteredProgress();}}if(requested==='community')renderCommunityPage();if(requested==='leaderboard'&&typeof renderLeaderboardPage107==='function')renderLeaderboardPage107();if(requested==='games'&&typeof window.DeepChuniArcade151?.renderGamesTab==='function')window.DeepChuniArcade151.renderGamesTab();if(requested==='activity'&&typeof window.openActivityHub==='function')window.openActivityHub();
  if(requested==='records'){renderRecordTools();renderQueryTools();if(queryCatalog)renderRankingList();$('#searchRow').hidden=bestView&&!b50Filtered;$('#sortSelect').hidden=bestView||recordsView==='recents';$('#sortDirection').hidden=bestView||recordsView==='recents';$('#sortDirection').textContent=scoreSortDirection==='asc'?'↑ 升序':'↓ 降序';$('#selectedFilters').hidden=recordsView==='recents'||(bestView&&!b50Filtered);if(recordsView==='all'&&queryCatalog)renderFilteredProgress();if(queryBusy||!queryCatalog){for(const id of ['achievementConsole','listHeader','searchRow','viewNote','selectedFilters','cards','pagination'])$('#'+id).hidden=true;}}
  if(goalKeys&&requested==='records'&&recordsView==='all'){list=rows.filter(r=>goalKeys.has(key(r))).filter(listFilter);const cmp=(a,b)=>compareScoreRows(a,b,$('#sortSelect').value,scoreSortDirection);if(typeof sortRowsWithSearch104==='function')sortRowsWithSearch104(list,$('#searchInput')?.value,cmp);else list.sort(cmp);$('#listTitle').innerHTML='<b>称号条件谱面</b> <small>'+list.length+' 张</small>';renderCards();}
- const quickTarget=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
- const isDirectCurrent237=typeof isCurrentDirectSource237==='function'?isCurrentDirectSource237():(current?.meta?.provider==='DeepChuni 直连'||current?.provider==='direct');
- if(!standalone){renderFilterActions();applyOPModeUI();if(typeof syncOpInversionUI146==='function')syncOpInversionUI146();}renderHealth();$('#globalSync').disabled=syncBusy;$('#globalSync').textContent=syncBusy?'同步中…':siteUser?(isDirectCurrent237?'同步成绩':quickTarget?'同步成绩':(['CSV 导入','JSON 导入'].includes(current.meta?.provider)?'重新导入':'绑定数据源')):'登录后绑定';$('#globalSync').title=syncMessage||(isDirectCurrent237?'当前为直连数据源：点击打开生成微信同步链接引导':quickTarget?`优先同步：${sourceProviderLabel(quickTarget.source)} · ${quickTarget.source.player?.name||quickTarget.source.friend_code}`:'读取数据源已上传的最新成绩');
+ const sync=syncAction();
+ if(!standalone){renderFilterActions();applyOPModeUI();if(typeof syncOpInversionUI146==='function')syncOpInversionUI146();}renderHealth();$('#globalSync').disabled=syncBusy;$('#globalSync').textContent=syncBusy?'同步中…':sync.label;$('#globalSync').title=syncMessage||sync.title;
  for(const id of ['listHeader','searchRow','selectedFilters','cards','pagination'])if(standalone||requested==='op')$('#'+id).hidden=true;
 }
 function filteredProgressCharts(){
@@ -787,7 +793,8 @@ function wireHomeSourceBar226(){
  if(bindB)bindB.onclick=()=>show('bindDialog');
  const mgrB=$('#homeQuickManageBtn226');
  if(mgrB)mgrB.onclick=()=>{renderAccountCenter();show('siteAccountDialog');};
- if(bar.querySelector('[data-source-plan]'))wireSourcePicker(bar);
+ wireSourcePicker(bar);
+ mountServerAsk(bar);
 }
 function renderHome(){if(!current)return;if(current.loadFailed){const {label,title,advice,detail,retry}=current.loadFailed;$('#profilePage').innerHTML=`<article class="account-empty" role="alert"><h2>${esc(siteUser.display_name)}</h2><p><b>「${esc(label)}」的成绩没有打开：${esc(title)}</b></p><p>${esc(advice)}</p>${detail?`<p class="note">${esc(detail)}</p>`:''}<div class="account-empty-actions"><button class="btn gold" id="retrySourceBtn" type="button">重试</button><button class="btn" id="manageSourceBtn" type="button">管理数据源</button></div></article>`;$('#retrySourceBtn').onclick=async e=>{e.target.disabled=true;e.target.textContent='正在读取…';await retry();};$('#manageSourceBtn').onclick=()=>{renderAccountCenter();show('siteAccountDialog');};return;}if(current.empty){$('#profilePage').innerHTML=`<article class="account-empty"><h2>${esc(siteUser.display_name)}</h2><p>已登录，尚未绑定玩家数据源。</p><p>绑定落雪、水鱼，或用直连同步一次，就能看到自己的 Rating、OP 和版本进度。</p><div class="account-empty-actions"><button class="btn gold" id="emptyBind" type="button">＋ 绑定数据源</button><button class="btn" id="emptyToolbox" type="button">工具箱</button></div></article>`;$('#emptyBind').onclick=()=>show('bindDialog');$('#emptyToolbox').onclick=()=>{if(typeof openToolboxDialog==='function')openToolboxDialog(false);};return;}const p=current.player,pref=preferences(),metrics=profileScopedMetrics(),localOP=metrics?.op,recalculated=metrics?.rating,t=selectedTrophy109(trophyData,pref,p),theoretical=isTheoreticalDemo(current);
  const isPreview197=Boolean(current.previewOnly);
@@ -822,13 +829,9 @@ function renderHome(){if(!current)return;if(current.loadFailed){const {label,tit
  const profileClassEmblem120=profileClassEmblemHTML120?`<button type="button" class="home-class-emblem-btn120" id="homeClassEmblemBtn120" title="查看段位进度" aria-label="查看段位进度">${profileClassEmblemHTML120}</button>`:'';
  const profileLevelCluster120=profileLevel?`<div class="home-level-cluster120">${profileLevel}</div>`:'';
  const homeGapMarkup=nextOPGapMarkup(localOP?.op,localOP?.max);
- const quickTarget=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
- const useDirectReimport=current.meta?.provider==='DeepChuni 直连'&&quickTarget?.mode!=='priority';
- const useFileReimport=['CSV 导入','JSON 导入'].includes(current.meta?.provider)&&quickTarget?.mode!=='priority';
- const homeSyncLabel=syncBusy?'同步中…':useDirectReimport?'同步成绩':useFileReimport?'重新导入':quickTarget?'同步成绩':current.sourceId?'同步成绩':siteUser?'绑定数据源':'登录并绑定';
- const quickSource=quickTarget?.source;
- const syncTitle=quickSource?'同步成绩将优先更新：'+sourceProviderLabel(quickSource)+' · '+(quickSource.player?.name||quickSource.friend_code):'';
- const quickPriorityChip=quickTarget?.mode==='priority'?`<span class="quick-sync-priority-chip" title="${esc(syncTitle)}"><span class="quick-sync-priority-label">优先源：</span><span class="quick-sync-priority-provider">${esc(sourceProviderLabel(quickSource).split(' · ')[0])}</span><span class="quick-sync-priority-account"> · ${esc(quickSource.player?.name||quickSource.friend_code)}</span></span>`:'';
+ const sync=syncAction(),quickSource=sync.pinned,syncTitle=sync.title;
+ const homeSyncLabel=syncBusy?'同步中…':siteUser?sync.label:'登录并绑定';
+ const quickPriorityChip=quickSource?`<span class="quick-sync-priority-chip" title="${esc(syncTitle)}"><span class="quick-sync-priority-label">优先源：</span><span class="quick-sync-priority-provider">${esc(sourceProviderLabel(quickSource).split(' · ')[0])}</span><span class="quick-sync-priority-account"> · ${esc(quickSource.player?.name||quickSource.friend_code)}</span></span>`:'';
  const homeReadStatus95=syncMessage||(['CSV 导入','JSON 导入'].includes(current.meta?.provider)?csvImportStatus(current.scores,current.meta?.provider==='JSON 导入'?'JSON 成绩':'CSV 成绩'):!demo?'上次读取 '+safeDate(current.meta?.readAt||new Date(current.time).toISOString()):'演示数据按统一公式计算');
  const ratingCount=recalculated?`B30 ${recalculated.oldCount}/30${recalculated.legacy?'':` · N20 ${recalculated.newCount}/20`}`:'';
  const newRatingScope=recalculated&&!recalculated.legacy?ratingScope(libraryRegion,constantVersion).newLabel:'';
@@ -918,13 +921,7 @@ function renderHome(){if(!current)return;if(current.loadFailed){const {label,tit
  if(nextBox&&localOP?.max>0&&typeof bindTargetOPInlineEditor107==='function'){
   bindTargetOPInlineEditor107(nextBox,localOP.op,localOP.max,'profile');
  }
- $('#homeSync').onclick=()=>{
-  if(typeof isCurrentDirectSource237==='function'&&isCurrentDirectSource237())return openDirectSyncGuide237();
-  const target=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
-  if(['CSV 导入','JSON 导入','DeepChuni 直连'].includes(current.meta?.provider)&&target?.mode!=='priority')return show('bindDialog');
-  if(target)return syncCloud(target.id);
-  return current.sourceId&&!['CSV 导入','JSON 导入'].includes(current.meta?.provider)?syncCloud(current.sourceId):show('bindDialog');
- };
+ $('#homeSync').onclick=()=>syncAction().run();
  const codeButton=$('#toggleFriendCodeBtn');
  if(codeButton){
   const info=$('#homeFriendCodeText'),box=$('#homeFriendCodeBox');
@@ -1018,7 +1015,7 @@ function mountProfileEnhancements198(profilePage,isPreview,theoretical){
     <button type="button" class="btn small" id="upstreamDismissBtn198" aria-label="收起提示">收起</button>
    </div>`;
   profilePage.prepend(banner);
-  banner.querySelector('#upstreamRetryBtn198')?.addEventListener('click',()=>{if(st.sourceId)syncCloud(st.sourceId);});
+  banner.querySelector('#upstreamRetryBtn198')?.addEventListener('click',()=>{if(st.ids?.length)syncSources(st.ids);});
   banner.querySelector('#upstreamReauthBtn198')?.addEventListener('click',()=>{if(typeof renderAccountCenter==='function')renderAccountCenter();show('siteAccountDialog');});
   banner.querySelector('#upstreamDismissBtn198')?.addEventListener('click',()=>{upstreamFallbackState198=null;banner.remove();});
  }
@@ -1206,14 +1203,15 @@ function profileBoundSourcesHTML(){
  }
  const shortTime=ts=>{if(!ts)return '尚未同步';const d=new Date(ts);if(Number.isNaN(d.getTime()))return '尚未同步';const pad=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;};
  const syncable=cloudSources.filter(s=>typeof isSyncableSource==='function'?isSyncableSource(s):!['csv','json'].includes(s.provider));
+ const choice=cloudSources.length?personalChoice():null,counted=choice?.sourceIds.length?choice.sourceIds:[choice?.sourceId];
  const listHTML=cloudSources.length?cloudSources.map(s=>{
-  const isAct=String(current?.sourceId)===String(s.id),isPri=String(quickSyncSourceId)===String(s.id);
+  const home=serverOfSource(s.id),isAct=counted.includes(s.id),isPri=String(quickSyncSourceId)===String(s.id);
   const provShort=typeof sourceProviderShort226==='function'?sourceProviderShort226(s):sourceProviderLabel(s);
   const idPart=['csv','json'].includes(s.provider)?'文件快照':esc(s.friend_code||'—');
-  return `<button type="button" class="profile-bound-item is-clickable226 ${isAct?'is-active226':''} ${isPri?'is-priority':''}" data-profile-switch-source="${esc(s.id)}" aria-pressed="${isAct}"><div class="pb226-top"><b class="pb226-name">${esc(s.displayName||s.player?.name||'未命名玩家')}</b><span class="source79-prov226 prov-${esc(s.provider)}">${esc(provShort)}</span>${isPri?'<span class="bound-tag is-priority">优先</span>':''}<span class="pb226-state ${isAct?'is-cur':''}">${isAct?'✓ 当前':'切换 →'}</span></div><div class="pb226-sub"><span>${idPart} · ${esc(shortTime(s.syncedAt))}${s.health?.status==='reauthorize'?' · 需重新授权':''}</span></div></button>`;
+  return `<button type="button" class="profile-bound-item is-clickable226 ${isAct?'is-active226':''} ${isPri?'is-priority':''}" data-profile-switch-source="${esc(s.id)}" aria-pressed="${isAct}"><div class="pb226-top"><b class="pb226-name">${esc(s.displayName||s.player?.name||'未命名玩家')}</b><span class="source79-prov226 prov-${esc(s.provider)}">${esc(provShort)}</span>${isPri?'<span class="bound-tag is-priority">优先</span>':''}<span class="pb226-state ${isAct?'is-cur':''}">${isAct?'✓ 正在使用':home===choice.view?'没有计入':'切换 →'}</span></div><div class="pb226-sub"><span>${idPart} · ${esc(shortTime(s.syncedAt))}${s.health?.status==='reauthorize'?' · 需重新授权':''}</span></div></button>`;
  }).join(''):'<p class="note">该账号还没有绑定落雪、水鱼、直连或成绩文件。</p>';
- const selectHTML=syncable.length?`<div class="quick-sync-field"><label for="quickSyncSourceSelect">优先同步数据源</label><select id="quickSyncSourceSelect"><option value="">跟随当前查看的在线档案（默认）</option>${syncable.map(s=>`<option value="${esc(s.id)}" ${quickSyncSourceId===s.id?'selected':''}>${esc(sourceProviderLabel(s))} · ${esc(s.displayName||s.player?.name||s.friend_code)}${['csv','json'].includes(s.provider)?'':' ('+esc(s.friend_code)+')'}</option>`).join('')}</select></div>`:'';
- return `<section class="profile-bound-section" id="profileBoundInfo"><div class="profile-bound-head"><strong>已绑定数据源（点击直接切换）</strong><small>${cloudSources.length} 个档案</small></div><div class="profile-bound-list">${listHTML}</div>${selectHTML}<div class="pb226-foot-acts"><button type="button" class="btn small gold" id="profileQuickBindNew226">＋ 绑定新数据源</button><button type="button" class="btn small" id="profileGoBind">管理全部数据源</button></div></section>`;
+ const selectHTML=syncable.length?`<div class="quick-sync-field"><label for="quickSyncSourceSelect">优先同步数据源</label><select id="quickSyncSourceSelect"><option value="">当前服务器的全部数据源（默认）</option>${syncable.map(s=>`<option value="${esc(s.id)}" ${quickSyncSourceId===s.id?'selected':''}>${esc(sourceProviderLabel(s))} · ${esc(s.displayName||s.player?.name||s.friend_code)}${['csv','json'].includes(s.provider)?'':' ('+esc(s.friend_code)+')'}</option>`).join('')}</select></div>`:'';
+ return `<section class="profile-bound-section" id="profileBoundInfo"><div class="profile-bound-head"><strong>已绑定数据源</strong><small>${cloudSources.length} 个档案</small></div><div class="profile-bound-list">${listHTML}</div>${selectHTML}<div class="pb226-foot-acts"><button type="button" class="btn small gold" id="profileQuickBindNew226">＋ 绑定新数据源</button><button type="button" class="btn small" id="profileGoBind">管理全部数据源</button></div></section>`;
 }
 async function downloadUserAvatar107(draftPref){
  const base=String(profilePlayerName()||'avatar').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,32)||'avatar';
@@ -1240,7 +1238,7 @@ async function downloadUserAvatar107(draftPref){
 }
 let achievedTrophiesCache300={key:'',list:null};
 function achievedProfileTrophies300(){
- const ck=[current?.key,current?.time,current?.scoreRevision,current?.scores?.length,trophyData?.length].join('|');
+ const ck=[current?.key,current?.time,current?.scoreRevision,current?.scores?.length,trophyData?.length,typeof effectiveScoresStamp105==='function'?effectiveScoresStamp105():''].join('|');
  if(achievedTrophiesCache300.key===ck&&Array.isArray(achievedTrophiesCache300.list))return [...achievedTrophiesCache300.list];
  const tRows=new Map(profileTrophyRows108().map(row=>[chartKey(row),row]));
  const list=trophyData.filter(t=>trophyProgress(t,tRows).achieved);
@@ -1374,13 +1372,12 @@ const cePicker120=(f,label)=>`<div class="pe238-ce" role="group" aria-label="${l
   btn.onclick=async()=>{
    const sid=btn.dataset.profileSwitchSource;
    if(!sid)return;
-   if(personalView()==='single'&&String(current?.sourceId)===String(sid))return toast('当前已在使用该数据源');
+   const home=serverOfSource(sid),name=serverViewName(home);
+   if(home===personalChoice().view)return settableViews().includes(home)?openSourcePlan(home):toast('正在使用这个数据源');
    btn.disabled=true;
    try{
-    const meta=cloudSources.find(x=>String(x.id)===String(sid));
-    if(!await choosePersonalSource(sid)){btn.disabled=false;return;}
-    const prov=typeof sourceProviderShort226==='function'?sourceProviderShort226(meta):'数据源';
-    toast(`已切换数据源：${prov}${meta?.player?.name?' · '+meta.player.name:''}`);
+    if(!await chooseServerView(home)){btn.disabled=false;return;}
+    toast('已切换到'+name);
     profileEditor();
    }catch(err){toast(err?.message||'切换数据源失败');btn.disabled=false;}
   };
@@ -1705,9 +1702,11 @@ const renderCardsPrevious=renderCards;renderCards=function(){
   const pageSize=isB50?50:(typeof recordPageSize222!=='undefined'&&recordPageSize222==='all'?Math.max(1,list.length):(Number(typeof recordPageSize222!=='undefined'?recordPageSize222:24)||24));
   const formatRecentTime=(ts,prec)=>{
     if(!ts||prec==='none')return '游玩时间未知';
-    const d=new Date(ts);if(Number.isNaN(d.getTime()))return String(ts).slice(0,16);
-    const p=n=>String(n).padStart(2,'0'),b=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-    return prec==='estimated'?'约 '+b:(prec==='exact'&&d.getSeconds()?b+':'+p(d.getSeconds()):b);
+    const at=new Date(ts);if(Number.isNaN(at.getTime()))return String(ts).slice(0,16);
+    // 北京时间, like the growth log. A time that names no zone is shown as it is written.
+    const d=new Date(at.getTime()+(typeof ts==='number'||/(?:Z|[+-]\d\d:?\d\d)$/.test(ts)?288e5:-at.getTimezoneOffset()*60000));
+    const p=n=>String(n).padStart(2,'0'),b=`${d.getUTCFullYear()}-${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+    return prec==='estimated'?'约 '+b:(prec==='exact'&&d.getUTCSeconds()?b+':'+p(d.getUTCSeconds()):b);
   };
   $$('#cards .scorecard').forEach((el,i)=>{
     const k=el.dataset.key,idx=Number(el.dataset.rowIndex);
@@ -1719,7 +1718,7 @@ const renderCardsPrevious=renderCards;renderCards=function(){
       if(isRecents&&r){
         const est=r.time_precision==='estimated'&&r.play_time;
         badges.push(`<span class="recent-time-badge${est?' is-estimated':''}" title="${est?'私服卡号无单曲时间戳，按同步窗口估算':'游玩时间'}">${esc(formatRecentTime(r.play_time,r.time_precision))}</span>`);
-        if(recArc.m==='merged'&&r.source_name)badges.push(`<span class="recent-source-badge prov-${esc(r.source_provider||'')}" title="本局所属数据源">${esc(r.source_name)}</span>`);
+        if(r.source_provider&&(recArc.m==='merged'||r.source_file))badges.push(sourceMarkHTML({provider:r.source_provider,server:r.source_server,file:r.source_file},'recent-source-badge'));
       }
       if(isB50&&(rankingMode==='official'||rankingMode==='old30'||rankingMode==='new20')){
         if(!isLegacyConstant){
@@ -1867,10 +1866,7 @@ function setupRefactor(){
  window.openDirectSyncGuide237=openDirectSyncGuide237;
  const triggerGlobalSync181=()=>{
   if(current?.loadFailed)return current.loadFailed.retry();
-  if(isCurrentDirectSource237())return openDirectSyncGuide237();
-  const target=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
-  if(target)return syncCloud(target.id);
-  return current.sourceId&&!['CSV 导入','JSON 导入'].includes(current.meta?.provider)?syncCloud(current.sourceId):show('bindDialog');
+  return syncAction().run();
  };
  window.triggerGlobalSync181=triggerGlobalSync181;
  $('#globalSync').onclick=triggerGlobalSync181;
@@ -1890,60 +1886,74 @@ function setupRefactor(){
 }
 const installOld=installFeatureControls;
 installFeatureControls=function(){installOld();setupRefactor()};
-const syncOld=syncCloud;
-syncCloud=async function(id){
- if(syncBusy)return;
- syncBusy=true;syncMessage='正在同步数据源最新成绩…';render();
- const sleep181=ms=>new Promise(r=>setTimeout(r,ms));
+// Reads the newest scores of these sources one after another. One that fails does not keep the others from it.
+async function syncSources(ids){
+ if(syncBusy||!ids.length)return;
+ const owner=siteUser?.id,done=[],failed=[],nameOf=id=>{const s=cloudSources.find(s=>String(s.id)===String(id));return s?sourceName226(s):'数据源';};
+ syncBusy=true;
  try{
-  const prevTarget=current?.sourceId===id?current:accounts.find(x=>x.sourceId===id);
-  const prevMeta=(cloudSources||[]).find(s=>String(s.id)===String(id));
-  const prevSyncedAt=Number(prevMeta?.syncedAt||0);
-  const previous=new Map((prevTarget?.scores||[]).map(r=>[key(r),r]));
-  let data=null;
-  for(let attempt=0;attempt<2;attempt++){
-   try{
-    data=await api('/api/sources/'+id+'/sync',{method:'POST',body:'{}'});
-    break;
-   }catch(err){
-    const code=String(err?.code||'');
-    const isBusy=code==='SOURCE_BUSY'||/正在同步/.test(err?.message||'');
-    const isTransient=attempt===0&&(['LXNS_NETWORK','FISH_NETWORK','LXNS_QUEUE','LXNS_TRANSIENT_REFRESH','FISH_TRANSIENT_REFRESH','INVALID_JSON'].includes(code)||[502,503,504].includes(err?.status));
-    if(isBusy&&attempt===0){
-     syncMessage='后台正在同步，请稍等…';render();
-     await sleep181(2400);
-     const st=await api('/api/sources/'+encodeURIComponent(id)+'/sync-status').catch(()=>null);
-     if(st&&Number(st.syncedAt||0)>prevSyncedAt&&st.status==='ready'){
-      data=await api('/api/sources/'+encodeURIComponent(id),{_fresh:true});
-      break;
-     }
-     continue;
-    }
-    if(isTransient){
-     syncMessage='连接不稳定，正在重试…';render();
-     await sleep181(1200);
-     continue;
-    }
-    throw err;
+  for(const [i,id] of ids.entries()){
+   syncMessage=ids.length>1?`正在同步${nameOf(id)}（${i+1}/${ids.length}）…`:'正在同步数据源最新成绩…';render();
+   try{done.push(await syncSource(id));}
+   catch(e){
+    if(siteUser?.id!==owner)return;
+    const needReauth=/REAUTHORIZE|ACCESS_EXPIRED|IDENTITY/.test(String(e?.code||''))||/重新授权/.test(e?.message||'');
+    failed.push({id,name:nameOf(id),needReauth,message:e?.message||'连接失败，请过几分钟再试'});
    }
+   if(siteUser?.id!==owner)return;
   }
-  const changes=prevTarget?data.scores.filter(r=>!previous.has(key(r))||JSON.stringify(previous.get(key(r)))!==JSON.stringify(r)).length:data.scores.length;
-  const a={...data,key:'cloud-'+id,time:Date.now()};
-  accounts=accounts.filter(x=>x.sourceId!==id);accounts.push(a);
-  upstreamFallbackState198=null;
-  const syncedAvatar=data.meta?.characterAvatar,charaNote=syncedAvatar?.matched&&prevTarget&&prevTarget.preferences?.avatar!==syncedAvatar.avatarId&&data.preferences?.avatar===syncedAvatar.avatarId?` · 角色头像已切换为「${data.meta.characterAvatar.avatarName}」`:'';
-  const unlockCount180=(data.autoUnlockedSongs?.length||0)+(data.autoUnlockedCharts?.length||0);
-  const unlockNote180=unlockCount180?` · 已自动解禁 ${unlockCount180} 项`:'';
-  syncMessage=`同步完成（${data.meta?.provider||'云端'}）· 更新 ${changes} 条 · ${safeDate(data.meta?.readAt||new Date().toISOString())}${charaNote}${unlockNote180}`;
-  activate(a);await refreshSession();
- }catch(e){
-  const needReauth=/REAUTHORIZE|ACCESS_EXPIRED|IDENTITY/.test(String(e?.code||''))||/重新授权/.test(e?.message||'');
-  const prevMeta=(cloudSources||[]).find(s=>String(s.id)===String(id));
-  upstreamFallbackState198={sourceId:id,provider:prevMeta?.provider==='fish'?'水鱼查分器':prevMeta?.provider==='lxns'?'落雪查分器':(current?.meta?.provider||'数据源'),message:e?.message||'连接失败，请过几分钟再试',needReauth,time:Date.now()};
-  syncMessage=needReauth?('同步失败：'+e.message+'（请点击右上角账号 → 重新授权）'):('同步失败：'+e.message+'；已保留上次成绩');
-  toast(syncMessage);
- }finally{syncBusy=false;render();}
-};
+  upstreamFallbackState198=failed.length?{sourceId:failed[0].id,ids:failed.map(f=>f.id),provider:failed.map(f=>f.name).join('、'),message:failed[0].message,needReauth:failed[0].needReauth,time:Date.now()}:null;
+  const parts=[...done.map(d=>ids.length>1?`${nameOf(d.id)} 更新 ${d.changes} 条${d.note}`:`同步完成（${d.provider}）· 更新 ${d.changes} 条 · ${d.time}${d.note}`),
+   ...failed.map(f=>(ids.length>1?f.name+' ':'')+'同步失败：'+f.message+(f.needReauth?'（请点击右上角账号 → 重新授权）':'；已保留上次成绩'))];
+  syncMessage=parts.join(' · ');
+  if(failed.length)toast(syncMessage);
+  if(done.length)await refreshSession();
+  if($('#siteAccountDialog')?.open)renderAccountCenter();
+ }catch(e){toast(e.message);}
+ finally{syncBusy=false;render();}
+}
+async function syncSource(id){
+ const sleep181=ms=>new Promise(r=>setTimeout(r,ms));
+ const prevTarget=current?.sourceId===id?current:accounts.find(x=>x.sourceId===id)||window.scoreSources().held.get(String(id))?.data;
+ const prevSyncedAt=Number((cloudSources||[]).find(s=>String(s.id)===String(id))?.syncedAt||0);
+ const previous=new Map((prevTarget?.scores||[]).map(r=>[key(r),r]));
+ let data=null;
+ for(let attempt=0;attempt<2;attempt++){
+  try{
+   data=await api('/api/sources/'+id+'/sync',{method:'POST',body:'{}'});
+   break;
+  }catch(err){
+   const code=String(err?.code||'');
+   const isBusy=code==='SOURCE_BUSY'||/正在同步/.test(err?.message||'');
+   const isTransient=attempt===0&&(['LXNS_NETWORK','FISH_NETWORK','LXNS_QUEUE','LXNS_TRANSIENT_REFRESH','FISH_TRANSIENT_REFRESH','INVALID_JSON'].includes(code)||[502,503,504].includes(err?.status));
+   if(isBusy&&attempt===0){
+    syncMessage='后台正在同步，请稍等…';render();
+    await sleep181(2400);
+    const st=await api('/api/sources/'+encodeURIComponent(id)+'/sync-status').catch(()=>null);
+    if(st&&Number(st.syncedAt||0)>prevSyncedAt&&st.status==='ready'){
+     data=await api('/api/sources/'+encodeURIComponent(id),{_fresh:true});
+     break;
+    }
+    continue;
+   }
+   if(isTransient){
+    syncMessage='连接不稳定，正在重试…';render();
+    await sleep181(1200);
+    continue;
+   }
+   throw err;
+  }
+ }
+ if(!data)throw Error('没有同步成功，请稍后再试');
+ const changes=prevTarget?data.scores.filter(r=>!previous.has(key(r))||JSON.stringify(previous.get(key(r)))!==JSON.stringify(r)).length:data.scores.length;
+ const a={...data,key:'cloud-'+id,time:Date.now()};
+ accounts=accounts.filter(x=>x.sourceId!==id);accounts.push(a);
+ const syncedAvatar=data.meta?.characterAvatar,charaNote=syncedAvatar?.matched&&prevTarget&&prevTarget.preferences?.avatar!==syncedAvatar.avatarId&&data.preferences?.avatar===syncedAvatar.avatarId?` · 角色头像已切换为「${data.meta.characterAvatar.avatarName}」`:'';
+ const unlockCount180=(data.autoUnlockedSongs?.length||0)+(data.autoUnlockedCharts?.length||0);
+ const unlockNote180=unlockCount180?` · 已自动解禁 ${unlockCount180} 项`:'';
+ if(current?.sourceId===id)activate(a,false);
+ return {id,changes,provider:data.meta?.provider||'云端',time:safeDate(data.meta?.readAt||new Date().toISOString()),note:charaNote+unlockNote180};
+}
 init();
 // Remote title art degrades to styled net-title-plate; it never leaves a broken badge or bare text.
 document.addEventListener('error',event=>{
@@ -2017,24 +2027,22 @@ async function manualScoreEditor(initial=null){
   const jpKey='jp:'+jpVer,data=queryCatalogCache.get(jpKey)||await catalogQuery('jp',jpVer);data.meta.queryKey=jpKey;queryCatalogCache.set(jpKey,data);
   if(siteUser&&siteUser.id!==owner){dialog.close();return;}
   const cnIds=new Set(baseCatalog.songs.filter(s=>!s.disabled).map(s=>s.id)),allSongs=data.songs;let selected=initial?.id||null;
-  const existing=()=>manualScores.find(r=>r.id===Number($('#manualSong').value)&&r.level_index===Number($('#manualDifficulty').value));
-  dialog.innerHTML=`<form method="dialog" class="dialoghead"><h2>手动录入成绩</h2><button class="textbtn">关闭</button></form>${!siteUser?'<p class="note" style="color:var(--ds-accent-text);font-weight:700">访客 / 演示模式下，手动成绩保存在这台设备上。登录后可将新记录保存到账号。</p>':''}<label for="manualSearch">搜索曲名 / 曲师 / ID</label><input id="manualSearch" type="search" placeholder="输入日服曲目名称"><label class="checkbox-row"><input id="manualJPOnly" type="checkbox" ${!initial||!cnIds.has(initial.id)?'checked':''}>仅显示国服没有的曲目</label><label for="manualSong">乐曲</label><select id="manualSong" size="5" aria-label="手动录入乐曲"></select><label for="manualDifficulty">谱面难度</label><select id="manualDifficulty"></select><div class="manual-inputs"><label>分数<input id="manualScore" type="number" min="0" max="1010000" step="1" placeholder="0～1010000" required></label><label>达成标记<select id="manualCombo"><option value="">无 FC</option><option value="fullcombo">FC</option><option value="alljustice">AJ</option><option value="alljusticecritical">AJC</option></select></label></div><p id="manualScoreStatus" role="status"></p><div class="manual-actions"><button class="btn gold" id="saveManualScore">保存成绩</button><button class="btn" id="removeManualScore" hidden>移除手动成绩</button></div>`;
-  const fillScore=()=>{const saved=existing(),source=current.scores?.find(r=>r.id===Number($('#manualSong').value)&&r.level_index===Number($('#manualDifficulty').value));$('#manualScore').value=saved?.score??source?.score??(initial?.id===Number($('#manualSong').value)&&initial?.level_index===Number($('#manualDifficulty').value)?initial.score:'');$('#manualCombo').value=saved?.full_combo??source?.full_combo??'';$('#removeManualScore').hidden=!saved;};
+  const existing=()=>siteUser?manualScoreAt(Number($('#manualSong').value),Number($('#manualDifficulty').value),$('#manualServer')?.value||manualServers().shown):manualScores.find(r=>r.id===Number($('#manualSong').value)&&r.level_index===Number($('#manualDifficulty').value));
+  dialog.innerHTML=`<form method="dialog" class="dialoghead"><h2>手动录入成绩</h2><button class="textbtn">关闭</button></form>${!siteUser?'<p class="note" style="color:var(--ds-accent-text);font-weight:700">访客 / 演示模式下，手动成绩保存在这台设备上。登录后可将新记录保存到账号。</p>':manualServerField('manualServer')}<label for="manualSearch">搜索曲名 / 曲师 / ID</label><input id="manualSearch" type="search" placeholder="输入日服曲目名称"><label class="checkbox-row"><input id="manualJPOnly" type="checkbox" ${!initial||!cnIds.has(initial.id)?'checked':''}>仅显示国服没有的曲目</label><label for="manualSong">乐曲</label><select id="manualSong" size="5" aria-label="手动录入乐曲"></select><label for="manualDifficulty">谱面难度</label><select id="manualDifficulty"></select><div class="manual-inputs"><label>分数<input id="manualScore" type="number" min="0" max="1010000" step="1" placeholder="0～1010000" required></label><label>达成标记<select id="manualCombo"><option value="">无 FC</option><option value="fullcombo">FC</option><option value="alljustice">AJ</option><option value="alljusticecritical">AJC</option></select></label></div><p id="manualScoreStatus" role="status"></p><div class="manual-actions"><button class="btn gold" id="saveManualScore">保存成绩</button><button class="btn" id="removeManualScore" hidden>移除手动成绩</button></div>`;
+  const fillScore=()=>{const saved=existing(),server=$('#manualServer')?.value,source=siteUser&&server&&server!==personalChoice().view?syncedScoreAt(Number($('#manualSong').value),Number($('#manualDifficulty').value),server):current.scores?.find(r=>r.id===Number($('#manualSong').value)&&r.level_index===Number($('#manualDifficulty').value));$('#manualScore').value=saved?.score??source?.score??((!server||server===personalChoice().view)&&initial?.id===Number($('#manualSong').value)&&initial?.level_index===Number($('#manualDifficulty').value)?initial.score:'');$('#manualCombo').value=saved?.full_combo??source?.full_combo??'';$('#removeManualScore').hidden=!saved;};
   const fillDifficulties=()=>{const song=allSongs.find(s=>s.id===Number($('#manualSong').value));$('#manualDifficulty').innerHTML=(song?.difficulties||[]).map(d=>`<option value="${d.difficulty}">${DIFF[d.difficulty]} ${esc(d.level)}</option>`).join('');$('#manualDifficulty').value=String(song?.difficulties.some(d=>d.difficulty===(initial?.level_index??3))?initial?.level_index??3:song?.difficulties[0]?.difficulty??'');fillScore();};
   const search=()=>{const rawQ=$('#manualSearch').value,pool=allSongs.filter(s=>!$('#manualJPOnly').checked||!cnIds.has(s.id));const songs=typeof rankMusicSearch104==='function'?rankMusicSearch104(pool,rawQ,{tieBreak:(a,b)=>a.title.localeCompare(b.title,'ja')}):pool.filter(s=>!normalizedAliasText(rawQ)||searchMatch({...s,note_designer:(s.difficulties||[]).map(d=>d.note_designer||'').join(' ')},rawQ)).sort((a,b)=>a.title.localeCompare(b.title,'ja'));const shown=songs.slice(0,100);if(selected&&!shown.some(s=>s.id===selected)){const found=songs.find(s=>s.id===selected);if(found)shown.unshift(found);}if(!shown.some(s=>s.id===selected))selected=shown[0]?.id||null;$('#manualSong').innerHTML=shown.map(s=>`<option value="${s.id}" ${s.id===selected?'selected':''}>${esc(s.title)}</option>`).join('');$('#saveManualScore').disabled=!shown.length;$('#manualScoreStatus').textContent=songs.length?'找到 '+songs.length+' 首'+(songs.length>100?'，请搜索缩小范围':''):'没有符合条件的曲目';fillDifficulties();};
-  $('#manualSearch').oninput=()=>{initial=null;selected=null;search();};$('#manualJPOnly').onchange=()=>{initial=null;selected=null;search();};$('#manualSong').onchange=()=>{selected=Number($('#manualSong').value);initial=null;fillDifficulties();};$('#manualDifficulty').onchange=fillScore;$('#manualCombo').onchange=()=>{if($('#manualCombo').value==='alljusticecritical')$('#manualScore').value=1010000;};search();
+  $('#manualSearch').oninput=()=>{initial=null;selected=null;search();};$('#manualJPOnly').onchange=()=>{initial=null;selected=null;search();};$('#manualSong').onchange=()=>{selected=Number($('#manualSong').value);initial=null;fillDifficulties();};$('#manualDifficulty').onchange=fillScore;if($('#manualServer'))$('#manualServer').onchange=fillScore;$('#manualCombo').onchange=()=>{if($('#manualCombo').value==='alljusticecritical')$('#manualScore').value=1010000;};search();
   const save=async(remove=false)=>{
    const button=$('#saveManualScore');
    try{
-    const raw=$('#manualScore').value.trim(),score=Number(raw),id=Number($('#manualSong').value),level_index=Number($('#manualDifficulty').value);
+    const server=siteUser?$('#manualServer')?.value||manualServers().shown:'',raw=$('#manualScore').value.trim(),score=Number(raw),id=Number($('#manualSong').value),level_index=Number($('#manualDifficulty').value);
     const rawCombo=$('#manualCombo').value||null,combo=score===1010000?'alljusticecritical':rawCombo;
     if(!remove&&(!raw||!Number.isInteger(score)||score<0||score>1010000))throw Error('请输入 0～1010000 的整数分数');
     if(!remove&&(combo==='alljusticecritical'&&score!==1010000||combo==='alljustice'&&score<1000000||combo==='fullcombo'&&score<500000))throw Error('分数与达成标记冲突：FC 至少 500,000，AJ 至少 1,000,000，AJC 须为 1,010,000');
     button.disabled=true;
     if(siteUser){
-     const result=await api(remove?'/api/manual-scores/'+id+'/'+level_index:'/api/manual-scores',{method:remove?'DELETE':'POST',...remove?{}:{body:JSON.stringify({id,level_index,score,full_combo:combo})}});
-     if(siteUser?.id!==owner){dialog.close();return;}
-     manualScores=result.scores;
+     const old=existing();if(remove)await removeManualScore(old);else await saveManualScore({id,level_index,score,full_combo:combo},server,old);
     }else{
      const idx=manualScores.findIndex(r=>r.id===id&&r.level_index===level_index);
      if(remove){if(idx>=0)manualScores.splice(idx,1);}
@@ -2042,7 +2050,7 @@ async function manualScoreEditor(initial=null){
      try{sessionStorage.setItem('chuni-guest-manual-scores',JSON.stringify(manualScores));}catch{}
     }
     if(!remove&&!cnIds.has(id)&&libraryRegion==='cn'){libraryRegion='jp';constantVersion=jpVer;queryCatalog=data;queryError='';queryBusy=false;queryRequestId++;if(typeof persistActiveSourceCatalogPref==='function')persistActiveSourceCatalogPref();}
-    setRows();render();dialog.close();toast(remove?'已移除手动成绩':'成绩已保存');
+    setRows();render();dialog.close();toast(remove?'已移除手动成绩':manualSavedText(server));
    }catch(e){$('#manualScoreStatus').textContent=e.message;}finally{button.disabled=false;}
   };
   $('#saveManualScore').onclick=()=>save();$('#removeManualScore').onclick=()=>save(true);

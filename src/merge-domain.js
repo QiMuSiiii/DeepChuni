@@ -34,7 +34,7 @@ function mergeMultiSourceScores(primaryEntry,secondaryEntries=[],strategy='best'
   for(const item of list){
    const r=item.row;
    if(Number.isInteger(r.score)){
-    if(!bestScoreItem||r.score>bestScoreItem.row.score||(r.score===bestScoreItem.row.score&&item.isPrimary&&!bestScoreItem.isPrimary))bestScoreItem=item;
+    if(!bestScoreItem||r.score>bestScoreItem.row.score||(r.score===bestScoreItem.row.score&&(item.isPrimary&&!bestScoreItem.isPrimary||bestScoreItem.sourceId==='manual')))bestScoreItem=item; // a synced score that caught up is the one shown
    }
    const cr=MERGE_COMBO_RANK[r.full_combo]||0;
    if(cr>0&&(!bestComboItem||cr>(MERGE_COMBO_RANK[bestComboItem.row.full_combo]||0)||(cr===(MERGE_COMBO_RANK[bestComboItem.row.full_combo]||0)&&item.isPrimary)))bestComboItem=item;

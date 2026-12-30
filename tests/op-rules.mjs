@@ -231,7 +231,7 @@ assert.deepEqual(opRuleResults[0].counted,opRuleResults[1].counted,'performance8
  // Minimal element for code paths that build nodes (v197 onboarding, v198 popovers); the test reads innerHTML only.
  function fakeElement(){const el={innerHTML:'',textContent:'',dataset:{},style:{},hidden:false,classList:{add(){},remove(){},toggle(){},contains:()=>false},setAttribute(){},getAttribute:()=>null,removeAttribute(){},appendChild:x=>x,append(){},prepend(){},remove(){},insertAdjacentHTML(){},insertAdjacentElement(){},querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){},closest:()=>null};return el;}
  const fields=Object.fromEntries(['profilePage','editProfile','editAvatar','homeSync','playerRating','playerRatingTier','achievementConsole','overview'].map(id=>['#'+id,Object.assign(fakeElement(),{innerHTML:'',dataset:{}})]));
- const {run}=frontend(['features.js','refactor-domain.js','trophies109.js','refactor.js'],{before:frontendSupport67,fields,globals:{localStorage:{getItem:k=>k==='chuni-op-mode'?'"net"':null},document:{querySelector:s=>fields[s]||null,querySelectorAll:()=>[],addEventListener:()=>{},createElement:fakeElement}}});
+ const {run}=frontend(['features.js','refactor-domain.js','trophies109.js','refactor.js','source-plan.js'],{before:frontendSupport67,fields,globals:{localStorage:{getItem:k=>k==='chuni-op-mode'?'"net"':null},document:{querySelector:s=>fields[s]||null,querySelectorAll:()=>[],addEventListener:()=>{},createElement:fakeElement}}});
  assert.equal(run('opAggregation'),'player','legacy mode normalizes to the unified player mode');
  run(`rows=[
   {id:1,title:'Alpha',level_index:3,score:1007503,constant:13,op:power(13,1007503,null),maxOp:80,played:true},

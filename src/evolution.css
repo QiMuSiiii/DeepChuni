@@ -372,28 +372,6 @@ img.mark-ajc {
 }
 
 /* 密码重置卡片与表单美化 */
-.account-password-card {
-  margin: 18px 0 12px;
-  padding: 14px 16px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
-}
-.account-card-header {
-  margin-bottom: 12px;
-}
-.account-card-header h4 {
-  margin: 0 0 4px;
-  font-size: 15px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.account-card-header small {
-  color: #888;
-  font-size: 12px;
-}
 .pwd-input-wrap {
   position: relative;
   display: flex;
@@ -764,10 +742,6 @@ img.mark-ajc {
   transform: scale(1.15) !important;
 }
 
-@media (max-width: 760px) {
-  
-  
-}
 
 /* Long unbroken song titles (e.g. WARNING×WARNING×WARNING) must wrap inside goal cards instead of widening the page. */
 /* v272: NET「显示超越之力」as a second line under 玩家 OP, same type (the .player-op-value rules apply to both) */
