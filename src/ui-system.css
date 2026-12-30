@@ -3065,6 +3065,11 @@
     stroke: var(--ds-border-2);
   }
 
+  .gr-update {
+    stroke: var(--ds-ink-muted);
+    stroke-dasharray: 3 4;
+  }
+
   .gr-line {
     fill: none;
     stroke: var(--c);

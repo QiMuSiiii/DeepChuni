@@ -10,7 +10,10 @@
 // Before the first sync of a source, imported files and kept plays tell when each score was reached (historyProgress on
 // the server). A profile that consists of files has no syncs: they tell all of it.
 // They only date scores the source has: a better score in a file is not counted, and a chart without history counts as
-// held all along. All figures of such a line use the constants chosen now.
+// held all along.
+//
+// Every record counts by the version its server ran that day: constants, charts and which songs are new. The newest
+// version is the one chosen on the home page, and no earlier one goes past it.
 (function(){
 'use strict';
 const MARKS={fullcombo:1,alljustice:2,alljusticecritical:3},LAMPS=[null,...Object.keys(MARKS)];
@@ -35,6 +38,21 @@ function plans(){
 // One source by itself, for the history before its first sync.
 const only=source=>({id:source.id,scope:scopeOf(source),list:[source],enabled:[source.id],ids:[source.id],mode:'best',key:[source.id,source.syncedAt,...Object.values(scopeOf(source))].join(':'),text:''});
 const historyOf=(history,source)=>history?.[source?.server]||history?.[source?.id]||null;
+// When the versions opened outside Japan, whose dates are in CONSTANT_VERSIONS with those of 中二节奏2026 and 2027.
+// CN before that: Wikipedia (ja), which also names the Japanese version each is based on. International: info-chunithm.sega.com.
+const OPENED={
+ cn:[['2022-09-08',20000],['2023-09-21',20500],['2024-10-01',22000],...CONSTANT_VERSIONS.filter(v=>v.baseVersion).map(v=>[v.launched,v.version])],
+ intl:[['2022-03-03',20000],['2022-08-18',20500],['2023-03-02',21000],['2023-09-28',21500],['2024-03-21',22000],['2024-10-17',22500],['2025-04-17',23000],['2025-11-20',24000],['2026-04-16',24500],['2026-10-22',25000]],
+ jp:CONSTANT_VERSIONS.filter(v=>!v.baseVersion).map(v=>[v.launched,v.version])
+};
+// [from, version] of a server, oldest first, none past the chosen one. The home page has the last word on what an official
+// server runs now. A private server updates when it likes: only the plays of its files tell, and the last of them holds.
+function versionsOf(server,region,chosen,versions){
+ const base=canonicalConstantVersion151,own=OPENED[server]||(server?null:OPENED[parseLibraryRegion164(region).base]);
+ const list=own?own.map(([day,version])=>[Date.parse(day+'T07:00:00'+(own===OPENED.cn?'+08:00':'+09:00')),version]):versions||[];
+ return list.length?list.map(([from,version],i)=>[from,own&&i===list.length-1||base(version)>=base(chosen)?chosen:version]):[[-Infinity,chosen]];
+}
+const versionAt=(list,time)=>(list.findLast(([from])=>from<=time)||list[0])[1];
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function ready({ids,scope},alive){
  const loader=window.scoreSources(),until=Date.now()+30000;loader.failed.clear();
@@ -54,8 +72,8 @@ async function ready({ids,scope},alive){
 }
 // `points`: every record with its changes, newest first. Returns the records of the line, newest first, or null when `alive` ends.
 async function build(points,combined,alive,history){
- const catalog=await ready(combined,alive);if(!catalog||!alive())return null;
- const {enabled,mode,scope:{region,version:constants}}=combined,all=personalSources(),version=catalog.meta.version,scope=ratingScope(region,constants);
+ const newest=await ready(combined,alive);if(!newest||!alive())return null;
+ const {enabled,mode,scope:{region,version:chosen}}=combined,all=personalSources();
  const profile=combined.ids[0],pref=profile===current?.sourceId?preferences():window.scoreSources().held.get(String(profile))?.data.preferences||{};
  const entries=window.scoreSources().entries(combined.list.map(s=>s.id==='manual'?s:all.find(a=>a.id===s.id)).filter(Boolean),current,current.scores||[]);
  const held=entries.map(e=>({...e,id:String(e.sourceId),scores:new Map(e.scores.map(r=>[chartKey(r),r]))}));
@@ -63,8 +81,8 @@ async function build(points,combined,alive,history){
   const parts=held.map(h=>({...h,scores:keys?keys.map(k=>h.scores.get(k)).filter(Boolean):[...h.scores.values()]}));
   return new Map((parts.length>1?mergeMultiSourceScores(parts[0],parts.slice(1),mode==='primary_fill'?'ordered_fill':'best'):parts[0]?.scores||[]).map(r=>[chartKey(r),r]));
  };
- const merged=merge(),songs=new Map();
- for(const c of chartsForCatalog(catalog))songs.has(c.id)?songs.get(c.id).push(c):songs.set(c.id,[c]);
+ const merged=merge();
+ let catalog,ran,version,scope,songs;
  // What a chart is worth depends on the scores of its own song only, so a step recalculates the songs it touches.
  // WORLD'S END counts for neither figure.
  // Its OP is kept beside it, and Rating is only sorted out again when a chart good enough for it changed.
@@ -84,7 +102,6 @@ async function build(points,combined,alive,history){
   if([...before,...own.map(id=>bySong.get(id))].flat().some(r=>r.rating>=least))best=null;
  };
  let best=null,least=-1;
- work(new Set(songs.keys()));
  const figures=()=>{
   if(!best){
    const rows=[...bySong.values()].flat().filter(r=>r.played),{bests,new_bests}=bestSelection(rows,null,scope.version,scope.newVersions);
@@ -92,11 +109,20 @@ async function build(points,combined,alive,history){
    least=bests.length===30&&(scope.version<23000||new_bests.length===20)?Math.min(...[...bests,...new_bests].map(r=>r.rating)):-1;
   }
   const all=[...songOP.values()],op=sumOP(all.map(s=>s.op)),max=sumOP(all.map(s=>s.max));
-  return {rating:best.value,op,max,percent:max?op/max*100:null,played:all.reduce((n,s)=>n+s.played,0),region:parseLibraryRegion164(region).base};
+  return {rating:best.value,op,max,percent:max?op/max*100:null,played:all.reduce((n,s)=>n+s.played,0),region:parseLibraryRegion164(region).base,version:ran};
+ };
+ // Everything there is, by the charts and constants of one version. What came later was not there to be played.
+ const enter=async next=>{
+  catalog=next===chosen?newest:await fetchQueryCatalog(region,next);
+  ran=next;version=catalog.meta.version;scope=ratingScope(region,next);songs=new Map();bySong.clear();songOP.clear();best=null;least=-1;
+  for(const c of chartsForCatalog(catalog))if(next===chosen||c.version<=scope.version)songs.has(c.id)?songs.get(c.id).push(c):songs.set(c.id,[c]);
+  work(new Set(songs.keys()));
+  return figures();
  };
  const sourceOf=h=>all.find(s=>s.id===h.id),told=held.filter(h=>historyOf(history,sourceOf(h))),files=told.filter(h=>sourceOf(h).imported);
  const out=[],steps=points.filter(p=>held.some(h=>h.id===p.line)&&!files.some(h=>h.id===p.line));
- let now=figures(),since=performance.now();
+ const lead=sourceOf(held.find(h=>h.id===String(combined.ids[0]))||held[0]),versions=versionsOf(lead?.server,region,chosen,historyOf(history,lead)?.versions);
+ let now=await enter(chosen),since=performance.now(),before=null;
  const undo=(own,changes)=>changes.map(([id,level,before,,mark,,kind])=>{
   const key=id+':'+level;
   if(kind==='added')own.delete(key);else own.set(key,{...(own.get(key)||{id,level_index:level}),score:before,full_combo:mark});
@@ -127,7 +153,10 @@ async function build(points,combined,alive,history){
  const earliest=steps.at(-1);
  if(files.length)take(files,Infinity,0);
  for(let i=0;i<steps.length;i++){
-  const p=steps[i],keys=p.parts?p.parts.flatMap(([h,changes])=>undo(h.scores,changes)):undo(held.find(h=>h.id===p.line).scores,p.changes||[]);
+  const p=steps[i],then=versionAt(versions,p.time);
+  // An update is no gain: the record after it is measured from the state before it by its own version.
+  if(!p.rest&&then!==ran){if(out.length)before??={...now};now=await enter(then);if(!alive())return null;}
+  const keys=p.parts?p.parts.flatMap(([h,changes])=>undo(h.scores,changes)):undo(held.find(h=>h.id===p.line).scores,p.changes||[]);
   const earlier=merge(keys),changes=[],lamps=[0,0,0],touched=new Set();
   for(const key of new Set(keys)){
    const a=earlier.get(key),b=merged.get(key);
@@ -149,7 +178,8 @@ async function build(points,combined,alive,history){
   if(touched.size){work(touched);now=figures();}
   // The state before the oldest record is known too, which its gain is measured from.
   if(!first)point.prev={...now};
-  if(out.length&&!out.at(-1).baseline)out.at(-1).prev=point;
+  if(out.length&&!out.at(-1).baseline)out.at(-1).prev=before||point;
+  before=null;
   out.push(point);
   if(performance.now()-since>24){await pause(0);if(!alive())return null;since=performance.now();}
  }

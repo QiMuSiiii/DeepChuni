@@ -102,6 +102,7 @@ try{
  assert.deepEqual([preview.shift,preview.shiftMatched,preview.known,preview.higher,preview.same],[0,false,0,1,null]);
  assert.deepEqual(await state(),before);
  assert.equal((await post(body({...doc,server:null}),400)).code,'HISTORY_INVALID');
+ for(const versions of [{},[[start]],[[start,23]],[[0,24000]],[[start,'24000']]])assert.equal((await post(body({...doc,versions}),400)).code,'HISTORY_INVALID','A made-up version');
  const initial=await post(body(doc,{shift:0}));
  assert.equal(initial.duplicate,false);
  const old=await readPlayImportDoc(env,await stored(initial.importId));

@@ -71,8 +71,10 @@ function cleanPlayHistory(input){
   if(!/^(0|[1-9]\d*)$/.test(k)||!historyInt(Number(k))||typeof name!=='string'||name.length>160)historyInvalid();
   names[k]=name.replace(/\p{Cc}/gu,'');
  }
+ const versions=input.versions??[];
+ if(!Array.isArray(versions)||versions.length>CONSTANT_VERSIONS.length||versions.some(v=>!Array.isArray(v)||v.length!==2||!validTime(v[0])||!gameVersionInfo(v[1])))historyInvalid();
  if(!plays.t.length&&!marks.t.length)historyInvalid('HISTORY_EMPTY');
- return {format,server,zone,lastPlay,plays,marks,counts,names};
+ return {format,server,zone,lastPlay,plays,marks,counts,names,...(versions.length?{versions:risingVersions(versions)}:{})};
 }
 
 function shiftPlayHistory(doc,hours){
