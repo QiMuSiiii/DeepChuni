@@ -24,13 +24,13 @@ body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#leaderboardSettings
 .account-brand93 h3{margin:3px 0 0!important;font-size:21px;letter-spacing:.04em}.account-brand93 small{font-size:11px;color:var(--card-muted93)}
 #siteAccountBody #siteAuthForm,#lxnsRegisterForm{display:grid;gap:13px}
 body #siteAccountBody form,body #lxnsRegisterForm{margin-bottom:0}
-body #siteAccountBody :is(#siteAuthForm,#accountSettings,#passwordForm)>label,body #lxnsRegisterForm>label{margin:0}
+body #siteAccountBody #siteAuthForm>label,body #lxnsRegisterForm>label{margin:0}
 body #siteAccountBody form input,body #lxnsRegisterForm input{margin:0}
 body #siteAccountBody form>.btn,body #lxnsRegisterForm>.btn{margin-top:0}
 body :is(#siteAccountBody,#lxnsRegisterForm) .err{margin:0;font-size:12px;line-height:1.6}
-body :is(#siteAccountBody,#lxnsRegisterForm) .err:empty,body #siteAccountBody #settingsStatus:empty{display:none}
-#siteAccountBody :is(#siteAuthForm,#accountSettings,#passwordForm)>label,#lxnsRegisterForm>label{display:grid;gap:6px;font-size:12px;font-weight:700;color:var(--card-ink93)}
-#siteAccountBody :is(#siteAuthForm,#accountSettings,#passwordForm) input,#lxnsRegisterForm input{width:100%;min-height:40px}
+body :is(#siteAccountBody,#lxnsRegisterForm) .err:empty{display:none}
+#siteAccountBody #siteAuthForm>label,#lxnsRegisterForm>label{display:grid;gap:6px;font-size:12px;font-weight:700;color:var(--card-ink93)}
+#siteAccountBody #siteAuthForm input,#lxnsRegisterForm input{width:100%;min-height:40px}
 #siteAccountBody #authSubmit,#lxnsRegisterForm [type=submit]{width:100%;min-height:45px;font-size:15px;letter-spacing:.1em}
 #siteAccountBody .account-oauth93{padding:12px;border:1px solid #b9d5e4;border-radius:14px;background:linear-gradient(110deg,#dcf7ffb3,#eee3ffc4);margin:0}
 #siteAccountBody .account-oauth93 .btn{width:100%;min-height:45px;font-size:15px;background:linear-gradient(115deg,#e0faff,#efe3ff);border-color:#b8b5dc;color:#5a447b}
@@ -38,13 +38,7 @@ body :is(#siteAccountBody,#lxnsRegisterForm) .err:empty,body #siteAccountBody #s
 .account-divider93::before,.account-divider93::after{content:'';height:1px;background:var(--card-line93);flex:1}
 #siteAccountBody .auth-switch-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:0;padding-top:5px}
 #siteAccountBody .auth-switch-links .textbtn{font-size:12px;min-height:32px;padding:4px 0;color:var(--card-ink93)}
-#siteAccountBody #accountSettings{padding:15px;border:1px solid var(--card-line93);border-radius:15px;background:linear-gradient(130deg,#ffffffe3,#f3effbd9);display:grid;gap:12px}
-#siteAccountBody #accountQQ[readonly]{cursor:default;border-style:dashed;background:transparent;box-shadow:none;outline:0}
-#siteAccountBody #accountQQ[readonly]:placeholder-shown{color:var(--card-muted93)}
-#siteAccountBody #settingsStatus{font-size:12px;color:var(--card-muted93)}
-#siteAccountBody #passwordForm{display:grid;gap:12px}
 #siteAccountBody .source79-actions{gap:8px}#siteAccountBody .source79-actions>.source79-auth{flex:1 1 150px;min-width:0}#siteAccountBody .source79-actions>.source79-auth>.btn{width:100%}
-#siteAccountBody #accountBind{width:100%;margin:10px 0 0}
 /* Account center: header (identity + quick actions), then data sources | profile & security */
 #siteAccountBody .account-brand93 {
   flex-wrap: wrap;
@@ -85,15 +79,8 @@ body :is(#siteAccountBody,#lxnsRegisterForm) .err:empty,body #siteAccountBody #s
 
 
 @media (min-width: 860px) {
-  #siteAccountBody #accountSettings {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: end;
-  }
-
-  #siteAccountBody #accountSettings > :not(label) {
-    grid-column: 1 / -1;
-  }
-
+  
+  
   #siteAccountDialog[data-account-state="member"] {
     width: min(940px, calc(100% - 48px));
     max-width: 940px;
@@ -143,13 +130,12 @@ body #bindDialog form{margin:0}body #bindDialog #bindForm>label,body #bindDialog
 #bindDialog .note{font-size:11px;line-height:1.65;color:var(--card-muted93)}#bindDialog .import-options{display:grid;gap:9px;margin:0}#bindDialog #fileImportHelp{margin:0}
 #bindDialog .bind-sites93{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:11px}#bindDialog .bind-sites93 a{color:var(--card-muted93)}
 
-body[data-art-theme=mate] :is(#siteAccountBody #accountSettings,#bindDialog .bind-method93){background:linear-gradient(125deg,#fffef7f0,#fff7dfdf 60%,#f6f8efdb)}
+body[data-art-theme=mate] :is(#bindDialog .bind-method93){background:linear-gradient(125deg,#fffef7f0,#fff7dfdf 60%,#f6f8efdb)}
 @media(max-width:480px){
  body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog){width:calc(100% - 16px);padding:15px;border-radius:18px;max-height:94dvh}
  body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog) .dialoghead h2{font-size:18px}
  #bindDialog .bind-method93{padding:12px}#bindDialog .auth-source-options{grid-template-columns:1fr}
  #bindDialog .bind-mode-btns{gap:6px}#bindDialog .bind-mode-btn{min-height:44px;padding:6px 4px}#bindDialog .bind-mode-btn b{font-size:12px}#bindDialog .bind-mode-btn small{font-size:11px}#bindDialog .private-server-row:not([hidden]){padding:4px 6px;gap:6px}#bindDialog .private-server-pill{min-height:28px;height:28px;padding:0 4px;font-size:12px}
- #siteAccountBody #accountSettings{padding:12px}
- 
+  
  
 }

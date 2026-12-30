@@ -2107,14 +2107,6 @@
     }
   }
 
-  #siteAccountBody #accountSettings {
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-    padding: 0;
-    gap: var(--ds-space-3);
-  }
 
   #profileEditor .pe238-card {
     border: 0;
@@ -9276,14 +9268,6 @@
 
 
 
-  /* 综合没有自己的数据源，单独成一张卡片。 */
-  #serverHeadAll {
-    margin: 12px 0 8px;
-    padding: 9px 12px;
-    border: 1px solid var(--card-line93, var(--ds-border-2));
-    border-radius: 12px;
-    background: var(--ds-l2-bg);
-  }
 
   #sourcePlanDialog h2 {
     display: flex;
@@ -10489,8 +10473,8 @@
 #siteAccountBody .ac-head .account-brand93 { flex: 1; min-width: 0; margin: 0; }
 .ac-cols { display: grid; gap: 20px; }
 .ac-col { display: grid; align-content: start; gap: 20px; min-width: 0; }
-.ac-section { display: grid; gap: 8px; min-width: 0; }
-#siteAccountBody .ac-section > h3 { display: flex; align-items: center; justify-content: space-between; min-height: 34px; margin: 0; color: var(--ds-ink); font-size: 15px; font-weight: 700; letter-spacing: 0; }
+.ac-section { display: grid; gap: 6px; min-width: 0; }
+#siteAccountBody .ac-section > h3 { display: flex; align-items: center; justify-content: space-between; min-height: 28px; margin: 0; color: var(--ds-ink); font-size: 15px; font-weight: 700; letter-spacing: 0; }
 #siteAccountBody #accountBind { width: auto; min-height: 34px; margin: 0; padding: 0 14px; font-size: 13px; }
 .ac-group { min-width: 0; border: 1px solid var(--ds-border-2); border-radius: 12px; background: var(--ds-l2-bg); color: var(--ds-ink); }
 #siteAccountBody .ac-row { display: flex; align-items: center; gap: 8px 10px; box-sizing: border-box; width: 100%; min-height: 48px; margin: 0; padding: 7px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
@@ -10508,6 +10492,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] #siteAccountBody { --ac-da
 .ac-tag.is-warn { border-color: currentColor; color: var(--ac-danger); }
 
 /* 服务器名是这一组的标题，来源是它下面的行。 */
+.ac-server + .ac-server { margin-top: 4px; }
 .ac-server > header .ac-text > b { font-size: 15px; font-weight: 700; }
 .ac-server > .ac-source .ac-text > b { font-weight: 500; }
 .ac-acts { display: flex; flex: none; align-items: center; gap: 6px; }
@@ -10520,6 +10505,12 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] #siteAccountBody { --ac-da
 .ac-row .source-export-popover { top: calc(100% + 4px); right: 0; bottom: auto; left: auto; min-width: 128px; }
 .ac-more .source79-auth { margin: 0; }
 .ac-more .is-danger, .ac-fold.is-danger > summary b { color: var(--ac-danger); }
+
+/* 「更多」只留三个点，不和「同步」「查看」抢眼。 */
+#siteAccountBody .ac-more > .source-export-toggle { width: 34px; padding: 0; border-color: transparent; background: none; color: var(--ds-ink-2); }
+#siteAccountBody .ac-more > .source-export-toggle::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; box-shadow: -6px 0, 6px 0; }
+#siteAccountBody .ac-more[open] > .source-export-toggle, #siteAccountBody .ac-more > .source-export-toggle:focus-visible { background: var(--ds-accent-soft); color: var(--ds-accent-text); }
+@media (hover: hover) { #siteAccountBody .ac-more > .source-export-toggle:hover { background: var(--ds-accent-soft); } }
 
 /* 整行可点：右侧箭头；展开的行箭头朝下。 */
 #siteAccountBody .ac-nav { cursor: pointer; list-style: none; }

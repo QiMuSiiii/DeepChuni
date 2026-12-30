@@ -18,7 +18,7 @@ function acSource(source,server){
  const sync=s.provider==='direct'?'<button type="button" class="btn small" data-direct-rebind226="'+id+'">同步</button>':file?'':'<button type="button" class="btn small" data-cloud-sync="'+id+'">同步</button>';
  const reauth=status==='reauthorize'||s.health?.error,oauth=s.provider==='lxns'&&oauthReady||s.provider==='fish'&&fishReady;
  const option=(attr,text,cls='')=>'<button type="button" class="source-export-opt'+(cls?' '+cls:'')+'" '+attr+'="'+id+'">'+text+'</button>';
- const more='<details class="source-export-menu ac-more" data-esc-peel><summary class="source-export-toggle">更多</summary><div class="source-export-popover">'
+ const more='<details class="source-export-menu ac-more" data-esc-peel><summary class="source-export-toggle" aria-label="更多操作" title="更多操作"></summary><div class="source-export-popover">'
   +option('data-growth79','成长记录')+['json','csv'].map(f=>option('data-export-format="'+f+'" data-source-export','导出 '+f.toUpperCase())).join('')
   +(file&&s.server?option('data-assign-server','改归属'):'')+(oauth&&!reauth?oauth79Form(s.provider,{label:'重新授权',cls:'source-export-opt'}):'')+option('data-source-delete','解绑','is-danger')+'</div></details>';
  return '<article class="ac-row ac-source" data-source-id="'+id+'"'+(counted?' data-counted':'')+'>'+acText(esc(title)+tags,note+(s.health?.error?'<em>'+esc(s.health.error)+'</em>':''))
