@@ -320,7 +320,7 @@ try {
     await growth.locator('[data-value="heat"]').click();
     await growth.locator('.gr-cal [data-day="2026-12-28"]').click();
     await growth.locator('.gr-play').nth(1).waitFor();
-    assert.match(await growth.locator('.gr-dayview .gr-day').innerText(), /游玩 2 次 · 更新 1 张/, vp.name);
+    assert.match(await growth.locator('.gr-dayview .gr-day').innerText(), /游玩 2 首 · 更新 1 张/, vp.name);
     await fits(growth, 'activity');
 
     assert.deepEqual(errors, [], vp.name + ' no page errors');
