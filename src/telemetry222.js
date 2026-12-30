@@ -183,6 +183,7 @@ function normalizeTelPath222(pathname){
  if(p.startsWith('/api/partner/v1/status'))return '/api/partner/v1/status';
  if(p.startsWith('/api/sources/'))return p.replace(/^\/api\/sources\/[^/]+/,'/api/sources/:id');
  if(p.startsWith('/api/mp/rooms/'))return '/api/mp/rooms/:code';
+ if(p.startsWith('/chart-kit/'))return '/chart-kit/:asset';
  if(p.startsWith('/api/chart-sheet/')||p.startsWith('/api/chart-layer/'))return '/api/chart-sheet/:id';
  if(p.startsWith('/api/leaderboard/avatar/'))return '/api/leaderboard/avatar/:id';
  if(p.startsWith('/api/public/'))return '/api/public/:slug';

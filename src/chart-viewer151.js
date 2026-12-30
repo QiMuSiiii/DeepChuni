@@ -391,7 +391,44 @@ function bindChartPinchZoom152(viewport,transformEl,mediaW,mediaH,ui){
  return ctrl;
 }
 
+function viewerScore(personalRow,sid,kit=false){
+ const esc=A().esc;
+ let scoreStripHtml='';
+ if(personalRow&&personalRow.played&&Number.isInteger(personalRow.score)){
+  const lamp=personalRow.full_combo==='alljusticecritical'?'AJC':personalRow.full_combo==='alljustice'?'AJ':personalRow.full_combo==='fullcombo'?'FC':'';
+  const nextGoal=personalRow.score<1007500?`差 SSS ${(1007500-personalRow.score).toLocaleString()}`:personalRow.score<1009000?`差 SSS+ ${(1009000-personalRow.score).toLocaleString()}`:personalRow.score<1010000?`差理论值 ${(1010000-personalRow.score).toLocaleString()}`:'理论值';
+  scoreStripHtml=`<div class="cv151-myscore"><span>我的成绩 <b>${personalRow.score.toLocaleString()}</b>${lamp?` <em>${lamp}</em>`:''}</span>${kit?'<span>'+esc(nextGoal)+'</span>':'<small>'+esc(nextGoal)+'</small>'}</div>`;
+ }else if(sid){
+  scoreStripHtml='<div class="cv151-myscore is-empty">还没打过</div>';
+ }
+ return scoreStripHtml;
+}
+function viewerStory(titleLine,activeSong){
+ if(titleLine&&activeSong&&typeof window.resolveSongStoryEntries157==='function'&&window.isOriginalSong157?.(activeSong)){
+  const storySongKey=String(activeSong.id||activeSong.title||'');
+  titleLine.dataset.cvStoryKey157=storySongKey;
+  window.resolveSongStoryEntries157(activeSong).then(entries=>{
+   if(!titleLine.isConnected||titleLine.dataset.cvStoryKey157!==storySongKey||!entries?.length)return;
+   if(titleLine.querySelector('#cvToStoryBtn157'))return;
+   const main=entries[0];
+   const btn=document.createElement('button');
+   btn.type='button';
+   btn.id='cvToStoryBtn157';
+   btn.className='cv157-story-pill';
+   btn.textContent=(main.hasStory?'角色故事':'角色档案');
+   btn.title=`跳转至 ${main.charName} 的角色故事`;
+   btn.onclick=()=>{
+    window.openStoryArchive139?.(main.target);
+   };
+   titleLine.append(btn);
+  }).catch(()=>{});
+ }
+
+}
 function renderChartViewerTab151(host,payload=null){
+ return openKitViewer(host,payload,session79?.chartKit,viewerScore,viewerStory,renderLegacyViewer);
+}
+function renderLegacyViewer(host,payload){
  const core=A();if(!core)return;
  const esc=core.esc;
  if(payload){
@@ -426,12 +463,14 @@ function renderChartViewerTab151(host,payload=null){
   }
  }
  host.innerHTML='<div class="arcade-loading151">正在加载 CHUNITHM 本地高清谱面库（EXP / MAS / ULT / WE）…</div>';
+ const loading=host.firstElementChild;
  Promise.all([
   core.loadSdvxInIndex(),
   typeof core.loadChartleCrops==='function'?core.loadChartleCrops().catch(()=>({charts:{}})):Promise.resolve({charts:{}})
  ]).then(([sdvxIndex,cropsIndex])=>{
-  paintViewer151(host,sdvxIndex,cropsIndex);
+  if(host.firstElementChild===loading)paintViewer151(host,sdvxIndex,cropsIndex);
  }).catch(err=>{
+  if(host.firstElementChild!==loading)return;
   host.innerHTML=`<div class="arcade-empty151"><b>谱面索引读取失败</b><p>${esc(err?.message||'请稍后重试')}</p></div>`;
  });
 }
@@ -549,14 +588,7 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
 
  const notes=Number(typeof notesObj==='object'?notesObj?.total:notesObj);
 
- let scoreStripHtml='';
- if(personalRow&&personalRow.played&&Number.isInteger(personalRow.score)){
-  const lamp=personalRow.full_combo==='alljusticecritical'?'AJC':personalRow.full_combo==='alljustice'?'AJ':personalRow.full_combo==='fullcombo'?'FC':'';
-  const nextGoal=personalRow.score<1007500?`差 SSS ${(1007500-personalRow.score).toLocaleString()}`:personalRow.score<1009000?`差 SSS+ ${(1009000-personalRow.score).toLocaleString()}`:personalRow.score<1010000?`差理论值 ${(1010000-personalRow.score).toLocaleString()}`:'理论值';
-  scoreStripHtml=`<div class="cv151-myscore"><span>我的成绩 <b>${personalRow.score.toLocaleString()}</b>${lamp?` <em>${lamp}</em>`:''}</span><small>${esc(nextGoal)}</small></div>`;
- }else if(sid){
-  scoreStripHtml='<div class="cv151-myscore is-empty">还没打过</div>';
- }
+ const scoreStripHtml=viewerScore(personalRow,sid);
 
  const weVariantSelect=viewerState151.diff===5&&avail.weMatches.length>1
   ?`<label class="cv151-sel-inline">WE 版本<select id="cvWeVariant151">${avail.weMatches.map(w=>`<option value="${esc(w[0])}"${w[0]===viewerState151.weId?' selected':''}>${esc(w[3]||'WE')} · ${esc(w[5]||w[0])}</option>`).join('')}</select></label>`:'';
@@ -670,26 +702,7 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
   if(typeof gotoCalculatorWithChart==='function')gotoCalculatorWithChart(personalRow);
  };
  const titleLine=host.querySelector('.cv151-title-line');
- if(titleLine&&activeSong&&typeof window.resolveSongStoryEntries157==='function'&&window.isOriginalSong157?.(activeSong)){
-  const storySongKey=String(activeSong.id||activeSong.title||'');
-  titleLine.dataset.cvStoryKey157=storySongKey;
-  window.resolveSongStoryEntries157(activeSong).then(entries=>{
-   if(!titleLine.isConnected||titleLine.dataset.cvStoryKey157!==storySongKey||!entries?.length)return;
-   if(titleLine.querySelector('#cvToStoryBtn157'))return;
-   const main=entries[0];
-   const btn=document.createElement('button');
-   btn.type='button';
-   btn.id='cvToStoryBtn157';
-   btn.className='cv157-story-pill';
-   btn.textContent=(main.hasStory?'角色故事':'角色档案');
-   btn.title=`跳转至 ${main.charName} 的角色故事`;
-   btn.onclick=()=>{
-    window.openStoryArchive139?.(main.target);
-   };
-   titleLine.append(btn);
-  }).catch(()=>{});
- }
-
+ viewerStory(titleLine,activeSong);
  // Load locally stored composited WebP sheet first; fallback to same-origin edge-cached 3-layer proxy
  const viewport=host.querySelector('#cvViewport152');
  const transformEl=host.querySelector('#cvTransform152');
