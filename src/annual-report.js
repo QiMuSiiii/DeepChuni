@@ -569,7 +569,7 @@ async function refresh(again=false){
  const growthURL=(s,query)=>'/api/sources/'+encodeURIComponent(s.id)+'/growth?'+query;
  const jobs=[read('summary',YEAR+' 年记录','/api/annual/summary?year='+YEAR,d=>d?.hasData&&(d.year==null||String(d.year)===YEAR)?d.summary:null),
   ...sources.filter(s=>s.id!=='manual').map(s=>read(s.id,YEAR+' 年记录',growthURL(s,'kind=annual&year='+YEAR),d=>({record:d?.record||null,older:d?.older||null,plays:d?.plays||null,imported:!!d?.imported})))];
- const groups=Map.groupBy?.(chosen.filter(s=>s.id!=='manual'&&s.source.server),s=>s.source.server)||new Map();
+ const groups=new Map();for(const s of chosen)if(s.id!=='manual'&&s.source.server)groups.set(s.source.server,[...groups.get(s.source.server)||[],s]);
  for(const own of groups.values())if(own.length>1)jobs.push(read(playsKey(own.map(s=>s.id)),YEAR+' 年记录',growthURL(own[0],'kind=annual-plays&year='+YEAR+'&sources='+own.map(s=>encodeURIComponent(s.id))),d=>d?.plays||null));
  // 中二节奏2026 is over: once its history was read, it does not change any more.
  if(lxns&&!saved['history:'+lxns.id])jobs.push(read('history:'+lxns.id,'落雪的 Rating 历史',growthURL(lxns,'kind=trend&version=23000'),d=>{

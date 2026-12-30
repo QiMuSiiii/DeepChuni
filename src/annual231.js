@@ -613,7 +613,7 @@ async function annualPlays(env,userId,sources,year){
  await ensurePlaylogsSchema(env);
  const sync=await historySyncRows(env,'user_id=? AND source_id IN (SELECT value FROM json_each(?)) AND played_at_ms>=? AND played_at_ms<?',[userId,JSON.stringify(sources.map(s=>s.id)),start,end]);
  const {total}=await historyMerge(env,scope,sync,{start,end,visit(id,lv){const key=id+':'+lv;if(!counts.has(key))counts.set(key,[id,lv,0]);counts.get(key)[2]++;}});
- return {plays:[...counts.values()].sort((a,b)=>b[2]-a[2]||a[0]-b[0]||a[1]-b[1]).slice(0,60),playTotal:total,imported:scope.files.length>0};
+ return {plays:[...counts.values()].sort((a,b)=>b[2]-a[2]||a[0]-b[0]||a[1]-b[1]).slice(0,300),playTotal:total,imported:scope.files.length>0};
 }
 async function annualSourceView(env,source,year){
  const rec=await annualSourceRecord(env,source.id,year),older=await annualSourceOlder(env,source,year,rec?.since??Infinity);
