@@ -131,7 +131,7 @@ const adminVault = (() => {
   const bar = root.querySelector('.vault-filters');
   bar.innerHTML = select('分类','type',{'':'全部分类',...types}) + select('来源','source',{'':'全部来源',...tags}) +
    (series?select('系列','series',{'':'全部系列',none:'未分系列',...seriesMap(series)}):'')+
-   field('搜索','query','','type="search" placeholder="名称 / 说明 / ID / 系列"');
+   field('搜索','query','','type="search" placeholder="名称、系列、ID" title="搜索名称、说明、系列或 ID"');
   const draw = () => {
    const {type,source,query,series} = bar.elements;
    const q = query.value.trim().toLowerCase();
