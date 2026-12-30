@@ -133,13 +133,18 @@ function playFileHistory(format,server){
  return {latest,counts,names,add,finish};
 }
 
+// The game version a play names, as 2.27.00: the newest known one up to it. Private servers update on days of their own.
+function playFileVersion(rom){
+ const m=/^(\d{1,2})\.(\d\d)(?:\.|$)/.exec(typeof rom==='string'?rom:''),n=m?m[1]*10000+m[2]*100:0;
+ return CONSTANT_VERSIONS.findLast(v=>!v.baseVersion&&v.version<=n&&n-v.version<500)?.version||0;
+}
 function playHistoryFromExport({format,server,data}){
  const {latest,counts,add,finish}=playFileHistory(format,server);
  for(const row of data.userMusicDetailList||[]){
   const id=playFileInt(row?.musicId),lv=playFileInt(row?.level,5),n=playFileInt(row?.playCount);
   if(id!=null&&lv!=null&&n>0)counts[id+':'+lv]=n;
  }
- const chains=[null,'fullchain','fullchain2','fullchainrainbow'];
+ const chains=[null,'fullchain','fullchain2','fullchainrainbow'],ran=[];
  for(const row of data.userPlaylogList||[]){
   const id=playFileInt(row?.musicId),lv=playFileInt(row?.level,5),sc=playFileInt(row?.score,1010000);
   const raw=row?.userPlayDate;
@@ -152,8 +157,11 @@ function playHistoryFromExport({format,server,data}){
   const tr=playFileInt(row?.track,20)||0;
   const nr=row?.isNewRecord==null?null:Number(sdhdJsonBool305(row.isNewRecord));
   add({t,id,lv,sc,fc,ch,cl,tr,nr});
+  const version=playFileVersion(row?.romVersion);
+  if(t!=null&&version)ran.push([t,version]);
  }
- return finish('fixed',playFileTime(data.userData?.lastPlayDate,latest,'lastPlayDate'));
+ const versions=risingVersions(ran);
+ return {...finish('fixed',playFileTime(data.userData?.lastPlayDate,latest,'lastPlayDate')),...(versions.length?{versions}:{})};
 }
 
 function playHistoryFromCSV({headers,table}){

@@ -70,6 +70,11 @@ assert.deepEqual(rh.plays,{
  fc:[1,2,0,0],ch:[0,2,3,0],cl:[1,2,0,0],tr:[0,20,0,1],nr:[0,1,0,0]
 });
 assert.deepEqual(rh.stats,{rows:7,plays:4,marks:0,merged:1,dropped:{time:2,chart:0,score:0}});
+// The version of the game a play was made on: when each was first seen. 2.27 runs on the constants of LUMINOUS PLUS (2.25).
+const onRom=(minute,romVersion)=>({musicId:45,level:3,score:1000000+minute,userPlayDate:`2025-01-02 10:${minute}:00`,romVersion});
+assert.equal(rh.versions,undefined,'Nothing is said without them');
+assert.deepEqual(fromJSON({userData:{},userPlaylogList:[onRom(31,'2.40.00'),onRom(10,'2.27.00'),onRom(35,'2.27.00'),onRom(20,'2.27.00'),onRom(40,'9.99.00'),onRom(41,'x'),onRom(42,240)]},'chusan').history.versions,
+ [[Date.UTC(2025,0,2,1,10),22500],[Date.UTC(2025,0,2,1,31),24000]]);
 
 const muUser={userName:'Test B',aimeCardId:765430123,aimeCard:{label:'fake-card'},lastPlayDate:'2025-12-20T04:36:33.0000000Z'};
 const muRow={id:991,userId:92,user:muUser,musicId:65,level:2,score:1010000};
