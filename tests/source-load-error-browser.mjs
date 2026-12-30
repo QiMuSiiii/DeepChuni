@@ -59,6 +59,7 @@ try {
   await other.route(source, (route) => (route.request().method() === 'GET' ? route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"服务暂时不可用"}' }) : route.continue()));
   await other.goto(server.url);
   await other.locator('#profilePage').getByRole('button', { name: '管理数据源' }).click();
+  await other.locator('.ac-more summary').click();
   await other.locator('[data-source-delete]').click();
   await other.locator('#sourceRemovalDialog [data-go]').click();
   await other.waitForFunction(() => cloudSources.length === 0 && !current.loadFailed);
