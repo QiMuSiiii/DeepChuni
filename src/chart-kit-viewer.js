@@ -156,7 +156,11 @@ const openKitViewer=(()=>{
     info.textContent='请选择歌曲';
     viewer.openSongList();
    }
-   if(!closed&&shared?.bookmarks.length&&shared.bookmarks[0].ms==null)host.querySelector('[data-study]').click();
+   if(shared?.bookmarks.length&&shared.bookmarks[0].ms==null){
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     if(!closed&&dialog.open)host.querySelector('[data-study]')?.click();
+    }));
+   }
    if(!closed&&!info.querySelector('img')&&(payload?.weId||payload?.songId!=null))info.textContent='未能打开谱面';
   }catch{
    if(!closed)info.textContent='谱面加载失败，请重试或使用旧版';
