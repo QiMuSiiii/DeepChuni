@@ -377,16 +377,37 @@ function profileCharacter(){
  return localImage(pref.avatarData)&&pref.avatar!=='custom-penguin-244'?{imageData:pref.avatarData,caption:'我的头像'}:{avatarId:id,caption:characterName(id)};
 }
 // LXNS keeps the Rating of every upload. Only points before the version change count as 中二节奏2026.
-function ratingHistory(){
- const points=(history||[]).filter(p=>p.time<CN2026_END),months=new Map(),first=FIRST_DAY;
+function ratingHistory(list=history,until=CN2026_END){
+ const points=(list||[]).filter(p=>p.time<until),months=new Map(),first=FIRST_DAY;
  const month=p=>new Date(p.time+288e5).getUTCMonth()+1,inYear=points.filter(p=>p.time>=first);
  for(const p of inYear)months.set(month(p),Math.max(p.value,months.get(month(p))||0));
  const january=inYear.find(p=>month(p)===1);
  return {start:(january||points.filter(p=>p.time<first).at(-1))?.value,end:inYear.at(-1)?.value,months:[...months]};
 }
+// Cut off after two digits, as in the game.
+const cutRating=value=>Math.floor(value*100+1e-7)/100;
+// The year out of the records of 成长记录, newest first. Each counts by the version of its day, so an update is no gain.
+function yearOf(list){
+ const year=list.filter(p=>p.time>=FIRST_DAY).reverse(),charts=new Map();
+ for(const p of year)for(const {id,level_index,before,after} of p.changes){const k=id+':'+level_index;charts.set(k,[charts.has(k)?charts.get(k)[0]:before,after]);}
+ return {points:list.filter(p=>p.rating>0).map(p=>({time:p.time,value:cutRating(p.rating)})).reverse(),since:Math.max(FIRST_DAY,list.at(-1).time),
+  op:year.reduce((n,p)=>p.prev?n+p.op-p.prev.op:n,0),gains:new Map([...charts].flatMap(([k,[from,to]])=>from>0&&to>from?[[k,to-from]]:[]))};
+}
+// With an imported history the report shows what 成长记录 does, for the home page and for the range of 年度之最.
+async function readLines(saved,chosen,alive){
+ await window.ensureChunk198('insights198');
+ const Combined=window.DeepChuniGrowthCombined,own=Combined.home();if(!own)return;
+ const {points=[],history={}}=await ask('/api/sources/'+encodeURIComponent(own.ids[0])+'/growth?kind=snapshots&limit=200&digest=1&changes=1');
+ const list=chosen.map(s=>s.source),ids=list.map(s=>s.id),bound=ids.filter(id=>id!=='manual');
+ const range={...own,id:'range',list,enabled:ids,ids:bound,mode:'best'},same=own.enabled.join()===ids.join()&&(own.mode==='best'||ids.length<2);
+ const work=async plan=>{const found=bound.length&&Combined.dated(plan,history)?await Combined.build(points,plan,alive,history):null;return found?.length?yearOf(found):null;};
+ const line=await work(own),best=same?line:await work(range);
+ if(alive())Object.assign(saved,{line,best});
+}
 // Rating by month. The curve follows the current source: 落雪 has its own history of 中二节奏2026, which 补全 only uses
 // for the months another source did not record. 最优 takes the best of the merged ones.
 function monthlyRatings(official,saved){
+ if(saved.line)return [...new Map([...official,...ratingHistory(saved.line.points,Infinity).months])].sort((a,b)=>a[0]-b[0]);
  const {strategy,same}=scoreSource(),recorded=new Map(),best=(m,v)=>recorded.set(m,Math.max(v,recorded.get(m)||0));
  for(const s of strategy==='best'?same:same.slice(0,1)){
   const {record,older}=saved[s.id]||{};
@@ -501,10 +522,11 @@ function applyProfile(settled,last,saved){
  draft.emblem=emblem&&(emblem.base||emblem.medal)?(emblem.base||0)+'-'+(emblem.medal||0):'';
  if(!isEdited('trophyText'))resetTrophy(draft);
  const fixed=v=>v!=null&&Number.isFinite(Number(v))?Number(v).toFixed(2):'',value=metrics?.rating?.value;
- const past=ratingHistory();
+ const past=ratingHistory(),line=saved.line;
+ if(line){past.start=ratingHistory(line.points,Infinity).start??past.start;if(parseLibraryRegion164(libraryRegion).base==='cn')past.end=ratingHistory(line.points).end??past.end;}
  set('ratingStart',fixed(past.start));set('rating2026',fixed(past.end));
- profileRating=value!=null?(Math.floor(value*100+1e-7)/100).toFixed(2):'';set('ratingNow',profileRating);
- growth=homeGrowth(saved);rises=rangeGrowth(saved);
+ profileRating=value!=null?cutRating(value).toFixed(2):'';set('ratingNow',profileRating);
+ growth=line||homeGrowth(saved);rises=saved.best||rangeGrowth(saved);
  yearPlays=yearPlaysOf(scoreSource().chosen,saved);
  draft.trend=monthlyRatings(past.months,saved);
  if(!isEdited('tiles')){
@@ -554,6 +576,7 @@ async function refresh(again=false){
   const points=(Array.isArray(d?.data)?d.data:d?.data?.trend||[]).map(p=>({time:Date.parse(p.date),value:Number(p.rating)})).filter(p=>Number.isFinite(p.time)&&p.value>0).sort((a,b)=>a.time-b.time);
   return points.length?points:null;
  }));
+ jobs.push(readLines(saved,chosen,live).then(()=>{if(live())show(false);},()=>{failed.push('成长记录');}));
  for(const base of awayRegions())if(!catalogOf(base))jobs.push(loadCatalogOf(base).then(()=>{if(!catalogOf(base))failed.push(REGIONS[base]+'曲库');else if(live())show(false);}));
  const waiting=sources.filter(s=>s.state==='loading').map(s=>s.name).join('、'),absent=sources.filter(s=>s.state==='failed').map(s=>s.name+'的成绩');
  say(waiting?`正在读取${waiting}的成绩…`:'正在读取 '+YEAR+' 年记录…');
