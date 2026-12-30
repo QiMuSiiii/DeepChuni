@@ -2588,7 +2588,7 @@ export async function refreshScheduledLeaderboards136(env,scheduledAt=Date.now()
  return results;
 }
 // Native form POSTs need a non-opaque Origin; external destinations receive no referrer.
-const security={'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(),microphone=(),geolocation=()','Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; connect-src 'self' wss://deepchuni.xyz wss://*.workers.dev; base-uri 'self'; form-action 'self' https://auth.diving-fish.com https://maimai.lxns.net; object-src 'none'; frame-ancestors 'none'"};
+const security={'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(),microphone=(),geolocation=()','Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; connect-src 'self' wss://deepchuni.xyz wss://*.workers.dev; base-uri 'self'; form-action 'self' https://auth.diving-fish.com https://maimai.lxns.net; object-src 'none'; frame-ancestors 'none'"};
 // Public artwork only: share concurrent loads and keep successful images at the edge.
 // SEGA's list supplies hashed filenames for the JP catalog, including MATE.
 const jacketLoads=new Map();

@@ -43,6 +43,10 @@ async function chartKitRequest(request,env,ctx,path){
    }
   });
  }
+ if(/^\/chart-kit\/music\/\d{4}\.mp3$/.test(path)){
+  if(!['GET','HEAD'].includes(request.method))return fail(405);
+  return chartMusicResponse(request,bucket,path.slice(1),fail);
+ }
  if(request.method!=='GET')return fail(405);
  const prefix='/chart-kit/'+version+'/';
  if(!path.startsWith(prefix))return fail(404);
@@ -63,4 +67,27 @@ async function chartKitRequest(request,env,ctx,path){
  const result=new Response(object.body,{headers:{...security,'Content-Type':type,'Cache-Control':'public, max-age=31536000, immutable'}});
  if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(url.href,result.clone()).catch(()=>{}));
  return result;
+}
+
+async function chartMusicResponse(request,bucket,key,fail){
+ const meta=await bucket.head(key);
+ if(!meta?.size)return fail(404);
+ const {size,httpEtag}=meta;
+ const headers={...security,'Content-Type':'audio/mpeg','Accept-Ranges':'bytes','Cache-Control':'private, max-age=3600'};
+ if(httpEtag)headers.ETag=httpEtag;
+ const condition=request.headers.get('If-Range');
+ const match=request.method==='GET'&&(!condition||condition===httpEtag)&&/^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range')||'');
+ let range;
+ if(match&&(match[1]||match[2])){
+  const offset=match[1]?Number(match[1]):Math.max(0,size-Number(match[2]));
+  const end=match[1]&&match[2]?Math.min(size-1,Number(match[2])):size-1;
+  if(offset>end)return new Response(null,{status:416,headers:{...headers,'Content-Range':'bytes */'+size,'Cache-Control':'no-store'}});
+  range={offset,length:end-offset+1};
+  headers['Content-Range']='bytes '+offset+'-'+end+'/'+size;
+ }
+ headers['Content-Length']=String(range?.length??size);
+ if(request.method==='HEAD')return new Response(null,{headers});
+ const object=await bucket.get(key,{range,...(httpEtag?{onlyIf:{etagMatches:meta.etag}}:{})});
+ if(!object?.body)return fail(object?412:404);
+ return new Response(object.body,{status:range?206:200,headers});
 }
