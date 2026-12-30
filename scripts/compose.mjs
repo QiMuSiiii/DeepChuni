@@ -8,6 +8,7 @@ const releasesJson=JSON.stringify(JSON.parse(await readSrcFile('releases.json'))
 const RELEASES_MARKER='/*@releases.json*/{releases:[]}';
 const readSrc=async name=>{
  const text=await readSrcFile(name);
+ if(name==='chart-kit-viewer.js'||name==='chart-kit-server.js')return text.replace('/*@chart-we-map*/{}',JSON.stringify(JSON.parse(await readSrcFile('chart-we-map.json'))));
  if(name!=='domain.js')return text;
  if(!text.includes(RELEASES_MARKER))throw new Error('src/domain.js is missing the releases.json marker');
  return text.replace(RELEASES_MARKER,releasesJson);

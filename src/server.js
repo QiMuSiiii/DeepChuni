@@ -2588,7 +2588,7 @@ export async function refreshScheduledLeaderboards136(env,scheduledAt=Date.now()
  return results;
 }
 // Native form POSTs need a non-opaque Origin; external destinations receive no referrer.
-const security={'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(),microphone=(),geolocation=()','Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; connect-src 'self' wss://deepchuni.xyz wss://*.workers.dev; base-uri 'self'; form-action 'self' https://auth.diving-fish.com https://maimai.lxns.net; object-src 'none'; frame-ancestors 'none'"};
+const security={'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(),microphone=(),geolocation=()','Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; connect-src 'self' wss://deepchuni.xyz wss://*.workers.dev; base-uri 'self'; form-action 'self' https://auth.diving-fish.com https://maimai.lxns.net; object-src 'none'; frame-ancestors 'none'"};
 // Public artwork only: share concurrent loads and keep successful images at the edge.
 // SEGA's list supplies hashed filenames for the JP catalog, including MATE.
 const jacketLoads=new Map();
@@ -3560,7 +3560,7 @@ self.addEventListener('fetch',e=>{
   if(user)user.admin_access=isBoundAdmin222(user,env);
   const activityEconomy=typeof isActivityEconomyEnabled==='function'&&isActivityEconomyEnabled(env);
   const devEconomy=activityEconomy&&typeof getUserDevEconomy==='function'?await getUserDevEconomy(user?.id||null,env).catch(()=>null):null;
-  const chartKit=(env.CHART_VIEWER==='all'||(env.CHART_VIEWER==='admin'&&user?.admin_access))&&chartKitVersion(env);
+  const chartKit=await visibleChartKit(env,user?.admin_access);
   return json({...(chartKit?{chartKit}:{}),user,sources,fileTimes,quickSyncSourceId,activeSourceId,manualScores,profileCard,activityEconomy,...(devEconomy?{devEconomy}:{}),...(vault?{vault}:{}),oauthReady:lxns79Ready(env),lxnsLoginReady:lxns79Ready(env),lxnsLookupReady:!!env.LXNS_DEVELOPER_TOKEN,lxnsLinked:!!lxnsIdRow,passwordLoginEnabled:user?user.password_login_enabled!==0:false,fishOAuthReady:fishOAuthReady(env),qqReady:!!(env.QQ_CLIENT_ID&&env.QQ_CLIENT_SECRET),qqVerifiedLogin:!!(user?.qq_verified)});
  }
  if(path==='/api/account/trophies'||path==='/api/account/characters'||path==='/api/account/collections'||path==='/api/account/cosmetics'){

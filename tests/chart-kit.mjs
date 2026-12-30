@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { signRenderRequest } from '../services/render-node/auth.mjs';
 import worker from '../worker/index.js';
 
 const reads=[];
@@ -41,3 +42,39 @@ for(let i=0;i<=240;i++){
 assert.equal(limited.status,429);
 assert.ok(Number(limited.headers.get('retry-after'))>0);
 assert.equal(limited.headers.get('cache-control'),'no-store');
+
+const music='/chart-kit/music/0063.mp3';
+const audioEnv={...env,SOCIAL_IMAGES:{
+ head:async()=>({size:10}),
+ get:async(key,{range})=>{
+  assert.equal(key,music.slice(1));
+  return {body:range?'0123456789'.slice(range.offset,range.offset+range.length):'0123456789'};
+ }
+}};
+for(const [Range,status,body,header] of [['bytes=2-4',206,'234','bytes 2-4/10'],['bytes=-3',206,'789','bytes 7-9/10'],['bytes=8-',206,'89','bytes 8-9/10'],['bytes=10-',416,'','bytes */10'],['',200,'0123456789',null]]){
+ const res=await fetchPath(music,{headers:{Range}},audioEnv);
+ assert.equal(res.status,status);
+ assert.equal(res.headers.get('content-range'),header);
+ assert.equal(await res.text(),body);
+}
+assert.equal((await fetchPath(music,{method:'HEAD'},audioEnv)).headers.get('content-length'),'10');
+
+// A trusted renderer signs the exact query. Even it cannot access an unpublished revision.
+const secret=randomBytes(32).toString('hex');
+const renderer={...env,RENDER_SHARED_SECRET:secret};
+function signed(path){
+ return {headers:{'CF-Connecting-IP':'2001:db8::1',...signRenderRequest({
+  secret,method:'GET',path:'/api/chart-key',body:new URL(path,'https://test.invalid').search
+ })}};
+}
+const authorized=await fetchPath(key,signed(key),renderer);
+assert.equal(authorized.status,200);
+assert.equal(authorized.headers.get('cache-control'),'no-store');
+assert.equal((await fetchPath(key+'0',signed(key+'0'),renderer)).status,403);
+
+const pinned='/chart-kit/d5fabac-20261231-dev-0eb2eb46/sdk/viewer.js';
+const untrusted=await fetchPath(pinned,{},{
+ ...env,CHART_KIT_VERSION:undefined,SOCIAL_IMAGES:{get:async()=>new Response('not the pinned SDK')}
+});
+assert.equal(untrusted.status,502);
+assert.equal(untrusted.headers.get('cache-control'),'no-store');

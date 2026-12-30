@@ -229,6 +229,7 @@ export async function createRenderService(opts = {}) {
   await assetSyncer.init();
 
   const localAssets = new LocalAssetServer({
+    chartSecret: secrets[0],
     renderAppDir,
     renderStaticDir,
     assetSyncer,
