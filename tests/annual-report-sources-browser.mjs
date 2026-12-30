@@ -196,9 +196,9 @@ async function range(){
  await page.evaluate(id=>window.idbCache105.invalidateSource(id),card);r=await open('正在读取RinNET的成绩');assert.deepEqual(r.order,arranged);assert.ok(['rating','plays'].every(k=>r.picks[k].endsWith('| jp')),'What only the card has stays meanwhile '+JSON.stringify(r.picks));
  release();await settled();r=await read();assert.deepEqual(r.order,arranged);
  // 管理数据源 opens on top of the report, and the numbers follow what is changed there.
- await page.locator('[data-ar-action="sources"]').click();await page.locator('#siteAccountDialog[open] #accountMergeSection351 button').click();
+ await page.locator('[data-ar-action="sources"]').click();await page.locator('#siteAccountDialog[open] [data-server-plan="all"]').click();
  // 国服 has one source, so only 综合 has something to set, and there are no entered scores to list.
- assert.deepEqual([await page.locator('#sourcePlanDialog [data-plan-view]').count(),await page.locator('#sourcePlanDialog .source-plan-row').count()],[0,2]);
+ assert.deepEqual([await page.locator('#siteAccountDialog [data-server-plan]').count(),await page.locator('#sourcePlanDialog .source-plan-row').count()],[1,2]);
  await page.locator('#sourcePlanDialog [data-plan-mode="best"]').click();
  await page.locator('#sourcePlanDialog [data-plan-save]').click();
  await page.locator('#sourcePlanDialog').waitFor({state:'hidden'});await page.evaluate(()=>chooseServerView('all'));

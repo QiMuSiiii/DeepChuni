@@ -3513,13 +3513,6 @@ $('#accountAvatarLibraryBtn106').onclick=()=>{if(typeof openAvatarLibrary==='fun
 $('#accountAppearanceBtn106').onclick=()=>{$('#appearanceBtn')?.click();};
 }
 const hub=$('#sourceHub79');if(!hub||!siteUser)return;
-if(settableViews().length&&!hub.querySelector('#accountMergeSection351')){
-const card=document.createElement('div');
-card.id='accountMergeSection351';card.className='account-merge-row351';
-card.innerHTML='<button type="button" class="btn small">高级设置</button>';
-(hub.querySelector('.account-quick-sync95')||hub).append(card);
-card.querySelector('button').onclick=()=>openSourcePlan();
-}
 const activeId=(typeof session79!=='undefined'&&session79?.activeSourceId)||current?.sourceId||quickSyncSourceId||cloudSources[0]?.id;
 hub.querySelectorAll('.source79-card').forEach(card=>{
 const sid=card.dataset.sourceId;
@@ -3544,7 +3537,7 @@ card.querySelector('.source79-meta226').insertAdjacentHTML('beforeend',` · <spa
 if(!['json','csv'].includes(s.provider))return;
 const row=document.createElement('div');
 row.className='source105-tag-row';
-row.innerHTML=`<label>档案归属 <select data-source-tag105="${esc(sid)}"><option value="cn_arcade" ${tag==='cn_arcade'?'selected':''}>国服 / 默认</option><option value="hand" ${tag==='hand'?'selected':''}>手台 / 跨区来源</option><option value="other" ${tag==='other'?'selected':''}>其他归档</option></select></label>`;
+row.innerHTML=`<label>QQ 切源标签 <select data-source-tag105="${esc(sid)}"><option value="cn_arcade" ${tag==='cn_arcade'?'selected':''}>国服街机</option><option value="hand" ${tag==='hand'?'selected':''}>手台</option><option value="other" ${tag==='other'?'selected':''}>其他</option></select></label>`;
 const acts=card.querySelector('.source79-actions');
 if(acts)acts.before(row);else card.append(row);
 const tagSelect=row.querySelector('select');

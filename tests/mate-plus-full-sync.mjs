@@ -337,7 +337,7 @@ try {
           document.getElementById('homeQuickManageBtn226')?.click();
           const manageDialog = document.getElementById('siteAccountDialog');
           const acctLegacyMergeOpts = document.querySelectorAll('#siteAccountBody [data-merge-opt351]').length;
-          const planEntry = [...document.querySelectorAll('#siteAccountBody button')].find(b => b.textContent.trim() === '高级设置');
+          const planEntry = [...document.querySelectorAll('#siteAccountBody button')].find(b => b.textContent.trim() === '合并设置');
           if (planEntry) planEntry.click();
           const planDialog = document.getElementById('sourcePlanDialog');
           const modeBtns = [...(planDialog?.querySelectorAll('[data-plan-mode]') || [])];
@@ -390,19 +390,19 @@ try {
           `曲库 / 定数版本 / 含删除曲 must stay on one single row at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347)}`
         );
         assert.ok(layout347.mgrW >= 78, `管理数据源 (${layout347.mgrW}px) must stay readable at ${vw}x${vh} (${skin})`);
-        assert.deepEqual(layout347.chipTexts, ['国服', '文件档案', '综合'], `Homepage must list the servers, an unassigned file and 综合 at ${vw}x${vh} (${skin})`);
+        assert.deepEqual(layout347.chipTexts, ['国服', '文件', '综合'], `Homepage must list the servers, an unassigned file and 综合 at ${vw}x${vh} (${skin})`);
         assert.equal(layout347.homeChipsSameRow, true, `Server chips must sit on one row at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347)}`);
         assert.deepEqual(layout347.legacyPresent, [], `Legacy account-merge / 仅落雪/水鱼 switches must not exist at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347.legacyPresent)}`);
         assert.equal(layout347.acctLegacyMergeOpts, 0, `管理数据源 must not contain legacy merge options at ${vw}x${vh} (${skin})`);
-        assert.equal(layout347.planEntryFound, true, `管理数据源 must expose 高级设置 entry at ${vw}x${vh} (${skin})`);
-        assert.equal(layout347.planOpen, true, `高级设置 must open #sourcePlanDialog at ${vw}x${vh} (${skin})`);
-        assert.deepEqual(layout347.planModeTexts, ['最优', '补全'], `高级设置 must expose 最优/补全 toggle at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347.planModeTexts)}`);
+        assert.equal(layout347.planEntryFound, true, `管理数据源 must expose 合并设置 entry at ${vw}x${vh} (${skin})`);
+        assert.equal(layout347.planOpen, true, `合并设置 must open #sourcePlanDialog at ${vw}x${vh} (${skin})`);
+        assert.deepEqual(layout347.planModeTexts, ['最优', '补全'], `合并设置 must expose 最优/补全 toggle at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347.planModeTexts)}`);
         assert.deepEqual(layout347.planModeActiveBefore, [true, false], `最优 must be active by default at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347)}`);
         assert.deepEqual(layout347.planModeBefore, ['true', 'false'], `最优 aria-pressed must be true by default at ${vw}x${vh} (${skin})`);
         assert.deepEqual(layout347.planModeActiveAfter, [false, true], `Clicking 补全 must switch active mode at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347)}`);
         assert.deepEqual(layout347.planModeAfter, ['false', 'true'], `Clicking 补全 must update aria-pressed at ${vw}x${vh} (${skin})`);
-        assert.ok(layout347.planDialogOvf <= 1, `高级设置 dialog must not overflow at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347)}`);
-        assert.ok(layout347.openDocOvf <= 1, `Zero overflow while 高级设置 dialog is open at ${vw}x${vh} (${skin}), got ${layout347.openDocOvf}px`);
+        assert.ok(layout347.planDialogOvf <= 1, `合并设置 dialog must not overflow at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347)}`);
+        assert.ok(layout347.openDocOvf <= 1, `Zero overflow while 合并设置 dialog is open at ${vw}x${vh} (${skin}), got ${layout347.openDocOvf}px`);
       }
     }
 

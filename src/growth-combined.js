@@ -2,7 +2,7 @@
 // source with play history from before its first sync.
 //
 // The first two are the profile of the home page after every sync of the sources it is put together from, by the rules of
-// 高级设置. A sync that changes nothing in the profile, such as the same plays read from a second source, is left out.
+// 合并设置. A sync that changes nothing in the profile, such as the same plays read from a second source, is left out.
 //
 // Only syncs are dated. Each source is taken to have held the scores of its first record all along, so binding another
 // one is no gain, and manual scores stay as they are now. The newest state is therefore exactly the home page.

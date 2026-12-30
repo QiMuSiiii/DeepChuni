@@ -392,7 +392,7 @@ try {
 
   // 6. Source plan UI verification:
   // - Homepage (#homeSourceBar226) lists the servers and 综合; legacy account-merge and 仅落雪/水鱼 switches are gone
-  // - 管理数据源 opens #siteAccountDialog where 高级设置 opens #sourcePlanDialog with 最优/补全 mode toggle
+  // - 管理数据源 opens #siteAccountDialog where 合并设置 opens #sourcePlanDialog with 最优/补全 mode toggle
   // - Source bar and dialog stay overflow-free at all tested viewports
   for (const [vw, vh] of [[320, 568], [375, 812], [1440, 900]]) {
     await page.setViewportSize({ width: vw, height: vh });
@@ -414,11 +414,11 @@ try {
       const legacyIds = ['mergeControlWrap105', 'mergeStrategy105', 'accountMergeStrategy351', 'pureCnToggle105', 'allScoresModeBtn164', 'scoreScopeWrap164'];
       const legacyPresent = legacyIds.filter((id) => document.getElementById(id));
       const homeLegacyMergeOpts = homeBar?.querySelectorAll('[data-merge-opt351]').length || 0;
-      // Open 管理数据源 (#siteAccountDialog) and open 高级设置 from it
+      // Open 管理数据源 (#siteAccountDialog) and open 合并设置 from it
       document.getElementById('homeQuickManageBtn226')?.click();
       const manageDialog = document.getElementById('siteAccountDialog');
       const acctLegacyMergeOpts = document.querySelectorAll('#siteAccountBody [data-merge-opt351]').length;
-      const planEntry = [...document.querySelectorAll('#siteAccountBody button')].find((b) => b.textContent.trim() === '高级设置');
+      const planEntry = [...document.querySelectorAll('#siteAccountBody button')].find((b) => b.textContent.trim() === '合并设置');
       if (planEntry) planEntry.click();
       const planDialog = document.getElementById('sourcePlanDialog');
       const modeBtns = [...(planDialog?.querySelectorAll('[data-plan-mode]') || [])];
@@ -470,16 +470,16 @@ try {
     assert.equal(bar2Check.homeLegacyMergeOpts, 0, `Homepage must not contain legacy merge options at ${vw}x${vh}`);
     assert.equal(bar2Check.acctLegacyMergeOpts, 0, `管理数据源 must not contain legacy merge options at ${vw}x${vh}`);
     assert.equal(bar2Check.manageOpen, true, `管理数据源 dialog must open at ${vw}x${vh}`);
-    assert.equal(bar2Check.planEntryFound, true, `管理数据源 must expose 高级设置 entry at ${vw}x${vh}`);
-    assert.equal(bar2Check.planOpen, true, `高级设置 must open #sourcePlanDialog at ${vw}x${vh}`);
-    assert.deepEqual(bar2Check.modeTexts, ['最优', '补全'], `高级设置 must expose 最优/补全 toggle: ${JSON.stringify(bar2Check.modeTexts)}`);
+    assert.equal(bar2Check.planEntryFound, true, `管理数据源 must expose 合并设置 entry at ${vw}x${vh}`);
+    assert.equal(bar2Check.planOpen, true, `合并设置 must open #sourcePlanDialog at ${vw}x${vh}`);
+    assert.deepEqual(bar2Check.modeTexts, ['最优', '补全'], `合并设置 must expose 最优/补全 toggle: ${JSON.stringify(bar2Check.modeTexts)}`);
     assert.deepEqual(bar2Check.activeBefore, [true, false], `最优 must be active by default at ${vw}x${vh}: ${JSON.stringify(bar2Check)}`);
     assert.deepEqual(bar2Check.pressedBefore, ['true', 'false'], `最优 aria-pressed must be true by default at ${vw}x${vh}`);
     assert.deepEqual(bar2Check.activeAfter, [false, true], `Clicking 补全 must switch active mode at ${vw}x${vh}: ${JSON.stringify(bar2Check)}`);
     assert.deepEqual(bar2Check.pressedAfter, ['false', 'true'], `Clicking 补全 must update aria-pressed at ${vw}x${vh}`);
     assert.equal(bar2Check.hintBefore, '每张谱面分别取最高分、最高灯和最高 FULL CHAIN。', `最优 mode hint must describe best-per-chart at ${vw}x${vh}`);
     assert.equal(bar2Check.hintAfter, '从上往下，采用第一份已有成绩及其标记。', `补全 mode hint must describe first-available-fill at ${vw}x${vh}`);
-    assert.ok(bar2Check.planDialogOvf <= 1, `高级设置 dialog must not overflow at ${vw}x${vh}: ${JSON.stringify(bar2Check)}`);
+    assert.ok(bar2Check.planDialogOvf <= 1, `合并设置 dialog must not overflow at ${vw}x${vh}: ${JSON.stringify(bar2Check)}`);
     assert.ok(bar2Check.docOvf <= 1, `Zero horizontal overflow at ${vw}x${vh}: ${bar2Check.docOvf}px`);
   }
 

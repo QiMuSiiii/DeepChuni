@@ -18,7 +18,7 @@ async function player(name,viewport){
  up.set('lxns:'+name,list(0,20,1005000));up.set('fish:'+name,list(10,30,1007000));
  const lxns=(await post('/api/sources',{mode:'personal',token:name})).sourceId,fish=(await post('/api/sources',{mode:'fish',token:name})).sourceId;
  const open=async()=>{await page.goto(url,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>siteUser&&current?.sourceId&&!queryBusy&&queryCatalog);};
- const tabs=()=>page.locator('#homeSourceBar226 [data-server-tab]').evaluateAll(l=>l.map(b=>b.textContent.replace(/[✓\s]|导入的文件，/g,'')+(b.getAttribute('aria-pressed')==='true'?'*':'')));
+ const tabs=()=>page.locator('#homeSourceBar226 [data-server-tab]').evaluateAll(l=>l.map(b=>b.textContent.replace(/[✓\s]/g,'')+(b.getAttribute('aria-pressed')==='true'?'*':'')));
  const shown=n=>page.waitForFunction(n=>rows.filter(r=>r.played).length===n&&!queryBusy,n);
  const figures=()=>page.evaluate(()=>{const m=profileScopedMetrics();return [fixed(m.rating.value),opFixed(m.op.op)];});
  const tidy=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=1,'No sideways scrolling');
@@ -32,7 +32,7 @@ async function fresh(){
  assert.deepEqual(await p.tabs(),[]);assert.equal(await page.locator('.hsb-label226').textContent(),'国服');
  assert.equal(await page.locator('.server-ask').count(),0,'A new player has nothing to decide');
  const file1=(await p.post('/api/import/file',{format:'json',name:'RinFile',scores:file(0,5,1009000)})).sourceId;
- await p.open();assert.deepEqual(await p.tabs(),['国服*','RinFile','综合']);await p.shown(30);const before=await p.figures();await p.tidy();
+ await p.open();assert.deepEqual(await p.tabs(),['国服*','文件','综合']);await p.shown(30);const before=await p.figures();await p.tidy();
  // The file by itself, then as RinNET. 国服 stays what it was.
  await page.locator(`[data-server-tab="source:${file1}"]`).click();await p.shown(5);
  await page.locator('#homeQuickManageBtn226').click();await page.locator('[data-assign-server]').click();
@@ -62,9 +62,11 @@ async function earlier(){
  const alone=await p.figures();
  await page.locator('.server-ask [data-keep]').click();await page.locator('.server-ask').waitFor({state:'detached'});assert.deepEqual(await p.figures(),alone);
  await p.open();await p.shown(20);assert.equal(await page.locator('.server-ask').count(),0,'Asked once');
- // 高级设置 puts them together.
- await page.evaluate(()=>openSourcePlan());const plan=page.locator('#sourcePlanDialog');
+ // 合并设置 stands with the server it is for, and sets that one only.
+ await page.locator('#homeQuickManageBtn226').click();await page.locator('[data-server-plan="cn"]').click();const plan=page.locator('#sourcePlanDialog');
+ assert.equal(await plan.locator('h2').textContent(),'国服的合并设置');assert.equal(await plan.locator('[role="group"].score-scope-switch164').count(),1,'One row to choose from');
  await plan.locator('.source-plan-row').filter({hasText:'落雪'}).locator('input').check();await plan.locator('[data-plan-save]').click();await plan.waitFor({state:'hidden'});await p.shown(30);
+ assert.equal(await page.locator('.server-head small').first().textContent(),'最优 · 水鱼、落雪');await page.keyboard.press('Escape');
  assert.equal(await page.locator('.hsb-only').count(),0);
  // 同步成绩 brings every channel of the server up to date; one that fails does not stop the other.
  const synced=[];page.on('request',r=>{const m=new URL(r.url()).pathname.match(/^\/api\/sources\/([^/]+)\/sync$/);if(m&&r.method()==='POST')synced.push(m[1]);});

@@ -20,8 +20,8 @@ try {
     assert.equal(tops.length, 4, 'its server, growth, export, unbind; an imported file has nothing to sync');
     assert.ok(Math.max(...tops) - Math.min(...tops) <= 4, 'all actions in one line: ' + tops);
   }
-  assert.ok(await top(cards.last()) < await top(body.locator('#accountMergeSection351')), 'settings follow the cards');
-  await body.locator('#accountMergeSection351 button').click();
+  assert.ok(await top(cards.last()) < await top(body.locator('#serverHeadAll')), '综合 follows the cards');
+  await body.locator('[data-server-plan="all"]').click();
   const hint = page.locator('[data-plan-hint]'), before = await hint.innerText();
   await page.locator('[data-plan-mode="primary_fill"]').click();
   assert.notEqual(await hint.innerText(), before, 'the note explains the chosen way only');
