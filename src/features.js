@@ -229,7 +229,7 @@ let authMode='login';
 async function completeAccountSignIn(result,message='已登录'){
  const expected=result?.user?.id,session=await refreshSession();
  if(!expected||session.user?.id!==expected)throw Error('登录会话未保存。请使用 '+location.origin+'，并允许本站 Cookie 后重试。');
- await selectSessionPlayer();
+ await selectSessionPlayer();void keepLocalChoices().catch(()=>{});
  if(siteUser?.id!==expected||!current||isDemo(current)||!canViewAccount(current,siteUser,cloudSources))throw Error('登录状态未能保持，请重新登录。');
  renderAccountCenter();
  const dialog=$('#siteAccountDialog');if(dialog.open)dialog.close();
@@ -352,7 +352,7 @@ async function init(){
   const cnBaseFromQuery=useSingleCnBoot&&qData?{...qData,meta:{...qData.meta,version:Number(qData.meta?.availabilityVersion||24000),requestedVersion:Number(qData.meta?.availabilityVersion||24000)}}:null;
   catalog=useSingleCnBoot?cnBaseFromQuery:data;if(cnBaseFromQuery&&typeof baseCatalog!=='undefined')baseCatalog=cnBaseFromQuery;if(trophiesRes?.trophies)trophyData=trophiesRes.trophies;if(qData?.songs){queryCatalog=qData;queryBusy=false;queryError='';activeQueryKey=libraryRegion+':'+constantVersion;}
   makeCharts();setupFilters();if(tab==='all')tab='profile';/* 'all' until a tab is tapped */calculator();if(!document.body.dataset.controlsReady){installFeatureControls();document.body.dataset.controlsReady='1';}
-  const callbackSource=['fish','lxns','prod-snapshot'].includes(new URL(location.href).searchParams.get('linked'))?new URL(location.href).searchParams.get('source'):null;await selectSessionPlayer(callbackSource?'cloud-'+callbackSource:localStorage.getItem('chuni-active'),!!callbackSource);document.body.classList.remove('app-loading','boot-failed');
+  const callbackSource=['fish','lxns','prod-snapshot'].includes(new URL(location.href).searchParams.get('linked'))?new URL(location.href).searchParams.get('source'):null;await selectSessionPlayer(callbackSource?'cloud-'+callbackSource:localStorage.getItem('chuni-active'),!!callbackSource);void keepLocalChoices().catch(()=>{});document.body.classList.remove('app-loading','boot-failed');
   const qqExport=new URL(location.href).searchParams,qqKind=qqExport.get('qqExport'),qqLevel=qqExport.get('level');
   if(['constants','scores'].includes(qqKind)&&/^\d{1,2}\+?$/.test(qqLevel||'')){
    if(qqKind==='scores'&&(!siteUser||current?.empty))toast('登录并选择已同步的档案后，即可导出分数表。');

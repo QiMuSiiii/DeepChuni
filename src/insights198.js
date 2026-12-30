@@ -787,7 +787,7 @@ async function openRivalCompare199(opts={}){
   return;
  }
  body.innerHTML='<p class="insight198-loading">正在读取…</p>';
- const region=parseLibraryRegion164(libraryRegion).base==='cn'?'cn':'jp';
+ const scope={region:parseLibraryRegion164(libraryRegion).base,version:constantVersion};
  let rivals=[],selected=opts.rivalUserId||'',level='',view='behind',compare=null,problem='',busy=false,request=0;
  const nameOf=r=>r.alias||r.name;
 
@@ -800,7 +800,7 @@ async function openRivalCompare199(opts={}){
   if(!selected)return paint();
   busy=true;paint();
   let next=null,failed='';
-  try{next=await api(`/api/rivals/${encodeURIComponent(selected)}/compare?${new URLSearchParams({region,...(level?{level}:{})})}`);}
+  try{next=await api(`/api/rivals/${encodeURIComponent(selected)}/compare?${new URLSearchParams({...scope,...(level?{level}:{})})}`);}
   catch(error){failed=error.message;}
   if(mine!==request)return;
   busy=false;compare=next;problem=failed;paint();
@@ -912,7 +912,7 @@ async function openShowcaseSettings199(){
 
  function paintState(){
   const url=`${location.origin}/u/${encodeURIComponent(settings.handle)}`,on=settings.showcaseEnabled;
-  $in('#scState').innerHTML=`<span>${on?'公开中，拿到链接的人都能看到。':'还没有公开，只有你能看到这里的内容。'}</span><div>${on?`<button type="button" class="btn small" data-copy>复制链接</button><a class="btn small" href="${esc198(url)}" target="_blank" rel="noopener">查看</a>`:''}<button type="button" class="btn small" data-privacy-open>${on?'隐私设置':'去公开'}</button></div>`;
+  $in('#scState').innerHTML=`<span>${on?'公开中，拿到链接的人都能看到。成绩、区服和版本跟随首页。':'还没有公开，只有你能看到这里的内容。'}</span><div>${on?`<button type="button" class="btn small" data-copy>复制链接</button><a class="btn small" href="${esc198(url)}" target="_blank" rel="noopener">查看</a>`:''}<button type="button" class="btn small" data-privacy-open>${on?'隐私设置':'去公开'}</button></div>`;
   $in('[data-privacy-open]').onclick=async()=>{
    await window.openPrivacySettings({handle:$in('#scHandle').value.trim()});
    document.getElementById('privacyDialog')?.addEventListener('close',async()=>{

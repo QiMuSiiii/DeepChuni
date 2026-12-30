@@ -96,9 +96,10 @@ function buildSourceExportDataset(sourcePayload,catalogList,meta={}){
   const cRaw=diff?.level_value??diff?.constant;
   const constant=Number.isFinite(Number(cRaw))&&Number(cRaw)>0?Number(cRaw):null;
   const level=String(diff?.level||r.level||'');
-  const storedOk=!r.manual&&!r.corrected;
+  // By the constants of the catalog given. What the source had noted only fills in for a chart without any.
+  const storedOk=!r.manual&&!r.corrected&&constant===null;
   const storedRating=storedOk&&r.rating!=null&&r.rating!==''?Number(r.rating):NaN,storedOp=storedOk&&r.over_power!=null&&r.over_power!==''?Number(r.over_power):NaN;
-  const rtVal=Number.isFinite(storedRating)?storedRating:(constant!==null&&typeof rating==='function'?rating(constant,r.score):null);
+  const rtVal=Number.isFinite(storedRating)?storedRating:(constant!==null&&typeof rating==='function'?rating(constant,r.score,meta.version||constantVersion):null);
   const opVal=Number.isFinite(storedOp)?storedOp:(constant!==null&&typeof power==='function'?power(constant,r.score,r.full_combo):null);
   const maxOp=constant!==null&&typeof chartMaxOp==='function'?chartMaxOp(constant):null;
   const opPct=opVal!==null&&Number.isFinite(maxOp)&&maxOp>0?Number((opVal/maxOp*100).toFixed(2)):null;
@@ -244,8 +245,10 @@ function downloadExportDataset(dataset,format,toastMessage=''){
  toast(toastMessage||`已导出 ${dataset.scores.length} 条成绩（${fmt.toUpperCase()}）`);
  return {dataset,filename};
 }
-function triggerSourceFileDownload(payload,meta,format){
- const dataset=buildSourceExportDataset(payload,collectExportCatalogs(),meta);
+// A source goes by its own region and constants, whatever the home page shows.
+async function triggerSourceFileDownload(payload,meta,format){
+ const own=cloudSources.find(s=>s.id===meta.sourceId),{libraryRegion:region,constantVersion:version}=own?sourceScope(own,payload):{libraryRegion,constantVersion};
+ const dataset=buildSourceExportDataset(payload,[await fetchQueryCatalog(region,version),...collectExportCatalogs()],{...meta,region,version});
  return downloadExportDataset(dataset,format);
 }
 async function runMergedCloudExport(format,triggerBtn){
@@ -322,8 +325,8 @@ async function runCloudSourceExport(sid,format,triggerBtn){
   const payload=isCurrent?current:await api('/api/sources/'+encodeURIComponent(sid));
   const provider=metaRec?.provider||payload?.provider||payload?.meta?.importFormat||'source';
   const label=metaRec?(typeof sourceProviderLabel==='function'?sourceProviderLabel(metaRec):metaRec.provider):(payload?.meta?.provider||provider);
-  const meta={provider,label,friendCode:metaRec?.friend_code||payload?.player?.friend_code||'',playerName:payload?.player?.name||metaRec?.displayName||metaRec?.player?.name||''};
-  triggerSourceFileDownload(payload,meta,format);
+  const meta={sourceId:metaRec?.id,provider,label,friendCode:metaRec?.friend_code||payload?.player?.friend_code||'',playerName:payload?.player?.name||metaRec?.displayName||metaRec?.player?.name||''};
+  await triggerSourceFileDownload(payload,meta,format);
   if(menu)menu.open=false;
  }catch(err){
   toast('导出失败：'+(err?.message||'请重试'));

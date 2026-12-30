@@ -393,14 +393,14 @@ function yearOf(list){
  return {points:list.filter(p=>p.rating>0).map(p=>({time:p.time,value:cutRating(p.rating)})).reverse(),since:Math.max(FIRST_DAY,list.at(-1).time),
   op:year.reduce((n,p)=>p.prev?n+p.op-p.prev.op:n,0),gains:new Map([...charts].flatMap(([k,[from,to]])=>from>0&&to>from?[[k,to-from]]:[]))};
 }
-// With an imported history the report shows what 成长记录 does, for the home page and for the range of 年度之最.
+// Where 成长记录 works a line out, because of several sources or an imported history, the report shows the same, for the home page and for the range of 年度之最.
 async function readLines(saved,chosen,alive){
  await window.ensureChunk198('insights198');
  const Combined=window.DeepChuniGrowthCombined,own=Combined.home();if(!own)return;
  const {points=[],history={}}=await ask('/api/sources/'+encodeURIComponent(own.ids[0])+'/growth?kind=snapshots&limit=200&digest=1&changes=1');
  const list=chosen.map(s=>s.source),ids=list.map(s=>s.id),bound=ids.filter(id=>id!=='manual');
  const range={...own,id:'range',list,enabled:ids,ids:bound,mode:'best'},same=own.enabled.join()===ids.join()&&(own.mode==='best'||ids.length<2);
- const work=async plan=>{const found=bound.length&&Combined.dated(plan,history)?await Combined.build(points,plan,alive,history):null;return found?.length?yearOf(found):null;};
+ const work=async plan=>{const found=bound.length&&(plan.list.length>1||Combined.dated(plan,history))?await Combined.build(points,plan,alive,history):null;return found?.length?yearOf(found):null;};
  const line=await work(own),best=same?line:await work(range);
  if(alive())Object.assign(saved,{line,best});
 }

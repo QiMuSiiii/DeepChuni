@@ -42,6 +42,17 @@ function personalPrefs(fallbackId=current?.sourceId){
  const ids=cloudSources.map(s=>s.id),first=[prefs.viewSource,fallbackId,...ids].find(id=>ids.includes(id)),order=[...new Set([first,...ids,'manual'])].filter(Boolean);
  return {...prefs,personalSource:{mode:'best',sourceId:first,sourceIds:order,plan:{mode:'best',order,enabled:order}}};
 }
+// Those choices, and the constants noted in this browser only, go to the account once, so that the bot and other devices follow.
+async function keepLocalChoices(){
+ const owner=siteUser?.id;if(!owner||!cloudSources.length)return;
+ for(const s of cloudSources)if(!s.libraryRegion&&!s.constantVersion){
+  const noted=readLocalSourceCatalogPref('cloud-'+s.id);if(!noted)continue;
+  try{await api('/api/sources/'+encodeURIComponent(s.id)+'/preferences',{method:'PATCH',body:JSON.stringify(noted)});Object.assign(s,noted);}catch{return;}
+  if(siteUser?.id!==owner)return;
+ }
+ const {personalSource}=personalPrefs();
+ if(personalSource&&!siteUser.preferences?.personalSource&&!siteUser.preferences?.serverView)await saveServerView(serverState());
+}
 const personalChoice=view=>personalSourceChoice(personalPrefs(),cloudSources,current?.sourceId,view);
 // The catalogue and constants of a source: those of its server, which the page has when it shows that server.
 function sourceScope(source,account=null,sources=cloudSources){

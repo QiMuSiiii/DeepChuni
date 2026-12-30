@@ -2701,8 +2701,8 @@ async function handleShowcaseAndRivals199(request,env,u){
   if(!env.DB||!SHOWCASE_HANDLE_RE199.test(handle))return notFoundHtml();
   const sc=await env.DB.prepare('SELECT s.user_id,s.handle,s.showcase_enabled,s.rival_enabled,s.bio,s.pinned_json,s.updated_at,u.username,u.display_name FROM user_showcase199 s JOIN users u ON u.id=s.user_id WHERE s.handle=?').bind(handle).first().catch(()=>null);
   if(!sc||Number(sc.showcase_enabled)!==1)return notFoundHtml();
-  const player=await qq199LoadPlayerByUserId(env,sc.user_id).catch(()=>null);
-  const region='cn',version=24527;
+  const player=await homeProfile(env,sc.user_id).catch(()=>null);
+  const region=player?.site.base||'cn',version=qqSiteVersion(player?.site,region);
   const catalog=await queryCatalogFor(region,version,env);
   const charts=qq132Charts(catalog.songs||[]);
   const scope=ratingScope(region,version);
@@ -2818,11 +2818,11 @@ footer a.cta{display:inline-flex;padding:9px 16px;border-radius:999px;background
     ${Number(sc.rival_enabled)===1?`<span class="tag rival">⚔️ 开放劲敌 1v1 对比 · ${escHtml199(handle)}</span>`:''}
    </div>
    <h1>${escHtml199(playerName)}</h1>
-   <div class="handle">@${escHtml199(handle)} · 国服中二节奏 2027 视图</div>
+   <div class="handle">@${escHtml199(handle)} · ${escHtml199(qqScopeName(region,version))}</div>
    ${bio?`<p class="bio">${escHtml199(bio)}</p>`:''}
   </div>
   <div class="kpis">
-   <div class="kpi"><small>国服 Rating</small><strong>${rtStr}</strong><em>B30+N20</em></div>
+   <div class="kpi"><small>${escHtml199(parseLibraryRegion164(region).label)} Rating</small><strong>${rtStr}</strong><em>${version<23000?'B30':'B30+N20'}</em></div>
    <div class="kpi"><small>玩家 OP</small><strong>${opStr}</strong><em>${pctStr}%</em></div>
    <div class="kpi"><small>已游玩谱面</small><strong>${metrics.playedCount}</strong><em>公开只读</em></div>
   </div>
@@ -2836,7 +2836,7 @@ footer a.cta{display:inline-flex;padding:9px 16px;border-radius:999px;background
    <h2 id="top10Heading199"><span>B50 高光 Top 10</span><span class="handle">按单曲 Rating 降序</span></h2>
    <div class="table-wrap">
     <table>
-     <caption>${escHtml199(playerName)} 当前国服 B30+N20 最高 10 首代表谱面</caption>
+     <caption>${escHtml199(playerName)} 最高的 10 首代表谱面</caption>
      <thead><tr><th scope="col" class="num">#</th><th scope="col">曲目</th><th scope="col">难度</th><th scope="col" class="num">定数</th><th scope="col" class="num">最高分</th><th scope="col" class="num">评级</th><th scope="col" class="num">Rating</th></tr></thead>
      <tbody>${tableRows}</tbody>
     </table>
@@ -2981,13 +2981,13 @@ footer a.cta{display:inline-flex;padding:9px 16px;border-radius:999px;background
   const rvSc=await env.DB.prepare('SELECT handle,rival_enabled,showcase_enabled FROM user_showcase199 WHERE user_id=?').bind(rivalUserId).first();
   if(Number(rvSc?.rival_enabled)!==1)throw new AppError('对方已不允许别人把 TA 加为劲敌',403);
   const [mePlayer,rvPlayer]=await Promise.all([
-   qq199LoadPlayerByUserId(env,user.id),
-   qq199LoadPlayerByUserId(env,rivalUserId)
+   homeProfile(env,user.id),
+   homeProfile(env,rivalUserId)
   ]);
   if(!mePlayer)throw new AppError('你尚未同步可用成绩，请先同步后再对比');
   if(!rvPlayer)throw new AppError('对方尚未同步可用成绩');
-  const region=u.searchParams.get('region')==='jp'?'jp':'cn';
-  const version=Number(u.searchParams.get('version'))||defaultConstantVersion(region);
+  const asked=u.searchParams.get('region'),region=['cn','jp','intl'].includes(asked)?asked:mePlayer.site.base;
+  const version=normalizeSavedConstantVersion(u.searchParams.get('version'))||qqSiteVersion(mePlayer.site,region);
   const filterLevel=String(u.searchParams.get('level')||'').trim();
   const rawDiff=u.searchParams.get('diff');
   const filterDiff=rawDiff!==null&&rawDiff!==''&&/^[0-4]$/.test(rawDiff)?Number(rawDiff):null;
@@ -3025,7 +3025,7 @@ footer a.cta{display:inline-flex;padding:9px 16px;border-radius:999px;background
   const pairs=allPairs.sort((a,b)=>Math.max(b.myScore,b.rivalScore)-Math.max(a.myScore,a.rivalScore)||(b.constant||0)-(a.constant||0)).slice(0,300);
   const total=wins+ties+losses;
   return json({
-   scope:{region,version,label:region==='jp'?'日服 MATE':'国服 2027',level:filterLevel||'',diff:filterDiff},
+   scope:{region,version,label:qqScopeName(region,version),level:filterLevel||'',diff:filterDiff},
    me:{name:String(mePlayer.data?.player?.name||user.display_name||user.username||'我').slice(0,28),rating:Number(fixed(myMet.rating,2)),op:Number(qq199OpFmt(myMet.op,2)),opPct:Number(qq199OpFmt(myMet.opPct,2)),playedCount:myMet.playedCount},
    rival:{userId:rivalUserId,alias:rel.alias||'',handle:rvSc?.handle||'',showcaseEnabled:Boolean(rvSc?.showcase_enabled),name:String(rvPlayer.data?.player?.name||'对手').slice(0,28),rating:Number(fixed(rvMet.rating,2)),op:Number(qq199OpFmt(rvMet.op,2)),opPct:Number(qq199OpFmt(rvMet.opPct,2)),playedCount:rvMet.playedCount},
    summary:{total,wins,ties,losses,avgDelta:total?Math.round(deltaSum/total):0},

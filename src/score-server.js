@@ -291,7 +291,8 @@ async function reconcileTodosAfterSync(user,scores,env){
  try{
   const pending=(await env.DB.prepare("SELECT id,song_id,difficulty,target_type,target_value,note FROM user_todos WHERE user_id=? AND status='pending'").bind(user.id).all()).results||[];
   if(!pending.length)return [];
-  const map=new Map(scores.map(r=>[r.id+':'+r.level_index,r])),now=Date.now(),completed=[];
+  // Done by what the home page shows, not by a source that takes no part in it.
+  const shown=(await homeProfile(env,user.id))?.data.scores||scores,map=new Map(shown.map(r=>[r.id+':'+r.level_index,r])),now=Date.now(),completed=[];
   for(const todo of pending){
    const r=map.get(todo.song_id+':'+todo.difficulty);
    if(!todoTargetMet(todo,r))continue;

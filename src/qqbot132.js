@@ -993,8 +993,7 @@ async function qq132Binding(env,event,{name,input}){
   (event.group?'群聊个人查分结果对群成员可见。':'');
 }
 async function qqSyncMetrics(env,result,source){
- const region=String(result?.jsonCatalog||result?.meta?.jsonCatalog||(source.sourceTag==='jp'?'jp':'cn')).toLowerCase();
- const version=qqSiteVersion(source.site,parseLibraryRegion164(region).base);
+ const {region,base}=source.site,version=qqSiteVersion(source.site,base);
  const catalog=await queryCatalogFor(region,version,env);
  const charts=qq132Charts(catalog.songs||[],region.endsWith('_all'));
  const scope=ratingScope(region,version);
@@ -1900,6 +1899,7 @@ async function qq157ListUserSources(db,userId,activeSourceId=null,withPayload=fa
    playerName,
    scoreCount,
    data:pay,
+   jsonCatalog:(meta||pay)?.jsonCatalog||(meta||pay)?.meta?.jsonCatalog||null,
    server:sourceServer({...r,jsonCatalog:(meta||pay)?.jsonCatalog||(meta||pay)?.meta?.jsonCatalog}),
    gameVersion:gameVersionOfRow(r,meta||pay),
    pref
@@ -1909,12 +1909,11 @@ async function qq157ListUserSources(db,userId,activeSourceId=null,withPayload=fa
  return list;
 }
 // The region and constants the website shows for a source: what the player chose there, or what the private server runs.
-// `fixed` is false while the region is only a guess from where the source comes from.
 function qqSiteCatalog(source,sources){
- const {libraryRegion}=defaultCatalogForSourceProvider(source.provider,{jsonCatalog:source.server==='cn'||source.server==='intl'?source.server:'jp'},false,source.server);
- const saved=normalizeSavedLibraryRegion(source.pref?.libraryRegion),base=parseLibraryRegion164(saved||libraryRegion).base;
- return {base,fixed:Boolean(saved)||base==='jp'&&['rinnet','munet','shironet'].includes(source.server),version:normalizeSavedConstantVersion(source.pref?.constantVersion)||base==='jp'&&privateServerVersion(source,sources)||null};
+ const region=normalizeSavedLibraryRegion(source.pref?.libraryRegion)||defaultCatalogForSourceProvider(source.provider,{jsonCatalog:source.jsonCatalog},false,source.server).libraryRegion,base=parseLibraryRegion164(region).base;
+ return {region,base,version:normalizeSavedConstantVersion(source.pref?.constantVersion)||base==='jp'&&privateServerVersion(source,sources)||null};
 }
+const qqScopeName=(region,version)=>{const {base,label}=parseLibraryRegion164(region);return label+' · '+(QQ132_VERSION_DISPLAY151[version]||(base==='cn'?'中二节奏2027':base==='intl'?'MATE':'MATE PLUS'));};
 const qqSiteVersion=(site,base)=>site?.base===base&&site.version||defaultConstantVersion(base);
 // A server by its name. These come before the names of sources.
 const QQ_SERVER_WORDS={国服:'cn',国际服:'intl',国际:'intl',日服:'jp',rinnet:'rinnet',munet:'munet',shironet:'shironet',综合:'all'};
@@ -1925,6 +1924,17 @@ async function qqSourceChoice(env,userId,prefs,sources,activeSourceId,view){
  const choice=personalSourceChoice(prefs,sources,activeSourceId,view),manual=choice.sourceIds.includes('manual')?manualScoresOf(choice,await manualScoresFor({id:userId},env)):[];
  const sourceIds=manual.length?choice.sourceIds:choice.sourceIds.filter(id=>id!=='manual'),alone=sourceIds.length===1&&sourceIds[0]!=='manual';
  return {...choice,mode:alone||!sourceIds.length?'single':choice.mode,sourceIds:alone?[]:sourceIds,manualScores:manual};
+}
+// The profile as the home page puts it together, for everything that shows it elsewhere. Its first source gives the name,
+// the region and the constants (`site`). Null without a source.
+async function homeProfile(env,userId){
+ if(!env?.DB||!userId)return null;
+ const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,userId),sources=await qq157ListUserSources(env.DB,userId,activeSourceId,true);
+ if(!sources.length)return null;
+ const choice=await qqSourceChoice(env,userId,prefs,sources,activeSourceId),primary=sources.find(s=>s.id===choice.sourceId)||sources[0];
+ const parts=(choice.sourceIds.length?choice.sourceIds:[primary.id]).map(id=>id==='manual'?{id,data:{scores:choice.manualScores}}:sources.find(s=>s.id===id)).filter(Boolean).map(s=>({sourceId:s.id,scores:s.data?.scores||[]}));
+ const scores=parts.length>1?qq157MergeScores(parts[0],parts.slice(1),choice.mode==='primary_fill'?'ordered_fill':'best'):parts[0].scores;
+ return {...primary,userId,userPrefs:prefs,choice,lbPref:leaderboardPreferences(prefs),data:{...primary.data,scores},overridesApplied:true};
 }
 async function qqSwitchServer(env,userId,{prefs,sources,activeSourceId,view}){
  const state=serverViewState(prefs,sources,activeSourceId),saved=personalSourceChoice(prefs,sources,activeSourceId),name=qqServerName(view,sources);
@@ -2136,23 +2146,6 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
   },
   mergeSig
  });
- const metaCatalogOf=src=>{
-  if(src.data?.jsonCatalog||src.data?.meta?.jsonCatalog)return src.data.jsonCatalog||src.data.meta?.jsonCatalog;
-  if(src.summary_meta){
-   try{
-    const sm=typeof src.summary_meta==='string'?JSON.parse(src.summary_meta):src.summary_meta;
-    return sm?.jsonCatalog||sm?.meta?.jsonCatalog||null;
-   }catch{}
-  }
-  return null;
- };
- const isCnArcadeSrc=src=>{
-  if(!['lxns','fish','direct'].includes(src?.provider))return false;
-  if((src.sourceTag||src.source_tag||'cn_arcade')!=='cn_arcade')return false;
-  const cat=metaCatalogOf(src);
-  return !['jp','jp_all','intl','intl_all'].includes(cat);
- };
- const sourceDetectPart=src=>`${src.id}:${src.synced_at||0}:${src.pref?._scoreRevision||0}`+(src.provider==='manual'?':'+src.data.scores.map(r=>r.id).join('.'):'');
  // The same ordered IDs drive text, image payloads and their cache keys.
  const orderedIds=eff.mode==='single'?[primary.id]:
   eff.sourceIds.length?eff.sourceIds:[primary.id,...otherSources.map(s=>s.id)];
@@ -2164,20 +2157,16 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
  const serverNote=eff.view&&saved.tabs.length>1?qqServerName(eff.view,sources)+' · ':'';
  const entries=participants.map(s=>({sourceId:s.id,scores:s.data?.scores||[]}));
  const scores=metaOnly?undefined:qq157MergeScores(entries[0],entries.slice(1),strategy==='primary_fill'?'ordered_fill':strategy);
- const cats=participants.map(metaCatalogOf);
- const cat=['jp_all','jp','intl_all','intl'].find(c=>cats.includes(c))||metaCatalogOf(primary);
  const showSingleTag=isExplicitOverride||(saved.sourceId===primary.id&&sources.length>=2&&primary.id!==sources[0].id);
  return {
   ...primary,
-  data:{...(primary.data||{}),...(cat?{jsonCatalog:cat}:{}),...(scores?{scores}:{})},
+  data:{...(primary.data||{}),...(scores?{scores}:{})},
   userPrefs:prefs||{},overridesApplied:true,
   mergeStrategy:strategy,mergeSourceIds:strategy?participants.map(s=>s.id):null,
   // Which entered scores the picture counts.
   manualOf:manual.length?{view:eff.view,manual:eff.manual,tabs:eff.tabs}:null,
   sourceNote:strategy?serverNote+'合并'+participants.length+'源('+(strategy==='primary_fill'?'补全':'最优')+')':showSingleTag?primary.providerLabel:'',
-  _allCnArcade:participants.every(isCnArcadeSrc),
   _mergeSig:mergeSig,
-  _detectSourcesSig:participants.map(sourceDetectPart).join(','),
   _reqMemo:reqMemo
  };
 }
@@ -3249,32 +3238,18 @@ function qq199WeekKeyUTC8(nowMs=Date.now()){
 async function qq199GroupMemberKey(groupId,openid){
  return hash('gmem199:'+String(groupId||'')+':'+String(openid||''));
 }
-// `board`: for a ranking, which takes no score that was entered or corrected by hand.
-async function qq199LoadPlayerByUserId(env,userId,{board=false}={}){
- const scoresOf=s=>board?(s.data?.scores||[]).filter(r=>!r.entered):applyScoreOverrides(s.data?.scores||[],s.pref._scoreOverrides);
+// For a ranking, which follows qqBotSource and takes no score that was entered or corrected by hand.
+async function qq199LoadBoardPlayer(env,userId){
  if(!env?.DB||!userId)return null;
  const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,userId);
  const sources=await qq157ListUserSources(env.DB,userId,activeSourceId,true);
  if(!sources.length)return null;
- const saved=prefs?.qqBotSource&&typeof prefs.qqBotSource==='object'?prefs.qqBotSource:{};
- const defaultPrimaryId=sources.some(s=>s.id===saved.sourceId)?saved.sourceId:sources[0].id;
- const savedMode=['single','best','primary_fill'].includes(saved.mode)&&sources.length>=2?saved.mode:'single';
- const savedIds=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>sources.some(s=>s.id===id)):[];
- const primary=sources.find(s=>s.id===defaultPrimaryId)||sources[0];
- const primaryScores=scoresOf(primary);
- if(savedMode!=='single'&&sources.length>=2){
-  const targetSet=savedIds.length>=2?new Set(savedIds):null;
-  const secondaries=sources.filter(s=>s.id!==primary.id&&(!targetSet||targetSet.has(s.id)));
-  if(secondaries.length){
-   const mergedScores=qq157MergeScores(
-    {sourceId:primary.id,scores:primaryScores},
-    secondaries.map(s=>({sourceId:s.id,scores:scoresOf(s)})),
-    savedMode
-   );
-   return {...primary,userId,lbPref:leaderboardPreferences(prefs),data:{...primary.data,scores:mergedScores},overridesApplied:true};
-  }
- }
- return {...primary,userId,lbPref:leaderboardPreferences(prefs),data:{...primary.data,scores:primaryScores},overridesApplied:true};
+ const saved=prefs?.qqBotSource&&typeof prefs.qqBotSource==='object'?prefs.qqBotSource:{},scoresOf=s=>(s.data?.scores||[]).filter(r=>!r.entered);
+ const primary=sources.find(s=>s.id===saved.sourceId)||sources[0],mode=['best','primary_fill'].includes(saved.mode)?saved.mode:'single';
+ const ids=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>sources.some(s=>s.id===id)):[];
+ const others=mode==='single'?[]:sources.filter(s=>s.id!==primary.id&&(ids.length<2||ids.includes(s.id)));
+ const scores=others.length?qq157MergeScores({sourceId:primary.id,scores:scoresOf(primary)},others.map(s=>({sourceId:s.id,scores:scoresOf(s)})),mode):scoresOf(primary);
+ return {...primary,userId,lbPref:leaderboardPreferences(prefs),data:{...primary.data,scores},overridesApplied:true};
 }
 async function qq199TouchGroupMember(env,event){
  if(!event?.group||!event?.recipient||!event?.sender||!env?.DB)return;
@@ -3352,7 +3327,7 @@ async function qq199HandleGroupRank(env,event,input,byOp=false){
  for(const m of members){
   if(seenUsers.has(m.user_id))continue;
   seenUsers.add(m.user_id);
-  const player=await qq199LoadPlayerByUserId(env,m.user_id,{board:true}).catch(()=>null);
+  const player=await qq199LoadBoardPlayer(env,m.user_id).catch(()=>null);
   if(!player)continue;
   // Same privacy and data-quality rules as the site leaderboard: hidden players stay
   // out, anonymous players show no name, incomplete imports cannot rank.
@@ -3405,7 +3380,7 @@ async function qq199HandleGroupSong(env,event,input){
  for(const m of members){
   if(seenUsers.has(m.user_id))continue;
   seenUsers.add(m.user_id);
-  const player=await qq199LoadPlayerByUserId(env,m.user_id,{board:true}).catch(()=>null);
+  const player=await qq199LoadBoardPlayer(env,m.user_id).catch(()=>null);
   if(!player||player.lbPref?.mode==='off')continue;
   const hit=(player.data?.scores||[]).find(s=>chartKey(s)===targetKey&&Number.isInteger(s.score));
   if(!hit)continue;
@@ -3427,9 +3402,9 @@ async function qq199HandleGroupH2H(env,event,input){
  // Optional level filter like 14+ / 15 / 13+
  const lvMatch=rawClean.match(/(?:^|\s)((?:1[0-5]|[1-9])(?:\+)?)(?:\s|$)/);
  const filterLevel=lvMatch?lvMatch[1]:'';
- const targetQuery=rawClean.replace(/(?:^|\s)(?:1[0-5]|[1-9])(?:\+)?(?:\s|$)/g,' ').replace(/\b(?:cn|jp|国服|日服)\b/gi,'').trim();
- const region=/日服|\bjp\b/i.test(rawClean)?'jp':'cn';
- const version=defaultConstantVersion(region);
+ const targetQuery=rawClean.replace(/(?:^|\s)(?:1[0-5]|[1-9])(?:\+)?(?:\s|$)/g,' ').replace(/\b(?:cn|jp|intl)\b|国服|日服|国际服/gi,'').trim();
+ const region=/日服|\bjp\b/i.test(rawClean)?'jp':/国际服|\bintl\b/i.test(rawClean)?'intl':/国服|\bcn\b/i.test(rawClean)?'cn':mePlayer.site.base;
+ const version=qqSiteVersion(mePlayer.site,region);
 
  let rivalUserId=null,rivalName='';
  // 1. Resolve from @mention metadata
@@ -3459,7 +3434,7 @@ async function qq199HandleGroupH2H(env,event,input){
  }
  if(!rivalUserId)return '未找到要对比的群友。用法：踩头 @群友 [等级，如 14+] 或「踩头 群友昵称 14+」（对方需先绑定大肥鹅且未退群榜）。';
  if(String(rivalUserId)===String(mePlayer.user_id))return '不能和自己踩头哦～请 @ 一位其他群友！';
- const rivalPlayer=await qq199LoadPlayerByUserId(env,rivalUserId);
+ const rivalPlayer=await homeProfile(env,rivalUserId);
  if(!rivalPlayer)return '对方已绑定账号但尚未同步成绩。';
 
  const catalog=await queryCatalogFor(region,version,env);
@@ -3646,8 +3621,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   }
   if(parsed.ver.version===25000&&parsed.region==='intl')return 'MATE 版本称号目前仅开放日服进度，请使用「版本称号 mate 日服」。';
   const player=await qq132Player(env,event,parsed.sourceSpec,{metaOnly:true});
-  const sourceRegion=player?.data?.jsonCatalog||player?.data?.meta?.jsonCatalog;
-  let targetRegion=parsed.region||parseLibraryRegion164(sourceRegion).base;
+  let targetRegion=parsed.region||player?.site?.base||'cn';
   if(parsed.ver.version===25000&&!parsed.region)targetRegion='jp';
   if(parsed.ver.version>=24000&&targetRegion==='cn'){
    if(parsed.region==='cn')return `国服版本称号进度目前仅开放至 VERSE；查询 ${parsed.ver.label} 称号进度请改为日服（例如「版本称号 ${parsed.ver.label.toLowerCase()} 日服」）。`;
@@ -3729,76 +3703,11 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  const personal=['op','category','scores','fitted_scores','score','b50','mixed_b50','fitted_b50','old30','combo'].includes(name);
  const personalImageOnly=personal&&name!=='score';
  let player=personal?await qq132Player(env,event,options.sourceSpec,{metaOnly:personalImageOnly}):null;
- let sourceRegion=player?.data?.jsonCatalog||player?.data?.meta?.jsonCatalog;
- // v209 + v256: Strictly prevent CN arcade players (lxns/fish/direct, including merged CN arcade sources)
- // from drifting to JP OR re-reading megabyte s.payload on personal image cache hits!
- // For untagged JSON/CSV or mixed merged sources, memoize detectedJp189 with full invalidation dimensions:
- // primaryId, mergeStrategy, exact participating sources (id + synced_at + _scoreRevision), catalogRev, fittedRev & scheduleEpoch.
- let detectedJp189=false;
- const isPureCnArcade209=Boolean(
-  player&&(
-   player._allCnArcade===true||
-   (['lxns','fish','direct'].includes(player.provider)&&(player.sourceTag||player.source_tag||'cn_arcade')==='cn_arcade'&&!player.mergeStrategy)
-  )
- );
- const jpDetectCache256=(globalThis.__qq256DetectedJpCache=globalThis.__qq256DetectedJpCache||new Map());
- const catRev256=(typeof r2CatalogCacheRev223==='function'?r2CatalogCacheRev223():'')||(typeof BUILD_INFO==='object'?BUILD_INFO?.catalogDataHashes?.['catalog-24000']:'')||'';
- const fitRev256=(typeof fittedConstantsRevToken188==='function'?fittedConstantsRevToken188():'')||(typeof BUILD_INFO==='object'?BUILD_INFO?.fittedRevision||'static':'static');
- const epoch256=releaseEpoch('cn');
- const jpDetectKey256=player
-  ?[
-   player.id,
-   player.mergeStrategy||'single',
-   player._detectSourcesSig||`${player.id}:${player.synced_at||0}:${player.pref?._scoreRevision||0}`,
-   catRev256,
-   fitRev256,
-   epoch256
-  ].join('|')
-  :'';
- // What the player chose on the website comes before what the scores look like, and a command before both.
- const site=player?.site,siteRegion=site?.fixed?site.base:null;
- const needsJpDetect256=Boolean(!options.region&&!siteRegion&&!isPureCnArcade209&&!['jp','jp_all','intl','intl_all','cn_all'].includes(sourceRegion)&&player);
- if(needsJpDetect256&&jpDetectKey256&&jpDetectCache256.has(jpDetectKey256)){
-  detectedJp189=Boolean(jpDetectCache256.get(jpDetectKey256));
- }else{
-  if(personalImageOnly&&needsJpDetect256&&!Array.isArray(player.data?.scores)){
-   // Rare fallback: untagged JSON/CSV or mixed merged source needs scores once per key for JP auto-detection
-   player=await qq132Player(env,event,options.sourceSpec,{metaOnly:false});
-   sourceRegion=player?.data?.jsonCatalog||player?.data?.meta?.jsonCatalog;
-  }
-  if(needsJpDetect256&&!['jp','jp_all','intl','intl_all','cn_all'].includes(sourceRegion)&&Array.isArray(player.data?.scores)&&player.data.scores.length){
-   if(!globalThis.__qqCnSongIds189){
-    globalThis.__qqCnSongIds189=new Set((CATALOG?.songs||[]).map(s=>Number(s.id)));
-   }
-   if(!globalThis.__qqDelSongIds206){
-    globalThis.__qqDelSongIds206=new Set((DELETED_SONGS_JP?.songs||[]).map(s=>Number(s.id)));
-   }
-   if(!globalThis.__qqCnDelSongIds209){
-    globalThis.__qqCnDelSongIds209=new Set((typeof REGION_AVAILABILITY164==='object'&&Array.isArray(REGION_AVAILABILITY164?.cnDeletedIds)?REGION_AVAILABILITY164.cnDeletedIds:[]).map(Number));
-   }
-   const cnSet=globalThis.__qqCnSongIds189,delSet206=globalThis.__qqDelSongIds206,cnDelSet209=globalThis.__qqCnDelSongIds209;
-   const fitData344=typeof fittedConstantsData188==='function'?fittedConstantsData188():null;
-   const jacketFiles344=typeof JACKET_INDEX==='object'&&JACKET_INDEX?.files?JACKET_INDEX.files:null;
-   const jpHits=player.data.scores.filter(r=>{
-    if(!r||!(r.level_index>=0&&r.level_index<5&&r.id>0&&r.id<8000))return false;
-    const sid=Number(r.id);
-    if(cnSet.has(sid)||delSet206.has(sid)||cnDelSet209.has(sid))return false;
-    const key=sid+':'+r.level_index;
-    const regMask=fitData344?.regions?.[key];
-    if(Number.isInteger(regMask))return Boolean((regMask&2)&&!(regMask&1));
-    if(jacketFiles344&&Object.hasOwn(jacketFiles344,String(sid)))return true;
-    return Boolean(typeof fittedConstantEntry188==='function'&&fittedConstantEntry188(sid,r.level_index));
-   }).length;
-   if(jpHits>=3)detectedJp189=true;
-   if(jpDetectKey256){
-    if(jpDetectCache256.size>=1024){const oldest=jpDetectCache256.keys().next().value;if(oldest!==undefined)jpDetectCache256.delete(oldest);}
-    jpDetectCache256.set(jpDetectKey256,detectedJp189);
-   }
-  }
- }
+ // What the player chose on the website, and a command before it.
+ const site=player?.site;
  const explicitCnVer209=!options.region&&(options.version===24527||options.version===23026);
  const explicitMate189=isFittedCmd&&!options.region&&(options.version===25000||options.version===25500);
- const rawRegion=options.region||(explicitCnVer209?'cn':explicitMate189?'jp':siteRegion?siteRegion:['jp','jp_all','intl','intl_all','cn_all'].includes(sourceRegion)?sourceRegion:detectedJp189?'jp':'cn');
+ const rawRegion=options.region||(explicitCnVer209?'cn':explicitMate189?'jp':site?.region||'cn');
  const rawRegParsed=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(rawRegion):{base:rawRegion==='cn'||rawRegion==='cn_all'?'cn':'jp',includeDeleted:rawRegion.endsWith('_all'),label:rawRegion==='cn'?'国服':'日服'};
  const userDefaultDel313=personal&&qq313ResolveUserIncludeDeleted(player?.userPrefs);
  const finalIncludeDel313=options.excludeDeleted?false:(options.includeDeleted||rawRegParsed.includeDeleted||userDefaultDel313);
@@ -3808,7 +3717,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  const comboIsFitted209=name==='combo'&&/(?:拟合定数|拟合|nhb|fit)/i.test(comboBody209),fitted=isFittedCmd||comboIsFitted209||name==='fitted_scores'||Boolean(options.fittedMode);
  const version=options.version||(fitted&&regParsed.base!=='cn'?defaultConstantVersion(regParsed.base):qqSiteVersion(site,regParsed.base));
  const regDisplay=regParsed.label;
- const scope=regDisplay+' · '+(options.versionName||QQ132_VERSION_DISPLAY151[version]||(regParsed.base==='cn'?'中二节奏2027':regParsed.base==='intl'?'MATE':'MATE PLUS'))+(player?.sourceNote?' · '+player.sourceNote:'');
+ const scope=(options.versionName?regDisplay+' · '+options.versionName:qqScopeName(region,version))+(player?.sourceNote?' · '+player.sourceNote:'');
  const arg=positional.join(' '),level=positional[0]||'';
  const diffTag=qq153DiffTag(difficulties);
  const imageSpec={
