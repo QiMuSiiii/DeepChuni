@@ -3502,61 +3502,6 @@ row.insertAdjacentHTML('beforeend',`<span class="provenance-badge105 ${p.lampFro
 });
 };
 }
-// 11. Inject quick tools, sourceTag & sample withdrawal controls in #sourceHub79 inside Account Center + wire render()
-if(typeof renderAccountCenter==='function'){
-const renderAcctBase105=renderAccountCenter;
-renderAccountCenter=function(){
-renderAcctBase105();
-const body=$('#siteAccountBody');
-if(body&&!$('#accountToolsRow106')){
-const toolsHost=body.querySelector('.account-head-actions93');
-(toolsHost||body).insertAdjacentHTML(toolsHost?'afterbegin':'beforeend','<div id="accountToolsRow106"><button type="button" class="btn small" id="accountAvatarLibraryBtn106">角色收藏</button><button type="button" class="btn small" id="accountAppearanceBtn106">外观设置</button><button type="button" class="btn small" id="accountPrivacyBtn">隐私设置</button></div>');
-$('#accountPrivacyBtn').onclick=()=>window.openPrivacySettings();
-$('#accountAvatarLibraryBtn106').onclick=()=>{if(typeof openAvatarLibrary==='function')openAvatarLibrary();};
-$('#accountAppearanceBtn106').onclick=()=>{$('#appearanceBtn')?.click();};
-}
-const hub=$('#sourceHub79');if(!hub||!siteUser)return;
-const activeId=(typeof session79!=='undefined'&&session79?.activeSourceId)||current?.sourceId||quickSyncSourceId||cloudSources[0]?.id;
-hub.querySelectorAll('.source79-card').forEach(card=>{
-const sid=card.dataset.sourceId;
-const s=cloudSources.find(x=>String(x.id)===String(sid));
-if(!sid||!s||card.querySelector('.source105-sample-flag'))return;
-const tag=s.sourceTag||'cn_arcade';
-const eligible=s.sampleEligible!==false&&!['csv','manual'].includes(s.provider)&&s.mode!=='csv'&&s.mode!=='manual';
-const optedOut=Boolean(s.sampleOptedOut);
-const isActive=String(sid)===String(activeId);
-let flagCls='is-off',flagText='不计入站内统计';
-if(eligible){
-if(optedOut){
-flagText='已退出站内统计';
-}else if(isActive){
-flagCls='is-ok';
-flagText='已纳入站内统计';
-}else{
-flagText='使用后计入站内统计';
-}
-}
-card.querySelector('.source79-meta226').insertAdjacentHTML('beforeend',` · <span class="source105-sample-flag ${flagCls}">${flagText}</span>`);
-if(!['json','csv'].includes(s.provider))return;
-const row=document.createElement('div');
-row.className='source105-tag-row';
-row.innerHTML=`<label>QQ 切源标签 <select data-source-tag105="${esc(sid)}"><option value="cn_arcade" ${tag==='cn_arcade'?'selected':''}>国服街机</option><option value="hand" ${tag==='hand'?'selected':''}>手台</option><option value="other" ${tag==='other'?'selected':''}>其他</option></select></label>`;
-const acts=card.querySelector('.source79-actions');
-if(acts)acts.before(row);else card.append(row);
-const tagSelect=row.querySelector('select');
-if(tagSelect)tagSelect.onchange=async e=>{
-const nextTag=e.target.value;e.target.disabled=true;
-try{
-const res=await api('/api/sources/'+encodeURIComponent(sid)+'/tag',{method:'PATCH',body:JSON.stringify({sourceTag:nextTag})});
-s.sourceTag=nextTag;s.sampleEligible=Boolean(res.sampleEligible);
-if(window.idbCache105)window.idbCache105.invalidateSource(sid);
-await refreshSession();renderAccountCenter();if(typeof updateCommunitySourceStatus==='function')updateCommunitySourceStatus();if(typeof setRows==='function')setRows();if(typeof render==='function')render();
-toast('已更新数据源归属标签');
-}catch(err){toast('修改失败：'+err.message);renderAccountCenter();}
-};
-});
-};
-}
 if(typeof renderLocalCommunityPage==='function'){
 const renderLocalBase105=renderLocalCommunityPage;
 renderLocalCommunityPage=function(){

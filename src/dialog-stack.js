@@ -140,7 +140,7 @@ const DialogStack = (() => {
    if (peel && peel()) { e.preventDefault(); e.stopImmediatePropagation(); return; }
    const pop = dlg.querySelector?.('.export-multi-pop316.is-open-fallback316');
    if (pop) { pop.classList.remove('is-open-fallback316'); e.preventDefault(); e.stopImmediatePropagation(); return; }
-   const det = dlg.querySelector?.('details[open][data-esc-peel], #adviceOptions93[open], .direct-local-fold226[open], .account-danger-card127[open]');
+   const det = dlg.querySelector?.('details[open][data-esc-peel], #adviceOptions93[open], .direct-local-fold226[open]');
    if (det) { det.open = false; e.preventDefault(); e.stopImmediatePropagation(); return; }
    dlg.addEventListener('cancel', ev => {
     if (!ev.defaultPrevented) { ev.preventDefault(); close(dlg); }

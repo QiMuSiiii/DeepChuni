@@ -1771,9 +1771,6 @@ const QQ157_CHAIN_RANK=Object.fromEntries(FULL_CHAIN_ORDER.map(v=>[v,chainRank(v
 function qq157ProviderLabel(provider){
  return provider==='lxns'?'落雪':provider==='fish'?'水鱼':provider==='direct'?'直连':provider==='rinnet'?'RinNET':provider==='shironet'?'ShiroNet':provider==='munet'?'MuNET':provider==='json'?'JSON':provider==='csv'?'CSV':'数据源';
 }
-function qq157TagLabel(tag){
- return tag==='hand'?'手台':tag==='other'?'其他':'国服街机';
-}
 function qq157MergeScores(primaryEntry,secondaryEntries=[],strategy='best'){
  const primaryList=Array.isArray(primaryEntry)?primaryEntry:(primaryEntry?.scores||[]);
  if(!Array.isArray(secondaryEntries)||!secondaryEntries.length)return primaryList.map(r=>({...r}));
@@ -1894,7 +1891,6 @@ async function qq157ListUserSources(db,userId,activeSourceId=null,withPayload=fa
   return {
    ...r,
    providerLabel:qq157ProviderLabel(r.provider),
-   tagLabel:qq157TagLabel(sourceTag),
    sourceTag,
    playerName,
    scoreCount,
@@ -2062,7 +2058,7 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
    if(s.id===curPrimaryId)marks.push(curMode==='single'?'当前':'主源');
    if(mergedActiveSet.has(s.id)&&s.id!==curPrimaryId)marks.push('合并');
    const dt=s.synced_at?new Date(Number(s.synced_at)+8*3600000).toISOString().slice(0,10):'';
-   return `${i+1}. ${s.providerLabel} · ${s.playerName}（${s.tagLabel}${s.scoreCount!=null?' · '+s.scoreCount+'条':''}${dt?' · '+dt:''}）${marks.length?' ['+marks.join('/')+']':''}`;
+   return `${i+1}. ${s.providerLabel} · ${s.playerName}（${[s.server?qqServerName(s.server,sources):'未归到服务器',s.scoreCount!=null?s.scoreCount+'条':'',dt].filter(Boolean).join(' · ')}）${marks.length?' ['+marks.join('/')+']':''}`;
   });
   return [
    '我的数据源 · 共 '+sources.length+' 个',
