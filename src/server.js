@@ -3542,14 +3542,16 @@ self.addEventListener('fetch',e=>{
  if(path==='/api/account/visit'&&method==='POST'){const user=await session(request,env);await recordVisit97(user,env,false);return json({ok:true});}
  if(path==='/api/session'){
   const user=await session(request,env,false);
-  const [,sources,manualScores,lxnsIdRow,profileCard,qqLinks,vault]=await Promise.all([
+  const [,sources,manualScores,lxnsIdRow,profileCard,qqLinks,vault,fileTimes]=await Promise.all([
    recordVisit97(user,env,true),
    user?listSources(user,env,ctx):Promise.resolve([]),
    manualScoresFor(user,env),
    user?env.DB.prepare("SELECT 1 FROM identities WHERE provider='lxns' AND user_id=?").bind(user.id).first():Promise.resolve(null),
    user?readUserProfileCard236(user.id,env):Promise.resolve(null),
    user?qqLiveLinks(env,user.id,user.preferences).catch(()=>null):Promise.resolve(null),
-   user&&typeof getUserVaultSessionSummary==='function'?getUserVaultSessionSummary(env,user.id):Promise.resolve(null)
+   user&&typeof getUserVaultSessionSummary==='function'?getUserVaultSessionSummary(env,user.id):Promise.resolve(null),
+   // The table is only made with the first import.
+   user?playImportTimes(env,user.id).catch(()=>({})):{}
   ]);
   if(user)user.qq_bot={linked:!!qqLinks?.total,qqs:qqLinks?.qqs||[]};
   const quickSyncSourceId=sources.find(s=>s.quickSyncPriority)?.id||null;
@@ -3557,7 +3559,7 @@ self.addEventListener('fetch',e=>{
   if(user)user.admin_access=isBoundAdmin222(user,env);
   const activityEconomy=typeof isActivityEconomyEnabled==='function'&&isActivityEconomyEnabled(env);
   const devEconomy=activityEconomy&&typeof getUserDevEconomy==='function'?await getUserDevEconomy(user?.id||null,env).catch(()=>null):null;
-  return json({user,sources,quickSyncSourceId,activeSourceId,manualScores,profileCard,activityEconomy,...(devEconomy?{devEconomy}:{}),...(vault?{vault}:{}),oauthReady:lxns79Ready(env),lxnsLoginReady:lxns79Ready(env),lxnsLookupReady:!!env.LXNS_DEVELOPER_TOKEN,lxnsLinked:!!lxnsIdRow,passwordLoginEnabled:user?user.password_login_enabled!==0:false,fishOAuthReady:fishOAuthReady(env),qqReady:!!(env.QQ_CLIENT_ID&&env.QQ_CLIENT_SECRET),qqVerifiedLogin:!!(user?.qq_verified)});
+  return json({user,sources,fileTimes,quickSyncSourceId,activeSourceId,manualScores,profileCard,activityEconomy,...(devEconomy?{devEconomy}:{}),...(vault?{vault}:{}),oauthReady:lxns79Ready(env),lxnsLoginReady:lxns79Ready(env),lxnsLookupReady:!!env.LXNS_DEVELOPER_TOKEN,lxnsLinked:!!lxnsIdRow,passwordLoginEnabled:user?user.password_login_enabled!==0:false,fishOAuthReady:fishOAuthReady(env),qqReady:!!(env.QQ_CLIENT_ID&&env.QQ_CLIENT_SECRET),qqVerifiedLogin:!!(user?.qq_verified)});
  }
  if(path==='/api/account/trophies'||path==='/api/account/characters'||path==='/api/account/collections'||path==='/api/account/cosmetics'){
   const user=await session(request,env);
