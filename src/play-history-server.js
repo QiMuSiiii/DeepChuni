@@ -578,7 +578,7 @@ async function resumeKeptPlaysOf(env,source,userId){
 // `undo`: for an archive that is older than these imports, what it held before the first of them.
 async function rebuildPlayImportSource(env,source,rows,remove,undo=null){
  const base=undo&&JSON.parse(await readFileImportUndo(undo)),payload=base||JSON.parse(source.payload),now=Date.now();
- let scores=base?.scores||[],characters=base?.characters,player=base?.player,recents=[],latest,previousCount=0;
+ let scores=base?.scores||[],characters=base?.characters,player=base?.player,recents=[],latest,previousCount=0,gameVersion=base?.meta?.gameVersion||0;
  for(const row of rows){
   latest=await readPlayImportDoc(env,row);
   previousCount=scores.length;
@@ -586,6 +586,7 @@ async function rebuildPlayImportSource(env,source,rows,remove,undo=null){
   player={...player,...latest.archive.player};
   characters=mergeOwnedCharacters137(characters,latest.archive.characters,player);
   if(latest.plays.t.length)recents=historyRecents(latest);
+  gameVersion=Math.max(gameVersion,latest.versions?.at(-1)[1]||0);
  }
  const {format,region}=latest.archive,provider=['json','chunilib-json'].includes(format)?'json':'csv';
  const readAt=new Date(now).toISOString();
@@ -593,7 +594,7 @@ async function rebuildPlayImportSource(env,source,rows,remove,undo=null){
   importFormat:format,jsonCatalog:region,version:region==='cn'?versionOf(env):defaultConstantVersion('jp'),
   readAt,importRevision:crypto.randomUUID(),importedCount:latest.archive.scores.length,previousCount,skipped:0,warnings:[],
   ...(player.net?.lastPlay?{playerUploadedAt:player.net.lastPlay}:{}),
-  ...(recents.length?{recentsStatus:'ready',recentsReadAt:readAt}:{})};
+  ...(recents.length?{recentsStatus:'ready',recentsReadAt:readAt}:{}),...(gameVersion?{gameVersion}:{})};
  Object.assign(payload,{player,scores,recents,characters:characters.length?characters:undefined,jsonCatalog:region,meta});
  const avatar=matchAvatarByCharacterId(payload);
  if(avatar)meta.characterAvatar={characterId:extractPlayerCharacterId(payload),matched:true,avatarId:avatar.id,avatarName:avatar.name};
