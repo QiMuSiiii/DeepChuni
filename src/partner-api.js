@@ -445,7 +445,7 @@ async function qq220PartnerEvent(request,env,ctx=null,initMs=0){
    const url=await qq220ImageUrl(env,image,ctx,{traceId});
    renderPerf.r2PutMs=Math.round(perfNow()-tR20);
    renderPerf.totalMs=Math.round((Number(initMs)||0)+(perfNow()-tReq0));
-   const {content}=qq149Caption(result.spec);
+   const {content}=qq149Caption(result.spec,result?._extra?.hint);
    const imgSeg={
     type:'image',
     url,

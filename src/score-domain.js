@@ -106,6 +106,20 @@ function manualScoresOf({view,tabs,manual},records){
  return [...best.values()];
 }
 
+// The region the scores of a source were made in. Empty when a file does not say.
+function sourceRegion(source){
+ const provider=source?.provider||source?.mode;
+ if(['lxns','fish'].includes(provider))return 'cn';
+ if(['rinnet','munet','shironet'].includes(provider))return 'jp';
+ const region=String(source?.jsonCatalog||source?.meta?.jsonCatalog||'').replace('_all','');
+ return ['cn','intl','jp'].includes(region)?region:provider==='direct'?'cn':'';
+}
+// Scores of charts that the catalogue shown does not have. Songs deleted there have a setting of their own.
+function scoresOutside(scores,catalog){
+ const held=new Set([...catalog.songs,...catalog.deletedSongs||[]].flatMap(s=>(s.difficulties||[]).map(d=>s.id+':'+d.difficulty)));
+ return scores.filter(r=>r.level_index>=0&&r.level_index<5&&Number.isFinite(r.score)&&!held.has(r.id+':'+r.level_index));
+}
+
 // What is stored for a view: the older fields say the same, for pages opened before and for the bot's own commands.
 function serverViewFields(prefs,sources,fallbackId,state){
  const choice=personalSourceChoice({...prefs,serverView:{...state,sig:personalSourceSig(prefs)}},sources,fallbackId);

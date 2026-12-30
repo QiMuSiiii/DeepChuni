@@ -164,6 +164,22 @@ function mountServerAsk(bar){
  note.querySelector('[data-keep]').onclick=e=>save(e,serverState(),'以后可以在「管理数据源」的「合并设置」里合并');
  bar.after(note);
 }
+// Scores the region shown does not have, for sources of another one. 综合 follows the region of its first source, which
+// belongs to that server, so it only says so.
+function mountHiddenScores(bar){
+ if(!siteUser||!current?.sourceId||queryBusy||queryCatalog?.meta?.queryKey!==libraryRegion+':'+constantVersion)return;
+ const {base,label}=parseLibraryRegion164(libraryRegion);if(constantVersion!==defaultConstantVersion(base))return;
+ const {merged,held}=window.scoreSources(),away=merged.map(s=>sourceRegion({provider:s.provider,jsonCatalog:(s.id===current.sourceId?current:held.get(String(s.id))?.data)?.jsonCatalog})).find(r=>r&&r!==base);
+ const n=away?scoresOutside(effectiveScores(),queryCatalog).length:0;if(!n)return;
+ const note=document.createElement('section'),name=parseLibraryRegion164(away).label;note.className='server-ask';note.dataset.hiddenScores=n;
+ note.innerHTML=`<p>有 ${n.toLocaleString()} 张谱面的成绩不在${esc(label.replace(/（.*/,''))}曲库，这里没有显示。</p>${personalChoice().view==='all'?'':`<div><button type="button" class="btn small">改用${name}曲库</button></div>`}`;
+ note.querySelector('button')?.addEventListener('click',()=>{
+  libraryRegion=composeLibraryRegion164(away,parseLibraryRegion164(libraryRegion).includeDeleted);
+  constantVersion=away==='jp'&&privateServerVersion(cloudSources.find(s=>s.id===current.sourceId),cloudSources)||defaultConstantVersion(away);
+  changeQueryCatalog();
+ });
+ bar.after(note);
+}
 // Views that are put together from more than one part have something to set.
 const settableViews=()=>personalChoice().tabs.filter(v=>{
  const {order,enabled}=personalChoice(v).plan;
