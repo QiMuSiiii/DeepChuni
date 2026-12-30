@@ -5762,52 +5762,18 @@
   }
 
   /* Merged multi-source best export bar in Account Center (#sourceHub79) */
-  #siteAccountBody :is(.source-merged-export-bar) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px 10px;
-    margin: 8px 0;
-    padding: 9px 12px;
-    border: 1px solid var(--card-line93, var(--ds-border-2, rgba(148, 163, 184, 0.34)));
-    border-radius: 12px;
-    background: var(--ds-l2-bg, #ffffff);
-  }
-
-  #siteAccountBody .source-merged-export-bar:has(.source-export-menu[open]) {
-    position: relative;
-    z-index: 40;
-    overflow: visible;
-  }
 
 
 
 
-  #siteAccountBody .source-merged-export-menu > .source-export-toggle {
-    min-height: 30px;
-    height: 30px;
-    padding: 0 11px;
-  }
 
-  #siteAccountBody .source-merged-export-menu .source-export-popover {
-    left: auto;
-    right: 0;
-    top: calc(100% + 4px);
-    bottom: auto;
-    min-width: 100%;
-  }
+
 
   #siteAccountBody .source-merged-export-menu[data-export-busy="1"] > .source-export-toggle {
     opacity: 0.72;
     cursor: wait;
   }
 
-  body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #siteAccountBody :is(.source-merged-export-bar),
-  html[data-ui-style="clean"][data-clean-scheme="dark"] #siteAccountBody :is(.source-merged-export-bar) {
-    background: var(--ds-l2-bg, #161d2e);
-    border-color: rgba(148, 163, 184, 0.32);
-  }
 
   @media (max-width: 760px) {
     .home-source-bar226:not(.is-guest226):has(#scoreScopeWrap164:not([hidden])) {
@@ -10467,89 +10433,92 @@
 #sourcePlanDialog .note { margin: 6px 0; }
 #v105ScopeBar .home-source-bar226 { width: 100%; min-width: 0; margin: 0; }
 
-/* 账号中心（已登录）：小标题 → 分组 → 行，只有分组带底色和描边。 */
-#siteAccountDialog[data-account-state="member"] { width: min(920px, calc(100% - 24px)); max-width: 920px; }
-.ac-head { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; }
-#siteAccountBody .ac-head .account-brand93 { flex: 1; min-width: 0; margin: 0; }
-.ac-cols { display: grid; gap: 20px; }
-.ac-col { display: grid; align-content: start; gap: 20px; min-width: 0; }
-.ac-section { display: grid; gap: 6px; min-width: 0; }
-#siteAccountBody .ac-section > h3 { display: flex; align-items: center; justify-content: space-between; min-height: 28px; margin: 0; color: var(--ds-ink); font-size: 15px; font-weight: 700; letter-spacing: 0; }
-#siteAccountBody #accountBind { width: auto; min-height: 34px; margin: 0; padding: 0 14px; font-size: 13px; }
-.ac-group { min-width: 0; border: 1px solid var(--ds-border-2); border-radius: 12px; background: var(--ds-l2-bg); color: var(--ds-ink); }
-#siteAccountBody .ac-row { display: flex; align-items: center; gap: 8px 10px; box-sizing: border-box; width: 100%; min-height: 48px; margin: 0; padding: 7px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
-.ac-group > * + * { border-top: 1px solid var(--ds-border-2); }
-#siteAccountBody .ac-group > .ac-row + .ac-row { border-top: 1px solid var(--ds-border-2); }
-.ac-text { display: grid; flex: 1; gap: 1px; min-width: 0; }
-.ac-text > b { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; color: var(--ds-ink); font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
-.ac-text > small { color: var(--ds-ink-2); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
-.ac-text em { display: block; color: var(--ac-danger); font-style: normal; }
-#siteAccountBody { --ac-danger: #b91c1c; }
-body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #siteAccountBody,
-html[data-ui-style="clean"][data-clean-scheme="dark"] #siteAccountBody { --ac-danger: #fca5a5; }
-.ac-tag { flex: none; padding: 0 6px; border: 1px solid var(--ds-border-1); border-radius: 999px; color: var(--ds-ink-2); font-size: 11px; font-style: normal; font-weight: 500; line-height: 18px; }
-.ac-tag.is-priority { border-color: var(--ds-accent); color: var(--ds-accent-text); }
-.ac-tag.is-warn { border-color: currentColor; color: var(--ac-danger); }
+@layer components {
+  /* 账号中心（已登录）：小标题 → 分组 → 行，只有分组带底色和描边。 */
+  #siteAccountDialog[data-account-state="member"] { width: min(920px, calc(100% - 24px)); max-width: 920px; }
+  .ac-head { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; }
+  #siteAccountBody .ac-head .account-brand93 { flex: 1; min-width: 0; margin: 0; }
+  .ac-cols { display: grid; gap: 14px; }
+  .ac-col { display: grid; align-content: start; gap: 14px; min-width: 0; }
+  .ac-section { display: grid; gap: 6px; min-width: 0; }
+  #siteAccountBody .ac-section > h3 { display: flex; align-items: center; justify-content: space-between; min-height: 34px; margin: 0; color: var(--ds-ink); font-size: 15px; font-weight: 700; letter-spacing: 0; }
+  #siteAccountBody #accountBind { width: auto; min-height: 34px; margin: 0; padding: 0 14px; font-size: 13px; }
+  .ac-group { min-width: 0; border: 1px solid var(--ds-border-2); border-radius: 12px; background: var(--ds-l2-bg); color: var(--ds-ink); }
+  #siteAccountBody .ac-row { display: flex; align-items: center; gap: 8px 10px; box-sizing: border-box; width: 100%; min-height: 48px; margin: 0; padding: 7px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+  .ac-group > * + * { border-top: 1px solid var(--ds-border-2); }
+  #siteAccountBody .ac-group > .ac-row + .ac-row { border-top: 1px solid var(--ds-border-2); }
+  .ac-text { display: grid; flex: 1; gap: 1px; min-width: 0; }
+  .ac-text > b { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; color: var(--ds-ink); font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+  .ac-text > small { color: var(--ds-ink-2); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+  .ac-text em { display: block; color: var(--ac-danger); font-style: normal; }
+  #siteAccountBody { --ac-danger: #b91c1c; }
+  body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #siteAccountBody,
+  html[data-ui-style="clean"][data-clean-scheme="dark"] #siteAccountBody { --ac-danger: #fca5a5; }
+  .ac-tag { flex: none; padding: 0 6px; border: 1px solid var(--ds-border-1); border-radius: 999px; color: var(--ds-ink-2); font-size: 11px; font-style: normal; font-weight: 500; line-height: 18px; }
+  .ac-tag.is-priority { border-color: var(--ds-accent); color: var(--ds-accent-text); }
+  .ac-tag.is-warn { border-color: currentColor; color: var(--ac-danger); }
 
-/* 服务器名是这一组的标题，来源是它下面的行。 */
-.ac-server + .ac-server { margin-top: 4px; }
-.ac-server > header .ac-text > b { font-size: 15px; font-weight: 700; }
-.ac-server > .ac-source .ac-text > b { font-weight: 500; }
-.ac-acts { display: flex; flex: none; align-items: center; gap: 6px; }
-.ac-acts form { margin: 0; }
-#siteAccountBody .ac-row :is(.btn, .source-export-toggle) { flex: none; width: auto; min-height: 32px; height: 32px; margin: 0; padding: 0 12px; border-radius: 8px; font-size: 13px; }
-#siteAccountBody .ac-row .textbtn { flex: none; min-height: 32px; margin: 0; padding: 0 10px; font-size: 13px; }
-#siteAccountBody .ac-row a.textbtn { display: inline-flex; align-items: center; text-decoration: none; }
-.ac-current { padding: 0 4px; color: var(--ds-ink-2); font-size: 12px; }
-.ac-group:has(.source-export-menu[open]) { position: relative; z-index: 40; }
-.ac-row .source-export-popover { top: calc(100% + 4px); right: 0; bottom: auto; left: auto; min-width: 128px; }
-.ac-more .source79-auth { margin: 0; }
-.ac-more .is-danger, .ac-fold.is-danger > summary b { color: var(--ac-danger); }
+  /* 服务器名是这一组的标题，来源是它下面的行。 */
+  .ac-server + .ac-server { margin-top: 4px; }
+  .ac-server > header .ac-text > b { font-size: 15px; font-weight: 700; }
+  .ac-server > .ac-source .ac-text > b { font-weight: 500; }
+  .ac-acts { display: flex; flex: none; align-items: center; gap: 6px; }
+  .ac-acts form { margin: 0; }
+  #siteAccountBody .ac-row :is(.btn, .source-export-toggle) { flex: none; width: auto; min-height: 32px; height: 32px; margin: 0; padding: 0 12px; border-radius: 8px; font-size: 13px; }
+  #siteAccountBody .ac-row .textbtn { flex: none; min-height: 32px; margin: 0; padding: 0 10px; font-size: 13px; }
+  #siteAccountBody .ac-row a.textbtn { display: inline-flex; align-items: center; text-decoration: none; }
+  .ac-current { padding: 0 4px; color: var(--ds-ink-2); font-size: 12px; }
+  .ac-group:has(.source-export-menu[open]) { position: relative; z-index: 40; }
+  .ac-row .source-export-popover { top: calc(100% + 4px); right: 0; bottom: auto; left: auto; min-width: 128px; }
+  .ac-more .source79-auth { margin: 0; }
+  .ac-more .is-danger, .ac-fold.is-danger > summary b { color: var(--ac-danger); }
 
-/* 「更多」只留三个点，不和「同步」「查看」抢眼。 */
-#siteAccountBody .ac-more > .source-export-toggle { width: 34px; padding: 0; border-color: transparent; background: none; color: var(--ds-ink-2); }
-#siteAccountBody .ac-more > .source-export-toggle::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; box-shadow: -6px 0, 6px 0; }
-#siteAccountBody .ac-more[open] > .source-export-toggle, #siteAccountBody .ac-more > .source-export-toggle:focus-visible { background: var(--ds-accent-soft); color: var(--ds-accent-text); }
-@media (hover: hover) { #siteAccountBody .ac-more > .source-export-toggle:hover { background: var(--ds-accent-soft); } }
+  /* 「更多」只留三个点，不和「同步」「查看」抢眼。 */
+  #siteAccountBody .ac-more > .source-export-toggle { width: 34px; padding: 0; border-color: transparent; background: none; color: var(--ds-ink-2); }
+  #siteAccountBody .ac-more > .source-export-toggle::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; box-shadow: -6px 0, 6px 0; }
+  #siteAccountBody .ac-more[open] > .source-export-toggle, #siteAccountBody .ac-more > .source-export-toggle:focus-visible { background: var(--ds-accent-soft); color: var(--ds-accent-text); }
+  @media (hover: hover) { #siteAccountBody .ac-more > .source-export-toggle:hover { background: var(--ds-accent-soft); } }
 
-/* 整行可点：右侧箭头；展开的行箭头朝下。 */
-#siteAccountBody .ac-nav { cursor: pointer; list-style: none; }
-.ac-nav::-webkit-details-marker { display: none; }
-.ac-nav::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 3px; border: solid var(--ds-ink-muted); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
-.ac-fold[open] > .ac-nav::after { transform: rotate(135deg); }
-.ac-nav:focus-visible { outline: 2px solid var(--ds-accent); outline-offset: -2px; border-radius: 12px; }
-@media (hover: hover) { .ac-nav:hover .ac-text > b { color: var(--ds-accent-text); } .ac-fold.is-danger > .ac-nav:hover b { color: var(--ac-danger); } }
-.ac-fold-body { display: grid; gap: 10px; padding: 2px 14px 14px; font-size: 13px; }
-.ac-fold-body p { margin: 0; color: var(--ds-ink-2); font-size: 12px; line-height: 1.55; }
-#siteAccountBody .ac-fold-body form { display: grid; gap: 10px; }
-#siteAccountBody .ac-fold-body form > label { display: grid; gap: 5px; margin: 0; font-size: 12px; font-weight: 600; }
-#siteAccountBody .ac-fold-body input:not([type="checkbox"]) { width: 100%; min-height: 38px; padding: 6px 12px; }
-#siteAccountBody .ac-fold-body form > .btn { justify-self: start; min-height: 36px; margin: 0; padding: 0 16px; font-size: 13px; }
-#siteAccountBody .ac-fold-body .err { color: var(--ac-danger); }
-.ac-fold-body small { color: var(--ds-ink-2); font-size: 12px; }
-#siteAccountDialog .ac-fold-body .openapi-scope-chk228 { margin: 0 !important; }
-#siteAccountDialog .ac-fold-body .openapi-actions228 .btn { flex: 0 1 auto; }
+  /* 整行可点：右侧箭头；展开的行箭头朝下。 */
+  #siteAccountBody .ac-nav { cursor: pointer; list-style: none; }
+  .ac-nav::-webkit-details-marker { display: none; }
+  .ac-nav::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 3px; border: solid var(--ds-ink-muted); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+  .ac-fold[open] > .ac-nav::after { transform: rotate(135deg); }
+  .ac-nav:focus-visible { outline: 2px solid var(--ds-accent); outline-offset: -2px; border-radius: 12px; }
+  @media (hover: hover) { .ac-nav:hover .ac-text > b { color: var(--ds-accent-text); } .ac-fold.is-danger > .ac-nav:hover b { color: var(--ac-danger); } }
+  .ac-fold-body { display: grid; gap: 10px; padding: 2px 14px 14px; font-size: 13px; }
+  .ac-fold-body p { margin: 0; color: var(--ds-ink-2); font-size: 12px; line-height: 1.55; }
+  #siteAccountBody .ac-fold-body form { display: grid; gap: 10px; }
+  #siteAccountBody .ac-fold-body form > label { display: grid; gap: 5px; margin: 0; font-size: 12px; font-weight: 600; }
+  #siteAccountBody .ac-fold-body input:not([type="checkbox"]) { width: 100%; min-height: 38px; padding: 6px 12px; }
+  #siteAccountBody .ac-fold-body form > .btn { justify-self: start; min-height: 36px; margin: 0; padding: 0 16px; font-size: 13px; }
+  #siteAccountBody #deleteAccountBtn127 { color: var(--ac-danger); }
+  #siteAccountBody .ac-fold-body .err { color: var(--ac-danger); }
+  .ac-fold-body small { color: var(--ds-ink-2); font-size: 12px; }
+  #siteAccountDialog .ac-fold-body .openapi-scope-chk228 { margin: 0 !important; }
+  #siteAccountDialog .ac-fold-body .openapi-actions228 .btn { flex: 0 1 auto; }
 
-#siteAccountBody #accountSettings { display: flex; flex-wrap: wrap; }
-#siteAccountBody #accountSettings > label { flex: none; font-size: 14px; font-weight: 600; }
-#siteAccountBody #accountSettings > input { flex: 1; width: auto; min-width: 0; min-height: 34px; height: 34px; padding: 0 10px; border-radius: 8px; }
-#settingsStatus { flex: 1 0 100%; color: var(--ds-ink-2); font-size: 12px; }
-#settingsStatus:empty, #accountQuickSyncStatus95:empty, .ac-text > small:has(> :only-child:empty) { display: none; }
-#siteAccountBody .ac-row > select { flex: 0 1 58%; width: auto; min-width: 0; min-height: 34px; height: 34px; margin: 0; padding: 0 10px; border-radius: 8px; font-size: 13px; }
-#siteAccountBody .ac-row > input[type="checkbox"] { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: var(--ds-accent); }
-.ac-empty { display: grid; gap: 12px; padding: 14px; }
-.ac-empty > * + * { border: 0; }
-.ac-empty p { margin: 0; font-size: 13px; line-height: 1.55; }
-.ac-empty > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
-.ac-admin { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 16px; font-size: 13px; }
-.ac-admin b { color: var(--ds-ink-2); font-weight: 500; }
-.ac-admin a { color: var(--ds-accent-text); line-height: 32px; }
+  #siteAccountBody #accountSettings { display: flex; flex-wrap: wrap; }
+  #siteAccountBody #accountSettings > label { flex: none; font-size: 14px; font-weight: 600; }
+  #siteAccountBody #accountSettings > input { flex: 1; width: auto; min-width: 0; min-height: 34px; height: 34px; padding: 0 10px; border-radius: 8px; }
+  #settingsStatus { flex: 1 0 100%; color: var(--ds-ink-2); font-size: 12px; }
+  #settingsStatus:empty, #accountQuickSyncStatus95:empty, .ac-text > small:has(> :only-child:empty) { display: none; }
+  #siteAccountBody .ac-row > select { flex: 0 1 58%; width: auto; min-width: 0; min-height: 34px; height: 34px; margin: 0; padding: 0 10px; border-radius: 8px; font-size: 13px; }
+  #siteAccountBody .ac-row > input[type="checkbox"] { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: var(--ds-accent); }
+  .ac-empty { display: grid; gap: 12px; padding: 14px; }
+  .ac-empty > * + * { border: 0; }
+  .ac-empty p { margin: 0; font-size: 13px; line-height: 1.55; }
+  .ac-empty > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .ac-admin { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 16px; font-size: 13px; }
+  .ac-admin b { color: var(--ds-ink-2); font-weight: 500; }
+  .ac-admin a { color: var(--ds-accent-text); line-height: 32px; }
 
-@media (min-width: 761px) {
-  .ac-cols { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 24px; }
-}
-@media (pointer: coarse) {
-  #siteAccountBody .ac-row :is(.btn, .source-export-toggle, .textbtn) { min-height: 40px; height: 40px; }
-  #siteAccountBody #accountBind { min-height: 40px; }
-  .ac-row .source-export-opt { min-height: 40px; }
+  @media (min-width: 761px) {
+    .ac-cols { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 24px; }
+  }
+  @media (pointer: coarse) {
+    #siteAccountBody .ac-row :is(.btn, .source-export-toggle, .textbtn) { min-height: 40px; height: 40px; }
+    #siteAccountBody #accountBind { min-height: 40px; }
+    .ac-row .source-export-opt { min-height: 40px; }
+  }
 }

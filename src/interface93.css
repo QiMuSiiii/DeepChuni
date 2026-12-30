@@ -68,9 +68,6 @@ body :is(#siteAccountBody,#lxnsRegisterForm) .err:empty{display:none}
 
 
 
-#siteAccountBody :is( details#openApiCard228) > :not(summary) {
-  margin: 0 var(--ds-space-4) var(--ds-space-3);
-}
 
 
 
@@ -78,16 +75,6 @@ body :is(#siteAccountBody,#lxnsRegisterForm) .err:empty{display:none}
 
 
 
-@media (min-width: 860px) {
-  
-  
-  #siteAccountDialog[data-account-state="member"] {
-    width: min(940px, calc(100% - 48px));
-    max-width: 940px;
-  }
-
-
-}
 
 .oauth-status93:empty{display:none}.oauth-status93{font-size:12px;line-height:1.6;margin:9px 0 0;color:#a25271;overflow-wrap:anywhere}
 .source79-auth [aria-busy=true]{opacity:.76;cursor:wait}
