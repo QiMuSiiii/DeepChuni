@@ -220,7 +220,7 @@ try{
  assert.deepEqual((await api.annualSourceView(env,f,2023)).plays,[]);
  await addFile('jp',Array.from({length:410},(_,i)=>play(at+day+i*minute,100+i)));
  const top=await api.annualSourceView(env,f,2025);
- assert.equal(top.playTotal,413);assert.equal(top.plays.length,60);
+ assert.equal(top.playTotal,413);assert.equal(top.plays.length,300);
  assert.equal((await onDay([f],'2025-01-02')).plays.length,400);
 
  for(let round=0;round<200;round++){
