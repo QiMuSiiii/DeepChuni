@@ -1351,7 +1351,9 @@ let editingNoteDraft='';
 const diffShortNames=['BAS','ADV','EXP','MAS','ULT'];
 const regionKey=libraryRegion==='cn'?'cn':(libraryRegion==='jp_all'?'jp_all':'mate');
 const baseCourseRows=courseRowsForVersion105(regionKey);
-const allRows=(typeof rows!=='undefined'&&Array.isArray(rows)&&rows.length&&libraryRegion==='intl')?rows:baseCourseRows;
+// Another version than the newest one, or the international server: the charts of the home page, not those of 段位.
+const {base:todoBase}=parseLibraryRegion164(libraryRegion),ownRows=todoBase==='intl'||todoBase==='jp'&&canonicalConstantVersion151(constantVersion)!==defaultConstantVersion('jp');
+const allRows=ownRows&&rows?.length?rows:baseCourseRows;
 const {songMap,chartMap,allUniqueSongs}=getTodoSongCatalog166(allRows);
 const songBestOpMap=buildSongBestOpMap264(allRows);
 const fastLookup=(sid,di)=>chartMap.get(Number(sid)+':'+Number(di))||rowByKey105(sid,di);

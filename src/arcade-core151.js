@@ -457,20 +457,6 @@ function resolvePlayerChartScore164(songId,diff){
    for(const r of (effectiveScores()||[]))consider(r);
   }
  }catch{}
- if(typeof current==='object'&&Array.isArray(current?.scores)){
-  for(const r of current.scores)consider(r);
- }
- if(typeof manualScores!=='undefined'&&Array.isArray(manualScores)){
-  for(const r of manualScoresIn())consider(r,'手动录入');
- }
- if(typeof secondarySources105!=='undefined'&&secondarySources105 instanceof Map){
-  for(const [,srcObj] of secondarySources105){
-   if(!Array.isArray(srcObj?.scores))continue;
-   const ov=srcObj.scoreOverrides||{};
-   const arr=typeof applyScoreOverrides==='function'?applyScoreOverrides(srcObj.scores,ov):srcObj.scores;
-   for(const r of arr)consider(r,srcObj.meta?.provider||srcObj.player?.name||'');
-  }
- }
  return best;
 }
 

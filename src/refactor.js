@@ -82,17 +82,17 @@ function writeLocalSourceCatalogPref(k,reg,ver){
  if(!k||(!r&&!v))return;
  try{const p=read(SOURCE_CATALOG_PREFS_KEY,{});localStorage.setItem(SOURCE_CATALOG_PREFS_KEY,JSON.stringify({...(p&&typeof p==='object'?p:{}),[String(k)]:{...(r?{libraryRegion:r}:{}),...(v?{constantVersion:v}:{})}}));}catch{}
 }
-function resolveSourceCatalogPreference(a){
+function resolveSourceCatalogPreference(a,sources=cloudSources){
  if(!a)return null;
  const wantDel=Boolean(typeof window!=='undefined'&&window.readDefaultIncludeDeleted313?.());
  if(a.sourceId){
-  const cs=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(a.sourceId)):null;
+  const cs=Array.isArray(sources)?sources.find(s=>String(s.id)===String(a.sourceId)):null;
   const def=defaultCatalogForSourceProvider(a.provider||cs?.provider||'',a,wantDel,Object.hasOwn(a,'server')?a.server:cs?.server);
   const pR=normalizeSavedLibraryRegion(a.preferences?.libraryRegion),pV=normalizeSavedConstantVersion(a.preferences?.constantVersion);
   const cR=normalizeSavedLibraryRegion(cs?.libraryRegion),cV=normalizeSavedConstantVersion(cs?.constantVersion);
   const lP=!pR&&!cR&&!pV&&!cV?readLocalSourceCatalogPref(a.key):null;
   const reg=pR||cR||lP?.libraryRegion||def.libraryRegion,base=parseLibraryRegion164(reg).base;
-  return {libraryRegion:reg,constantVersion:pV||cV||lP?.constantVersion||base==='jp'&&privateServerVersion(cs,cloudSources)||defaultConstantVersion(base),saved:Boolean(pR||cR||pV||cV||lP)};
+  return {libraryRegion:reg,constantVersion:pV||cV||lP?.constantVersion||base==='jp'&&privateServerVersion(cs,sources)||defaultConstantVersion(base),saved:Boolean(pR||cR||pV||cV||lP)};
  }
  if(a.empty&&siteUser){
   const pR=normalizeSavedLibraryRegion(siteUser.preferences?.libraryRegion),pV=normalizeSavedConstantVersion(siteUser.preferences?.constantVersion);
@@ -1238,7 +1238,7 @@ async function downloadUserAvatar107(draftPref){
 }
 let achievedTrophiesCache300={key:'',list:null};
 function achievedProfileTrophies300(){
- const ck=[current?.key,current?.time,current?.scoreRevision,current?.scores?.length,trophyData?.length].join('|');
+ const ck=[analysisContextKey(),trophyData?.length].join('|');
  if(achievedTrophiesCache300.key===ck&&Array.isArray(achievedTrophiesCache300.list))return [...achievedTrophiesCache300.list];
  const tRows=new Map(profileTrophyRows108().map(row=>[chartKey(row),row]));
  const list=trophyData.filter(t=>trophyProgress(t,tRows).achieved);
@@ -2029,7 +2029,7 @@ async function manualScoreEditor(initial=null){
   const cnIds=new Set(baseCatalog.songs.filter(s=>!s.disabled).map(s=>s.id)),allSongs=data.songs;let selected=initial?.id||null;
   const existing=()=>siteUser?manualScoreAt(Number($('#manualSong').value),Number($('#manualDifficulty').value),$('#manualServer')?.value||manualServers().shown):manualScores.find(r=>r.id===Number($('#manualSong').value)&&r.level_index===Number($('#manualDifficulty').value));
   dialog.innerHTML=`<form method="dialog" class="dialoghead"><h2>手动录入成绩</h2><button class="textbtn">关闭</button></form>${!siteUser?'<p class="note" style="color:var(--ds-accent-text);font-weight:700">访客 / 演示模式下，手动成绩保存在这台设备上。登录后可将新记录保存到账号。</p>':manualServerField('manualServer')}<label for="manualSearch">搜索曲名 / 曲师 / ID</label><input id="manualSearch" type="search" placeholder="输入日服曲目名称"><label class="checkbox-row"><input id="manualJPOnly" type="checkbox" ${!initial||!cnIds.has(initial.id)?'checked':''}>仅显示国服没有的曲目</label><label for="manualSong">乐曲</label><select id="manualSong" size="5" aria-label="手动录入乐曲"></select><label for="manualDifficulty">谱面难度</label><select id="manualDifficulty"></select><div class="manual-inputs"><label>分数<input id="manualScore" type="number" min="0" max="1010000" step="1" placeholder="0～1010000" required></label><label>达成标记<select id="manualCombo"><option value="">无 FC</option><option value="fullcombo">FC</option><option value="alljustice">AJ</option><option value="alljusticecritical">AJC</option></select></label></div><p id="manualScoreStatus" role="status"></p><div class="manual-actions"><button class="btn gold" id="saveManualScore">保存成绩</button><button class="btn" id="removeManualScore" hidden>移除手动成绩</button></div>`;
-  const fillScore=()=>{const saved=existing(),source=current.scores?.find(r=>r.id===Number($('#manualSong').value)&&r.level_index===Number($('#manualDifficulty').value));$('#manualScore').value=saved?.score??source?.score??(initial?.id===Number($('#manualSong').value)&&initial?.level_index===Number($('#manualDifficulty').value)?initial.score:'');$('#manualCombo').value=saved?.full_combo??source?.full_combo??'';$('#removeManualScore').hidden=!saved;};
+  const fillScore=()=>{const saved=existing(),server=$('#manualServer')?.value,source=siteUser&&server&&server!==personalChoice().view?syncedScoreAt(Number($('#manualSong').value),Number($('#manualDifficulty').value),server):current.scores?.find(r=>r.id===Number($('#manualSong').value)&&r.level_index===Number($('#manualDifficulty').value));$('#manualScore').value=saved?.score??source?.score??((!server||server===personalChoice().view)&&initial?.id===Number($('#manualSong').value)&&initial?.level_index===Number($('#manualDifficulty').value)?initial.score:'');$('#manualCombo').value=saved?.full_combo??source?.full_combo??'';$('#removeManualScore').hidden=!saved;};
   const fillDifficulties=()=>{const song=allSongs.find(s=>s.id===Number($('#manualSong').value));$('#manualDifficulty').innerHTML=(song?.difficulties||[]).map(d=>`<option value="${d.difficulty}">${DIFF[d.difficulty]} ${esc(d.level)}</option>`).join('');$('#manualDifficulty').value=String(song?.difficulties.some(d=>d.difficulty===(initial?.level_index??3))?initial?.level_index??3:song?.difficulties[0]?.difficulty??'');fillScore();};
   const search=()=>{const rawQ=$('#manualSearch').value,pool=allSongs.filter(s=>!$('#manualJPOnly').checked||!cnIds.has(s.id));const songs=typeof rankMusicSearch104==='function'?rankMusicSearch104(pool,rawQ,{tieBreak:(a,b)=>a.title.localeCompare(b.title,'ja')}):pool.filter(s=>!normalizedAliasText(rawQ)||searchMatch({...s,note_designer:(s.difficulties||[]).map(d=>d.note_designer||'').join(' ')},rawQ)).sort((a,b)=>a.title.localeCompare(b.title,'ja'));const shown=songs.slice(0,100);if(selected&&!shown.some(s=>s.id===selected)){const found=songs.find(s=>s.id===selected);if(found)shown.unshift(found);}if(!shown.some(s=>s.id===selected))selected=shown[0]?.id||null;$('#manualSong').innerHTML=shown.map(s=>`<option value="${s.id}" ${s.id===selected?'selected':''}>${esc(s.title)}</option>`).join('');$('#saveManualScore').disabled=!shown.length;$('#manualScoreStatus').textContent=songs.length?'找到 '+songs.length+' 首'+(songs.length>100?'，请搜索缩小范围':''):'没有符合条件的曲目';fillDifficulties();};
   $('#manualSearch').oninput=()=>{initial=null;selected=null;search();};$('#manualJPOnly').onchange=()=>{initial=null;selected=null;search();};$('#manualSong').onchange=()=>{selected=Number($('#manualSong').value);initial=null;fillDifficulties();};$('#manualDifficulty').onchange=fillScore;if($('#manualServer'))$('#manualServer').onchange=fillScore;$('#manualCombo').onchange=()=>{if($('#manualCombo').value==='alljusticecritical')$('#manualScore').value=1010000;};search();

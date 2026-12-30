@@ -5,7 +5,7 @@ async function serverFigures(sources,view){
  const prefs={...personalPrefs(),serverView:{...serverState(),sig:personalSourceSig(personalPrefs())}};
  const choice=personalSourceChoice(prefs,sources,current?.sourceId,view),entered=manualScoresOf(choice,manualScores),parts=choice.sourceIds.filter(id=>id!=='manual'||entered.length),ids=parts.length?parts:[choice.sourceId],data=new Map();
  for(const id of new Set([choice.sourceId,...ids]))if(id!=='manual')data.set(id,id===current?.sourceId?current:await api('/api/sources/'+encodeURIComponent(id)));
- const {libraryRegion:region,constantVersion:version}=sourceScope(sources.find(s=>s.id===choice.sourceId),data.get(choice.sourceId)),catalog=await fetchQueryCatalog(region,version);
+ const {libraryRegion:region,constantVersion:version}=sourceScope(sources.find(s=>s.id===choice.sourceId),data.get(choice.sourceId),sources),catalog=await fetchQueryCatalog(region,version);
  const entries=ids.map(id=>({sourceId:id,scores:id==='manual'?entered:data.get(id).scores||[]}));
  const scores=entries.length>1?mergeMultiSourceScores(entries[0],entries.slice(1),choice.mode==='primary_fill'?'ordered_fill':'best'):entries[0].scores;
  const scope=ratingScope(region,version),rows=rowsForCharts(chartsForCatalog(catalog),scores,choice.sourceId===current?.sourceId?preferences():data.get(choice.sourceId).preferences||{},catalog.meta.version,catalog).filter(r=>r.level_index<5);
@@ -44,7 +44,7 @@ function openServerAssign(id){
   confirm.disabled=target.disabled=true;status.textContent='正在保存…';
   try{
    await api('/api/sources/'+encodeURIComponent(id)+'/server',{method:'PATCH',body:JSON.stringify({server})});
-   await refreshSession();
+   await refreshSession();playHistoryChanged();
    if(siteUser?.id!==owner)return;
    await chooseServerView(server||'source:'+id);
    if($('#siteAccountDialog')?.open)renderAccountCenter();

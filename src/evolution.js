@@ -343,7 +343,7 @@ function renderHomeNextGoals(){
  renderHomeChallengeEntry();
  if(tab!=='profile'||!current||current.empty)return;
  renderHomeQuickBar();
- const all=analysisRows(),stamp=analysisContextKey()+'|'+!!insightStatsIndex;
+ const all=analysisRows(),stamp=[analysisContextKey(),queryCatalog?.meta?.queryKey,!!insightStatsIndex].join('|');
  if(evolutionHomeStamp!==stamp){
   evolutionHomeStamp=stamp;
   const ratingItems=recommendRating(all,{region:libraryRegion,version:constantVersion,limit:Infinity,statsIndex:insightStatsIndex,excludeInTable:true}).map(r=>({...r,goalKind:'rating'}));

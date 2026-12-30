@@ -47,7 +47,7 @@ function getDeletedRows107(){
  const delSongs=rawDeletedSongs107();
  if(!delSongs.length)return [];
  const eff=typeof effectiveScores==='function'?effectiveScores():(current?.scores||[]);
- const stamp=libraryRegion+':'+(current?.key||'')+':'+(current?.time||0)+':'+(current?.scoreRevision||0)+':'+eff.length+':'+delSongs.length;
+ const stamp=libraryRegion+':'+(current?.key||'')+':'+(current?.time||0)+':'+(current?.scoreRevision||0)+':'+eff.length+':'+delSongs.length+':'+constantVersion+':'+(window.effectiveScoresStamp105?.()||'');
  if(deletedRowsCacheKey107===stamp&&deletedRowsCache107.length)return deletedRowsCache107;
  const scoreMap=new Map(eff.map(r=>[`${r.id}:${r.level_index}`,r]));
  const out=[];

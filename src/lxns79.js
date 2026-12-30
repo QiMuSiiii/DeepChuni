@@ -17,8 +17,8 @@ renderAccountCenter=function(){
  root.querySelectorAll('.accountitem').forEach(e=>e.remove());let following=heading.nextElementSibling;if(following?.tagName==='P'&&following.textContent==='还没有绑定数据源。')following.remove();
  const mergedExportBar=cloudSources.length>=2&&typeof sourceExportMenuMarkup==='function'?'<div class="source-merged-export-bar"><div class="source-merged-export-info"><strong>总体成绩</strong><small>'+cloudSources.length+' 个数据源里每张谱面的最高成绩</small></div>'+sourceExportMenuMarkup('data-merged-export','best','导出总体成绩 ▾','合并最优 JSON','合并最优 CSV','source-merged-export-menu')+'</div>':'';
  heading.insertAdjacentHTML('afterend','<section id="sourceHub79"><div class="source79-actions source79-top-bind226">'+(oauthReady?oauth79Form('lxns',{id:'accountLXNSOAuth79',label:'一键绑定落雪'}):'')+(fishReady?oauth79Form('fish',{id:'accountFishOAuth',label:'一键绑定水鱼'}):'')+'</div>'+(cloudSources.length?Object.entries(serverGroups(cloudSources)).sort((a,b)=>personalChoice().tabs.indexOf(a[0])-personalChoice().tabs.indexOf(b[0])).map(([server,ids])=>serverHead79(server)+'<div class="source79-list">'+ids.map(id=>cloudSources.find(s=>s.id===id)).map(s=>{
- const choice=personalChoice(),isCur=server===choice.view&&(choice.sourceIds.length?choice.sourceIds.includes(s.id):choice.sourceId===s.id);
- const out=!isCur&&personalSourceChoice(personalPrefs(),cloudSources,current?.sourceId,server).plan.enabled.includes(s.id)===false;
+ const choice=personalChoice(),shown=choice.view==='all'||server===choice.view,isCur=shown&&(choice.sourceIds.length?choice.sourceIds.includes(s.id):choice.sourceId===s.id);
+ const out=!isCur&&(shown?choice:personalChoice(server)).plan.enabled.includes(s.id)===false;
  const status=s.health?.status||'ready';
  const warnBadge=status==='busy'?'<span class="source79-state busy">同步中</span>':status==='reauthorize'?'<span class="source79-state reauthorize">需重新授权</span>':status==='error'?'<span class="source79-state error">同步异常</span>':'';
  const reauth=(s.provider==='lxns'&&oauthReady||s.provider==='fish'&&fishReady)?oauth79Form(s.provider,{label:'重新授权',cls:'btn small source79-reauth-btn226'}):'';

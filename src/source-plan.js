@@ -11,6 +11,12 @@ function manualServers(){
  return {servers,home:manual,shown:servers.find(s=>s===view)||servers.find(s=>s===manual)||servers[0]||''};
 }
 const manualScoreAt=(id,level,server,{home}=manualServers())=>manualScores.filter(r=>r.id===id&&r.level_index===level&&(r.server||home)===(server||home)).sort((a,b)=>!!b.server-!!a.server)[0];
+// What a score entered there starts from: the best that the sources of that server have for the chart, if they are read already.
+function syncedScoreAt(id,level,server){
+ const {sourceId,plan}=personalChoice(server),held=window.scoreSources().held;
+ return [...new Set([sourceId,...plan.enabled])].flatMap(own=>(own===current?.sourceId?current.scores:held.get(own)?.data?.scores)||[])
+  .filter(r=>r.id===id&&r.level_index===level).sort((a,b)=>b.score-a.score)[0];
+}
 function manualServerField(id,{servers,shown}=manualServers(),value=shown){
  return servers.length>1?`<label for="${id}">服务器<select id="${id}">${servers.map(s=>`<option value="${s}"${s===value?' selected':''}>${SERVER_NAMES[s]}</option>`).join('')}</select></label>`:'';
 }
@@ -38,9 +44,9 @@ function personalPrefs(fallbackId=current?.sourceId){
 }
 const personalChoice=view=>personalSourceChoice(personalPrefs(),cloudSources,current?.sourceId,view);
 // The catalogue and constants of a source: those of its server, which the page has when it shows that server.
-function sourceScope(source,account=null){
+function sourceScope(source,account=null,sources=cloudSources){
  if(!account&&source&&serverOfSource(source.id)===serverOfSource(current?.sourceId))return {libraryRegion,constantVersion};
- return resolveSourceCatalogPreference({key:'cloud-'+source?.id,provider:source?.provider,meta:{region:source?.server},jsonCatalog:source?.jsonCatalog,...account,sourceId:source?.id,server:source?.server});
+ return resolveSourceCatalogPreference({key:'cloud-'+source?.id,provider:source?.provider,meta:{region:source?.server},jsonCatalog:source?.jsonCatalog,...account,sourceId:source?.id,server:source?.server},sources);
 }
 const personalPlan=()=>personalChoice().plan;
 const personalView=()=>siteUser&&personalChoice().sourceIds.length?'combined':'single';

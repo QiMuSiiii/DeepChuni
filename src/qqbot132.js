@@ -2165,10 +2165,10 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
  const entries=participants.map(s=>({sourceId:s.id,scores:s.data?.scores||[]}));
  const scores=metaOnly?undefined:qq157MergeScores(entries[0],entries.slice(1),strategy==='primary_fill'?'ordered_fill':strategy);
  const cats=participants.map(metaCatalogOf);
- const cat=['jp_all','jp','intl_all','intl'].find(c=>cats.includes(c))||metaCatalogOf(primary);
+ const cat=eff.view==='all'?metaCatalogOf(primary):['jp_all','jp','intl_all','intl'].find(c=>cats.includes(c))||metaCatalogOf(primary);
  const showSingleTag=isExplicitOverride||(saved.sourceId===primary.id&&sources.length>=2&&primary.id!==sources[0].id);
  return {
-  ...primary,
+  ...primary,...(eff.view==='all'&&primary.site?{site:{...primary.site,fixed:true}}:{}),
   data:{...(primary.data||{}),...(cat?{jsonCatalog:cat}:{}),...(scores?{scores}:{})},
   userPrefs:prefs||{},overridesApplied:true,
   mergeStrategy:strategy,mergeSourceIds:strategy?participants.map(s=>s.id):null,
@@ -3647,7 +3647,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   if(parsed.ver.version===25000&&parsed.region==='intl')return 'MATE 版本称号目前仅开放日服进度，请使用「版本称号 mate 日服」。';
   const player=await qq132Player(env,event,parsed.sourceSpec,{metaOnly:true});
   const sourceRegion=player?.data?.jsonCatalog||player?.data?.meta?.jsonCatalog;
-  let targetRegion=parsed.region||parseLibraryRegion164(sourceRegion).base;
+  let targetRegion=parsed.region||(player?.site?.fixed?player.site.base:parseLibraryRegion164(sourceRegion).base);
   if(parsed.ver.version===25000&&!parsed.region)targetRegion='jp';
   if(parsed.ver.version>=24000&&targetRegion==='cn'){
    if(parsed.region==='cn')return `国服版本称号进度目前仅开放至 VERSE；查询 ${parsed.ver.label} 称号进度请改为日服（例如「版本称号 ${parsed.ver.label.toLowerCase()} 日服」）。`;
