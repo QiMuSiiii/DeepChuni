@@ -49,6 +49,14 @@ const own='查分 '+cn.id+' MAS';
 await drop();await bind('fish');await says(own,'国服 · 中二节奏2027',null,'the default');
 await drop();await bind('fish',{},{libraryRegion:'cn',constantVersion:23026});await says(own,'国服 · 中二节奏2026',constantOf([cn],cn.id),'the choice');
 await says(own+' 日服','日服 · MATE PLUS',null,'a choice for one region is none for another');
+// 综合 goes by its first source, as on the website, whatever region the others are from.
+await drop();{
+ const first=await bind('fish'),second=await bind('rinnet',{romVersion:'2.40.00'},{},1),choose=order=>DB.prepare('UPDATE users SET preferences_json=? WHERE id=?').bind(JSON.stringify({serverView:{view:'all',servers:{},all:{mode:'best',order,off:[]},manual:'cn',sig:''}}),uid).run();
+ const {preferences_json:kept}=await DB.prepare('SELECT preferences_json FROM users WHERE id=?').bind(uid).first();
+ await choose([first,second]);await says(own,'国服 · 中二节奏2027',null,'综合, 国服 first');
+ await choose([second,first]);await says(ask,'日服 · X-VERSE',constantOf(xverse,moved.id),'综合, a private server first');
+ await DB.prepare('UPDATE users SET preferences_json=? WHERE id=?').bind(kept,uid).run();
+}
 // The Best 50 told after a score is sent is the one of that player's server.
 const b50=said=>Number(said.match(/B50：[\d.]+ → ([\d.]+)/)?.[1]);
 await drop();await bind('rinnet',{romVersion:'2.40.00'});const older=b50(await qq(`传分 ${moved.id} MAS 1009000`));

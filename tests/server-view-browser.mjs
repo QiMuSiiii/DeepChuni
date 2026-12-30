@@ -43,6 +43,10 @@ async function fresh(){
  assert.deepEqual(await p.tabs(),['国服','RinNET*','综合']);await p.shown(5);
  await page.locator('[data-server-tab="cn"]').click();await p.shown(30);assert.deepEqual(await p.figures(),before);
  await page.locator('[data-server-tab="all"]').click();await p.shown(30);assert.notDeepEqual(await p.figures(),before,'综合 has the better scores of the file');
+ // 管理数据源 marks what the view shown is put together from.
+ await page.locator('#homeQuickManageBtn226').click();await page.locator('.source79-card').first().waitFor();
+ const [marked,left,parts]=await page.evaluate(()=>[[...document.querySelectorAll('.source79-card.is-current226')].map(c=>c.dataset.sourceId).sort(),[...document.querySelectorAll('.source79-card')].filter(c=>c.textContent.includes('没有计入')).map(c=>c.dataset.sourceId).sort(),cloudSources.map(s=>[s.id,personalChoice().sourceIds.includes(s.id)])]);
+ assert.deepEqual(marked,parts.filter(v=>v[1]).map(v=>v[0]).sort());assert.deepEqual(left,parts.filter(v=>!v[1]).map(v=>v[0]).sort());await page.keyboard.press('Escape');
  await p.open();assert.deepEqual(await p.tabs(),['国服','RinNET','综合*'],'The choice is kept');
  // Moved to 国服 instead, its better scores count there. The figures shown before saving are the ones after.
  await page.locator('#homeQuickManageBtn226').click();await page.locator('[data-assign-server]').click();
