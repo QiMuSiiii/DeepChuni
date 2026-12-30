@@ -105,8 +105,10 @@ const chartWeMap=/*@chart-we-map*/{};
 async function publishedSongChart(env,songId,difficulty,weId){
  const version=chartKitVersion(env);
  if(!version||env.CHART_VIEWER!=='all')return null;
- const id=weId?chartWeMap[weId]:String(songId).padStart(4,'0')+'_0'+difficulty;
+ const direct=String(songId).padStart(4,'0')+'_0'+difficulty;
+ const {latest}=await chartPublication(env.SOCIAL_IMAGES,version);
+ const id=latest.has(direct)?direct:weId?chartWeMap[weId]:null;
  if(!id)return null;
- const revision=(await chartPublication(env.SOCIAL_IMAGES,version)).latest.get(id);
+ const revision=latest.get(id);
  return revision?{version,id,revision}:null;
 }

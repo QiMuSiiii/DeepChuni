@@ -1483,7 +1483,7 @@ async function qq152FindSdvxChart(songId,difficulty,env){
  const idx=await qq152SdvxIndex(env);
  if(!idx)return null;
  if(difficulty===5){
-  const we=(idx.weList||[]).find(w=>Number(w[6])===Number(songId)||Number(w[7])===Number(songId));
+  const we=idx.weList?.find(w=>Number(w[6])===Number(songId))||idx.weList?.find(w=>Number(w[7])===Number(songId));
   if(we)return {folder:'end',sid:we[0],diffKey:'end',weId:we[0],weInfo:{tag:we[3]||'WE',bpm:we[4]||'',designer:we[5]||''}};
   return null;
  }
