@@ -16,25 +16,41 @@ async function history(){
  await page.clock.install({time:at(12,28)});
  const post=async(path,data)=>{await DB.prepare('DELETE FROM auth_attempts').run();const r=await page.request.post(url+path,{headers:{Origin:url},data});assert.ok(r.ok(),path+' '+await r.text());return r.json();};
  await post('/api/auth/register',{username:name,password:'growth-history-2026',displayName:name});
- // Chart 1 rose on a day the file does not tell, and nothing at all is known about chart 3.
+ // Chart 1 rose on a day the file does not tell. Chart 3 came after the update of September.
  up.set(name,[[0,1005000],[1,1000000],[2,1001000],[3,998000]].map(([i,score])=>({chart:charts[i],score})));
  const {sourceId}=await post('/api/sources',{mode:'personal',token:name});
  for(let i=0;i<80&&!(await DB.prepare('SELECT 1 FROM source_snapshots WHERE source_id=?').bind(sourceId).first());i++)await new Promise(r=>setTimeout(r,100));
  await DB.prepare('UPDATE source_snapshots SET recorded_at=? WHERE source_id=?').bind(at(12,20),sourceId).run();
  const saved=await post('/api/import/history',{mode:'history',fileName:'plays.csv',shift:0,history:{format:'lxns',server:'cn',zone:'fixed',lastPlay:at(6,1),
-  plays:cols([[at(6,1),2,1001000]],['cl','tr','nr']),marks:cols([[at(1,5),0,1000000],[at(1,5),1,990000],[at(3,1),0,1005000]]),counts:{},names:Object.fromEntries(charts.map(c=>[c.id,c.title]))}});
- assert.deepEqual([saved.plays,saved.marks],[1,3]);
+  plays:cols([[at(6,1),2,1001000]],['cl','tr','nr']),marks:cols([[at(1,5),0,1000000],[at(1,5),1,990000],[at(3,1),0,1005000],[at(10,5),3,998000]]),counts:{},names:Object.fromEntries(charts.map(c=>[c.id,c.title]))}});
+ assert.deepEqual([saved.plays,saved.marks],[1,4]);
 
  await page.goto(url,{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>typeof current!=='undefined'&&current?.sourceId&&!queryBusy&&queryCatalog);
  const growth=page.locator('#growth79Dialog'),rows=growth.locator('.gr-row');
  await page.locator('#openToolboxBtn').click();await page.locator('#toolboxDialog [data-toolbox-id="growth"]').click();await rows.first().waitFor();
- assert.deepEqual(await rows.locator('.gr-count').allTextContents(),['第一次同步','1 张','1 张','第一次记录']);
- assert.deepEqual(await growth.locator('.gr-row').evaluateAll(l=>l.slice(1).map(e=>e.querySelector('.gr-time').textContent.trim())),['当天','当天','当天']);
- assert.match(await growth.locator('.gr-plan').innerText(),/^按.+定数计算$/);
+ assert.deepEqual(await rows.locator('.gr-count').allTextContents(),['第一次同步','1 张','1 张','1 张','第一次记录']);
+ assert.deepEqual(await growth.locator('.gr-row').evaluateAll(l=>l.slice(1).map(e=>e.querySelector('.gr-time').textContent.trim())),['当天','当天','当天','当天']);
+ // Each record counts by the version of its day: 中二节奏2026 until 2026-09-10. An update is no loss of the record after it.
+ assert.equal(await growth.locator('.gr-plan').innerText(),'按当时的版本计算');
+ const {points,june,updated}=await page.evaluate(async held=>{
+  const C=window.DeepChuniGrowthCombined,s=cloudSources[0],d=await api('/api/sources/'+s.id+'/growth?kind=snapshots&limit=200&digest=1&changes=1'),text=(...v)=>v.map(n=>n.toFixed(4));
+  const worth=async version=>{
+   const c=await fetchQueryCatalog('cn',version),k=ratingScope('cn',version),rows=rowsForCharts(chartsForCatalog(c).filter(x=>x.version<=k.version),held,preferences(),c.meta.version,c).filter(r=>r.level_index<5);
+   return text(profileRating(rows,k.version,k.newVersions).value,calculateOP(rows,true).op);
+  };
+  const list=await C.build(d.points,C.only(s),()=>true,d.history);
+  return {points:list.map(p=>[p.version,text(p.rating,p.op),p.prev&&text(p.prev.rating,p.prev.op)]),june:await worth(23026),updated:await worth(24527)};
+ },[[0,1005000],[1,990000],[2,1001000]].map(([i,score])=>({id:charts[i].id,level_index:3,score})));
+ assert.deepEqual(points.map(p=>p[0]),[24527,24527,23026,23026,23026]);
+ assert.deepEqual(points[2][1],june,'June by its own version');
+ assert.deepEqual(points[1][2],updated,'October is measured from the scores of June by the new version');
  const [shown,home]=[await rows.first().evaluate(e=>[e.querySelector('.gr-rating b').textContent,e.querySelector('.gr-op b').textContent]),
   await page.evaluate(()=>{const m=profileScopedMetrics();return [fixed(m.rating.value),opFixed(m.op.op)];})];
  assert.deepEqual(shown,home,'the newest record is the home page');
+ // The chart names the version that began, and starts its line anew there.
+ await growth.locator('[data-value="trend"]').click();await growth.locator('.gr-plot svg').waitFor();
+ assert.deepEqual([await growth.locator('.gr-update').count(),await growth.locator('.gr-line').count(),(await growth.locator('.gr-plot svg').textContent()).includes('中二2027')],[1,2,true]);
  // Taking the import back leaves the syncs alone.
  const removed=await page.request.delete(url+'/api/import/history/'+saved.importId,{headers:{Origin:url}});assert.ok(removed.ok());
  await page.keyboard.press('Escape');

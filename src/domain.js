@@ -38,6 +38,11 @@ const CONSTANT_VERSIONS=[
  {version:23026,title:'中二节奏2026',label:'中二节奏2026',code:'CN2026',launched:'2025-09-16',baseVersion:23000,aliases:['中二节奏2026','2026','cn2026']},
  {version:24527,title:'中二节奏2027',label:'中二节奏2027',code:'CN2027',launched:'2026-09-10',baseVersion:24500,aliases:['中二节奏2027','2027','cn2027']}
 ];
+// When each version was first seen, oldest first, out of [time, version] pairs in any order.
+function risingVersions(seen){
+ let last=0;
+ return seen.toSorted((a,b)=>a[0]-b[0]||a[1]-b[1]).filter(([,version])=>version>last&&(last=version));
+}
 const RESERVED_GAME_VERSIONS=[];
 const GAME_VERSION_BY_NUMBER=new Map(CONSTANT_VERSIONS.map(v=>[v.version,v]));
 function gameVersionInfo(version){return GAME_VERSION_BY_NUMBER.get(Number(version))||null;}

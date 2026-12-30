@@ -39,7 +39,8 @@ function historyProgress(docs){
   for(const [t,sc,fc] of chart.rows)if(raise(held,key,sc,fc))events.push([t,id,lv,...held.get(key)]);
  }
  events.sort((a,b)=>a[0]-b[0]);
- return {start:Math.min(...docs.flatMap(d=>[d.plays.t[0],d.marks.t[0]]).filter(Number.isFinite)),base:[...base].map(([key,value])=>[...key.split(':').map(Number),...value]),events};
+ const versions=docs.flatMap(d=>d.versions||[]);
+ return {...(versions.length?{versions:risingVersions(versions)}:{}),start:Math.min(...docs.flatMap(d=>[d.plays.t[0],d.marks.t[0]]).filter(Number.isFinite)),base:[...base].map(([key,value])=>[...key.split(':').map(Number),...value]),events};
 }
 async function playHistoryProgress(env,userId){
  await ensurePlayHistorySchema(env);
