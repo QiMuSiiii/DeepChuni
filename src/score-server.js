@@ -272,6 +272,7 @@ function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
   ...(provider==='lxns'||provider==='fish'||provider==='direct'?{cnRatingChecked:true,cnOpChecked:cnOp!=null}:{}),
   scoreCount:Array.isArray(payload?.scores)?payload.scores.length:0,
   ...(payload?.meta?.fromImports?{fromImports:true}:{}),
+  ...(payload?.meta?.gameVersion?{gameVersion:payload.meta.gameVersion}:{}),
   partial:!!payload?.partial,
   readAt:payload?.meta?.readAt||null,
   jsonCatalog:payload?.jsonCatalog||payload?.meta?.jsonCatalog||null
