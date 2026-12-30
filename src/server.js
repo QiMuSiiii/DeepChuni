@@ -3303,7 +3303,7 @@ self.addEventListener('fetch',e=>{
  const url=new URL(req.url);
  if(url.origin!==self.location.origin)return;
  const p=url.pathname;
- if(p.startsWith('/api/')||p.startsWith('/admin')||p.startsWith('/qq-bot')||p.startsWith('/auth/'))return;
+ if(p.startsWith('/chart-kit/')||p.startsWith('/api/')||p.startsWith('/admin')||p.startsWith('/qq-bot')||p.startsWith('/auth/'))return;
  const isStatic=p.startsWith('/_jackets/')||p.startsWith('/theme/')||p.startsWith('/penguin-asset/')||p.startsWith('/asset/')||p==='/favicon-192.png'||p==='/favicon-512.png'||((p==='/app.js'||p==='/app.css'||p==='/theme-boot.js'||p.startsWith('/theme-css/')||p.startsWith('/chunks/'))&&url.searchParams.has('v'));
  if(!isStatic)return;
  const keep=res=>{const cc=res.headers.get('Cache-Control')||'';return res.ok&&res.type==='basic'&&!/no-store|no-cache/.test(cc)&&Number((cc.match(/max-age=(\\d+)/)||[])[1]||0)>=604800;};
@@ -3338,6 +3338,7 @@ self.addEventListener('fetch',e=>{
   return chRes;
  }
  // v152: Locally-hosted / R2-mirrored pre-composited sdvx.in chart sheets (1 single WebP, 0 hotlink dependency!)
+ if(path==='/api/chart-key'||path.startsWith('/chart-kit/'))return await chartKitRequest(request,env,ctx,path);
  const chartSheetMatch152=path.match(/^\/api\/chart-sheet\/(\d{2}|end)\/([a-z0-9]{1,8})\/(exp|mst|ult|end)\.webp$/);
  if(chartSheetMatch152&&['GET','HEAD'].includes(method)){
   const [,folder,sid,diff]=chartSheetMatch152;

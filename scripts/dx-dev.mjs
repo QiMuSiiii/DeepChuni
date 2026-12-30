@@ -55,6 +55,26 @@ const opts = parseArgs(process.argv.slice(2));
 const publicOrigin = process.env.PUBLIC_ORIGIN || `http://127.0.0.1:${opts.port}`;
 const env = createDxEnv({ dbFile: opts.dbFile, publicOrigin });
 
+// Opt-in loopback preview. Only the Worker may select files under this prefix.
+if(process.env.DX_CHART_KIT){
+  if(opts.host!=='127.0.0.1')throw Error('The local chart kit requires loopback');
+  const kit=path.resolve(process.env.DX_CHART_KIT);
+  const {commit}=JSON.parse(await fsp.readFile(path.join(kit,'VERSION.json'),'utf8'));
+  env.CHART_KIT_VERSION=commit+'-local';
+  env.MUNIPLAY_CHART_MASTER_KEY=(await fsp.readFile(process.env.DX_CHART_KEY_FILE,'utf8')).trim();
+  const prefix='chart-kit/'+env.CHART_KIT_VERSION+'/';
+  const get=env.SOCIAL_IMAGES.get.bind(env.SOCIAL_IMAGES);
+  env.SOCIAL_IMAGES.get=async (key,...args)=>{
+    if(!key.startsWith(prefix))return get(key,...args);
+    const file=path.resolve(kit,key.slice(prefix.length));
+    if(!file.startsWith(kit+path.sep))return null;
+    try{
+      const bytes=await fsp.readFile(file);
+      return {body:bytes,json:async()=>JSON.parse(bytes.toString())};
+    }catch(err){if(err.code==='ENOENT')return null;throw err;}
+  };
+}
+
 let activeRuntime = await buildIsolatedRuntime({ usePrebuilt: opts.usePrebuilt });
 let buildSeq = 1;
 let lastBuildError = null;
