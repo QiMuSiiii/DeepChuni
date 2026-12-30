@@ -221,7 +221,7 @@ async function openGrowthRecords(sourceId){
  const planOf=line=>{
   if(plans.has(line))return plans.get(line);
   const own=cloudSources.find(s=>s.id===line);
-  return own&&Combined.historyOf(history,own)?Combined.only(own):null;
+  return own&&Combined.dated(Combined.only(own),history)?Combined.only(own):null;
  };
  const dated=line=>planOf(line)?.list.some(s=>Combined.historyOf(history,s))||false;
  // Results of one opening: what LXNS kept of the Rating, its uploads by day, and the plays of a day.

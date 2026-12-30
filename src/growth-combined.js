@@ -39,8 +39,10 @@ function plans(){
 const only=source=>({id:source.id,scope:scopeOf(source),list:[source],enabled:[source.id],ids:[source.id],mode:'best',key:[source.id,source.syncedAt,...Object.values(scopeOf(source))].join(':'),text:''});
 // What the home page shows, as one line.
 const home=()=>{const own=cloudSources.find(s=>s.id===current?.sourceId);return plans().get(personalChoice().view)||(own?only(own):null);};
-// Whether a line is worked out here. Without history the records of its source are the line.
-const dated=(own,history)=>own.list.some(s=>historyOf(history,s));
+// Whether a line is worked out here. Without history the records of its source are the line. Those of a private server
+// were counted by the newest version, which is not the one that the home page shows for it.
+const counted=source=>['rinnet','munet','shironet'].includes(source.server)&&scopeOf(source).version!==defaultConstantVersion('jp');
+const dated=(own,history)=>own.list.some(s=>historyOf(history,s)||counted(s));
 const historyOf=(history,source)=>history?.[source?.server]||history?.[source?.id]||null;
 // When the versions opened outside Japan, whose dates are in CONSTANT_VERSIONS with those of 中二节奏2026 and 2027.
 // CN before that: Wikipedia (ja), which also names the Japanese version each is based on. International: info-chunithm.sega.com.
