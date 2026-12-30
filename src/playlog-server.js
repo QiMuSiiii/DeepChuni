@@ -257,7 +257,9 @@ async function archiveSourcePlaylogs(env,{sourceId,userId,provider='',region='cn
    if(!item)continue;
    const parsed=parsePlaylogTimeMs(item.rawTime,region);
    if(parsed.precision!=='none'&&parsed.ms>0){
-    datedEntries.push({...item,ms:parsed.ms,iso:parsed.iso,precision:parsed.precision});
+    const activity=cleanProvider==='shironet'&&raw.shiroActivity===true;
+    const precision=activity&&raw.time_precision==='estimated'?'estimated':parsed.precision;
+    datedEntries.push({...item,ms:parsed.ms,iso:parsed.iso,precision,activity});
    }else{
     undatedCurr.push(item);
    }
@@ -277,10 +279,21 @@ async function archiveSourcePlaylogs(env,{sourceId,userId,provider='',region='cn
      group[pos].seq_order=isAscending?pos:(n-1-pos);
     }
    }
+   // A single-play best can fall out of the rating window after it was already
+   // archived. Never insert it again under the more precise activity timestamp.
+   const activityIds=datedEntries.filter(e=>e.activity).map(e=>e.song_id);
+   const archivedActivity=new Set();
+   if(activityIds.length){
+    const res=await env.DB.prepare(`SELECT song_id,level_index,score FROM source_playlogs
+     WHERE source_id=? AND song_id IN (SELECT value FROM json_each(?))`).bind(String(sourceId),JSON.stringify(activityIds)).all();
+    for(const r of res.results||[])archivedActivity.add(r.song_id+':'+r.level_index+':'+r.score);
+   }
    const candidateRows=[];
    const seenKeys=new Set();
    for(const entry of datedEntries){
-    const dedup_key=`d:${entry.ms}:${entry.song_id}:${entry.level_index}:${entry.score}:${entry.track??''}`;
+    const fp=entry.song_id+':'+entry.level_index+':'+entry.score;
+    if(entry.activity&&archivedActivity.has(fp))continue;
+    const dedup_key=entry.activity?'shiro:'+fp:`d:${entry.ms}:${fp}:${entry.track??''}`;
     if(seenKeys.has(dedup_key))continue;
     seenKeys.add(dedup_key);
     candidateRows.push({
@@ -332,7 +345,7 @@ async function archiveSourcePlaylogs(env,{sourceId,userId,provider='',region='cn
      }
     }
     if(!undatedPrev.length){
-     const prevRows=await env.DB.prepare('SELECT song_id,level_index,score FROM source_playlogs WHERE source_id=? AND time_precision=? ORDER BY played_at_ms DESC, seq_order DESC, id DESC LIMIT 30')
+     const prevRows=await env.DB.prepare("SELECT song_id,level_index,score FROM source_playlogs WHERE source_id=? AND time_precision=? AND dedup_key NOT LIKE 'shiro:%' ORDER BY played_at_ms DESC, seq_order DESC, id DESC LIMIT 30")
       .bind(String(sourceId),'estimated').all();
      for(const r of (prevRows?.results||[])){
       undatedPrev.push({song_id:Number(r.song_id),level_index:Number(r.level_index),score:Number(r.score)});
@@ -588,10 +601,10 @@ async function readChallengePlaylogsAfterStart(env,sourceId,startsAt,endsAt=null
   const hasEnd=endsAt!=null&&Number.isFinite(Number(endsAt));
   const res=hasEnd
    ?await env.DB.prepare(`SELECT song_id,level_index,score,full_combo,full_chain,clear,play_time,played_at_ms,time_precision
-     FROM source_playlogs WHERE source_id=? AND played_at_ms>=? AND played_at_ms<?
+     FROM source_playlogs WHERE source_id=? AND played_at_ms>=? AND played_at_ms<? AND dedup_key NOT LIKE 'shiro:%'
      ORDER BY played_at_ms ASC, seq_order ASC, id ASC LIMIT 2000`).bind(String(sourceId),startMs,Number(endsAt)).all()
    :await env.DB.prepare(`SELECT song_id,level_index,score,full_combo,full_chain,clear,play_time,played_at_ms,time_precision
-     FROM source_playlogs WHERE source_id=? AND played_at_ms>=?
+     FROM source_playlogs WHERE source_id=? AND played_at_ms>=? AND dedup_key NOT LIKE 'shiro:%'
      ORDER BY played_at_ms ASC, seq_order ASC, id ASC LIMIT 2000`).bind(String(sourceId),startMs).all();
   return (res?.results||[]).map(r=>({
    id:Number(r.song_id),
