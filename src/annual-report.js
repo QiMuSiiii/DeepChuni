@@ -584,7 +584,8 @@ async function refresh(again=false){
   const points=(Array.isArray(d?.data)?d.data:d?.data?.trend||[]).map(p=>({time:Date.parse(p.date),value:Number(p.rating)})).filter(p=>Number.isFinite(p.time)&&p.value>0).sort((a,b)=>a.time-b.time);
   return points.length?points:null;
  }));
- jobs.push(readLines(saved,chosen,live).then(()=>{if(live())show(false);},()=>{failed.push('成长记录');}));
+ // Not while a source is on its way or failed: the report says so, and is read again when it is there.
+ if(sources.every(s=>s.state==='ready'))jobs.push(readLines(saved,chosen,live).then(()=>{if(live())show(false);},()=>{failed.push('成长记录');}));
  for(const base of awayRegions())if(!catalogOf(base))jobs.push(loadCatalogOf(base).then(()=>{if(!catalogOf(base))failed.push(REGIONS[base]+'曲库');else if(live())show(false);}));
  const waiting=sources.filter(s=>s.state==='loading').map(s=>s.name).join('、'),absent=sources.filter(s=>s.state==='failed').map(s=>s.name+'的成绩');
  say(waiting?`正在读取${waiting}的成绩…`:'正在读取 '+YEAR+' 年记录…');
