@@ -88,7 +88,8 @@ async function strategies(){
    assert.equal(r.gain.songId,String(rise[0]),note);assert.ok(r.gain.badge.includes(`+${rise[1].toLocaleString('en-US')} 分`),r.gain.badge);
    // 水鱼 has no level and no Rating history. They are only taken from 落雪 where it is merged.
    const lxns=own==='personal'||!alone;assert.equal(r.level,lxns?'20':'',note);assert.deepEqual([r.start,r.end],lxns?['15.02','16.17']:['',''],note);
-   if(!lxns)assert.ok(!requests.some(v=>v.includes('kind=trend')),note);assert.deepEqual(r.trend.map(v=>v[0]),lxns?own==='personal'&&alone||mode==='primary_fill'&&own==='personal'?[1,8,9,11]:mode==='best'?[1,8,9,10,11]:[1,8,10,11]:[10,11],note);
+   if(!lxns)assert.ok(!requests.some(v=>v.includes('kind=trend')),note);assert.deepEqual(r.trend.map(v=>v[0]),lxns?[1,8,9,11]:[10,11],note);
+   // Merged, the months are those of 成长记录: what 水鱼 brought along in October is no change of the whole.
    // The picture itself does not name the source.
    assert.ok(!(await page.locator('#ar-canvas').evaluate(c=>JSON.stringify(c.reportText||[]))).includes('水鱼'));
    await close();

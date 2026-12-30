@@ -96,10 +96,10 @@ function buildSourceExportDataset(sourcePayload,catalogList,meta={}){
   const cRaw=diff?.level_value??diff?.constant;
   const constant=Number.isFinite(Number(cRaw))&&Number(cRaw)>0?Number(cRaw):null;
   const level=String(diff?.level||r.level||'');
-  // By the constants of the catalog given. What the source had noted only fills in for a chart without any.
-  const storedOk=!r.manual&&!r.corrected&&constant===null;
+  // What the source noted is by the version its server runs now, so it does not stand for another one.
+  const storedOk=!r.manual&&!r.corrected&&(meta.asNow!==false||constant===null);
   const storedRating=storedOk&&r.rating!=null&&r.rating!==''?Number(r.rating):NaN,storedOp=storedOk&&r.over_power!=null&&r.over_power!==''?Number(r.over_power):NaN;
-  const rtVal=Number.isFinite(storedRating)?storedRating:(constant!==null&&typeof rating==='function'?rating(constant,r.score,meta.version||constantVersion):null);
+  const rtVal=Number.isFinite(storedRating)?storedRating:(constant!==null&&typeof rating==='function'?rating(constant,r.score,meta.version):null);
   const opVal=Number.isFinite(storedOp)?storedOp:(constant!==null&&typeof power==='function'?power(constant,r.score,r.full_combo):null);
   const maxOp=constant!==null&&typeof chartMaxOp==='function'?chartMaxOp(constant):null;
   const opPct=opVal!==null&&Number.isFinite(maxOp)&&maxOp>0?Number((opVal/maxOp*100).toFixed(2)):null;
@@ -190,7 +190,7 @@ function buildMergedSourceExportDataset(sourceItems,catalogList,meta={}){
  const mergedRegion=meta.region||(regions.size===1?[...regions][0]:'mixed');
  const playerName=meta.playerName||primary.playerName||items.find(x=>x.playerName)?.playerName||'玩家档案';
  const primaryPlayer={...(primary.payload?.player||{}),name:playerName};
- const dataset=buildSourceExportDataset({player:primaryPlayer,scores:mergedScores},catalogList,{
+ const dataset=buildSourceExportDataset({player:primaryPlayer,scores:mergedScores},catalogList,{version:meta.version,asNow:meta.asNow,
   provider:'merged-best',
   label:meta.label||`多数据源合并最优（${items.length} 个数据源）`,
   friendCode:primary.friendCode,
@@ -245,10 +245,11 @@ function downloadExportDataset(dataset,format,toastMessage=''){
  toast(toastMessage||`已导出 ${dataset.scores.length} 条成绩（${fmt.toUpperCase()}）`);
  return {dataset,filename};
 }
+const ratedAsNow=(region,version)=>canonicalConstantVersion151(version)===canonicalConstantVersion151(defaultConstantVersion(parseLibraryRegion164(region).base));
 // A source goes by its own region and constants, whatever the home page shows.
 async function triggerSourceFileDownload(payload,meta,format){
  const own=cloudSources.find(s=>s.id===meta.sourceId),{libraryRegion:region,constantVersion:version}=own?sourceScope(own,payload):{libraryRegion,constantVersion};
- const dataset=buildSourceExportDataset(payload,[await fetchQueryCatalog(region,version),...collectExportCatalogs()],{...meta,region,version});
+ const dataset=buildSourceExportDataset(payload,[await fetchQueryCatalog(region,version),...collectExportCatalogs()],{...meta,region,version,asNow:ratedAsNow(region,version)});
  return downloadExportDataset(dataset,format);
 }
 async function runMergedCloudExport(format,triggerBtn){
@@ -302,7 +303,7 @@ async function runMergedCloudExport(format,triggerBtn){
   const fmt=String(format||'json').toLowerCase()==='csv'?'csv':'json';
   const primary=fetched[0];
   const playerName=primary.payload?.player?.name||primary.meta?.displayName||primary.meta?.player?.name||(typeof siteUser==='object'&&siteUser?.display_name)||'';
-  const dataset=buildMergedSourceExportDataset(fetched,collectExportCatalogs(),{playerName});
+  const dataset=buildMergedSourceExportDataset(fetched,collectExportCatalogs(),{playerName,version:constantVersion,asNow:ratedAsNow(libraryRegion,constantVersion)});
   const res=downloadExportDataset(dataset,fmt,`已导出合并最优成绩：${dataset.scores.length} 条（${fetched.length} 个数据源 · ${fmt.toUpperCase()}）`);
   if(menu)menu.open=false;
   return res;

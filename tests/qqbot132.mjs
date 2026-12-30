@@ -254,7 +254,7 @@ try{
  await db.prepare("INSERT INTO users(id,username,display_name,password_hash,password_salt,created_at) VALUES(?,?,?,'','',?)").bind(account,account,'测试玩家',Date.now()).run();
  await db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)')
   .bind(createHash('sha256').update(sessionToken).digest('hex'),account,Date.now()+60000).run();
- await db.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at) VALUES(?,?,'csv','csv','test','',?,?)")
+ await db.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,synced_at) VALUES(?,?,'csv','csv','test','',?,json_object('libraryRegion','cn'),?)")
   .bind('source-a',account,JSON.stringify({scores:[],player:{name:'PRIVATE-TEST-NAME'}}),Date.now()).run();
  const bindGuide=await command('绑定');
  assert.equal(bindGuide,'登录 DeepChuni 打开 '+bindingPage+'，一键复制 8 位指令「绑定 XXXXXXXX」发给我即可直接绑定！');
