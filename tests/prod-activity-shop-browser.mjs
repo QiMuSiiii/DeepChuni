@@ -928,6 +928,77 @@ try {
   await adminPage.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   if (SHOT_DIR) await adminPage.screenshot({ path: path.join(SHOT_DIR, '10-prod-admin-xmas-library.png') });
 
+  // Quick-list two limited collectibles without discarding a draft or rebuilding the grid.
+  const quickButton = id => adminPage.locator(`.vault-grid [data-item="${id}"] [data-list]`);
+  const filter = adminPage.locator('.vault-filters');
+  const draft = adminPage.locator('.vault-edit input[name="name"]');
+  await draft.fill('尚未保存的修改');
+  await filter.locator('[name="type"]').selectOption('site_trophy');
+  await filter.locator('[name="source"]').selectOption('challenge_exclusive');
+  const quickIds = ['xmas-aurora-sleigh-3', 'xmas-aurora-sleigh-4'];
+  const vaultRequests = [];
+  const countVault = req => {
+    if (/^\/api\/admin\/console\/(collectibles|shop)$/.test(new URL(req.url()).pathname)) vaultRequests.push(req.method());
+  };
+  adminPage.on('request', countVault);
+  for (const [idx,id] of quickIds.entries()) {
+    const trigger = quickButton(id);
+    await trigger.evaluate(el => el.scrollIntoView({block:'center'}));
+    const y = await adminPage.evaluate(() => window.scrollY);
+    const before = await trigger.elementHandle();
+    await trigger.click();
+    const drawer = adminPage.locator('dialog.vault-drawer[open]');
+    assert.equal(await drawer.locator('[name="itemId"]').inputValue(), id);
+    if (idx) assert.equal(await drawer.locator(`option[value="${quickIds[0]}"]`).count(), 0);
+    const save = drawer.locator('button[type="submit"]');
+    assert.ok(await save.isDisabled(), 'exclusive confirmation still required');
+    await drawer.locator('[name="override"]').check();
+    await drawer.locator('[name="price"]').fill('10');
+    await save.click();
+    await drawer.waitFor({state:'detached', timeout:5000});
+    assert.ok(await before.evaluate(el => el.isConnected), 'quick listing must keep the same grid and trigger');
+    assert.ok(await trigger.isDisabled());
+    assert.match(await trigger.innerText(), /已上架/);
+    assert.equal(await draft.inputValue(), '尚未保存的修改');
+    assert.equal(await filter.locator('[name="query"]').inputValue(), 'xmas-');
+    assert.equal(await filter.locator('[name="source"]').inputValue(), 'challenge_exclusive');
+    assert.equal(await filter.locator('[name="type"]').inputValue(), 'site_trophy');
+    assert.ok(Math.abs(await adminPage.evaluate(() => window.scrollY)-y) <= 1, 'lost scroll position');
+  }
+  adminPage.off('request', countVault);
+  assert.deepEqual(vaultRequests, ['POST','POST']);
+  await filter.locator('[name="query"]').fill('aurora-sleigh');
+  assert.ok(await quickButton(quickIds[0]).isDisabled(), 'filter redraw lost listing');
+  const now = Date.now();
+  for (const [num,slot] of [
+    [1,{startsAt:now+3600000}], [2,{endsAt:now-3600000}], [5,{active:false}],
+    [3,{startsAt:now+3600000}], [6,{stock:0}]
+  ]) {
+    const saved = await apiReq('/api/admin/console/shop', 'POST', {
+      itemId:'xmas-aurora-sleigh-'+num, price:1, confirmExclusiveOverride:true, ...slot
+    }, adminCookie);
+    assert.equal(saved.status, 201);
+  }
+  await adminPage.locator('[data-vault-tab="shop"]').click();
+  await adminPage.locator('[data-listing]').first().waitFor();
+  await adminPage.locator('[data-vault-tab="collectibles"]').click();
+  await quickButton(itemTrophy.json.item.id).waitFor();
+  for (const id of [itemTrophy.json.item.id, ...quickIds, 'xmas-aurora-sleigh-6']) {
+    assert.match(await quickButton(id).innerText(), /已上架/);
+    assert.ok(await quickButton(id).isDisabled());
+  }
+  assert.equal(await quickButton('xmas-aurora-sleigh-1').innerText(), '待上架');
+  assert.ok(await quickButton('xmas-aurora-sleigh-1').isDisabled());
+  assert.ok(await quickButton('xmas-aurora-sleigh-2').isEnabled());
+  assert.ok(await quickButton('xmas-aurora-sleigh-5').isEnabled());
+  await filter.locator('[name="query"]').fill('aurora-sleigh');
+  for (const [width,height] of [[320,568],[375,812],[812,375],[768,1024],[1024,768],[1440,900]]) {
+    await adminPage.setViewportSize({width,height});
+    const grid = adminPage.locator('.vault-grid');
+    assert.ok(await grid.evaluate(el => el.scrollWidth <= el.clientWidth+1), 'vault grid overflow at '+width);
+    if (SHOT_DIR && [375,1440].includes(width)) await grid.screenshot({path:path.join(SHOT_DIR,'vault-shelf-'+width+'.png')});
+  }
+
   await adminPage.locator('[data-vault-tab="currency"]').click();
   await adminPage.locator('#adminCheckinSummaryPanel').waitFor({ timeout: 10000 });
   const curText = await adminPage.locator('#content').innerText();
