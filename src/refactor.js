@@ -1238,7 +1238,7 @@ async function downloadUserAvatar107(draftPref){
 }
 let achievedTrophiesCache300={key:'',list:null};
 function achievedProfileTrophies300(){
- const ck=[analysisContextKey(),trophyData?.length].join('|');
+ const ck=[current?.key,current?.time,current?.scoreRevision,current?.scores?.length,trophyData?.length,typeof effectiveScoresStamp105==='function'?effectiveScoresStamp105():''].join('|');
  if(achievedTrophiesCache300.key===ck&&Array.isArray(achievedTrophiesCache300.list))return [...achievedTrophiesCache300.list];
  const tRows=new Map(profileTrophyRows108().map(row=>[chartKey(row),row]));
  const list=trophyData.filter(t=>trophyProgress(t,tRows).achieved);
