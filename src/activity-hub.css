@@ -1323,6 +1323,59 @@
   }
 
   /* Filter Chips & Shop / My Collection Equip Grid */
+  .ah-series-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .ah-series-tools .ah-chips { flex: 1; }
+
+  .ah-series-tools .ah-series-filter {
+    width: auto;
+    max-width: min(40%, 240px);
+    min-width: 0;
+    height: 34px;
+    padding-block: 0;
+    text-overflow: ellipsis;
+    font-size: 12px;
+  }
+
+  .ah-series-title {
+    grid-column: 1 / -1;
+    margin: 6px 0 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    color: var(--ds-ink, #0f172a);
+    overflow-wrap: anywhere;
+  }
+
+  .ah-series-title::before {
+    content: "";
+    width: 4px;
+    height: 1em;
+    flex: none;
+    background: var(--ds-accent, #0284c7);
+    border-radius: 2px;
+  }
+
+  .ah-series-title span {
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--ds-ink-2, #475569);
+  }
+
+  .ah-series-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--ds-border-2, rgba(100, 116, 139, 0.28));
+  }
+
   .ah-chips {
     display: flex;
     align-items: center;

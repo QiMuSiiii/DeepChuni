@@ -25,6 +25,7 @@ const state={
  wallExpanded:false,
  shopListings:[],
  shopCat:'all',
+ shopSeries:'',
  tryOn:{},
  tryOnFx:true,
  vaultItems:[],
@@ -33,6 +34,7 @@ const state={
  dailyCheckin:null,
  checkingIn:false,
  vaultCat:'all',
+ vaultSeries:'',
  loading:false,
  buyingId:null,
  confirmBuyId:null,
@@ -408,12 +410,31 @@ function renderChallengesView(){
  </div>`;
 }
 
+function renderSeriesGrid(rows,key,readItem,renderCard,chips,empty){
+ const groups=new Map();
+ for(const row of rows){
+  const item=readItem(row),id=item?.seriesId||'none';
+  if(!groups.has(id))groups.set(id,{id,name:item?.seriesName||'未分系列',rows:[]});
+  groups.get(id).rows.push(row);
+ }
+ if(!groups.has(state[key]))state[key]='';
+ // Preserve shelf order within each series, with uncategorized items last.
+ const ordered=[...groups.values()].sort((a,b)=>Number(a.id==='none')-Number(b.id==='none'));
+ const show=ordered.some(g=>g.id!=='none');
+ const picker=show?`<select aria-label="按系列筛选" class="ah-series-filter" data-ah-series="${key}">
+   <option value="">全部系列</option>${ordered.map(g=>`<option value="${hEsc(g.id)}" ${state[key]===g.id?'selected':''}>${hEsc(g.name)}（${g.rows.length}）</option>`).join('')}
+  </select>`:'';
+ const cards=ordered.filter(g=>!state[key]||g.id===state[key]).map(g=>
+  (show?`<h3 class="ah-series-title">${hEsc(g.name)}<span>${g.rows.length} 件</span></h3>`:'')+g.rows.map(renderCard).join('')
+ ).join('');
+ return `<div class="ah-series-tools"><div class="ah-chips">${chips}</div>${picker}</div>`+
+  (cards?`<div class="ah-grid">${cards}</div>`:empty);
+}
+
 function renderShopView(){
  const filtered=state.shopListings.filter(l=>state.shopCat==='all'||l.item?.type===state.shopCat);
  const chips=Object.entries(TYPE_LABELS).map(([k,lbl])=>`<button type="button" class="ah-chip${state.shopCat===k?' is-active':''}" data-ah-shop-cat="${k}">${lbl}</button>`).join('');
- const grid=!filtered.length
-  ?'<div class="ah-empty">该分类下暂无上架商品。</div>'
-  :`<div class="ah-grid">${filtered.map(l=>{
+ const grid=renderSeriesGrid(filtered,'shopSeries',l=>l.item,l=>{
    const it=l.item||{};
    const isTrying=state.tryOn[it.type]?.id===it.id;
    const soldOut=l.stock!=null&&Number(l.stock)<=0;
@@ -439,16 +460,14 @@ function renderShopView(){
      ${cta}
     </div>
    </article>`;
-  }).join('')}</div>`;
- return `${renderMiniPassportHtml(true)}<div class="ah-chips">${chips}</div>${grid}`;
+  },chips,'<div class="ah-empty">该分类下暂无上架商品。</div>');
+ return renderMiniPassportHtml(true)+grid;
 }
 
 function renderVaultView(){
  const filtered=state.vaultItems.filter(it=>state.vaultCat==='all'||it.type===state.vaultCat);
  const chips=Object.entries(TYPE_LABELS).map(([k,lbl])=>`<button type="button" class="ah-chip${state.vaultCat===k?' is-active':''}" data-ah-vault-cat="${k}">${lbl}</button>`).join('');
- const grid=!filtered.length
-  ?`<div class="ah-empty">${siteUser?'尚未解锁该分类藏品，去完成挑战课题或在商店兑换吧。':'请先登录账号查看你的站内收藏柜。'}</div>`
-  :`<div class="ah-grid">${filtered.map(it=>{
+ const grid=renderSeriesGrid(filtered,'vaultSeries',it=>it,it=>{
    const eqSlot=state.equipped?.[it.type];
    const isEq=eqSlot?.id===it.id;
    const fxOn=isEq?eqSlot.fxEnabled!==false:true;
@@ -464,8 +483,8 @@ function renderVaultView(){
      ${isEq&&it.fxPreset&&it.fxPreset!=='none'?`<button type="button" class="ah-btn" data-ah-fx-toggle="${hEsc(it.id)}" data-ah-slot="${hEsc(it.type)}">${fxOn?'关特效':'开特效'}</button>`:''}
     </div>
    </article>`;
-  }).join('')}</div>`;
- return `${renderMiniPassportHtml(false)}<div class="ah-chips">${chips}</div>${grid}`;
+  },chips,`<div class="ah-empty">${siteUser?'尚未解锁该分类藏品，去完成挑战课题或在商店兑换吧。':'请先登录账号查看你的站内收藏柜。'}</div>`);
+ return renderMiniPassportHtml(false)+grid;
 }
 
 function renderDailyTasksView(){
@@ -691,8 +710,13 @@ function bindEvents(){
  }));
  state.host.querySelectorAll('[data-ah-retry]').forEach(b=>b.addEventListener('click',()=>refresh()));
  state.host.querySelectorAll('[data-ah-shop-cat]').forEach(b=>b.addEventListener('click',()=>{
-  state.shopCat=b.dataset.ahShopCat;render();
+  state.shopCat=b.dataset.ahShopCat;state.confirmBuyId=null;render();
  }));
+ const series=state.host.querySelector('[data-ah-series]');
+ if(series)series.onchange=()=>{
+  const key=state.tab==='shop'?'shopSeries':'vaultSeries';
+  state[key]=series.value;state.confirmBuyId=null;render();
+ };
  state.host.querySelectorAll('[data-ah-vault-cat]').forEach(b=>b.addEventListener('click',()=>{
   state.vaultCat=b.dataset.ahVaultCat;render();
  }));
@@ -796,6 +820,7 @@ async function refresh(){
  const curUid=(typeof siteUser!=='undefined'&&siteUser?.id)||null;
  if(state.accountUid!==curUid){
   state.accountUid=curUid;
+  state.shopSeries=state.vaultSeries='';
   state.balance=0;
   state.vaultItems=[];
   state.equipped={};

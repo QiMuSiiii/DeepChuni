@@ -550,6 +550,67 @@
   margin-block: 12px;
 }
 
+.vault-filters:has([name="series"]) {
+  grid-template-columns: 1fr 1fr 1.25fr 1.75fr;
+}
+
+.vault-head-row .action-strip { margin: 0; }
+.vault-head-row [data-batch-import] { gap: 0; }
+.vault-head-row label { margin: 0; max-width: 100%; }
+.vault-head-row select { max-width: 100%; }
+.vault-series-title {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 10px 0 0;
+  color: var(--ad-ink);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.vault-series-title::before {
+  content: "";
+  background: var(--ad-accent);
+  width: 3px;
+  height: 1em;
+  border-radius: 2px;
+  flex: none;
+}
+.vault-series-title span {
+  font-weight: 500;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--ad-ink-2);
+}
+.vault-series-title::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--ad-border);
+}
+.vault-series-bar:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  position: sticky;
+  top: 58px;
+  z-index: 2;
+  background: var(--ad-surface);
+  padding-block: 6px;
+}
+.vault-series-bar select { min-width: 0; width: auto; max-width: 100%; }
+.vault-dialog:has(.vault-series-manager) { width: min(440px, calc(100vw - 24px)); }
+.vault-series-manager { display: grid; gap: 12px; }
+.vault-series-manager .error:empty { display: none; }
+.vault-series-manager label { min-width: 0; margin: 0; }
+.vault-series-manager .action-strip { margin: 0; }
+.vault-grid article:has([data-choose]:checked) {
+  border-color: var(--ad-accent);
+  background: var(--ad-accent-soft);
+}
+
 .vault-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 10px;
@@ -731,15 +792,20 @@
 }
 
 @media (max-width: 540px) {
+  .vault-head-row [data-batch-import] span { display: none; }
+  .vault-head-row .action-strip { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; gap: 5px; }
+  .vault-head-row .action-strip button { padding-inline: 4px; font-size: 12px; }
+  .vault-series-bar:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vault-series-bar select { width: 100%; }
   .vault-fields {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .vault-filters {
+  .vault-filters, .vault-filters:has([name="series"]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .vault-filters label:last-child {
+  .vault-filters:not(:has([name="series"])) label:last-child {
     grid-column: 1 / -1;
   }
 
