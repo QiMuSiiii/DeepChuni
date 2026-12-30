@@ -38,6 +38,7 @@ const openKitViewer=(()=>{
  }
  return async function(host,payload,version,score,story,legacy,store){
   dispose?.();
+  const original=payload;
   const shared=payload?.studyHash?store.decode(payload.studyHash):null;
   if(!version||(payload?.studyHash&&!shared)||String(shared?.weId??payload?.weId)==='000')return legacy(host,payload);
   if(shared)payload=shared;
@@ -59,7 +60,11 @@ const openKitViewer=(()=>{
   host.className='kit-viewer';
   host.innerHTML='<div class="kit-info"><div class="kit-song">正在加载谱面…</div><button type="button" class="btn small" data-study disabled>书签</button><button type="button" class="btn small" data-legacy>旧版</button></div><div class="kit-stage"></div>';
   const info=host.querySelector('.kit-song');
-  host.querySelector('[data-legacy]').onclick=()=>{close();legacy(host,current);};
+  host.querySelector('[data-legacy]').onclick=()=>{
+   const same=shared&&store.key(shared.songId,shared.diff,shared.weId)===store.key(current.songId,current.diff,current.weId);
+   close();
+   legacy(host,same?original:current);
+  };
   try{
    const {ChartViewer}=await import(baseUrl+'/sdk/viewer.js');
    if(closed)return;
@@ -90,10 +95,10 @@ const openKitViewer=(()=>{
      story(info.lastChild,local);
     }
    });
-   study=kitStudy(host,host.querySelector('[data-study]'),viewer,store,shared);
+   study=kitStudy(host.querySelector('[data-study]'),viewer,store,shared);
    if(payload?.weId){
     const id=legacyWe[payload.weId];
-    if(!id){close();legacy(host,payload);return;}
+    if(!id){close();legacy(host,original);return;}
     await viewer.open({...target,id});
    }else if(payload?.songId!=null){
     await viewer.open({...target,musicId:Number(payload.songId),difficulty:Number(payload.diff??3)});

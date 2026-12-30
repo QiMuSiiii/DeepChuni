@@ -1,5 +1,5 @@
 // Keep legacy coordinates intact. They refer to a different drawing and cannot be used as time.
-function kitStudy(host,button,viewer,store,shared){
+function kitStudy(button,viewer,store,shared){
  const panel=document.createElement('dialog');
  panel.className='kit-study';
  panel.setAttribute('aria-label','谱面书签');
@@ -34,7 +34,7 @@ function kitStudy(host,button,viewer,store,shared){
    const d=e.target.closest('button')?.dataset;if(!d)return;
    if(d.go!=null){
     const ms=list[d.go].ms;
-    viewer.seek(ms);viewer.getOverview()?.showTime(ms);panel.close();
+    viewer.setView('chart');viewer.seek(ms);viewer.getOverview()?.showTime(ms);panel.close();
    }else if(d.move!=null&&position!=null){
     save(local.map((b,i)=>i===Number(d.move)?{...b,ms:position}:b));
    }else if(d.remove!=null)save(local.filter((_,i)=>i!==Number(d.remove)));
@@ -58,7 +58,6 @@ function kitStudy(host,button,viewer,store,shared){
  }
  button.onclick=()=>{
   viewer.pause();
-  viewer.setView('chart');
   const ms=viewer.getOverview()?.centerTime();
   position=Number.isFinite(ms)?Math.max(0,Math.round(ms)):null;
   draw();
