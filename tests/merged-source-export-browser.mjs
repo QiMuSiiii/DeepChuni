@@ -31,7 +31,7 @@ try{
  await page.waitForFunction(()=>typeof current!=='undefined'&&current&&!current.empty&&!queryBusy,{timeout:15000});
 
  await page.locator('#siteAccountBtn').click();
- await page.waitForSelector('#siteAccountDialog[open] .source79-card');
+ await page.waitForSelector('#siteAccountDialog[open] .ac-source');
  assert.equal(await page.locator('#siteAccountDialog .source-merged-export-bar').count(),0,'merged export bar hidden when only 1 source is bound');
  await page.locator('#siteAccountDialog .dialoghead button').first().click();
 
@@ -151,7 +151,7 @@ try{
  assert.equal(unexpectedDownload,false,'must NOT trigger download when any source fails');
  const failToast=await page.locator('#toast').textContent();
  assert.ok(failToast.includes('已中止导出'),failToast);
- assert.equal(await bar.locator('.source-export-toggle').textContent(),'导出总体成绩 ▾');
+ assert.equal(await bar.locator('.source-export-toggle').textContent(),'导出 ▾');
  assert.equal(await bar.locator('[data-merged-export="best"][data-export-format="json"]').isDisabled(),false);
  assert.equal(await page.evaluate(()=>String(current.sourceId)),activeBefore,'active source unchanged after failed export');
 

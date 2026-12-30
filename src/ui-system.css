@@ -10501,13 +10501,13 @@
   #siteAccountBody #accountSettings > input { flex: 1; width: auto; min-width: 0; min-height: 34px; height: 34px; padding: 0 10px; border-radius: 8px; }
   #settingsStatus { flex: 1 0 100%; color: var(--ds-ink-2); font-size: 12px; }
   #settingsStatus:empty, #accountQuickSyncStatus95:empty, .ac-text > small:has(> :only-child:empty) { display: none; }
-  #siteAccountBody .ac-row > select { flex: 0 1 58%; width: auto; min-width: 0; min-height: 34px; height: 34px; margin: 0; padding: 0 10px; border-radius: 8px; font-size: 13px; }
+  #siteAccountBody .ac-row > select { flex: 0 1 58%; width: auto; min-width: 0; min-height: 34px; height: 34px; margin: 0; padding: 0 10px; border-color: var(--ds-border-ctrl); border-radius: 8px; font-size: 13px; }
   #siteAccountBody .ac-row > input[type="checkbox"] { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: var(--ds-accent); }
   .ac-empty { display: grid; gap: 12px; padding: 14px; }
   .ac-empty > * + * { border: 0; }
   .ac-empty p { margin: 0; font-size: 13px; line-height: 1.55; }
   .ac-empty > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
-  .ac-admin { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 16px; font-size: 13px; }
+  .ac-admin { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 0 0 12px; font-size: 12px; }
   .ac-admin b { color: var(--ds-ink-2); font-weight: 500; }
   .ac-admin a { color: var(--ds-accent-text); line-height: 32px; }
 

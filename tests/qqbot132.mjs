@@ -539,7 +539,7 @@ try{
  const srcListMsg=await command('数据源');
  assert.match(srcListMsg,/我的数据源 · 共 3 个/);
  assert.match(srcListMsg,/水鱼 · FishPlayer/);
- assert.match(srcListMsg,/JSON · HandPlayer（手台/);
+ assert.match(srcListMsg,/JSON · HandPlayer（未归到服务器/);
  // Switch to fish source by provider name
  assert.match(await command('切源 水鱼'),/已切换 QQ 查分数据源为.*水鱼 · FishPlayer/);
  const fishScoreMsg=await command('cf '+testSongId+' MAS');

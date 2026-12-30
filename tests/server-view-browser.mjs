@@ -35,7 +35,7 @@ async function fresh(){
  await p.open();assert.deepEqual(await p.tabs(),['国服*','文件','综合']);await p.shown(30);const before=await p.figures();await p.tidy();
  // The file by itself, then as RinNET. 国服 stays what it was.
  await page.locator(`[data-server-tab="source:${file1}"]`).click();await p.shown(5);
- await page.locator('#homeQuickManageBtn226').click();await page.locator('[data-assign-server]').click();
+ await page.locator('#homeQuickManageBtn226').click();await page.locator('.ac-source > .ac-acts > [data-assign-server]').click();
  const dialog=page.locator('#serverAssignDialog');await dialog.locator('[data-target]').selectOption('rinnet');
  await page.waitForFunction(()=>!document.querySelector('#serverAssignDialog [data-confirm]').disabled);await p.tidy();
  await dialog.locator('[data-confirm]').click();await dialog.waitFor({state:'hidden'});
@@ -44,12 +44,12 @@ async function fresh(){
  await page.locator('[data-server-tab="cn"]').click();await p.shown(30);assert.deepEqual(await p.figures(),before);
  await page.locator('[data-server-tab="all"]').click();await p.shown(30);assert.notDeepEqual(await p.figures(),before,'综合 has the better scores of the file');
  // 管理数据源 marks what the view shown is put together from.
- await page.locator('#homeQuickManageBtn226').click();await page.locator('.source79-card').first().waitFor();
- const [marked,left,parts]=await page.evaluate(()=>[[...document.querySelectorAll('.source79-card.is-current226')].map(c=>c.dataset.sourceId).sort(),[...document.querySelectorAll('.source79-card')].filter(c=>c.textContent.includes('没有计入')).map(c=>c.dataset.sourceId).sort(),cloudSources.map(s=>[s.id,personalChoice().sourceIds.includes(s.id)])]);
+ await page.locator('#homeQuickManageBtn226').click();await page.locator('.ac-source').first().waitFor();
+ const [marked,left,parts]=await page.evaluate(()=>[[...document.querySelectorAll('.ac-source[data-counted]')].map(c=>c.dataset.sourceId).sort(),[...document.querySelectorAll('.ac-source')].filter(c=>c.textContent.includes('没有计入')).map(c=>c.dataset.sourceId).sort(),cloudSources.map(s=>[s.id,personalChoice().sourceIds.includes(s.id)])]);
  assert.deepEqual(marked,parts.filter(v=>v[1]).map(v=>v[0]).sort());assert.deepEqual(left,parts.filter(v=>!v[1]).map(v=>v[0]).sort());await page.keyboard.press('Escape');
  await p.open();assert.deepEqual(await p.tabs(),['国服','RinNET','综合*'],'The choice is kept');
  // Moved to 国服 instead, its better scores count there. The figures shown before saving are the ones after.
- await page.locator('#homeQuickManageBtn226').click();await page.locator('[data-assign-server]').click();
+ await page.locator('#homeQuickManageBtn226').click();await page.locator(`.ac-source[data-source-id="${file1}"] .ac-more summary`).click();await page.locator('.ac-more[open] [data-assign-server]').click();
  await dialog.locator('[data-target]').selectOption('cn');await page.waitForFunction(()=>!document.querySelector('#serverAssignDialog [data-confirm]').disabled);
  const promised=(await dialog.locator('[data-figures] dd').allTextContents()).map(t=>t.split(' → ')[1]);
  assert.match(await dialog.locator('[data-status]').textContent(),/^5 张谱面/);
@@ -70,7 +70,7 @@ async function earlier(){
  await page.locator('#homeQuickManageBtn226').click();await page.locator('[data-server-plan="cn"]').click();const plan=page.locator('#sourcePlanDialog');
  assert.equal(await plan.locator('h2').textContent(),'国服的合并设置');assert.equal(await plan.locator('[role="group"].score-scope-switch164').count(),1,'One row to choose from');
  await plan.locator('.source-plan-row').filter({hasText:'落雪'}).locator('input').check();await plan.locator('[data-plan-save]').click();await plan.waitFor({state:'hidden'});await p.shown(30);
- assert.equal(await page.locator('.server-head small').first().textContent(),'最优 · 水鱼、落雪');await page.keyboard.press('Escape');
+ assert.equal(await page.locator('.ac-server > header small').first().textContent(),'最优 · 水鱼、落雪');await page.keyboard.press('Escape');
  assert.equal(await page.locator('.hsb-only').count(),0);
  // 同步成绩 brings every channel of the server up to date; one that fails does not stop the other.
  const synced=[];page.on('request',r=>{const m=new URL(r.url()).pathname.match(/^\/api\/sources\/([^/]+)\/sync$/);if(m&&r.method()==='POST')synced.push(m[1]);});

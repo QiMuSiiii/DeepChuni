@@ -16,7 +16,7 @@ function acSource(source,server){
  const tags=(s.quickSyncPriority?tag('优先同步'):'')+(out?tag('没有计入'):'')+(status==='busy'?tag('同步中'):status==='reauthorize'?tag('需重新授权','is-warn'):status==='error'?tag('同步异常','is-warn'):'');
  const note=[esc(name),!s.syncedAt&&!s.health?.lastSuccess?'尚未同步':file?time+' 导入':time+' 同步',!file&&s.partial?'部分成绩':''].filter(Boolean).join(' · ');
  const sync=s.provider==='direct'?'<button type="button" class="btn small" data-direct-rebind226="'+id+'">同步</button>':file?'':'<button type="button" class="btn small" data-cloud-sync="'+id+'">同步</button>';
- const reauth=status==='reauthorize'||s.health?.error,oauth=s.provider==='lxns'&&oauthReady||s.provider==='fish'&&fishReady;
+ const reauth=status==='reauthorize',oauth=s.provider==='lxns'&&oauthReady||s.provider==='fish'&&fishReady;
  const option=(attr,text,cls='')=>'<button type="button" class="source-export-opt'+(cls?' '+cls:'')+'" '+attr+'="'+id+'">'+text+'</button>';
  const more='<details class="source-export-menu ac-more" data-esc-peel><summary class="source-export-toggle" aria-label="更多操作" title="更多操作"></summary><div class="source-export-popover">'
   +option('data-growth79','成长记录')+['json','csv'].map(f=>option('data-export-format="'+f+'" data-source-export','导出 '+f.toUpperCase())).join('')

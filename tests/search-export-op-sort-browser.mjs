@@ -92,9 +92,9 @@ try{
  // 3. Data source export (JSON & CSV) from Manage Sources without switching active source
  const activeBefore=await page.evaluate(()=>current.sourceId);
  await page.locator('#siteAccountBtn').click();
- await page.waitForSelector('#siteAccountDialog[open] .source79-card');
+ await page.waitForSelector('#siteAccountDialog[open] .ac-source');
  const nonActiveId=String(activeBefore)===String(src2.sourceId)?src1.sourceId:src2.sourceId;
- const card=page.locator(`.source79-card[data-source-id="${nonActiveId}"]`);
+ const card=page.locator(`.ac-source[data-source-id="${nonActiveId}"]`);
  await card.locator('.source-export-toggle').click();
  const [jsonDl]=await Promise.all([
   page.waitForEvent('download'),
