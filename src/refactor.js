@@ -111,6 +111,12 @@ function resolveSourceCatalogPreference(a){
  }
  return null;
 }
+// What a private server runs can change with a sync, a file or the server a file is placed with.
+function followServerVersion(){
+ const source=cloudSources.find(s=>s.id===current?.sourceId);if(!source||!privateServerVersion(source,cloudSources))return;
+ const next=resolveSourceCatalogPreference(current);if(next.saved||next.constantVersion===constantVersion)return;
+ libraryRegion=next.libraryRegion;constantVersion=next.constantVersion;changeQueryCatalog({persist:false});
+}
 let sourceCatalogSaveChain=Promise.resolve();
 function persistActiveSourceCatalogPref(){
  const reg=normalizeSavedLibraryRegion(libraryRegion),ver=normalizeSavedConstantVersion(constantVersion);

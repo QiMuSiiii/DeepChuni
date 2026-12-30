@@ -516,6 +516,9 @@ function defaultCatalogForSourceProvider(provider,meta=null,includeDeleted=false
 }
 // What the data of a source says its server runs, from the payload or its summary: a file by its plays, a card by the account.
 const gameVersionIn=data=>data?.gameVersion||data?.meta?.gameVersion||gameVersionOf(data?.meta?.romVersion)||0;
+// For a card whose summary is from before it said so. Used in a query that names the sources `s`.
+const GAME_VERSION_SQL=`CASE WHEN s.provider IN ('rinnet','munet','shironet') AND json_extract(s.summary_meta,'$.gameVersion') IS NULL THEN json_extract(s.payload,'$.meta.romVersion') END AS rom`;
+const gameVersionOfRow=(row,data)=>gameVersionIn(data)||gameVersionOf(row.rom)||0;
 // What a private server runs, by the newest version any of its sources has seen. Null when none of them tells.
 function privateServerVersion(source,sources){
  if(!['rinnet','munet','shironet'].includes(source?.server))return null;

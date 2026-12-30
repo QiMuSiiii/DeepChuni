@@ -1070,7 +1070,9 @@ async function qqSyncHandle(env,event,input,ctx=null){
    }
    let metricText='';
    try{
-    const m=await qqSyncMetrics(env,result,source);
+    // The server may have been updated since.
+    source.gameVersion=gameVersionIn(result)||source.gameVersion;
+    const m=await qqSyncMetrics(env,result,{...source,site:qqSiteCatalog(source,sources)});
     if(Number.isFinite(m.rating))metricText=' · Rating '+qq199OpFmt(m.rating,2)+' · OP '+qq199OpFmt(m.opPct,1)+'%';
    }catch{}
    lines.push('✅ '+source.providerLabel+' · '+(result?.player?.name||source.playerName)+' · 成绩 '+after.length+' 条 · 新增 '+added+' · 更新 '+updated+metricText);
@@ -1879,7 +1881,7 @@ async function qq157ListUserSources(db,userId,activeSourceId=null,withPayload=fa
  const cols=withPayload
   ?'s.id,s.rowid AS bound,s.provider,s.mode,s.friend_code,s.source_tag,s.summary_meta,s.payload,s.preferences,s.synced_at'
   :'s.id,s.rowid AS bound,s.provider,s.mode,s.friend_code,s.source_tag,s.summary_meta,CASE WHEN s.summary_meta IS NULL THEN s.payload ELSE NULL END AS payload,s.preferences,s.synced_at';
- const res=await db.prepare(`SELECT ${cols} FROM sources s WHERE s.user_id=? AND s.provider!='manual'
+ const res=await db.prepare(`SELECT ${cols},${GAME_VERSION_SQL} FROM sources s WHERE s.user_id=? AND s.provider!='manual'
   ORDER BY (s.id IS ?) DESC,COALESCE(json_extract(s.preferences,'$.quickSyncPriority'),0) DESC,s.synced_at DESC`).bind(userId,activeSourceId||null).all();
  const list=(res.results||[]).map(r=>{
   let meta=null;
@@ -1899,7 +1901,7 @@ async function qq157ListUserSources(db,userId,activeSourceId=null,withPayload=fa
    scoreCount,
    data:pay,
    server:sourceServer({...r,jsonCatalog:(meta||pay)?.jsonCatalog||(meta||pay)?.meta?.jsonCatalog}),
-   gameVersion:gameVersionIn(meta||pay),
+   gameVersion:gameVersionOfRow(r,meta||pay),
    pref
   };
  });
@@ -1907,11 +1909,11 @@ async function qq157ListUserSources(db,userId,activeSourceId=null,withPayload=fa
  return list;
 }
 // The region and constants the website shows for a source: what the player chose there, or what the private server runs.
-// `chosen` is false while the region is only where the source comes from.
+// `fixed` is false while the region is only a guess from where the source comes from.
 function qqSiteCatalog(source,sources){
  const {libraryRegion}=defaultCatalogForSourceProvider(source.provider,{jsonCatalog:source.server==='cn'||source.server==='intl'?source.server:'jp'},false,source.server);
  const saved=normalizeSavedLibraryRegion(source.pref?.libraryRegion),base=parseLibraryRegion164(saved||libraryRegion).base;
- return {base,chosen:Boolean(saved),version:normalizeSavedConstantVersion(source.pref?.constantVersion)||base==='jp'&&privateServerVersion(source,sources)||null};
+ return {base,fixed:Boolean(saved)||base==='jp'&&['rinnet','munet','shironet'].includes(source.server),version:normalizeSavedConstantVersion(source.pref?.constantVersion)||base==='jp'&&privateServerVersion(source,sources)||null};
 }
 const qqSiteVersion=(site,base)=>site?.base===base&&site.version||defaultConstantVersion(base);
 // A server by its name. These come before the names of sources.
@@ -3754,7 +3756,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   ].join('|')
   :'';
  // What the player chose on the website comes before what the scores look like, and a command before both.
- const site=player?.site,siteRegion=site?.chosen?site.base:null;
+ const site=player?.site,siteRegion=site?.fixed?site.base:null;
  const needsJpDetect256=Boolean(!options.region&&!siteRegion&&!isPureCnArcade209&&!['jp','jp_all','intl','intl_all','cn_all'].includes(sourceRegion)&&player);
  if(needsJpDetect256&&jpDetectKey256&&jpDetectCache256.has(jpDetectKey256)){
   detectedJp189=Boolean(jpDetectCache256.get(jpDetectKey256));
@@ -3803,7 +3805,8 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  const region=typeof composeLibraryRegion164==='function'?composeLibraryRegion164(rawRegParsed.base,finalIncludeDel313):(finalIncludeDel313?(rawRegParsed.base+'_all'):rawRegParsed.base);
  const regParsed=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(region):{base:rawRegParsed.base,includeDeleted:finalIncludeDel313,label:rawRegParsed.base==='cn'?'国服':'日服'};
  // Fitted constants outside the Chinese version are only kept for the newest one, as on the website.
- const version=options.version||(isFittedCmd&&regParsed.base!=='cn'?defaultConstantVersion(regParsed.base):qqSiteVersion(site,regParsed.base));
+ const comboIsFitted209=name==='combo'&&/(?:拟合定数|拟合|nhb|fit)/i.test(comboBody209),fitted=isFittedCmd||comboIsFitted209||name==='fitted_scores'||Boolean(options.fittedMode);
+ const version=options.version||(fitted&&regParsed.base!=='cn'?defaultConstantVersion(regParsed.base):qqSiteVersion(site,regParsed.base));
  const regDisplay=regParsed.label;
  const scope=regDisplay+' · '+(options.versionName||QQ132_VERSION_DISPLAY151[version]||(regParsed.base==='cn'?'中二节奏2027':regParsed.base==='intl'?'MATE':'MATE PLUS'))+(player?.sourceNote?' · '+player.sourceNote:'');
  const arg=positional.join(' '),level=positional[0]||'';
@@ -3889,7 +3892,6 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
     }
    }
   }
-  const comboIsFitted209=name==='combo'&&/(?:拟合定数|拟合|nhb|fit)/i.test(command);
   const comboRegion209=comboIsFitted209?(typeof composeLibraryRegion164==='function'?composeLibraryRegion164(regParsed.base,true):(regParsed.base==='cn'?'cn_all':regParsed.base==='intl'?'intl_all':'jp_all')):region;
   return qq149ImageResult({...imageSpec,region:comboRegion209,kind:command?'combo':'b50',command},imageExtra255);
  }

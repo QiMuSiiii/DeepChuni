@@ -666,7 +666,7 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  let b50Line='';
  try{
   // As the other commands count for this player. A song the Chinese version lacks counts by the Japanese one.
-  const site=bound.find(s=>s.id===source.id)?.site,calcReg=site&&site.base!=='cn'?site.base:regionUsed==='cn'?'cn':'jp';
+  const site=bound.find(s=>s.id===source.id)?.site,calcReg=site?.fixed&&site.base!=='cn'?site.base:regionUsed==='cn'?'cn':'jp';
   const calcVer=qqSiteVersion(site,calcReg);
   const calcCat=await queryCatalogFor(calcReg,calcVer,env);
   const charts=qq132Charts(calcCat.songs||[],false);
