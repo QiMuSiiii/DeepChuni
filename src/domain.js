@@ -508,10 +508,16 @@ function regionDisplayLabel164(region){
 const VALID_LIBRARY_REGIONS=['cn','cn_all','jp','jp_all','intl','intl_all'];
 function normalizeSavedLibraryRegion(raw){const s=raw==null?'':String(raw).trim().toLowerCase();return VALID_LIBRARY_REGIONS.includes(s)?s:null;}
 function normalizeSavedConstantVersion(raw){const n=raw==null||raw===''?NaN:Number(raw);return Number.isInteger(n)&&CONSTANT_VERSIONS.some(v=>v.version===n)?n:null;}
-// server: where the player said a file is from. Files from before that was asked count as the Japanese version.
+// The region a file that belongs to no server was read with. Empty for everything else, and when the file does not say.
+function fileRegion(source){
+ const region=String(source?.jsonCatalog||'').replace('_all','');
+ return ['csv','json'].includes(source?.provider)&&!source.server&&['cn','intl','jp'].includes(region)?region:'';
+}
+// server: where the player said a file is from. One that belongs to no server counts by the region it was read with, and
+// as the Japanese version when it does not say.
 function defaultCatalogForSourceProvider(provider,meta=null,includeDeleted=false,server=''){
  const p=String(provider||'').trim().toLowerCase(),r=String(meta?.jsonCatalog||meta?.meta?.jsonCatalog||meta?.meta?.region||'').trim().toLowerCase();
- const base=p==='lxns'||p==='fish'||!p||p==='demo'?'cn':p==='direct'?(r==='jp'||r==='jp_all'?'jp':r==='intl'||r==='intl_all'?'intl':'cn'):['cn','intl'].includes(server)?server:'jp';
+ const base=p==='lxns'||p==='fish'||!p||p==='demo'?'cn':p==='direct'?(r==='jp'||r==='jp_all'?'jp':r==='intl'||r==='intl_all'?'intl':'cn'):['cn','intl'].includes(server)?server:!server&&fileRegion({provider:p,jsonCatalog:r})||'jp';
  return {libraryRegion:composeLibraryRegion164(base,Boolean(includeDeleted||r.endsWith('_all'))),constantVersion:defaultConstantVersion(base)};
 }
 // What the data of a source says its server runs, from the payload or its summary: a file by its plays, a card by the account.

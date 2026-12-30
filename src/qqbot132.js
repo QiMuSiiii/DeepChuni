@@ -1905,9 +1905,11 @@ async function qq157ListUserSources(db,userId,activeSourceId=null,withPayload=fa
  return list;
 }
 // The region and constants the website shows for a source: what the player chose there, or what the private server runs.
+// A file that belongs to no server keeps to its own region: the website may show it in another one, where charts are missing.
 function qqSiteCatalog(source,sources){
- const region=normalizeSavedLibraryRegion(source.pref?.libraryRegion)||defaultCatalogForSourceProvider(source.provider,{jsonCatalog:source.jsonCatalog},false,source.server).libraryRegion,base=parseLibraryRegion164(region).base;
- return {region,base,version:normalizeSavedConstantVersion(source.pref?.constantVersion)||base==='jp'&&privateServerVersion(source,sources)||null};
+ const own=fileRegion(source),saved=normalizeSavedLibraryRegion(source.pref?.libraryRegion),away=!!own&&!!saved&&parseLibraryRegion164(saved).base!==own;
+ const region=!away&&saved||defaultCatalogForSourceProvider(source.provider,{jsonCatalog:source.jsonCatalog},away&&parseLibraryRegion164(saved).includeDeleted,source.server).libraryRegion,base=parseLibraryRegion164(region).base;
+ return {region,base,version:!away&&normalizeSavedConstantVersion(source.pref?.constantVersion)||base==='jp'&&privateServerVersion(source,sources)||null};
 }
 const qqScopeName=(region,version)=>{const {base,label}=parseLibraryRegion164(region);return label+' · '+(QQ132_VERSION_DISPLAY151[version]||(base==='cn'?'中二节奏2027':base==='intl'?'MATE':'MATE PLUS'));};
 const qqSiteVersion=(site,base)=>site?.base===base&&site.version||defaultConstantVersion(base);

@@ -49,6 +49,11 @@ const own='查分 '+cn.id+' MAS';
 await drop();await bind('fish');await says(own,'国服 · 中二节奏2027',null,'the default');
 await drop();await bind('fish',{},{libraryRegion:'cn',constantVersion:23026});await says(own,'国服 · 中二节奏2026',constantOf([cn],cn.id),'the choice');
 await says(own+' 日服','日服 · MATE PLUS',null,'a choice for one region is none for another');
+// A file that belongs to no server keeps to its own region, also when the website shows it in another one.
+await drop();await bind('json',{},{},Date.now(),'cn');await says(own,'国服 · 中二节奏2027',null,'a loose file of the Chinese version');
+await drop();await bind('json',{},{libraryRegion:'cn',constantVersion:24527});await says(ask,'日服 · MATE PLUS',constantOf(plus,moved.id),'a loose Japanese file, shown as the Chinese version on the website');
+await drop();await bind('json',{},{libraryRegion:'jp',constantVersion:24000});await says(ask,'日服 · X-VERSE',constantOf(xverse,moved.id),'the version chosen for its own region');
+await drop();await bind('json',{},{_server:'cn',libraryRegion:'cn'});await says(own,'国服 · 中二节奏2027',null,'a file placed with a server follows it');
 // The Best 50 told after a score is sent is the one of that player's server.
 const b50=said=>Number(said.match(/B50：[\d.]+ → ([\d.]+)/)?.[1]);
 await drop();await bind('rinnet',{romVersion:'2.40.00'});const older=b50(await qq(`传分 ${moved.id} MAS 1009000`));
