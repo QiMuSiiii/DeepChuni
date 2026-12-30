@@ -72,7 +72,7 @@ function cleanPlayHistory(input){
   names[k]=name.replace(/\p{Cc}/gu,'');
  }
  const versions=input.versions??[];
- if(!Array.isArray(versions)||versions.length>CONSTANT_VERSIONS.length||versions.some(v=>!Array.isArray(v)||v.length!==2||!validTime(v[0])||!gameVersionInfo(v[1])))historyInvalid();
+ if(!Array.isArray(versions)||versions.length>CONSTANT_VERSIONS.length||versions.some(v=>!Array.isArray(v)||v.length!==2||!validTime(v[0])||!CONSTANT_VERSIONS.some(k=>k.version===v[1])))historyInvalid();
  if(!plays.t.length&&!marks.t.length)historyInvalid('HISTORY_EMPTY');
  return {format,server,zone,lastPlay,plays,marks,counts,names,...(versions.length?{versions:risingVersions(versions)}:{})};
 }
