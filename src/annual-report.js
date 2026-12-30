@@ -407,7 +407,13 @@ async function readLines(saved,chosen,alive){
 // Rating by month. The curve follows the current source: 落雪 has its own history of 中二节奏2026, which 补全 only uses
 // for the months another source did not record. 最优 takes the best of the merged ones.
 function monthlyRatings(official,saved){
- if(saved.line)return [...new Map([...official,...ratingHistory(saved.line.points,Infinity).months])].sort((a,b)=>a[0]-b[0]);
+ const {line,...synced}=saved;
+ if(line){
+  // Only the latest syncs are kept one by one. What was noted of the months before them still counts, if by the same version.
+  const months=ratingHistory(line.points,Infinity).months,first=Math.min(13,...months.map(v=>v[0]));
+  const noted=Number(constantVersion)===defaultConstantVersion(parseLibraryRegion164(libraryRegion).base)?monthlyRatings(official,synced):official;
+  return [...new Map([...noted.filter(v=>v[0]<first||official.some(o=>o[0]===v[0])),...months])].sort((a,b)=>a[0]-b[0]);
+ }
  const {strategy,same}=scoreSource(),recorded=new Map(),best=(m,v)=>recorded.set(m,Math.max(v,recorded.get(m)||0));
  for(const s of strategy==='best'?same:same.slice(0,1)){
   const {record,older}=saved[s.id]||{};
@@ -526,7 +532,9 @@ function applyProfile(settled,last,saved){
  if(line){past.start=ratingHistory(line.points,Infinity).start??past.start;if(parseLibraryRegion164(libraryRegion).base==='cn')past.end=ratingHistory(line.points).end??past.end;}
  set('ratingStart',fixed(past.start));set('rating2026',fixed(past.end));
  profileRating=value!=null?cutRating(value).toFixed(2):'';set('ratingNow',profileRating);
- growth=line||homeGrowth(saved);rises=saved.best||rangeGrowth(saved);
+ // Whichever reaches further back.
+ const longer=(a,b)=>a&&b?a.since<=b.since?a:b:a||b;
+ growth=longer(line,homeGrowth(saved));rises=longer(saved.best,rangeGrowth(saved));
  yearPlays=yearPlaysOf(scoreSource().chosen,saved);
  draft.trend=monthlyRatings(past.months,saved);
  if(!isEdited('tiles')){
