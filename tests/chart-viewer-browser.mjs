@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { chromium } from 'playwright';
+import { previewServer } from './preview-server.mjs';
+
+const server=await previewServer({overrides:{
+ CHART_KIT_VERSION:'fixture',MUNIPLAY_CHART_MASTER_KEY:randomBytes(32).toString('hex'),CHART_VIEWER:'all'
+}});
+const browser=await chromium.launch({channel:process.env.CHROMIUM_CHANNEL||(process.platform==='win32'?'chrome':undefined)});
+try{
+ const page=await browser.newPage({viewport:{width:375,height:812}});
+ // Observe the public embed contract without shipping the kit or any song data to CI.
+ await page.route('**/chart-kit/fixture/sdk/viewer.js',route=>route.fulfill({contentType:'text/javascript',body:`
+ export class ChartViewer{
+  constructor(host,options){window.embed=options;}
+  open(target){window.opened=target;}
+  openSongList(){window.picker=true;}
+  destroy(){window.destroyed=true;}
+ }`}));
+ await page.goto(server.url,{waitUntil:'networkidle'});
+ await page.waitForFunction(()=>session79.chartKit&&current?.demoScope&&!queryBusy);
+ assert.equal(await page.evaluate(()=>!!window.embed),false);
+ await page.evaluate(()=>detail(rows.find(r=>r.id==63&&r.level_index===0)));
+ await page.locator('#detailViewChartBtn151').click();
+ await page.waitForFunction(()=>window.opened);
+ assert.deepEqual(await page.evaluate(()=>window.opened),{musicId:63,difficulty:0});
+ assert.equal(await page.evaluate(()=>!!window.picker),false);
+ assert.equal(await page.evaluate(()=>window.embed.songList.jacketUrl({id:'0063'})),'/jacket/63');
+ await page.evaluate(()=>window.embed.onSettings({speed:8}));
+ await page.locator('#chartViewerCloseBtn152').click();
+ await page.waitForFunction(()=>window.destroyed);
+ assert.equal(await page.locator('#detailDialog').isVisible(),true);
+ await page.evaluate(()=>DeepChuniArcade151.openChartViewer({weId:'315'}));
+ await page.waitForFunction(()=>window.opened.id==='8330_05');
+ assert.deepEqual(await page.evaluate(()=>window.embed.settings),{speed:8});
+ await page.evaluate(()=>DeepChuniArcade151.openChartViewer());
+ await page.waitForFunction(()=>window.picker);
+}finally{
+ await browser.close();
+ await server.close();
+}

@@ -2588,7 +2588,7 @@ export async function refreshScheduledLeaderboards136(env,scheduledAt=Date.now()
  return results;
 }
 // Native form POSTs need a non-opaque Origin; external destinations receive no referrer.
-const security={'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(),microphone=(),geolocation=()','Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; connect-src 'self' wss://deepchuni.xyz wss://*.workers.dev; base-uri 'self'; form-action 'self' https://auth.diving-fish.com https://maimai.lxns.net; object-src 'none'; frame-ancestors 'none'"};
+const security={'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(),microphone=(),geolocation=()','Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; connect-src 'self' wss://deepchuni.xyz wss://*.workers.dev; base-uri 'self'; form-action 'self' https://auth.diving-fish.com https://maimai.lxns.net; object-src 'none'; frame-ancestors 'none'"};
 // Public artwork only: share concurrent loads and keep successful images at the edge.
 // SEGA's list supplies hashed filenames for the JP catalog, including MATE.
 const jacketLoads=new Map();
@@ -3303,7 +3303,7 @@ self.addEventListener('fetch',e=>{
  const url=new URL(req.url);
  if(url.origin!==self.location.origin)return;
  const p=url.pathname;
- if(p.startsWith('/api/')||p.startsWith('/admin')||p.startsWith('/qq-bot')||p.startsWith('/auth/'))return;
+ if(p.startsWith('/chart-kit/')||p.startsWith('/api/')||p.startsWith('/admin')||p.startsWith('/qq-bot')||p.startsWith('/auth/'))return;
  const isStatic=p.startsWith('/_jackets/')||p.startsWith('/theme/')||p.startsWith('/penguin-asset/')||p.startsWith('/asset/')||p==='/favicon-192.png'||p==='/favicon-512.png'||((p==='/app.js'||p==='/app.css'||p==='/theme-boot.js'||p.startsWith('/theme-css/')||p.startsWith('/chunks/'))&&url.searchParams.has('v'));
  if(!isStatic)return;
  const keep=res=>{const cc=res.headers.get('Cache-Control')||'';return res.ok&&res.type==='basic'&&!/no-store|no-cache/.test(cc)&&Number((cc.match(/max-age=(\\d+)/)||[])[1]||0)>=604800;};
@@ -3338,6 +3338,7 @@ self.addEventListener('fetch',e=>{
   return chRes;
  }
  // v152: Locally-hosted / R2-mirrored pre-composited sdvx.in chart sheets (1 single WebP, 0 hotlink dependency!)
+ if(path==='/api/chart-key'||path.startsWith('/chart-kit/'))return await chartKitRequest(request,env,ctx,path);
  const chartSheetMatch152=path.match(/^\/api\/chart-sheet\/(\d{2}|end)\/([a-z0-9]{1,8})\/(exp|mst|ult|end)\.webp$/);
  if(chartSheetMatch152&&['GET','HEAD'].includes(method)){
   const [,folder,sid,diff]=chartSheetMatch152;
@@ -3559,7 +3560,8 @@ self.addEventListener('fetch',e=>{
   if(user)user.admin_access=isBoundAdmin222(user,env);
   const activityEconomy=typeof isActivityEconomyEnabled==='function'&&isActivityEconomyEnabled(env);
   const devEconomy=activityEconomy&&typeof getUserDevEconomy==='function'?await getUserDevEconomy(user?.id||null,env).catch(()=>null):null;
-  return json({user,sources,fileTimes,quickSyncSourceId,activeSourceId,manualScores,profileCard,activityEconomy,...(devEconomy?{devEconomy}:{}),...(vault?{vault}:{}),oauthReady:lxns79Ready(env),lxnsLoginReady:lxns79Ready(env),lxnsLookupReady:!!env.LXNS_DEVELOPER_TOKEN,lxnsLinked:!!lxnsIdRow,passwordLoginEnabled:user?user.password_login_enabled!==0:false,fishOAuthReady:fishOAuthReady(env),qqReady:!!(env.QQ_CLIENT_ID&&env.QQ_CLIENT_SECRET),qqVerifiedLogin:!!(user?.qq_verified)});
+  const chartKit=await visibleChartKit(env,user?.admin_access);
+  return json({...(chartKit?{chartKit}:{}),user,sources,fileTimes,quickSyncSourceId,activeSourceId,manualScores,profileCard,activityEconomy,...(devEconomy?{devEconomy}:{}),...(vault?{vault}:{}),oauthReady:lxns79Ready(env),lxnsLoginReady:lxns79Ready(env),lxnsLookupReady:!!env.LXNS_DEVELOPER_TOKEN,lxnsLinked:!!lxnsIdRow,passwordLoginEnabled:user?user.password_login_enabled!==0:false,fishOAuthReady:fishOAuthReady(env),qqReady:!!(env.QQ_CLIENT_ID&&env.QQ_CLIENT_SECRET),qqVerifiedLogin:!!(user?.qq_verified)});
  }
  if(path==='/api/account/trophies'||path==='/api/account/characters'||path==='/api/account/collections'||path==='/api/account/cosmetics'){
   const user=await session(request,env);
@@ -3590,7 +3592,24 @@ self.addEventListener('fetch',e=>{
   const user=await session(request,env);
   if(method==='GET')return json({preferences:user.preferences||{}});
   if(method==='PUT'){
-   const b=await body(request,10000),allowed=['shortcuts','cardMetric','sort','sortDirection','hideFriendCode','artTheme','lowMotion','libraryRegion','defaultIncludeDeleted','constantVersion','viewSource','personalSource','serverView','mergeStrategy','pureCnOnly','panelStrength','sceneStrength','penguinOutfit','syncPenguinOutfit','syncWriteLxns','updatedAt'],next={...(user.preferences||{})};
+   const b=await body(request,10000),allowed=['chartViewer','shortcuts','cardMetric','sort','sortDirection','hideFriendCode','artTheme','lowMotion','libraryRegion','defaultIncludeDeleted','constantVersion','viewSource','personalSource','serverView','mergeStrategy','pureCnOnly','panelStrength','sceneStrength','penguinOutfit','syncPenguinOutfit','syncWriteLxns','updatedAt'],next={...(user.preferences||{})};
+   // Check the merged size atomically, including any preferences saved concurrently.
+   const savePreferences=async(update,params)=>{
+    const saved=await env.DB.prepare("UPDATE users SET preferences_json="+update+" WHERE id=? AND length(CAST("+update+" AS BLOB))<=8192 RETURNING preferences_json")
+     .bind(...params,user.id,...params).first();
+    if(!saved)throw new AppError('偏好配置过大',413);
+    return json({ok:true,preferences:JSON.parse(saved.preferences_json)});
+   };
+   if(Object.hasOwn(b,'chartViewer')){
+    const value=b.chartViewer;
+    if(b.chartViewerOwner!==undefined&&b.chartViewerOwner!==user.id)throw new AppError('账号已切换，请刷新页面',409);
+    if(!value||typeof value!=='object'||Array.isArray(value)||encoder.encode(JSON.stringify(value)).length>2048)
+     throw new AppError('谱面设置无效或超过 2 KB');
+    // Slider writes must not replace unrelated preferences from a stale session snapshot.
+    if(Object.keys(b).every(k=>k==='chartViewer'||k==='chartViewerOwner')){
+     return await savePreferences("json_set(COALESCE(preferences_json,'{}'),'$.chartViewer',json(?))",[JSON.stringify(value)]);
+    }
+   }
    for(const k of allowed)if(Object.hasOwn(b,k))next[k]=b[k];
    if(Object.hasOwn(b,'libraryRegion')){const normReg=normalizeSavedLibraryRegion(b.libraryRegion);if(normReg)next.libraryRegion=normReg;else delete next.libraryRegion;}
    if(Object.hasOwn(b,'constantVersion')){const normVer=normalizeSavedConstantVersion(b.constantVersion);if(normVer)next.constantVersion=normVer;else delete next.constantVersion;}
@@ -3639,8 +3658,12 @@ self.addEventListener('fetch',e=>{
    const chosen=['personalSource','serverView','viewSource','mergeStrategy','pureCnOnly'],keep=['qqBotSource',...chosen.some(k=>Object.hasOwn(b,k))?[]:chosen];
    for(const k of keep)delete next[k];
    const general=JSON.stringify(next),merged=`json_patch(?,json_object(${keep.map(k=>`'${k}',preferences_json->'$.${k}'`).join()}))`;
-   const saved=await env.DB.prepare("UPDATE users SET preferences_json=CASE WHEN json_type(preferences_json,'$.leaderboard')='object' THEN json_set("+merged+",'$.leaderboard',json_extract(preferences_json,'$.leaderboard')) ELSE "+merged+" END WHERE id=? RETURNING preferences_json").bind(general,general,user.id).first();
-   return json({ok:true,preferences:JSON.parse(saved.preferences_json)});
+   // json_patch would strip nested nulls such as the automatic column length.
+   const preserveObject=(field,base)=>`CASE WHEN json_type(preferences_json,'$.${field}')='object' THEN json_set(${base},'$.${field}',json_extract(preferences_json,'$.${field}')) ELSE ${base} END`;
+   const withChart=Object.hasOwn(b,'chartViewer')?merged:preserveObject('chartViewer',merged);
+   const update=preserveObject('leaderboard',withChart);
+   const params=Array(Object.hasOwn(b,'chartViewer')?2:4).fill(general);
+   return await savePreferences(update,params);
   }
  }
  if(path==='/api/todos'&&method==='GET'){

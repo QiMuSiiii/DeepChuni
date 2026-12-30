@@ -908,7 +908,7 @@ function openChartViewerDialog152(payload=null){
    if(typeof window.ensureChunk198==='function'){
     window.ensureChunk198('arcade').then(()=>{
      const fn2=tabRenderers151.chart;
-     if(typeof fn2==='function'&&host.isConnected)fn2(host,payload);
+     if(typeof fn2==='function'&&host.isConnected&&d.open)fn2(host,payload);
     }).catch(()=>{
      if(host.isConnected)host.innerHTML='<div class="arcade-empty151"><b>谱面查看模块加载失败</b><p>请检查网络后重试。</p></div>';
     });
@@ -1085,10 +1085,10 @@ function renderArcadeActiveTab151(payload=null){
 function openChartViewerForRow151(r,returnTo=null){
  if(!r)return openChartViewerDialog152(returnTo?{returnTo}:null);
  const di=Number(r.level_index);
- // Strictly EXP (2), MAS (3), ULT (4), WE (5). If BAS/ADV, smoothly jump to EXP/MAS of same song.
+ // Only the legacy viewer needs the EXP/MAS fallback for BAS/ADV.
  let targetDiff=di;
  let switchedNote='';
- if(di<2){
+ if(di<2&&!session79?.chartKit){
   const songRows=(Array.isArray(rows)?rows:[]).filter(x=>Number(x.id)===Number(r.id)&&x.level_index>=2&&x.level_index<=4);
   const prefer=songRows.find(x=>x.level_index===3)||songRows.find(x=>x.level_index===2)||songRows[0];
   targetDiff=prefer?prefer.level_index:3;
@@ -1104,7 +1104,7 @@ function registerToolboxEntries151(){
  if(typeof HOME_TOOL_LIST==='undefined'||!Array.isArray(HOME_TOOL_LIST))return;
  const extras=[
   {id:'op-report',homeId:'homeOpReport151',shortLabel:'导出 OP 图',label:'导出 OP 图',icon:'',desc:'我的 OP / 分类 OP 长图',run:()=>typeof openShareExport==='function'&&openShareExport('op-report',{opMode:'overview'})},
-  {id:'chart-viewer',homeId:'homeChartViewer151',shortLabel:'谱面查看',label:'谱面查看',icon:'',desc:'EXP–WE 本地高清双指缩放',run:()=>openChartViewerDialog152()},
+  {id:'chart-viewer',homeId:'homeChartViewer151',shortLabel:'谱面查看',label:'谱面查看',icon:'',desc:'镜像与双指缩放',run:()=>openChartViewerDialog152()},
   {id:'guess-hub',homeId:'homeGuessHub151',shortLabel:'小游戏',label:'小游戏 · 猜歌大厅',icon:'',desc:'Wordle / 看谱 / 曲绘 / 开字母',run:()=>{document.getElementById('toolboxDialog')?.close();if(typeof goto==='function')goto('games');else openArcadeHub151('guess');}},
   {id:'tierlist',homeId:'homeTierList151',shortLabel:'梯度表',label:'夯？人上人？拉完了……',icon:'',desc:'自建 TierMaker 梯度表导图',run:()=>openArcadeHub151('tierlist')},
   {id:'bingo',homeId:'homeBingo151',shortLabel:'出勤宾果',label:'出勤宾果',icon:'',desc:'推鸟/鸟加/AJ/OP专图 · 筛选排除',run:()=>openArcadeHub151('bingo')},
@@ -1129,7 +1129,7 @@ function mountHomeArcadeStrip151(){
  document.getElementById('homeArcadeStrip151')?.remove();
 }
 
-// Hook #detailDialog to inject "查看谱面" button (strictly EXP/MAS/ULT/WE; BAS/ADV jumps to EXP/MAS)
+// Hook #detailDialog to inject "查看谱面" button
 function detailChartViewerButton151(r){
   try{
    const body=document.getElementById('detailBody');
@@ -1156,8 +1156,8 @@ function detailChartViewerButton151(r){
     actions.append(btn);
    }
    const difficulty=Number(r.level_index);
-   const isSupported=difficulty>=2&&difficulty<=5;
-   btn.hidden=difficulty===4;
+   const isSupported=difficulty>=(session79?.chartKit?0:2)&&difficulty<=5;
+   btn.hidden=difficulty===4&&!session79?.chartKit;
    if(btn.hidden){
     loadSdvxInIndex151().then(index=>{
      if(btn.isConnected)btn.hidden=!(Number(index.bySong?.[r.id]?.[1])&4);

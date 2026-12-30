@@ -55,6 +55,50 @@ const opts = parseArgs(process.argv.slice(2));
 const publicOrigin = process.env.PUBLIC_ORIGIN || `http://127.0.0.1:${opts.port}`;
 const env = createDxEnv({ dbFile: opts.dbFile, publicOrigin });
 
+// Opt-in loopback preview. Only the Worker may select files under this prefix.
+if(process.env.DX_CHART_KIT){
+  if(opts.host!=='127.0.0.1')throw Error('The local chart kit requires loopback');
+  const kit=path.resolve(process.env.DX_CHART_KIT);
+  const {commit}=JSON.parse(await fsp.readFile(path.join(kit,'VERSION.json'),'utf8'));
+  env.CHART_KIT_VERSION=commit+'-local';
+  env.MUNIPLAY_CHART_MASTER_KEY=(await fsp.readFile(process.env.DX_CHART_KEY_FILE,'utf8')).trim();
+  const prefix='chart-kit/'+env.CHART_KIT_VERSION+'/';
+  env.CHART_VIEWER=process.env.CHART_VIEWER;
+  const assets=env.ASSETS;
+  env.ASSETS={async fetch(request){
+    const pathname=new URL(request.url).pathname;
+    if(!pathname.startsWith('/'+prefix+'sdk/'))return assets.fetch(request);
+    const file=path.resolve(kit,pathname.slice(prefix.length+1));
+    if(!file.startsWith(path.join(kit,'sdk')+path.sep))return new Response(null,{status:404});
+    return new Response(await fsp.readFile(file),{headers:{'Content-Type':'text/javascript','Cache-Control':'no-store'}});
+  }};
+  const get=env.SOCIAL_IMAGES.get.bind(env.SOCIAL_IMAGES);
+  const head=env.SOCIAL_IMAGES.head.bind(env.SOCIAL_IMAGES);
+  const audio=key=>process.env.DX_CHART_MUSIC&&/^chart-kit\/music\/\d{4}\.mp3$/.test(key)
+    ?path.join(process.env.DX_CHART_MUSIC,path.basename(key)):null;
+  env.SOCIAL_IMAGES.head=async key=>{
+    const file=audio(key);
+    if(!file)return head(key);
+    const stat=await fsp.stat(file).catch(()=>null);
+    return stat?.isFile()?{size:stat.size}:null;
+  };
+  env.SOCIAL_IMAGES.get=async (key,...args)=>{
+    const track=audio(key);
+    if(track){
+      const {range}=args[0]||{};
+      const stream=fs.createReadStream(track,range?{start:range.offset,end:range.offset+range.length-1}:{});
+      return {body:stream};
+    }
+    if(!key.startsWith(prefix))return get(key,...args);
+    const file=path.resolve(kit,key.slice(prefix.length));
+    if(!file.startsWith(kit+path.sep))return null;
+    try{
+      const bytes=await fsp.readFile(file);
+      return {body:bytes,json:async()=>JSON.parse(bytes.toString())};
+    }catch(err){if(err.code==='ENOENT')return null;throw err;}
+  };
+}
+
 let activeRuntime = await buildIsolatedRuntime({ usePrebuilt: opts.usePrebuilt });
 let buildSeq = 1;
 let lastBuildError = null;
