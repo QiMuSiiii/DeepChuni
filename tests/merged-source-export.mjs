@@ -234,6 +234,7 @@ const sampleCatalog={
    globalThis.apiCalls=[];
    globalThis.failSourceId=null;
    globalThis.invalidSourceId=null;
+   globalThis.constantVersion=24527;globalThis.libraryRegion='cn';
    globalThis.api=async url=>{
     globalThis.apiCalls.push(url);
     if(globalThis.failSourceId&&url.includes(globalThis.failSourceId))throw Error('上游超时 502');

@@ -35,12 +35,21 @@ await put(cn,[{id:shared.id,level_index:3,score:990000}]);await put(priv,[{id:sh
 await DB.prepare("INSERT INTO user_showcase199(user_id,handle,showcase_enabled,rival_enabled,bio,pinned_json,updated_at) VALUES(?,?,1,1,'','[]',?)").bind(uid,'home-profile',Date.now()).run();
 const page=async()=>(await worker.fetch(new Request('https://test.local/u/home-profile'),env,{waitUntil(){}})).text();
 const player=async()=>(await call('/api/v1/player/home-profile')).data.player;
+// A rival, whose home page puts two sources together as well.
+const other=await call('/api/auth/register','POST',{username:'home_profile_b',password:'a long enough password'}),bid=(await call('/api/session','GET',null,other.cookie)).data.user.id;
+for(const [id,provider,score,server] of [['rival-cn','fish',980000,''],['rival-jp','rinnet',1009000,'jp']])
+ await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,synced_at) VALUES(?,?,?,?,?,'{}',?,'{}',?)").bind(id,bid,provider,provider,id,JSON.stringify({player:{name:'y'},scores:[{id:shared.id,level_index:3,score}],...server?{jsonCatalog:server}:{}}),Date.now()).run();
+await DB.prepare('UPDATE users SET preferences_json=? WHERE id=?').bind(JSON.stringify({serverView:{view:'all',servers:{},all:{mode:'best',order:['rival-cn','rival-jp'],off:[]},manual:'cn',sig:''}}),bid).run();
+await DB.prepare("INSERT INTO user_showcase199(user_id,handle,showcase_enabled,rival_enabled,bio,pinned_json,updated_at) VALUES(?,?,1,1,'','[]',?)").bind(bid,'home-rival',Date.now()).run();
+await DB.prepare("INSERT INTO user_rivals199(user_id,rival_user_id,alias,created_at) VALUES(?,?,'',?)").bind(uid,bid,Date.now()).run();
+const compared=async()=>(await call(`/api/rivals/${bid}/compare`,'GET',null,cookie)).data;
 // The first source gives the region and the constants, everywhere.
 for(const [order,region,version,name] of [[[cn,priv],'cn',24527,'国服 · 中二节奏2027'],[[priv,cn],'jp',24000,'日服 · X-VERSE']]){
  await choose('all',order);
  const said=await qq(own),shown=await page(),open=await player(),songs=region==='cn'?cnSongs:xverse;
  ok('the bot',said.startsWith(name)&&said.includes('1,008,000')&&said.includes(' · '+constantOf(songs,shared.id).toFixed(1)),said);
  ok('the showcase',shown.includes(name)&&shown.includes('1,008,000'),shown.match(/class="handle">[^<]*/)?.[0]);
+ const {scope,pairs}=await compared();ok('the comparison',scope?.region===region&&scope.version===version&&pairs.some(p=>p.id===shared.id&&p.myScore===1008000&&p.rivalScore===1009000),{scope,pairs});
  ok('the open API',open.region===region&&open.version===version&&open.rating>0,open);
 }
 // A server by itself takes nothing from the other one.
