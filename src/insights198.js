@@ -118,7 +118,7 @@ function downloadBlobOrUrl198(blob,url,filename){
 function pickAttendanceMvp198(items){
  return (Array.isArray(items)?items:[]).slice().sort((a,b)=>(Number(b.newRating)||0)-(Number(a.newRating)||0)||(Number(b.constant)||0)-(Number(a.constant)||0)||(Number(b.newScore)||0)-(Number(a.newScore)||0))[0]||null;
 }
-function buildAttendanceFromSnapshot198(allRows,snapshot,previous,changes,total=null){
+function buildAttendanceFromSnapshot198(allRows,snapshot,previous,changes,total=null,version=constantVersion){
  const rowMap=new Map((Array.isArray(allRows)?allRows:[]).map(r=>[chartKey(r),r]));
  const lampRank=fc=>fc==='alljusticecritical'?3:fc==='alljustice'?2:fc==='fullcombo'?1:0;
  const items=[];
@@ -128,8 +128,8 @@ function buildAttendanceFromSnapshot198(allRows,snapshot,previous,changes,total=
   const r=rowMap.get(ch.id+':'+ch.level_index);
   const constant=Number.isFinite(r?.constant)?r.constant:null;
   const before=Number.isInteger(ch.before)?ch.before:null,after=ch.after;
-  const oldRating=constant!=null&&before!=null?rating(constant,before,constantVersion):0;
-  const newRating=constant!=null?rating(constant,after,constantVersion):0;
+  const oldRating=constant!=null&&before!=null?rating(constant,before,version):0;
+  const newRating=constant!=null?rating(constant,after,version):0;
   const oldOp=constant!=null&&before!=null?power(constant,before,ch.beforeMark||''):0;
   const newOp=constant!=null?power(constant,after,ch.afterMark||''):0;
   const scoreDelta=before!=null?after-before:after;
@@ -166,7 +166,7 @@ function buildAttendanceFromSnapshot198(allRows,snapshot,previous,changes,total=
   provider:current?.meta?.provider||'云端同步',
   sourceProvider:snapshot?.provider||'',
   region:snapshot?.region||libraryRegion,
-  constantVersion:Number(constantVersion)||24527,
+  constantVersion:Number(version)||24527,
   capturedAt:Number(snapshot?.time)||Date.now(),
   firstTime:Number(snapshot?.firstTime)||null,
   syncCount:Math.max(1,Number(snapshot?.syncCount)||1),
@@ -186,7 +186,12 @@ function buildAttendanceFromSnapshot198(allRows,snapshot,previous,changes,total=
 }
 // One sync, a run of syncs (`from`–`to`), the latest one, or a `record` put together before.
 async function loadAttendanceModel198(opts){
- if(opts.record)return buildAttendanceFromSnapshot198(getScopedRows198(),opts.record.snapshot,opts.record.previous,opts.record.changes);
+ if(opts.record){
+  // Counted by the game version of its day and the region of its line, which the home page may not show.
+  const {snapshot,previous,changes}=opts.record,{region,version}=snapshot;
+  const own=parseLibraryRegion164(libraryRegion).base===region?libraryRegion:region,same=own===libraryRegion&&Number(version)===Number(constantVersion),catalog=same?null:await fetchQueryCatalog(own,version);
+  return buildAttendanceFromSnapshot198(catalog?rowsForCharts(chartsForCatalog(catalog),[],{},catalog.meta.version,catalog):getScopedRows198(),snapshot,previous,changes,null,version);
+ }
  const sid=opts.sourceId||current?.sourceId;if(!sid)return null;
  const query=opts.from&&opts.to?`kind=report&from=${Number(opts.from)}&to=${Number(opts.to)}`:opts.snapshotId?`kind=report&snapshot=${Number(opts.snapshotId)}`:'kind=latest';
  const rec=await api(`/api/sources/${encodeURIComponent(sid)}/growth?${query}`);
@@ -682,7 +687,7 @@ async function openAttendanceReport198(opts={}){
   return;
  }
  if(!body.isConnected)return;
- if(model)model.sourceName=opts.sourceName||'';
+ if(model){model.sourceName=opts.sourceName||'';if(opts.playerName)model.playerName=opts.playerName;}
  if(!model){body.innerHTML='<div class="gr-empty"><b>还没有同步记录</b><p>同步到新成绩后就能生成战报图。</p></div>';return;}
  const {periodText,dayKey,deltaHtml,lampText}=window.DeepChuniGrowth,rowMap=new Map(getScopedRows198().map(r=>[chartKey(r),r]));
  const first=model.firstTime||model.capturedAt,lamps=model.lampCounts,partial=model.partial?'≥':'';

@@ -37,6 +37,10 @@ function plans(){
 }
 // One source by itself, for the history before its first sync.
 const only=source=>({id:source.id,scope:scopeOf(source),list:[source],enabled:[source.id],ids:[source.id],mode:'best',key:[source.id,source.syncedAt,...Object.values(scopeOf(source))].join(':'),text:''});
+// What the home page shows, as one line.
+const home=()=>{const own=cloudSources.find(s=>s.id===current?.sourceId);return plans().get(personalChoice().view)||(own?only(own):null);};
+// Whether a line is worked out here. Without history the records of its source are the line.
+const dated=(own,history)=>own.list.some(s=>historyOf(history,s));
 const historyOf=(history,source)=>history?.[source?.server]||history?.[source?.id]||null;
 // When the versions opened outside Japan, whose dates are in CONSTANT_VERSIONS with those of 中二节奏2026 and 2027.
 // CN before that: Wikipedia (ja), which also names the Japanese version each is based on. International: info-chunithm.sega.com.
@@ -234,5 +238,5 @@ function report(run){
  const changes=[...byChart.values()].filter(c=>c.before!==c.after||c.beforeMark!==c.afterMark);
  return {snapshot:{...last,firstTime:first.time,syncCount:run.length},previous:first.prev||run.length>1?since(run):null,changes};
 }
-window.DeepChuniGrowthCombined={plans,only,historyOf,build,report,since,sourceName};
+window.DeepChuniGrowthCombined={plans,only,home,dated,historyOf,build,report,since,sourceName};
 })();
