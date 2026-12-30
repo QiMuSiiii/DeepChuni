@@ -51,6 +51,17 @@ async function history(){
  // The chart names the version that began, and starts its line anew there.
  await growth.locator('[data-value="trend"]').click();await growth.locator('.gr-plot svg').waitFor();
  assert.deepEqual([await growth.locator('.gr-update').count(),await growth.locator('.gr-line').count(),(await growth.locator('.gr-plot svg').textContent()).includes('中二2027')],[1,2,true]);
+ // The yearly report counts by the same records, also in the months before the first sync.
+ await growth.evaluate(d=>d.close());await page.evaluate(()=>openAnnualReportDialog());
+ await page.waitForFunction(()=>document.querySelector('.ar-status')?.textContent.startsWith('已读取'));
+ const [report,line]=await page.evaluate(async()=>{
+  const C=window.DeepChuniGrowthCombined,s=cloudSources[0],d=await api('/api/sources/'+s.id+'/growth?kind=snapshots&limit=200&digest=1&changes=1'),list=await C.build(d.points,C.home(),()=>true,d.history);
+  const draft=Object.values(localStorage).map(v=>{try{return JSON.parse(v);}catch{return null;}}).find(v=>Array.isArray(v?.trend)),months={};
+  for(const p of list){const m=new Date(p.time+288e5).getUTCMonth()+1;months[m]=Math.max(months[m]||0,Math.floor(p.rating*100+1e-7)/100);}
+  return [{months:Object.fromEntries(draft.trend),op:draft.tiles.find(v=>v.auto==='opGain')?.value},{months,op:'+'+list.reduce((n,p)=>p.prev?n+p.op-p.prev.op:n,0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}];
+ });
+ assert.deepEqual(report,line);assert.ok(Object.keys(line.months).length>3);
+ await page.locator('dialog[open]').last().evaluate(d=>d.close());await page.evaluate(()=>openGrowth79(cloudSources[0].id));await growth.locator('.gr-row').first().waitFor();
  // Taking the import back leaves the syncs alone.
  const removed=await page.request.delete(url+'/api/import/history/'+saved.importId,{headers:{Origin:url}});assert.ok(removed.ok());
  await page.keyboard.press('Escape');
