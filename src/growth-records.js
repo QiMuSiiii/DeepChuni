@@ -64,7 +64,8 @@ function lineChart(host,{series,format,least,label,onPick}){
  const plot=host.firstElementChild,live=host.lastElementChild;
  plot.setAttribute('aria-label',label+'。用左右方向键查看每次记录，回车选中');
  const stops=[...new Set(series.flatMap(s=>s.points.map(p=>p.t)))].sort((a,b)=>a-b);
- const updates=versionRuns(series[0].points).slice(1).map(run=>({t:run[0].t,name:versionName(run[0].ref.version).replace('中二节奏','中二')}));
+ // Several lines can each have their own: the first that has any is marked.
+ const updates=(series.map(s=>versionRuns(s.points)).find(runs=>runs.length>1)||[]).slice(1).map(run=>({t:run[0].t,name:versionName(run[0].ref.version).replace('中二节奏','中二')}));
  let geo=null,active=-1,tip=null;
  const asOf=(s,t)=>s.points.findLast(p=>p.t<=t)||null;
  function draw(){
@@ -324,7 +325,7 @@ async function openGrowthRecords(sourceId){
  }
  function summaryHtml(){
   const range=inRange(),last=range[0];if(!last)return '';
-  const line=range.filter(p=>regionOf(p)===regionOf(last)),from=line.at(-1).prev||line.at(-1),old=line.slice().reverse(),lamps=[0,1,2].map(i=>range.reduce((n,p)=>n+p.lamps[i],0));
+  const line=range.filter(p=>regionOf(p)===regionOf(last)),from=Combined.since(line),old=line.slice().reverse(),lamps=[0,1,2].map(i=>range.reduce((n,p)=>n+p.lamps[i],0));
   const cell=(name,value,sub,extra='')=>`<div><small>${name}</small><b>${value}</b>${sub}${extra}</div>`;
   return `<div class="gr-strip">
    ${cell('Rating',Number.isFinite(last.rating)?fixed(last.rating):'—',deltaHtml(gap(last.rating,from.rating,fixed),fixed),spark(old.map(p=>p.rating)))}
@@ -379,7 +380,7 @@ async function openGrowthRecords(sourceId){
   const text=bar.querySelector('p'),hidden=run.length-visible.filter(el=>ids.has(Number(el.dataset.id))).length;
   bar.querySelector('button').disabled=!run.length;
   if(!run.length){text.innerHTML='<b>选择要放进战报图的同步</b>';return;}
-  const first=run.at(-1),last=run[0],before=first.prev||first,parts=[['Rating',gap(last.rating,before.rating,fixed),fixed],['OP',last.partial||before.partial?null:gap(last.op,before.op,opFixed),opFixed]].filter(([,d])=>d!=null&&Math.abs(d)>=0.005);
+  const first=run.at(-1),last=run[0],before=Combined.since(run),parts=[['Rating',gap(last.rating,before.rating,fixed),fixed],['OP',last.partial||before.partial?null:gap(last.op,before.op,opFixed),opFixed]].filter(([,d])=>d!=null&&Math.abs(d)>=0.005);
   text.innerHTML=`<b>已选 ${run.length} 次</b><span>${periodText(first.time,last.time)}${hidden?`，${hidden} 次未显示`:''}</span>${parts.map(([n,d,f])=>`<span class="gr-gain">${n} ${deltaHtml(d,f)}</span>`).join('')}`;
  }
 

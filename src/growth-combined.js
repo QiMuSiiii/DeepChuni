@@ -23,7 +23,7 @@ const sourceName=s=>{
 };
 // Every line counts by the catalogue and constants of its own: what the home page shows, or would with that source.
 const scopeOf=source=>{
- const {libraryRegion:region,constantVersion:version}=source.id===current?.sourceId?{libraryRegion,constantVersion}:resolveSourceCatalogPreference({key:'cloud-'+source.id,sourceId:source.id,provider:source.provider,meta:{region:source.server}});
+ const {libraryRegion:region,constantVersion:version}=source.id===current?.sourceId?{libraryRegion,constantVersion}:resolveSourceCatalogPreference({key:'cloud-'+source.id,sourceId:source.id,provider:source.provider,meta:{region:source.server},jsonCatalog:source.jsonCatalog});
  return {region,version};
 };
 // The sources of 综合, or null when there is only one and 综合 would repeat it.
@@ -32,7 +32,7 @@ function plan(){
  const list=enabled.map(id=>all.find(s=>s.id===id)).filter(s=>s&&(s.id!=='manual'||manualScores.length));
  const bound=list.filter(s=>s.id!=='manual');
  if(!bound.length||cloudSources.length<2&&list.length<2)return null;
- return {id:'all',scope:{region:libraryRegion,version:constantVersion},list,enabled,ids:bound.map(s=>s.id),mode,key:[mode,libraryRegion,constantVersion,...enabled].join(),text:list.map(sourceName).join('、')+(list.length>1?' · '+(mode==='best'?'最优':'补全'):'')};
+ return {id:'all',scope:{region:libraryRegion,version:constantVersion},list,enabled,ids:bound.map(s=>s.id),mode,key:[mode,libraryRegion,constantVersion,current?.sourceId,...enabled].join(),text:list.map(sourceName).join('、')+(list.length>1?' · '+(mode==='best'?'最优':'补全'):'')};
 }
 // One source by itself, for the history before its first sync.
 const only=source=>({id:source.id,scope:scopeOf(source),list:[source],enabled:[source.id],ids:[source.id],mode:'best',key:[source.id,source.syncedAt,...Object.values(scopeOf(source))].join(':'),text:''});
@@ -46,8 +46,9 @@ const OPENED={
 };
 // [from, version] of a server, oldest first, none past the chosen one. The home page has the last word on what an official
 // server runs now. A private server updates when it likes: only the plays of its files tell, and the last of them holds.
+// So do those of a file that is not placed yet.
 function versionsOf(server,region,chosen,versions){
- const base=canonicalConstantVersion151,own=OPENED[server]||(server?null:OPENED[parseLibraryRegion164(region).base]);
+ const base=canonicalConstantVersion151,own=OPENED[server]||(server||versions?.length?null:OPENED[parseLibraryRegion164(region).base]);
  const list=own?own.map(([day,version])=>[Date.parse(day+'T07:00:00'+(own===OPENED.cn?'+08:00':'+09:00')),version]):versions||[];
  return list.length?list.map(([from,version],i)=>[from,own&&i===list.length-1||base(version)>=base(chosen)?chosen:version]):[[-Infinity,chosen]];
 }
@@ -146,6 +147,8 @@ async function build(points,combined,alive,history){
    if(same){if(day.baseline)same.time=Math.min(same.time,day.time);else{same.parts.push(...day.parts);same.time=Math.max(same.time,day.time);}continue;}
    const at=steps.findIndex((p,k)=>k>i&&(p.id===-1||p.time<day.time));steps.splice(at<0?steps.length:at,0,day);
   }
+  // A day that several sources share can now be later than one it was put before.
+  steps.push(...steps.splice(i+1).sort((a,b)=>(a.id===-1)-(b.id===-1)||b.time-a.time));
   // The start of the history comes last, before any record.
   const start=steps.findIndex(p=>p.id===-1);if(start>=0&&start<steps.length-1)steps.push(...steps.splice(start,1).map(p=>({...p,time:Math.min(p.time,steps.at(-1).time)})));
  };
@@ -212,6 +215,14 @@ function historySteps(told,progressOf,until){
  const start=Math.min(...told.map(h=>progressOf(h).start));
  return [rest,...[...days].sort((a,b)=>b[0]-a[0]).map(([day,d])=>({id:-day,time:d.time,line:'',parts:[...d.parts].map(([h,part])=>[h,[...part.values()]])})),...(start<until?[{id:-1,time:start,line:'',parts:[],baseline:true}]:[])];
 }
+// What a run of records (newest first) started from. Across an update that is no figure of the time: the gains of its
+// records, each by its own version, are taken off the last one.
+function since(run){
+ const last=run[0],first=run.at(-1),from=first.prev||first;
+ if(run.every(p=>p.version===last.version))return from;
+ const start=k=>last[k]-run.reduce((n,p)=>p.prev?n+p[k]-p.prev[k]:n,0);
+ return {...from,rating:start('rating'),op:start('op')};
+}
 // A run of records (newest first) as one report: the first state against the last one, for each chart.
 function report(run){
  const byChart=new Map(),last=run[0],first=run.at(-1);
@@ -220,7 +231,7 @@ function report(run){
   byChart.set(key,seen?{...c,before:seen.before,beforeMark:seen.beforeMark,kind:seen.kind==='added'?'added':c.kind}:c);
  }
  const changes=[...byChart.values()].filter(c=>c.before!==c.after||c.beforeMark!==c.afterMark);
- return {snapshot:{...last,firstTime:first.time,syncCount:run.length},previous:first.prev||(run.length>1?first:null),changes};
+ return {snapshot:{...last,firstTime:first.time,syncCount:run.length},previous:first.prev||run.length>1?since(run):null,changes};
 }
-window.DeepChuniGrowthCombined={plan,only,historyOf,build,report,sourceName};
+window.DeepChuniGrowthCombined={plan,only,historyOf,build,report,since,sourceName};
 })();
