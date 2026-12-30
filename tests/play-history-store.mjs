@@ -10,7 +10,7 @@ import {upstreams} from './score-upstreams.mjs';
 const read=name=>readFileSync(new URL('../src/'+name+'.js',import.meta.url),'utf8');
 const domain=read('domain'),server=read('server');
 const helpers=new Function([
- domain.slice(domain.indexOf('const GAME_SERVERS='),domain.indexOf('function isFullChain(')),
+ domain.slice(domain.indexOf('const CONSTANT_VERSIONS='),domain.indexOf('function isFullChain(')),
  server.split('\n').find(line=>line.startsWith('class AppError ')),
  read('playlog-server'),read('play-history-server').replace('export async function readPlayImportDoc','async function readPlayImportDoc'),
  'return {sourceServer,encodePlayHistory,decodePlayHistory,cleanPlayHistory,shiftPlayHistory,playImportReplaces,archiveSourcePlaylogs,ensureSourcePlaylogsBackfilled};'
