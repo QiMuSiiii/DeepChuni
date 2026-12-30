@@ -38,6 +38,11 @@ const CONSTANT_VERSIONS=[
  {version:23026,title:'中二节奏2026',label:'中二节奏2026',code:'CN2026',launched:'2025-09-16',baseVersion:23000,aliases:['中二节奏2026','2026','cn2026']},
  {version:24527,title:'中二节奏2027',label:'中二节奏2027',code:'CN2027',launched:'2026-09-10',baseVersion:24500,aliases:['中二节奏2027','2027','cn2027']}
 ];
+// The game version a private server names, as 2.27.00: the newest known one up to it. Private servers update on days of their own.
+function gameVersionOf(rom){
+ const m=/^(\d{1,2})\.(\d\d)(?:\.|$)/.exec(typeof rom==='string'?rom:''),n=m?m[1]*10000+m[2]*100:0;
+ return CONSTANT_VERSIONS.findLast(v=>!v.baseVersion&&v.version<=n&&n-v.version<500)?.version||0;
+}
 // When each version was first seen, oldest first, out of [time, version] pairs in any order.
 function risingVersions(seen){
  let last=0;
@@ -508,6 +513,13 @@ function defaultCatalogForSourceProvider(provider,meta=null,includeDeleted=false
  const p=String(provider||'').trim().toLowerCase(),r=String(meta?.jsonCatalog||meta?.meta?.jsonCatalog||meta?.meta?.region||'').trim().toLowerCase();
  const base=p==='lxns'||p==='fish'||!p||p==='demo'?'cn':p==='direct'?(r==='jp'||r==='jp_all'?'jp':r==='intl'||r==='intl_all'?'intl':'cn'):['cn','intl'].includes(server)?server:'jp';
  return {libraryRegion:composeLibraryRegion164(base,Boolean(includeDeleted||r.endsWith('_all'))),constantVersion:defaultConstantVersion(base)};
+}
+// What the data of a source says its server runs, from the payload or its summary: a file by its plays, a card by the account.
+const gameVersionIn=data=>data?.gameVersion||data?.meta?.gameVersion||gameVersionOf(data?.meta?.romVersion)||0;
+// What a private server runs, by the newest version any of its sources has seen. Null when none of them tells.
+function privateServerVersion(source,sources){
+ if(!['rinnet','munet','shironet'].includes(source?.server))return null;
+ return Math.max(0,...[source,...sources||[]].filter(s=>s.server===source.server).map(s=>s.gameVersion||0))||null;
 }
 function genreDisplayLabel108(rawOrKey,region){
  const k=normalizeGenreKey108(rawOrKey);

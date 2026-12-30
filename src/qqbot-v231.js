@@ -572,7 +572,7 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
 
  // 3. Load active source (or auto-create manual source if none bound)
  const userPrefs=(()=>{try{return JSON.parse(user.preferences_json||'{}');}catch{return {};}})();
- const prefSrcId=personalSourceChoice(userPrefs,await qq157ListUserSources(env.DB,user.id,user.active_source_id),user.active_source_id).sourceId||user.active_source_id||null;
+ const bound=await qq157ListUserSources(env.DB,user.id,user.active_source_id),prefSrcId=personalSourceChoice(userPrefs,bound,user.active_source_id).sourceId||user.active_source_id||null;
  let source=null;
  if(prefSrcId){
   source=await env.DB.prepare('SELECT id,user_id,provider,mode,friend_code,payload,preferences,credentials,synced_at FROM sources WHERE id=? AND user_id=?').bind(prefSrcId,user.id).first();
@@ -665,9 +665,10 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  const mergedAfter=applyScoreOverrides(baseScores,nextOvs);
  let b50Line='';
  try{
-  const calcReg=regionUsed==='cn'?'cn':'jp';
-  const calcVer=defaultConstantVersion(calcReg);
-  const calcCat=calcReg==='cn'?cnCat:await queryCatalogFor('jp',calcVer,env);
+  // As the other commands count for this player. A song the Chinese version lacks counts by the Japanese one.
+  const site=bound.find(s=>s.id===source.id)?.site,calcReg=site&&site.base!=='cn'?site.base:regionUsed==='cn'?'cn':'jp';
+  const calcVer=qqSiteVersion(site,calcReg);
+  const calcCat=await queryCatalogFor(calcReg,calcVer,env);
   const charts=qq132Charts(calcCat.songs||[],false);
   const scope=ratingScope(calcReg,calcVer);
   // Keep the player's own OP lock/unlock choices; overrides are already merged in.

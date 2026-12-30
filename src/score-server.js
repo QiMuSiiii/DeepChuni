@@ -257,6 +257,7 @@ function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
  const cnOp=useCnMetrics?(payload?.meta?.cnOp??null):null;
  const cnOpMax=useCnMetrics?(payload?.meta?.cnOpMax??null):null;
  const cnOpPct=useCnMetrics?(payload?.meta?.cnOpPct??null):null;
+ const gameVersion=gameVersionIn(payload);
  const effectiveRating=useCnMetrics?(cnRating??p.rating??null):(mateRating??p.rating??null);
  return JSON.stringify({
   player:{name:p.name||null,rating:effectiveRating,rating_possession:p.rating_possession||'none',friend_code:p.friend_code||friendCode||null,level:p.level??null,reborn_count:p.reborn_count??null,trophy:(p.trophy&&typeof reconcileTrophyWithCatalog299==='function'?reconcileTrophyWithCatalog299(p.trophy,payload?.scores):(p.trophy||null)),characterId:extractPlayerCharacterId(payload),characterLevel:equippedCharacterLevel(p),characterName:typeof p.character?.name==='string'?p.character.name.trim().slice(0,100)||null:null,class_emblem:p.class_emblem||null},
@@ -272,6 +273,7 @@ function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
   ...(provider==='lxns'||provider==='fish'||provider==='direct'?{cnRatingChecked:true,cnOpChecked:cnOp!=null}:{}),
   scoreCount:Array.isArray(payload?.scores)?payload.scores.length:0,
   ...(payload?.meta?.fromImports?{fromImports:true}:{}),
+  ...(gameVersion?{gameVersion}:{}),
   partial:!!payload?.partial,
   readAt:payload?.meta?.readAt||null,
   jsonCatalog:payload?.jsonCatalog||payload?.meta?.jsonCatalog||null

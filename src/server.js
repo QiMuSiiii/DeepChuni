@@ -1164,6 +1164,8 @@ async function importFileData(request,env,history=null){
  if(history||previous?.meta?.playHistory){
   payload.meta.playHistory=true;
   payload.meta.fromImports=history&&!source||!!previous?.meta?.fromImports;
+  const gameVersion=Math.max(previous?.meta?.gameVersion||0,history?.entry.doc.versions?.at(-1)[1]||0);
+  if(gameVersion)payload.meta.gameVersion=gameVersion;
   if(history?.entry.server)initialPreferences=JSON.stringify({...JSON.parse(initialPreferences),_server:history.entry.server});
  }
  if(provider==='json'||region==='jp'||region==='jp_all'){
@@ -1304,7 +1306,7 @@ async function listSources(user,env,ctx=null){
   const pref=JSON.parse(r.preferences||'{}'),charaId=p.player?.characterId??extractPlayerCharacterId(p),matched=(charaId!=null&&avatarByGameId.get(Number(charaId)))||matchAvatarByCharacterId(p)||(typeof matchAvatarByCharacterName==='function'?matchAvatarByCharacterName(p.player?.characterName):null);
   if(p?.player?.trophy&&typeof reconcileTrophyWithCatalog299==='function')p.player={...p.player,trophy:reconcileTrophyWithCatalog299(p.player.trophy,p.scores)};
   const elig=Boolean(computedElig);
-  return {id:r.id,bound:r.bound,...(p.fromImports?{imported:true}:{}),server:sourceServer({...r,jsonCatalog:p.jsonCatalog||p.meta?.jsonCatalog}),provider:r.provider,mode:r.mode,friend_code:r.friend_code,player:p.player,scoreCount:p.scoreCount??(p.scores?.length||null),sourceTag:tag,sampleEligible:elig,sampleOptedOut:Boolean(r.sample_opted_out),syncedAt:r.synced_at,scoreRevision:Number(pref._scoreRevision||0),prefSig:prefSig108(r.preferences),trophyId:pref.trophyId??null,board:pref.board||null,libraryRegion:normalizeSavedLibraryRegion(pref.libraryRegion),constantVersion:normalizeSavedConstantVersion(pref.constantVersion),partial:!!p.partial,syncable:r.mode!=='prod-snapshot'&&!FILE_IMPORT_PROVIDERS.includes(r.provider)&&r.provider!=='direct',quickSyncPriority:Boolean(pref.quickSyncPriority),avatar:pref.avatar||DEFAULT_AVATAR_ID,displayName:pref.displayName||null,characterId:charaId,characterMatch:matched?{id:matched.id,name:matched.name,gameId:matched.gameId}:null,health:{status:r.status||'ready',lastAttempt:r.attempted_at,lastSuccess:r.succeeded_at||r.synced_at,error:r.error_message||null,code:r.error_code||null}};
+  return {id:r.id,bound:r.bound,...(p.fromImports?{imported:true}:{}),...(gameVersionIn(p)?{gameVersion:gameVersionIn(p)}:{}),server:sourceServer({...r,jsonCatalog:p.jsonCatalog||p.meta?.jsonCatalog}),provider:r.provider,mode:r.mode,friend_code:r.friend_code,player:p.player,scoreCount:p.scoreCount??(p.scores?.length||null),sourceTag:tag,sampleEligible:elig,sampleOptedOut:Boolean(r.sample_opted_out),syncedAt:r.synced_at,scoreRevision:Number(pref._scoreRevision||0),prefSig:prefSig108(r.preferences),trophyId:pref.trophyId??null,board:pref.board||null,libraryRegion:normalizeSavedLibraryRegion(pref.libraryRegion),constantVersion:normalizeSavedConstantVersion(pref.constantVersion),partial:!!p.partial,syncable:r.mode!=='prod-snapshot'&&!FILE_IMPORT_PROVIDERS.includes(r.provider)&&r.provider!=='direct',quickSyncPriority:Boolean(pref.quickSyncPriority),avatar:pref.avatar||DEFAULT_AVATAR_ID,displayName:pref.displayName||null,characterId:charaId,characterMatch:matched?{id:matched.id,name:matched.name,gameId:matched.gameId}:null,health:{status:r.status||'ready',lastAttempt:r.attempted_at,lastSuccess:r.succeeded_at||r.synced_at,error:r.error_message||null,code:r.error_code||null}};
  });
 }
 

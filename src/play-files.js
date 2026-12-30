@@ -133,11 +133,6 @@ function playFileHistory(format,server){
  return {latest,counts,names,add,finish};
 }
 
-// The game version a play names, as 2.27.00: the newest known one up to it. Private servers update on days of their own.
-function playFileVersion(rom){
- const m=/^(\d{1,2})\.(\d\d)(?:\.|$)/.exec(typeof rom==='string'?rom:''),n=m?m[1]*10000+m[2]*100:0;
- return CONSTANT_VERSIONS.findLast(v=>!v.baseVersion&&v.version<=n&&n-v.version<500)?.version||0;
-}
 function playHistoryFromExport({format,server,data}){
  const {latest,counts,add,finish}=playFileHistory(format,server);
  for(const row of data.userMusicDetailList||[]){
@@ -157,7 +152,7 @@ function playHistoryFromExport({format,server,data}){
   const tr=playFileInt(row?.track,20)||0;
   const nr=row?.isNewRecord==null?null:Number(sdhdJsonBool305(row.isNewRecord));
   add({t,id,lv,sc,fc,ch,cl,tr,nr});
-  const version=playFileVersion(row?.romVersion);
+  const version=gameVersionOf(row?.romVersion);
   if(t!=null&&version)ran.push([t,version]);
  }
  const versions=risingVersions(ran);

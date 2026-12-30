@@ -92,7 +92,7 @@ function resolveSourceCatalogPreference(a){
   const cR=normalizeSavedLibraryRegion(cs?.libraryRegion),cV=normalizeSavedConstantVersion(cs?.constantVersion);
   const lP=!pR&&!cR&&!pV&&!cV?readLocalSourceCatalogPref(a.key):null;
   const reg=pR||cR||lP?.libraryRegion||def.libraryRegion,base=parseLibraryRegion164(reg).base;
-  return {libraryRegion:reg,constantVersion:pV||cV||lP?.constantVersion||defaultConstantVersion(base),saved:Boolean(pR||cR||pV||cV||lP)};
+  return {libraryRegion:reg,constantVersion:pV||cV||lP?.constantVersion||base==='jp'&&privateServerVersion(cs,cloudSources)||defaultConstantVersion(base),saved:Boolean(pR||cR||pV||cV||lP)};
  }
  if(a.empty&&siteUser){
   const pR=normalizeSavedLibraryRegion(siteUser.preferences?.libraryRegion),pV=normalizeSavedConstantVersion(siteUser.preferences?.constantVersion);
