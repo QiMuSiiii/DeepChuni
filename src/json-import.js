@@ -356,8 +356,8 @@ async function parseScoreJSONAsync(text){
  if(typeof Worker==='undefined'||typeof URL==='undefined'||typeof Blob==='undefined'||text.length<500000)return readExportJSON(text);
  let worker,url;
  try{
-  const helpers=[equippedCharacterLevel,normalizeOwnedCharacters137,chainRank,sdhdJsonBool305,playExportCard,playExportShape,playFileClean,playFileInt,playFileTime,playFileColumns,playFileHistory,playHistoryFromExport,scoreJSONData,readScoreJSON,readExportJSON];
-  url=URL.createObjectURL(new Blob(['const MAX_SCORE_JSON_BYTES='+MAX_SCORE_JSON_BYTES+',FULL_CHAIN_ORDER='+JSON.stringify(FULL_CHAIN_ORDER)+';\n'+helpers.join('\n')+'\nself.onmessage=e=>{try{self.postMessage({value:readExportJSON(e.data)})}catch(err){self.postMessage({error:err.message})}}'],{type:'text/javascript'}));
+  const helpers=[equippedCharacterLevel,normalizeOwnedCharacters137,chainRank,sdhdJsonBool305,playExportCard,playExportShape,playFileClean,playFileInt,playFileTime,playFileColumns,playFileHistory,gameVersionOf,risingVersions,playHistoryFromExport,scoreJSONData,readScoreJSON,readExportJSON];
+  url=URL.createObjectURL(new Blob(['const MAX_SCORE_JSON_BYTES='+MAX_SCORE_JSON_BYTES+',FULL_CHAIN_ORDER='+JSON.stringify(FULL_CHAIN_ORDER)+',CONSTANT_VERSIONS='+JSON.stringify(CONSTANT_VERSIONS)+';\n'+helpers.join('\n')+'\nself.onmessage=e=>{try{self.postMessage({value:readExportJSON(e.data)})}catch(err){self.postMessage({error:err.message})}}'],{type:'text/javascript'}));
   worker=new Worker(url);
   return await new Promise((resolve,reject)=>{worker.onmessage=e=>e.data.error?reject(Error(e.data.error)):resolve(e.data.value);worker.onerror=()=>reject(Error('JSON 解析失败，请检查文件内容'));worker.postMessage(text)});
  }catch(e){if(!worker)return readExportJSON(text);throw e;}finally{worker?.terminate();if(url)URL.revokeObjectURL(url);}

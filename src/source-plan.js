@@ -40,7 +40,7 @@ const personalChoice=view=>personalSourceChoice(personalPrefs(),cloudSources,cur
 // The catalogue and constants of a source: those of its server, which the page has when it shows that server.
 function sourceScope(source,account=null){
  if(!account&&source&&serverOfSource(source.id)===serverOfSource(current?.sourceId))return {libraryRegion,constantVersion};
- return resolveSourceCatalogPreference({key:'cloud-'+source?.id,provider:source?.provider,meta:{region:source?.server},...account,sourceId:source?.id,server:source?.server});
+ return resolveSourceCatalogPreference({key:'cloud-'+source?.id,provider:source?.provider,meta:{region:source?.server},jsonCatalog:source?.jsonCatalog,...account,sourceId:source?.id,server:source?.server});
 }
 const personalPlan=()=>personalChoice().plan;
 const personalView=()=>siteUser&&personalChoice().sourceIds.length?'combined':'single';

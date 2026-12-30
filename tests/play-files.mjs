@@ -214,4 +214,17 @@ assert.equal(history.plays.t.length,size);
 assert.equal(history.plays.t[0],start);
 assert.equal(history.lastPlay,start+(size-1)*60000);
 assert.ok(elapsed<5000);
+// A large export is read in a worker, which only has the functions it is handed.
+const bigExport=JSON.stringify({gameId:'SDHD',userId:'1',userData:{userName:'x',lastPlayDate:'2025-01-28 12:00:00'},userMusicDetailList:[{musicId:45,level:3,scoreMax:1000000,playCount:9}],
+ userPlaylogList:Array.from({length:5000},(_,i)=>({...onRom(10+i%50,i%50<25?'2.27.00':'2.40.00'),musicId:45+i}))});
+assert.ok(bigExport.length>500000);
+class LocalWorker{
+ constructor(code){this.scope={postMessage:data=>queueMicrotask(()=>this.onmessage({data}))};new Function('self',code)(this.scope);}
+ postMessage(data){this.scope.onmessage({data});}
+ terminate(){}
+}
+const [there,here]=await Promise.all(new Function('Worker','URL','Blob','text',[...sources,await readFile(new URL('../src/score-domain.js',import.meta.url),'utf8')].join('\n')+'\nreturn [parseScoreJSONAsync(text),readExportJSON(text)]')(
+ LocalWorker,{createObjectURL:code=>code,revokeObjectURL(){}},class{constructor(parts){return Object(parts.join(''));}},bigExport));
+assert.deepEqual(there,here);
+assert.deepEqual(there.history.versions.map(v=>v[1]),[22500,24000]);
 console.log('play-files OK');
