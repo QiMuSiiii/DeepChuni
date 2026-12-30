@@ -381,11 +381,12 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
     await rateAuth(requestForFishRate(user),env,'source79-sync');
     const isPrivCard=typeof isPrivateCardProvider==='function'?isPrivateCardProvider(source.provider):(source.provider==='rinnet'||source.provider==='shironet'||source.provider==='munet');
     const knownRinUid=typeof privateCardUidFromFriendCode==='function'?privateCardUidFromFriendCode(source.provider,source.friend_code):(source.provider==='rinnet'&&/^rin-(\d+)$/.test(String(source.friend_code||''))?String(source.friend_code).slice(4):'');
-    const payload=await syncData(credentials,env,{knownUserId:knownRinUid,sourceId:source.id,ctx});
-    const rinTrophies=isPrivCard&&Array.isArray(payload?._rinnetTrophies)?payload._rinnetTrophies:null;
-    if(payload&&typeof payload==='object'&&Object.hasOwn(payload,'_rinnetTrophies'))delete payload._rinnetTrophies;
     let prevPayObj=null;
     const getPrevPay=()=>{if(prevPayObj===null){try{prevPayObj=JSON.parse(latest.payload||'{}')||{};}catch{prevPayObj={};}}return prevPayObj;};
+    const payload=await syncData(credentials,env,{knownUserId:knownRinUid,sourceId:source.id,ctx,
+     previous:source.provider==='shironet'?getPrevPay():undefined});
+    const rinTrophies=isPrivCard&&Array.isArray(payload?._rinnetTrophies)?payload._rinnetTrophies:null;
+    if(payload&&typeof payload==='object'&&Object.hasOwn(payload,'_rinnetTrophies'))delete payload._rinnetTrophies;
     if(['unavailable','third_party_disabled'].includes(payload.meta.recentsStatus)){const previous=getPrevPay();if(previous.recents?.length){payload.recents=previous.recents;payload.recentsChallengeSeq=previous.recentsChallengeSeq;payload.meta.recentsStatus='stale';payload.meta.recentsReadAt=previous.meta?.recentsReadAt||previous.meta?.readAt;}}
     if(!Array.isArray(payload.characters)){const prevPay=getPrevPay();if(Array.isArray(prevPay.characters)){payload.characters=prevPay.characters;payload.meta={...(payload.meta||{}),...(prevPay.meta?.charactersStatus?{charactersStatus:prevPay.meta.charactersStatus}:{}),...(prevPay.meta?.charactersReadAt?{charactersReadAt:prevPay.meta.charactersReadAt}:{})};}}
     if(source.provider==='lxns'&&String(payload.player.friend_code)!==source.friend_code)throw new AppError('落雪玩家归属发生变化，请重新授权',409,'LXNS_IDENTITY');

@@ -875,7 +875,7 @@ async function shiroDirectLookupUid(tcpHost,keychip,accessCode){
  return String(res.uid32);
 }
 
-async function shiroDirectPostServlet(sdhdBaseURI,ver,endpoint,uidStr,payload){
+async function shiroDirectPostServlet(sdhdBaseURI,ver,endpoint,uidStr,payload,timeout=12000){
  const url=sdhdBaseURI+ver+'/ChuniServlet/'+endpoint;
  const jsonBytes=new TextEncoder().encode(JSON.stringify(payload));
  const compBody=await rinZlibCompress304(jsonBytes);
@@ -887,11 +887,11 @@ async function shiroDirectPostServlet(sdhdBaseURI,ver,endpoint,uidStr,payload){
  };
  let raw=null;
  if(typeof globalThis.__dcTcpConnect==='function'&&url.startsWith('http://')){
-  const r=await privateCardRawHttpPost(url,headers,compBody,12000);
+  const r=await privateCardRawHttpPost(url,headers,compBody,timeout);
   if(!r.ok)throw new Error(`ShiroNet ${endpoint} HTTP ${r.status}`);
   raw=r.bodyBytes;
  }else{
-  const res=await fetch(url,{method:'POST',headers,body:compBody,signal:AbortSignal.timeout(12000)});
+  const res=await fetch(url,{method:'POST',headers,body:compBody,signal:AbortSignal.timeout(timeout)});
   if(!res.ok)throw new Error(`ShiroNet ${endpoint} HTTP ${res.status}`);
   raw=new Uint8Array(await res.arrayBuffer());
  }
@@ -901,6 +901,49 @@ async function shiroDirectPostServlet(sdhdBaseURI,ver,endpoint,uidStr,payload){
   raw=await rinZlibDecompress304(raw);
  }
  return JSON.parse(new TextDecoder().decode(raw));
+}
+
+// RecentRating is a rolling rating selection, not a complete play log. Activity
+// kind 4 gives the last visit per song (low 16 bits of param1 = difficulty,
+// sortNumber = epoch seconds), but does not by itself establish that play's score.
+function supplementShiroRecents(payload,activity,previous){
+ const chart=r=>r.id+':'+r.level_index;
+ const seen=new Set(payload.recents.map(r=>chart(r)+':'+r.score));
+ const sameCard=previous?.player?.friend_code===payload.player.friend_code;
+ const prior=new Map((sameCard&&Array.isArray(previous.scores)?previous.scores:[]).map(r=>[chart(r),r]));
+ const readAt=Date.parse(previous?.meta?.readAt);
+ const lastVisit=new Map();
+ const now=Date.now();
+ for(const a of activity){
+  if(!a||Number(a.kind??4)!==4)continue;
+  const id=Number(a.activityId??a.id),packed=Number(a.param1),ms=Number(a.sortNumber)*1000;
+  if(!Number.isSafeInteger(id)||id<=0||!/^\d+$/.test(String(a.param1))||!Number.isSafeInteger(packed)||packed<0||
+     !Number.isSafeInteger(ms)||ms<Date.UTC(2015,0,1)||ms>now+300000)continue;
+  const key=id+':'+(packed&65535);
+  lastVisit.set(key,Math.max(lastVisit.get(key)||0,ms));
+ }
+ const extras=[];
+ for(const r of payload.scores){
+  const k=chart(r),old=prior.get(k),ms=lastVisit.get(k);
+  if(!r.play_count||seen.has(k+':'+r.score))continue;
+  // Replaying a chart is not evidence that the old personal best was repeated.
+  // A higher best and exactly one new attempt identify that attempt unambiguously.
+  const improved=old?.play_count>0&&r.play_count===old.play_count+1&&r.score>old.score;
+  if(!improved&&!(r.play_count===1&&ms))continue;
+  // If the activity service is unavailable, a confirmed improvement is still
+  // valid. Use the usual approximate sync time, never an earlier visit.
+  const estimated=improved&&(!ms||!Number.isFinite(readAt)||ms<=readAt);
+  const {play_count,...play}=r;
+  extras.push({...play,play_time:new Date(estimated?now:ms).toISOString(),is_new_record:true,shiroActivity:true,
+   ...(estimated?{time_precision:'estimated'}:{}),
+   // Lamps on a best-score row may come from another attempt.
+   ...(play_count>1?{full_combo:r.score===1010000?'alljusticecritical':null,full_chain:null,clear:r.score>=800000?'clear':'failed'}:{})});
+ }
+ // Leave the native sequence and its challenge indexes intact. Dated supplements
+ // are sorted by the playlog reader, not stitched into the undated rating window.
+ extras.sort((a,b)=>b.play_time.localeCompare(a.play_time));
+ payload.recents.push(...extras.slice(0,Math.max(0,50-payload.recents.length)));
+ if(payload.recents.length)payload.meta.recentsStatus='ready';
 }
 
 async function shiroDirectRead(accessCode,env,opts={}){
@@ -958,7 +1001,10 @@ async function shiroDirectRead(accessCode,env,opts={}){
   if(refills.length)await Promise.all(refills);
  }
 
- const allMusicList=await fetchRemainingPrivateMusicPages355(musicRes,nextIdx=>shiroDirectPostServlet(sdhdBaseURI,activeVer,'GetUserMusicApi',uidStr,{userId:uidStr,nextIndex:nextIdx,maxCount:'2147483647'}));
+ const [allMusicList,activityRes]=await Promise.all([
+  fetchRemainingPrivateMusicPages355(musicRes,nextIdx=>shiroDirectPostServlet(sdhdBaseURI,activeVer,'GetUserMusicApi',uidStr,{userId:uidStr,nextIndex:nextIdx,maxCount:'2147483647'})),
+  shiroDirectPostServlet(sdhdBaseURI,activeVer,'GetUserActivityApi',uidStr,{userId:uidStr,kind:4},3000).catch(()=>null)
+ ]);
  const scores=[];
  for(const m of allMusicList){
   for(const d of (Array.isArray(m?.userMusicDetailList)?m.userMusicDetailList:[])){
@@ -994,8 +1040,16 @@ async function shiroDirectRead(accessCode,env,opts={}){
    if(it&&rinBool305(it.isValid))trophyIds.push(Number(it.itemId)||0);
   }
  }
- const recents=Array.isArray(recentRes?.userRecentRatingList)?recentRes.userRecentRatingList:[];
- return {ok:true,userId:uidStr,userData,scores,characters,trophyIds,recents};
+ const ratingRows=recentRes?.userRecentRatingList??recentRes?.recentRating;
+ const recents=Array.isArray(ratingRows)?ratingRows.map(row=>{
+  // Keep strict integer/range checks in the shared parser after ungrouping.
+  if(typeof row?.score!=='string')return row;
+  const score=row.score.trim();
+  return {...row,score:/^\d{1,3}(,\d{3})+$/.test(score)?score.replaceAll(',',''):score};
+ }):[];
+ const activity=Array.isArray(activityRes?.userActivityList)&&Number(activityRes.kind??4)===4&&
+  String(activityRes.userId??uidStr)===uidStr?activityRes.userActivityList:[];
+ return {ok:true,userId:uidStr,userData,scores,characters,trophyIds,recents,activity};
 }
 
 async function syncShiroNet(input,env,opts={}){
@@ -1010,7 +1064,9 @@ async function syncShiroNet(input,env,opts={}){
    shiroDirectRead(raw,env,opts),
    typeof archivedCatalog==='function'?Promise.resolve(archivedCatalog(jpVer)).catch(()=>null):Promise.resolve(null)
   ]);
-  return normalizeRinnetPayload(directData,env,'shironet',jpCat);
+  const payload=normalizeRinnetPayload(directData,env,'shironet',jpCat);
+  supplementShiroRecents(payload,directData.activity,opts.previous);
+  return payload;
  }catch(err){
   if(err instanceof AppError)throw err;
   console.warn('shironet.direct_error',String(err?.message||err));
