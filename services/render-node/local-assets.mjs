@@ -7,7 +7,12 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
+import { signRenderRequest } from './auth.mjs';
+
+const chartModule = /^\/chart-kit\/[\w-]{1,64}\/(?:sdk\/(?:chart|overview|chunks\/[\w-]+)\.js|charts\/[a-f0-9]{64}\.mck|songs\/\d{4}\.json|assets\/(?:[\w-]+\/)*[\w-]+\.(?:json|webp|webp\.bin|bin))$/;
 const ALLOWED_PROXY_PATTERNS = [
+  chartModule,
+  /^\/api\/chart-key$/,
   /^\/theme\/[^/?#]+$/,
   /^\/jacket\/\d{1,7}$/,
   /^\/_jackets\/[a-f0-9]{64}\.webp$/,
@@ -30,6 +35,7 @@ function isAllowedProxyPath(pathname) {
 }
 
 function isImmutableProxyPath(pathname) {
+  if(chartModule.test(pathname))return true;
   return (
     /^\/_jackets\/[a-f0-9]{64}\.webp$/.test(pathname) ||
     /^\/api\/chart-sheet\//.test(pathname) ||
@@ -86,11 +92,13 @@ export class LocalAssetServer {
     renderStaticDir,
     assetSyncer,
     originBaseUrl = '',
+    chartSecret = '',
     jacketsDir = '',
     jacketManifestPath = '',
     proxyTimeoutMs = 10_000,
     maxMemProxyBytes = 64 * 1024 * 1024
   }) {
+    this.chartSecret = chartSecret;
     this.renderAppDir = path.resolve(renderAppDir);
     this.renderStaticDir = path.resolve(renderStaticDir);
     this.assetSyncer = assetSyncer;
@@ -291,7 +299,11 @@ export class LocalAssetServer {
       const res = await fetch(target, {
         method: 'GET',
         signal: AbortSignal.timeout(this.proxyTimeoutMs),
-        headers: { 'User-Agent': 'DeepChuni-Renderer/1' }
+        ...(reqUrl.startsWith('/api/chart-key?')?{redirect:'error'}:{}),
+        headers: { 'User-Agent': 'DeepChuni-Renderer/1',
+          ...(this.chartSecret && reqUrl.startsWith('/api/chart-key?')
+            ? signRenderRequest({secret:this.chartSecret,method:'GET',path:'/api/chart-key',body:new URL(target).search}) : {})
+        }
       });
       if (!res.ok) {
         if (this.activeMetrics) {
@@ -519,7 +531,12 @@ export class LocalAssetServer {
       let cacheKey = `origin:${p}`;
       let fetchPath = `${p}${u.search}`;
       let ttlMs = isLongTtlImmutablePath(p) ? 30 * 86400_000 : 7 * 86400_000;
-      if (p === '/api/games/chartle/layer') {
+      if (p === '/api/chart-key') {
+        cacheKey = null;
+        if(!/^\?id=\d{4}_0[0-5]&revision=[1-9]\d*$/.test(u.search)){
+          res.writeHead(400,{'Cache-Control':'no-store'});res.end();return;
+        }
+      } else if (p === '/api/games/chartle/layer') {
         const decoded = decodeChartleSheetCacheKey(u.searchParams);
         if (decoded) {
           cacheKey = decoded.cacheKey;

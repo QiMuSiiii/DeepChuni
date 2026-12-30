@@ -11,7 +11,14 @@ async function chartPublication(bucket,version){
  if(cached?.version===version)return cached.index;
  const index=bucket.get('chart-kit/'+version+'/charts/manifest.json')
   .then(object=>object.json())
-  .then(entries=>new Set(entries.map(({id,revision})=>id+'/'+revision)));
+  .then(entries=>{
+   const published=new Set(),latest=new Map();
+   for(const {id,revision} of entries){
+    published.add(id+'/'+revision);
+    if(Number(revision)>Number(latest.get(id)||0))latest.set(id,String(revision));
+   }
+   return {published,latest};
+  });
  chartPublished.set(bucket,{version,index});
  try{return await index;}
  catch(error){
@@ -36,10 +43,12 @@ async function chartKitRequest(request,env,ctx,path){
   return chartKeys.handleKeyRequest(request,{
    masterKey:Uint8Array.from(env.MUNIPLAY_CHART_MASTER_KEY.match(/../g),x=>parseInt(x,16)),
    async authorize({id,revision}){
-    const retry=chartThrottle(chartClient(request));
+    const signed=request.headers.has('X-Render-Signature')&&
+     (await renderClientVerifyIncoming(request,new URL(request.url).search,[env.RENDER_SHARED_SECRET,env.RENDER_SHARED_SECRET_NEXT])).ok;
+    const retry=signed?0:chartThrottle(chartClient(request));
     if(retry)return new Response(null,{status:429,headers:{'Retry-After':String(retry)}});
     if(!/^\d{4}_0[0-5]$/.test(id)||!/^[1-9]\d*$/.test(revision))return false;
-    return (await chartPublication(bucket,version)).has(id+'/'+revision);
+    return (await chartPublication(bucket,version)).published.has(id+'/'+revision);
    }
   });
  }
@@ -90,4 +99,14 @@ async function chartMusicResponse(request,bucket,key,fail){
  const object=await bucket.get(key,{range,...(httpEtag?{onlyIf:{etagMatches:meta.etag}}:{})});
  if(!object?.body)return fail(object?412:404);
  return new Response(object.body,{status:range?206:200,headers});
+}
+
+const chartWeMap=/*@chart-we-map*/{};
+async function publishedSongChart(env,songId,difficulty,weId){
+ const version=chartKitVersion(env);
+ if(!version||env.CHART_VIEWER!=='all')return null;
+ const id=weId?chartWeMap[weId]:String(songId).padStart(4,'0')+'_0'+difficulty;
+ if(!id)return null;
+ const revision=(await chartPublication(env.SOCIAL_IMAGES,version)).latest.get(id);
+ return revision?{version,id,revision}:null;
 }

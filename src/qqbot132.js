@@ -3942,9 +3942,10 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
    const diffChart=effDiff!==null&&effDiff<5?qq132Charts([song],allowDeleted||isDeletedSong).find(c=>c.level_index===effDiff):null;
    if(effDiff!==null){
     const sdvx=await qq152FindSdvxChart(song.id,effDiff,env);
-    if(sdvx){
+    const kitChart=typeof publishedSongChart==='function'?await publishedSongChart(env,song.id,effDiff,sdvx?.weId).catch(()=>null):null;
+    if(sdvx||kitChart){
      const diffLabel=QQ132_DIFFS[effDiff]||'MASTER';
-     const lvStr=effDiff===5?(sdvx.weInfo?.tag||'WE'):(diffChart?.level||'');
+     const lvStr=effDiff===5?(sdvx?.weInfo?.tag||'WE'):(diffChart?.level||'');
      const cStr=effDiff===5?'WE':(diffChart?qq132Const(diffChart):'');
      return qq149ImageResult({
       ...lookupSpec,
@@ -3956,11 +3957,12 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
       diffLabel,
       level:lvStr,
       constStr:cStr,
-      sdvxFolder:sdvx.folder,
-      sdvxId:sdvx.sid,
-      diffKey:sdvx.diffKey,
-      weId:sdvx.weId,
-      weInfo:sdvx.weInfo
+      ...(kitChart?{kitChart}:{}),
+      sdvxFolder:sdvx?.folder,
+      sdvxId:sdvx?.sid,
+      diffKey:sdvx?.diffKey,
+      weId:sdvx?.weId,
+      weInfo:sdvx?.weInfo
      });
     }
     const diffLabel=QQ132_DIFFS[effDiff]||'';

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { signRenderRequest } from '../services/render-node/auth.mjs';
 import worker from '../worker/index.js';
 
 const reads=[];
@@ -57,3 +58,16 @@ for(const [Range,status,body,header] of [['bytes=2-4',206,'234','bytes 2-4/10'],
  assert.equal(await res.text(),body);
 }
 assert.equal((await fetchPath(music,{method:'HEAD'},audioEnv)).headers.get('content-length'),'10');
+
+// A trusted renderer signs the exact query. Even it cannot access an unpublished revision.
+const secret=randomBytes(32).toString('hex');
+const renderer={...env,RENDER_SHARED_SECRET:secret};
+function signed(path){
+ return {headers:{'CF-Connecting-IP':'2001:db8::1',...signRenderRequest({
+  secret,method:'GET',path:'/api/chart-key',body:new URL(path,'https://test.invalid').search
+ })}};
+}
+const authorized=await fetchPath(key,signed(key),renderer);
+assert.equal(authorized.status,200);
+assert.equal(authorized.headers.get('cache-control'),'no-store');
+assert.equal((await fetchPath(key+'0',signed(key+'0'),renderer)).status,403);
