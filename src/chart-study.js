@@ -41,7 +41,10 @@ function kitStudy(button,viewer,store,shared){
    else if(d.local!=null){imported=null;draw();}
    else if(d.import!=null){
     const next=local.slice();
-    for(const b of imported)if(!next.some(x=>['ms','rx','ry','label','tag','note'].every(k=>x[k]===b[k])))next.push(b);
+    for(const b of imported){
+     const fields=Number.isFinite(b.ms)?['ms','label','tag','note']:['rx','ry','rz','label','tag','note'];
+     if(!next.some(x=>fields.every(k=>x[k]===b[k])))next.push(b);
+    }
     if(next.length>24){status.textContent='合并后超过 24 条，请先整理本机书签';return;}
     save(next);
    }else if(d.share!=null){

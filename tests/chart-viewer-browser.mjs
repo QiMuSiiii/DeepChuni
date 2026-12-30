@@ -13,7 +13,14 @@ try{
  await page.route('**/chart-kit/fixture/sdk/viewer.js',route=>route.fulfill({contentType:'text/javascript',body:`
  export class ChartViewer{
   constructor(host,options){window.embed=options;}
-  open(target){window.opened=target;}
+  open(target){
+   window.opened=target;
+   if(target.musicId!=null)window.embed.onChange({
+    song:{id:'0063',title:'Fixture'},chart:{difficulty:target.difficulty},revision:{version:'fixture',revision:'2'}
+   });
+  }
+  getOverview(){return {centerTime:()=>12345};}
+  pause(){}
   openSongList(){window.picker=true;}
   destroy(){window.destroyed=true;}
  }`}));
@@ -26,7 +33,20 @@ try{
  assert.deepEqual(await page.evaluate(()=>window.opened),{musicId:63,difficulty:0});
  assert.equal(await page.evaluate(()=>!!window.picker),false);
  assert.equal(await page.evaluate(()=>window.embed.songList.jacketUrl({id:'0063'})),'/jacket/63');
+ await page.locator('[data-study]').click();
+ await page.locator('.kit-mark button').click();
+ await page.locator('.kit-study .dialoghead button').click();
+ await page.evaluate(()=>{
+  const hash=DeepChuniChartStudy198.encodeStudyHash({v:2,s:63,d:0,b:[['书签 1','左手','',null,null,null,12345]]});
+  DeepChuniArcade151.openChartViewer({studyHash:hash});
+ });
+ await page.waitForFunction(()=>window.opened.ms===12345);
+ await page.locator('[data-study]').click();
+ await page.locator('[data-import]').click();
+ assert.equal(await page.locator('.kit-mark-row').count(),1);
+ await page.locator('.kit-study .dialoghead button').click();
  await page.evaluate(()=>window.embed.onSettings({speed:8}));
+ await page.evaluate(()=>{window.destroyed=false;});
  await page.locator('#chartViewerCloseBtn152').click();
  await page.waitForFunction(()=>window.destroyed);
  assert.equal(await page.locator('#detailDialog').isVisible(),true);
