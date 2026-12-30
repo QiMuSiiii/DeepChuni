@@ -86,15 +86,19 @@ const openKitViewer=(()=>{
    return hit.via==='alias'?{id:item.id,detail:'别名 · '+hit.detail}:item.id;
   });
  }
- return async function(host,payload,version,score,story,legacy){
+ return async function(host,payload,version,score,story,legacy,store){
   dispose?.();
-  if(!version||payload?.studyHash||String(payload?.weId)==='000')return legacy(host,payload);
+  const shared=payload?.studyHash?store.decode(payload.studyHash):null;
+  if(!version||(payload?.studyHash&&!shared)||String(shared?.weId??payload?.weId)==='000')return legacy(host,payload);
+  if(shared)payload=shared;
+  const target=shared?{revision:shared.revision,mirror:shared.mirror,ms:shared.bookmarks[0]?.ms}:{};
   const dialog=host.closest('dialog'),core=window.DeepChuniArcade151;
   const owner=siteUser?.id,baseUrl='/chart-kit/'+version;
-  let viewer,closed=false,current=payload;
+  let viewer,study,closed=false,current=payload;
   const close=()=>{
    dialog.removeEventListener('close',close);
    closed=true;
+   study?.destroy();
    viewer?.destroy();
    host.replaceChildren();
    host.className='arcade-body151 cv152-dialog-body';
@@ -103,9 +107,9 @@ const openKitViewer=(()=>{
   dispose=close;
   dialog.addEventListener('close',close);
   host.className='kit-viewer';
-  host.innerHTML='<div class="kit-info"><div class="kit-song">正在加载谱面…</div><button type="button" class="btn small" title="使用旧版书签和分享链接">旧版</button></div><div class="kit-stage"></div>';
+  host.innerHTML='<div class="kit-info"><div class="kit-song">正在加载谱面…</div><button type="button" class="btn small" data-study disabled>书签</button><button type="button" class="btn small" data-legacy>旧版</button></div><div class="kit-stage"></div>';
   const info=host.querySelector('.kit-song');
-  host.querySelector('button').onclick=()=>{close();legacy(host,current);};
+  host.querySelector('[data-legacy]').onclick=()=>{close();legacy(host,current);};
   try{
    const {ChartViewer}=await import(baseUrl+'/sdk/viewer.js');
    if(closed)return;
@@ -119,10 +123,11 @@ const openKitViewer=(()=>{
     songList:{jacketUrl,search:(query,songs,signal)=>search(query,songs,directory,signal)},
     settings:(owner?siteUser?.preferences?.chartViewer:guestSettings())??{measuresPerColumn:4},
     onSettings:settings=>save(owner,settings),
-    onChange({song,chart,revision}){
+    onChange({song,chart,revision,mirror}){
      const id=Number(song.id),local=directory.get(id);
      current={songId:id,diff:chart.difficulty};
      if(chart.difficulty===5)current.weId=Object.keys(legacyWe).find(k=>legacyWe[k]===chart.id);
+     study.update({...current,mirror,revision:revision.revision});
      info.innerHTML='<img alt="" width="40" height="40"><div class="kit-caption"><strong></strong><span class="kit-revision"></span>'+score(local?.diffs[chart.difficulty]?.row,true,true)+'</div><span class="kit-story"></span>';
      info.firstChild.onerror=event=>{event.target.style.visibility='hidden';};
      info.firstChild.src=jacketUrl(song);
@@ -135,16 +140,18 @@ const openKitViewer=(()=>{
      story(info.lastChild,local);
     }
    });
+   study=kitStudy(host,host.querySelector('[data-study]'),viewer,store,shared);
    if(payload?.weId){
     const id=legacyWe[payload.weId];
     if(!id){close();legacy(host,payload);return;}
-    await viewer.open({id});
+    await viewer.open({...target,id});
    }else if(payload?.songId!=null){
-    await viewer.open({musicId:Number(payload.songId),difficulty:Number(payload.diff??3)});
+    await viewer.open({...target,musicId:Number(payload.songId),difficulty:Number(payload.diff??3)});
    }else{
     info.textContent='请选择歌曲';
     viewer.openSongList();
    }
+   if(!closed&&shared?.bookmarks.length&&shared.bookmarks[0].ms==null)host.querySelector('[data-study]').click();
    if(!closed&&!info.querySelector('img')&&(payload?.weId||payload?.songId!=null))info.textContent='未能打开谱面';
   }catch{
    if(!closed)info.textContent='谱面加载失败，请重试或使用旧版';

@@ -40,7 +40,8 @@ function saveChartStudyBookmarks198(chartKeyStr,list){
   if(list&&list.length)all[chartKeyStr]=list.slice(0,24);
   else delete all[chartKeyStr];
   localStorage.setItem(STUDY_STORAGE_KEY198,JSON.stringify(all));
- }catch{}
+  return true;
+ }catch{return false;}
 }
 function getChartStudyBookmarks198(chartKeyStr){
  const all=readAllStudyNotes198();
@@ -55,13 +56,15 @@ function encodeStudyHash198(payload){
 function decodeStudyHash198(encoded){
  try{
   const norm=String(encoded||'').trim().replace(/-/g,'+').replace(/_/g,'/');
-  if(!norm||norm.length>12000)return null;
+  if(!norm||norm.length>48000)return null;
   const pad=norm.length%4?norm+'='.repeat(4-(norm.length%4)):norm;
   const bin=atob(pad);
   const bytes=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
   const parsed=JSON.parse(new TextDecoder().decode(bytes));
-  if(!parsed||typeof parsed!=='object')return null;
+  if(!parsed||![1,2].includes(parsed.v))return null;
+  if(parsed.w&&!/^\d{3}$/.test(parsed.w))return null;
+  if(!parsed.w&&(parsed.s==null||!/^\d{1,4}$/.test(parsed.s)))return null;
   const rawList=Array.isArray(parsed.b)?parsed.b:[];
   const bookmarks=rawList.slice(0,24).map((item,idx)=>{
    if(Array.isArray(item)){
@@ -70,8 +73,9 @@ function decodeStudyHash198(encoded){
      label:String(item[0]||`书签 #${idx+1}`).slice(0,32),
      tag:STUDY_TAGS198.includes(item[1])?item[1]:'常规',
      note:String(item[2]||'').slice(0,120),
-     rx:Math.max(0,Math.min(1,Number(item[3])||0.5)),
-     ry:Math.max(0,Math.min(1,Number(item[4])||0.2)),
+     ...(parsed.v===2&&Number.isFinite(item[6])&&item[6]>=0?{ms:item[6]}:{}),
+     rx:Math.max(0,Math.min(1,Number(item[3]??0.5)||0)),
+     ry:Math.max(0,Math.min(1,Number(item[4]??0.2)||0)),
      rz:Math.max(0.8,Math.min(4.5,Number(item[5])||1.8))
     };
    }
@@ -79,7 +83,8 @@ function decodeStudyHash198(encoded){
   }).filter(Boolean);
   return {
    songId:parsed.s!=null&&Number.isFinite(Number(parsed.s))?Number(parsed.s):null,
-   diff:ALLOWED_DIFFS151.includes(Number(parsed.d))?Number(parsed.d):3,
+   revision:parsed.v===2&&/^[1-9]\d{0,4}$/.test(parsed.r)?String(parsed.r):undefined,
+   diff:[0,1,2,3,4,5].includes(Number(parsed.d))?Number(parsed.d):3,
    weId:parsed.w?String(parsed.w):null,
    mirror:Boolean(parsed.m),
    bookmarks
@@ -426,7 +431,10 @@ function viewerStory(titleLine,activeSong){
 
 }
 function renderChartViewerTab151(host,payload=null){
- return openKitViewer(host,payload,session79?.chartKit,viewerScore,viewerStory,renderLegacyViewer);
+ return openKitViewer(host,payload,session79?.chartKit,viewerScore,viewerStory,renderLegacyViewer,{
+  key:studyChartKey198,get:getChartStudyBookmarks198,save:saveChartStudyBookmarks198,tags:STUDY_TAGS198,
+  encode:encodeStudyHash198,decode:decodeStudyHash198
+ });
 }
 function renderLegacyViewer(host,payload){
  const core=A();if(!core)return;
@@ -437,7 +445,7 @@ function renderLegacyViewer(host,payload){
    if(decoded){
     viewerState151.songId=decoded.songId;
     viewerState151.weId=decoded.weId;
-    viewerState151.diff=decoded.weId?5:decoded.diff;
+    viewerState151.diff=decoded.weId?5:Math.max(2,decoded.diff);
     viewerState151.mirror=decoded.mirror;
     viewerState151.importedStudy={
      key:studyChartKey198(decoded.songId,decoded.weId?5:decoded.diff,decoded.weId),
@@ -798,12 +806,12 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
 
    const origin=typeof location==='object'&&location.origin&&!location.origin.startsWith('file')?location.origin:'https://deepchuni.xyz';
    const shareHash=encodeStudyHash198({
-    v:1,
+    v:activeList.some(b=>Number.isFinite(b.ms))?2:1,
     s:viewerState151.songId,
     d:viewerState151.diff,
     w:viewerState151.weId||'',
     m:viewerState151.mirror?1:0,
-    b:activeList.slice(0,16).map(x=>[x.label,x.tag,x.note,x.rx,x.ry,x.rz])
+    b:activeList.slice(0,24).map(x=>[x.label,x.tag,x.note,x.rx,x.ry,x.rz,x.ms])
    });
    const shareUrl=`${origin}/#study=${shareHash}`;
 

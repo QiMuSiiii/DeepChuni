@@ -173,6 +173,13 @@ html:root body dialog.arcade-hub-dialog151 .arcade-tabs151.arcade-seg-tabs152 .a
  border-color:transparent;
  color:#ffffff;
 }
+.kit-study{width:min(540px,94vw);max-height:82vh;padding:0;overflow:auto}
+.kit-study-content{display:grid;gap:12px;padding:14px}
+.kit-mark{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.kit-mark input{min-width:0;width:100%}
+.kit-mark-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid var(--art-line,#a3b4cd);padding-top:8px;font-size:13px}
+.kit-mark-row div{flex:1;min-width:90px;overflow-wrap:anywhere}
+.kit-mark-row button{background:transparent;color:inherit;border:1px solid currentColor;border-radius:6px;padding:6px;cursor:pointer}
 .kit-viewer{
  display:flex;flex:1 1 auto;flex-direction:column;min-height:0;height:85vh;height:85dvh;
  background:#111925;color:#f4f8ff;

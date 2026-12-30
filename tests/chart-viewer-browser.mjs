@@ -35,6 +35,17 @@ try{
  assert.deepEqual(await page.evaluate(()=>window.embed.settings),{speed:8});
  await page.evaluate(()=>DeepChuniArcade151.openChartViewer());
  await page.waitForFunction(()=>window.picker);
+ const [old,current]=await page.evaluate(()=>{
+  const {encodeStudyHash,decodeStudyHash}=DeepChuniChartStudy198;
+  return [1,2].map(v=>decodeStudyHash(encodeStudyHash({v,s:63,d:0,r:'2',m:1,
+   b:Array(25).fill(['开头','左手','批注',0,0,2,1234])})));
+ });
+ assert.equal(old.bookmarks.length,24);
+ assert.equal(old.bookmarks[0].rx,0);
+ assert.equal(old.bookmarks[0].ms,undefined);
+ assert.equal(current.bookmarks[0].ms,1234);
+ assert.equal(current.diff,0);
+ assert.equal(current.revision,'2');
 }finally{
  await browser.close();
  await server.close();
