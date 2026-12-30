@@ -44,9 +44,23 @@ assert.equal(limited.headers.get('cache-control'),'no-store');
 
 const dev={...env,DEV_SITE:'1',CHART_KIT_VERSION:undefined};
 const sdkPath='/chart-kit/d5fabac-20261231-dev-0eb2eb46/sdk/viewer.js';
-const untrusted=await fetchPath(sdkPath,{},{
- ...dev,SOCIAL_IMAGES:{get:async()=>new Response('not the pinned SDK')}
-});
-assert.equal(untrusted.status,502);
-assert.equal(untrusted.headers.get('cache-control'),'no-store');
-assert.equal((await fetchPath(sdkPath,{},env)).status,404);
+const originalFetch=globalThis.fetch;
+const calls=[];
+try{
+ globalThis.fetch=async(url,init)=>{
+  calls.push({url,init});
+  return new Response('not the pinned SDK',{headers:{'Cache-Control':'public, max-age=60'}});
+ };
+ const untrusted=await fetchPath(sdkPath,{},dev);
+ assert.equal(untrusted.status,502);
+ assert.equal(untrusted.headers.get('cache-control'),'no-store');
+ assert.equal((await fetchPath(sdkPath,{},env)).status,404);
+ const mirrored=await fetchPath(key+'&extra=unused',{headers:{Cookie:'test',Authorization:'unused'}},{DEV_SITE:'1'});
+ assert.equal(mirrored.headers.get('cache-control'),'no-store');
+ assert.equal(calls.at(-1).url,'https://deepchuni.xyz'+key);
+ assert.deepEqual(calls.at(-1).init.headers,{});
+ assert.equal(calls.at(-1).init.redirect,'manual');
+ assert.equal((await fetchPath(key+'&revision=1',{},dev)).status,400);
+ assert.equal((await fetchPath(sdkPath.replace('viewer.js','unexpected.js'),{},dev)).status,404);
+ assert.equal(calls.length,2);
+}finally{globalThis.fetch=originalFetch;}

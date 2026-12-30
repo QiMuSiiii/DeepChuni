@@ -1,6 +1,5 @@
 // Only immutable kit directories are published. The manifest itself stays private.
-// The shared dev build has no private SDK checkout. Pin every executable file
-// to its release digest before serving it from the isolated test bucket.
+// Only these pinned SDK modules can be served by the dev mirror.
 const chartDevVersion='d5fabac-20261231-dev-0eb2eb46';
 const chartDevModules={
  "sdk/chart.js": "5909f4d1bb459a673f1536f774812fccc62c97c34bc2a3d82f95c77d2a16f67f",
@@ -17,7 +16,8 @@ const chartDevModules={
 const chartPublished=new WeakMap();
 const chartThrottle=chartKeys.createRateLimiter();
 function chartKitVersion(env){
- const version=env.CHART_KIT_VERSION??(env.DEV_SITE==='1'?chartDevVersion:null);
+ if(env.DEV_SITE==='1')return chartDevVersion;
+ const version=env.CHART_KIT_VERSION;
  return typeof version==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(version)&&env.SOCIAL_IMAGES&&
   /^[a-f0-9]{64}$/i.test(env.MUNIPLAY_CHART_MASTER_KEY||'')?version:null;
 }
@@ -46,7 +46,21 @@ async function chartKitRequest(request,env,ctx,path){
  const fail=status=>new Response(null,{status,headers:{'Cache-Control':'no-store'}});
  const version=chartKitVersion(env);
  if(!version)return fail(404);
+ const mirror=env.DEV_SITE==='1';
  const bucket=env.SOCIAL_IMAGES;
+ if(mirror&&/^\/chart-kit\/music\/\d{4}\.mp3$/.test(path)){
+  if(!['GET','HEAD'].includes(request.method))return fail(405);
+  const range=request.headers.get('Range');
+  return mirrorChart(path,request.method,range&&/^bytes=\d{0,12}-\d{0,12}$/.test(range)?{Range:range}:{});
+ }
+ if(mirror&&path==='/api/chart-key'){
+  if(request.method!=='GET')return fail(405);
+  const q=new URL(request.url).searchParams,id=q.get('id'),revision=q.get('revision');
+  if(q.getAll('id').length!==1||q.getAll('revision').length!==1||!/^\d{4}_0[0-5]$/.test(id)||!/^\d{1,6}$/.test(revision))return fail(400);
+  const retry=chartThrottle(chartClient(request));
+  if(retry)return new Response(null,{status:429,headers:{'Retry-After':String(retry),'Cache-Control':'no-store'}});
+  return mirrorChart(path+'?id='+id+'&revision='+revision,'GET',{});
+ }
  if(path==='/api/chart-key'){
   return chartKeys.handleKeyRequest(request,{
    masterKey:Uint8Array.from(env.MUNIPLAY_CHART_MASTER_KEY.match(/../g),x=>parseInt(x,16)),
@@ -63,10 +77,17 @@ async function chartKitRequest(request,env,ctx,path){
  if(!path.startsWith(prefix))return fail(404);
  const file=path.slice(prefix.length);
  const digest=env.DEV_SITE==='1'&&version===chartDevVersion&&Object.hasOwn(chartDevModules,file)?chartDevModules[file]:null;
- if(!digest&&/^sdk\/(?:(?:viewer|chart|overview|player)|chunks\/[\w-]+)\.js$/.test(file)){
+ if(!mirror&&!digest&&/^sdk\/(?:(?:viewer|chart|overview|player)|chunks\/[\w-]+)\.js$/.test(file)){
   return env.ASSETS?env.ASSETS.fetch(request):fail(404);
  }
  if(!digest&&!/^(?:catalog\.json|songs\/\d{4}\.json|charts\/[a-f0-9]{64}\.mck|assets\/(?:[\w-]+\/)*[\w-]+\.(?:audio\.json|json|webp|webp\.bin|bin))$/.test(file))return fail(404);
+ if(mirror){
+  const res=await mirrorChart(path,'GET',{});
+  if(!digest||!res.ok)return res;
+  const bytes=await res.arrayBuffer();
+  if(await chartDigest(bytes)!==digest)return fail(502);
+  return new Response(bytes,{headers:res.headers});
+ }
  const url=new URL(request.url);
  url.search='';
  const cache=globalThis.caches?.default;
@@ -74,14 +95,29 @@ async function chartKitRequest(request,env,ctx,path){
  if(hit)return hit;
  const object=await bucket.get(path.slice(1));
  if(!object)return fail(404);
- let body=object.body;
- if(digest){
-  body=await object.arrayBuffer();
-  const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',body)),v=>v.toString(16).padStart(2,'0')).join('');
-  if(actual!==digest)return fail(502);
- }
- const type=digest?'text/javascript; charset=utf-8':file.endsWith('.webp')?'image/webp':file.endsWith('.json')&&!file.endsWith('.audio.json')?'application/json':'application/octet-stream';
- const result=new Response(body,{headers:{...security,'Content-Type':type,'Cache-Control':'public, max-age=31536000, immutable'}});
+ const type=file.endsWith('.webp')?'image/webp':file.endsWith('.json')&&!file.endsWith('.audio.json')?'application/json':'application/octet-stream';
+ const result=new Response(object.body,{headers:{...security,'Content-Type':type,'Cache-Control':'public, max-age=31536000, immutable'}});
  if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(url.href,result.clone()).catch(()=>{}));
  return result;
+}
+
+async function chartDigest(bytes){
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
+}
+
+// Only public paths constructed above are fetched. No incoming cookies, tokens or origin headers.
+async function mirrorChart(route,method,headers){
+ const fail=()=>new Response(null,{status:502,headers:{'Cache-Control':'no-store'}});
+ try{
+  const res=await fetch('https://deepchuni.xyz'+route,{method,headers,redirect:'manual',signal:AbortSignal.timeout(15000)});
+  if(res.headers.has('Set-Cookie')||res.status>=300&&res.status<400)return fail();
+  const out=new Headers({...security,'X-DeepChuni-Mirror':'prod-chart-kit'});
+  for(const name of ['Content-Type','Content-Length','Content-Range','Accept-Ranges','ETag','Retry-After']){
+   if(res.headers.has(name))out.set(name,res.headers.get(name));
+  }
+  if(res.headers.has('Content-Encoding'))out.delete('Content-Length');
+  out.set('Cache-Control',!res.ok||route.startsWith('/api/')?'no-store':res.headers.get('Cache-Control')||'no-store');
+  return new Response(method==='HEAD'?null:res.body,{status:res.status,headers:out});
+ }catch{return fail();}
 }
