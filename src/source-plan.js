@@ -24,6 +24,7 @@ async function saveManualScore(record,server,old){
  const owner=siteUser.id,result=await api('/api/manual-scores',{method:'POST',body:JSON.stringify({...record,server,...old?{from:old.server||''}:{}})});
  if(siteUser?.id!==owner)throw Error('账号已切换');
  manualScores=result.scores;
+ const next=server&&countEntered(serverState(),server);if(next)await saveServerView(next);
 }
 async function removeManualScore(record){
  const owner=siteUser.id,result=await api(`/api/manual-scores/${record.id}/${record.level_index}?server=${record.server||''}`,{method:'DELETE'});
@@ -157,7 +158,7 @@ function mountServerAsk(bar){
  };
  note.querySelector('[data-merge]').onclick=e=>{
   const state=serverState(),own=state.servers[view]||{};
-  state.servers[view]={mode:'best',order:own.order||[],off:(own.off||[]).filter(id=>id==='manual')};
+  state.servers[view]={mode:'best',order:own.order||[],off:(own.off||[]).filter(id=>id==='manual'),...own.quiet?{quiet:true}:{}};
   save(e,state,'已合并显示，可以在「管理数据源」的「合并设置」里改回');
  };
  note.querySelector('[data-keep]').onclick=e=>save(e,serverState(),'以后可以在「管理数据源」的「合并设置」里合并');

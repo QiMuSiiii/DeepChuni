@@ -1936,18 +1936,28 @@ async function homeProfile(env,userId){
  const scores=parts.length>1?qq157MergeScores(parts[0],parts.slice(1),choice.mode==='primary_fill'?'ordered_fill':'best'):parts[0].scores;
  return {...primary,userId,userPrefs:prefs,choice,lbPref:leaderboardPreferences(prefs),data:{...primary.data,scores},overridesApplied:true};
 }
+async function saveHomeChoice(env,userId,{prefs,sources,activeSourceId},next,bot=null){
+ const {personalSource,serverView}=serverViewFields(prefs,sources,activeSourceId,next);
+ await env.DB.prepare(`UPDATE users SET preferences_json=json_set(COALESCE(preferences_json,'{}'),'$.personalSource',json(?),'$.serverView',json(?),'$.viewSource',?,'$.mergeStrategy',?${bot?",'$.qqBotSource',json(?)":''}) WHERE id=?`)
+  .bind(JSON.stringify(personalSource),JSON.stringify(serverView),personalSource.sourceId,personalSource.mode,...bot?[JSON.stringify(bot)]:[],userId).run();
+ return {...prefs,personalSource,serverView};
+}
+// As on the website when a score is entered there.
+async function qqCountEntered(env,userId,server){
+ const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,userId),sources=await qq157ListUserSources(env.DB,userId,activeSourceId),next=server&&countEntered(serverViewState(prefs,sources,activeSourceId),server);
+ if(next)await saveHomeChoice(env,userId,{prefs,sources,activeSourceId},next);
+}
 async function qqSwitchServer(env,userId,{prefs,sources,activeSourceId,view}){
  const state=serverViewState(prefs,sources,activeSourceId),saved=personalSourceChoice(prefs,sources,activeSourceId),name=qqServerName(view,sources);
  if(!saved.tabs.includes(view))return view==='all'?'目前只有'+qqServerName(saved.view,sources)+'，不需要综合。':'还没有绑定'+name+'的数据源。发送「数据源」查看已绑定的。';
  const channels=serverGroups(sources)[view]||[],next={...state,view,servers:{...state.servers}};
  // Asked for again while only one of its channels is shown, the server is put together from all of them.
  if(saved.view===view&&saved.mode==='single'&&channels.length>1)next.servers[view]={...state.servers?.[view],mode:'best',off:(state.servers?.[view]?.off||[]).filter(id=>id==='manual')};
- const {personalSource,serverView}=serverViewFields(prefs,sources,activeSourceId,next),real=personalSource.sourceIds.filter(id=>id!=='manual');
+ const {personalSource}=serverViewFields(prefs,sources,activeSourceId,next),real=personalSource.sourceIds.filter(id=>id!=='manual');
  // The boards of a group read qqBotSource. 综合 is for the player alone, so it leaves that as it was.
  const bot=view==='all'?prefs.qqBotSource:{mode:real.length>1?personalSource.mode:'single',sourceId:personalSource.sourceId,sourceIds:real.length>1?real:[]};
- await env.DB.prepare(`UPDATE users SET preferences_json=json_set(COALESCE(preferences_json,'{}'),'$.personalSource',json(?),'$.serverView',json(?),'$.viewSource',?,'$.mergeStrategy',?${bot?",'$.qqBotSource',json(?)":''}) WHERE id=?`)
-  .bind(JSON.stringify(personalSource),JSON.stringify(serverView),personalSource.sourceId,personalSource.mode,...bot?[JSON.stringify(bot)]:[],userId).run();
- const now=await qqSourceChoice(env,userId,{...prefs,personalSource,serverView},sources,activeSourceId),label=id=>id==='manual'?'手动成绩':sources.find(s=>s.id===id)?.providerLabel;
+ const kept=await saveHomeChoice(env,userId,{prefs,sources,activeSourceId},next,bot);
+ const now=await qqSourceChoice(env,userId,kept,sources,activeSourceId),label=id=>id==='manual'?'手动成绩':sources.find(s=>s.id===id)?.providerLabel;
  if(now.mode!=='single')return '已切换到'+name+'：'+now.sourceIds.map(label).join(' + ')+'（'+(now.mode==='primary_fill'?'主源补全':'取最优')+'）。';
  return '已切换到'+name+'：'+label(now.sourceId)+' · '+sources.find(s=>s.id===now.sourceId).playerName+'。'+(channels.length>1?'\n现在只看这一个数据源，再发一次「切源 '+name+'」可以合并这个服务器的全部数据源。':'');
 }

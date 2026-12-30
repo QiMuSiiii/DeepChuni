@@ -4,7 +4,7 @@ function cleanServerView(value){
  const ids=v=>v===undefined||Array.isArray(v)&&v.length<=20&&v.every(id=>typeof id==='string'&&id.length>0&&id.length<=64)&&new Set(v).size===v.length;
  const setting=v=>{
   if(!plain(v)||!ids(v.order)||!ids(v.off)||!SERVER_MODES.includes(v.mode))throw new AppError('服务器设置无效');
-  return {mode:v.mode,order:v.order||[],off:v.off||[]};
+  return {mode:v.mode,order:v.order||[],off:v.off||[],...v.quiet===true?{quiet:true}:{}};
  };
  if(!plain(value)||typeof value.view!=='string'||value.view.length>72||!plain(value.servers)||Object.keys(value.servers).length>20)throw new AppError('服务器设置无效');
  const servers={};

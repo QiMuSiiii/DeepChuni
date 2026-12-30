@@ -65,5 +65,12 @@ const lower=await qq(`传分 ${shared.id} MAS 1001000`);ok('lower than what is s
 const forced=await qq(`传分 ${shared.id} MAS 1001000 覆盖`);ok('kept, but not what is shown',/分数：1,008,000[^→]*→ 1,008,000/.test(forced)&&forced.includes('首页仍采用更高的成绩')&&forced.includes('(+0.00)'),forced);
 assert.equal(await status(),'done','综合 shows the score');
 const undone=await qq(`撤销传分 ${shared.id} MAS`);ok('what is left',undone.includes('1,008,000'),undone);
+// Who never said anything about entered scores has one counted as soon as it is entered. Turned off by hand, they stay off.
+const prefs=async v=>v===undefined?JSON.parse((await DB.prepare('SELECT preferences_json p FROM users WHERE id=?').bind(uid).first()).p||'{}'):DB.prepare('UPDATE users SET preferences_json=? WHERE id=?').bind(JSON.stringify(v),uid).run();
+await DB.prepare("DELETE FROM sources WHERE user_id=? AND id<>?").bind(uid,cn).run();await prefs({mergeStrategy:'single'});
+const first=await qq(`传分 ${shared.id} MAS 1002000`);ok('counted at once',/→ 1,002,000/.test(first)&&!first.includes('没有计入')&&(await qq(own)).includes('1,002,000'),first);
+await prefs({serverView:{view:'cn',servers:{cn:{mode:'best',order:[],off:['manual']}},manual:'cn',sig:''}});
+const refused=await qq(`传分 ${shared.id} MAS 1003000`);ok('turned off by hand',refused.includes('首页没有计入手动成绩')&&(await qq(own)).includes('990,000'),refused);
+assert.deepEqual((await prefs()).serverView.servers.cn.off,['manual']);
 globalThis.fetch=realFetch;DB.close();
 console.log('Passed: the bot, the showcase, the open API and to-dos follow the home page.');

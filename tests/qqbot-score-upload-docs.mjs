@@ -61,7 +61,7 @@ async function testServerFeatures() {
   };
 
   sqlite.prepare('INSERT INTO users(id,username,display_name,active_source_id,preferences_json,created_at) VALUES(?,?,?,?,?,?)')
-    .run(userId, 'v231user', 'V231Tester', srcId, JSON.stringify({ serverView: { view: 'cn', servers: {}, manual: 'cn', sig: '' } }), now); // manual scores take part
+    .run(userId, 'v231user', 'V231Tester', srcId, '{}', now);
   sqlite.prepare('INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)')
     .run(sessHash, userId, now + 86400_000, now);
   sqlite.prepare('INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,summary_meta,sample_eligible,synced_at,bound_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')

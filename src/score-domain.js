@@ -49,7 +49,16 @@ function legacyServerView(prefs,sources,fallbackId){
   const home=state.servers[state.manual]??={mode:'best',order:[],off:[]};
   if(!home.off.includes('manual'))home.off.push('manual');
  }
+ // Left out because the old choice had no word on them, not because the player said so: `quiet`, until one is entered.
+ if(plan?.enabled.includes('manual')!==false)for(const part of [...Object.values(state.servers),state.all])if(part.off.includes('manual'))part.quiet=true;
  return state;
+}
+// Someone who enters a score wants it to count: on its server and in 综合, unless entered scores were turned off there.
+// Null when there is nothing to change.
+function countEntered(state,server){
+ const next=structuredClone(state),parts=[next.servers?.[server],next.all].filter(p=>p?.quiet);
+ for(const part of parts){part.off=part.off.filter(id=>id!=='manual');delete part.quiet;}
+ return parts.length?next:null;
 }
 function personalSourceSig(prefs){
  const s=prefs?.personalSource;

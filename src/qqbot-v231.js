@@ -656,6 +656,7 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  const server=sourceServer({...source,jsonCatalog:rawPayload.jsonCatalog||rawPayload.meta?.jsonCatalog});
  const nextOvs={...prevOvs,[key]:{...validated,bot:true,...server?{server}:{}}};
  if(!await keepScore(key,nextOvs[key]))return GONE;
+ if(!loose)await qqCountEntered(env,user.id,server);
 
  // By the region and constants of the home page. A song it does not have still has a Rating of its own.
  const after=loose?null:await homeProfile(env,user.id),now=(after?chartIn(after.data.scores):null)||nextOvs[key];
