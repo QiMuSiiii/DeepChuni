@@ -29,6 +29,9 @@ const CARD_RIN = '10000000000000000042';
 
 const hits = { powerOn: 0, aime: 0, shiroServlets: [], rinServlets: [] };
 let shiroSyncCount = 0;
+let improvedAt = 0;
+let activityOffline = false;
+const singlePlay = Math.floor(Date.now()/1000)-120;
 
 // 1. Mock ShiroNet ARTEMiS HTTP server (PowerOn DFI + deflate ChuniServlet 255 & 240)
 const mockShiroHttp = http.createServer(async (req, res) => {
@@ -145,7 +148,7 @@ const mockShiroHttp = http.createServer(async (req, res) => {
             },
             {
               userMusicDetailList: [
-                { musicId: 317, level: 3, playCount: 2, scoreMax: 1008200, isFullCombo: false, isAllJustice: false, isSuccess: 1, fullChain: 0 },
+                { musicId: 317, level: 3, playCount: 1, scoreMax: 1008200, isFullCombo: false, isAllJustice: false, isSuccess: 1, fullChain: 0 },
               ],
             },
           ],
@@ -158,8 +161,8 @@ const mockShiroHttp = http.createServer(async (req, res) => {
           userMusicList: [
             {
               userMusicDetailList: [
-                { musicId: 2999, level: 3, playCount: 4, scoreMax: 1002361, isFullCombo: false, isAllJustice: false, isSuccess: 1, fullChain: 0 },
-                { musicId: 2999, level: 4, playCount: 2, scoreMax: 991850, isFullCombo: false, isAllJustice: false, isSuccess: 1, fullChain: 0 },
+                { musicId: 2999, level: 3, playCount: improvedAt?5:4, scoreMax: improvedAt?1008945:1002361, isFullCombo: false, isAllJustice: false, isSuccess: 1, fullChain: 0 },
+                { musicId: 2999, level: 4, playCount: activityOffline?3:2, scoreMax: activityOffline?1000102:991850, isFullCombo: false, isAllJustice: false, isSuccess: 1, fullChain: 0 },
               ],
             },
           ],
@@ -192,10 +195,22 @@ const mockShiroHttp = http.createServer(async (req, res) => {
       return;
     }
 
+    if (endpoint === 'GetUserActivityApi') {
+      assert.equal(Number(body.kind), 4);
+      if (activityOffline) {res.writeHead(503).end();return;}
+      sendZlib({userId:uid,kind:4,userActivityList:[
+        {id:317,sortNumber:singlePlay,param1:262147},
+        {id:2999,sortNumber:improvedAt||singlePlay,param1:327683},
+        {id:2059,sortNumber:singlePlay,param1:327683},
+      ]});
+      return;
+    }
     if (endpoint === 'GetUserRecentRatingApi') {
       sendZlib({
         userId: uid,
         userRecentRatingList: [
+          { musicId:'2999', difficultId:'4', score:'68679' },
+          { musicId:'317', difficultId:'2', score:'1,005,467' },
           { musicId: 2059, level: 3, score: 1009500, isAllJustice: true, isFullCombo: true, isClear: true },
         ],
       });
@@ -421,6 +436,11 @@ try {
   assert.equal(srcFull.scores.find((s) => s.id === 317)?.full_combo, null);
   assert.equal(srcFull.scores.find((s) => s.id === 2999 && s.level_index === 3)?.score, 1002361, 'Page-2 Melodiniq MASTER must be fetched');
   assert.equal(srcFull.scores.find((s) => s.id === 2999 && s.level_index === 4)?.score, 991850, 'Page-2 Melodiniq ULTIMA must be fetched');
+  const listRecent = async () => (await (await fetch(`${server.url}/api/sources/${shiroSrc.id}/recents`,{headers:{Cookie:cookie}})).json()).items;
+  const firstWindow = await listRecent();
+  assert.deepEqual(firstWindow.map(r=>r.score).sort((a,b)=>a-b),[68679,1005467,1008200,1009500]);
+  assert.equal(firstWindow.find(r=>r.score===1008200).played_at_ms,singlePlay*1000);
+  assert.ok(!firstWindow.some(r=>r.score===1002361||r.score===991850),'do not substitute a historical best for a repeat');
 
   // Verify searching common misspelling "melodininq" matches #2999 Melodiniq and JP homepage board uses queryCatalog (not CN baseCatalog)
   await page.waitForFunction(() => Boolean(queryCatalog?.meta?.queryKey && queryCatalog.meta.queryKey === libraryRegion + ':' + constantVersion), null, { timeout: 15000 }).catch(async (err) => {
@@ -483,9 +503,22 @@ try {
 
   // One-click resync skips AimeDB TCP round-trip (uses knownUserId from shiro-10817)
   const aimeBeforeResync = hits.aime;
+  // The activity feed is second-granular. The second play follows the first sync.
+  improvedAt = Math.floor(Date.now()/1000)+1;
   await page.click('#globalSync');
   await page.waitForFunction(() => document.querySelector('#playerName')?.textContent?.includes('ShiroMateV2'), { timeout: 15000 });
   assert.equal(hits.aime, aimeBeforeResync, 'One-click ShiroNet resync must reuse knownUserId without re-hitting AimeDB');
+  const secondWindow = await listRecent();
+  assert.deepEqual(secondWindow.map(r=>r.score).sort((a,b)=>a-b),[68679,1005467,1008200,1008945,1009500]);
+  assert.equal(secondWindow.find(r=>r.score===1008945).played_at_ms,improvedAt*1000);
+  activityOffline = true;
+  const syncAgain = () => fetch(`${server.url}/api/sources/${shiroSrc.id}/sync`, {method:'POST',headers:{Cookie:cookie,origin:server.url}});
+  assert.equal((await syncAgain()).status,200);
+  const offline = await listRecent();
+  assert.equal(offline.length,6);
+  assert.equal(offline.find(r=>r.score===1000102)?.time_precision,'estimated');
+  assert.equal((await syncAgain()).status,200);
+  assert.equal((await listRecent()).length,6,'unchanged resync must not duplicate any play');
 
   // Also bind a RinNET source on a 3rd user so Admin console private_card aggregation is verified across both RinNET + ShiroNet
   const reg3 = await fetch(`${server.url}/api/auth/register`, {
