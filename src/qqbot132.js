@@ -1905,9 +1905,11 @@ async function qq157ListUserSources(db,userId,activeSourceId=null,withPayload=fa
  return list;
 }
 // The region and constants the website shows for a source: what the player chose there, or what the private server runs.
+// A file that belongs to no server keeps to its own region: the website may show it in another one, where charts are missing.
 function qqSiteCatalog(source,sources){
- const region=normalizeSavedLibraryRegion(source.pref?.libraryRegion)||defaultCatalogForSourceProvider(source.provider,{jsonCatalog:source.jsonCatalog},false,source.server).libraryRegion,base=parseLibraryRegion164(region).base;
- return {region,base,version:normalizeSavedConstantVersion(source.pref?.constantVersion)||base==='jp'&&privateServerVersion(source,sources)||null};
+ const own=fileRegion(source),saved=normalizeSavedLibraryRegion(source.pref?.libraryRegion),away=!!own&&!!saved&&parseLibraryRegion164(saved).base!==own;
+ const region=!away&&saved||defaultCatalogForSourceProvider(source.provider,{jsonCatalog:source.jsonCatalog},away&&parseLibraryRegion164(saved).includeDeleted,source.server).libraryRegion,base=parseLibraryRegion164(region).base;
+ return {region,base,version:!away&&normalizeSavedConstantVersion(source.pref?.constantVersion)||base==='jp'&&privateServerVersion(source,sources)||null};
 }
 const qqScopeName=(region,version)=>{const {base,label}=parseLibraryRegion164(region);return label+' · '+(QQ132_VERSION_DISPLAY151[version]||(base==='cn'?'中二节奏2027':base==='intl'?'MATE':'MATE PLUS'));};
 const qqSiteVersion=(site,base)=>site?.base===base&&site.version||defaultConstantVersion(base);
@@ -2169,12 +2171,30 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
   data:{...(primary.data||{}),...(scores?{scores}:{})},
   userPrefs:prefs||{},overridesApplied:true,
   mergeStrategy:strategy,mergeSourceIds:strategy?participants.map(s=>s.id):null,
+  regions:participants.map(s=>[s.id,sourceRegion(s)]).filter(([,region])=>region),
   // Which entered scores the picture counts.
-  manualOf:manual.length?{view:eff.view,manual:eff.manual,tabs:eff.tabs}:null,
+  manualOf:manual.length?{view:eff.view,manual:eff.manual,tabs:eff.tabs}:null,manualScores:manual,user_id:linked.user_id,
   sourceNote:strategy?serverNote+'合并'+participants.length+'源('+(strategy==='primary_fill'?'补全':'最优')+')':showSingleTag?primary.providerLabel:'',
   _mergeSig:mergeSig,
   _reqMemo:reqMemo
  };
+}
+// Scores that the region of a picture leaves out, told next to it. `filter`: the level or constants the picture is about.
+async function qqHiddenHint(env,player,region,version,filter=null){
+ const {base,label}=parseLibraryRegion164(region),others=(player?.regions||[]).filter(([,r])=>r!==base),away=others[0]?.[1];
+ if(!away||version!==defaultConstantVersion(base))return '';
+ // Only sources of another region can hold such charts.
+ const {results}=await env.DB.prepare('SELECT payload FROM sources WHERE user_id=? AND id IN (SELECT value FROM json_each(?))').bind(player.user_id||'',JSON.stringify(others.map(([id])=>id))).all();
+ const held=new Map(results.flatMap(r=>JSON.parse(r.payload||'{}').scores||[]).concat(player.manualScores||[]).map(r=>[r.id+':'+r.level_index,r]));
+ let missing=scoresOutside([...held.values()],await queryCatalogFor(region,version,env));
+ if(missing.length){
+  const charts=new Map(qq132Charts((await queryCatalogFor(away,defaultConstantVersion(away),env)).songs||[]).map(c=>[chartKey(c),c]));
+  missing=missing.filter(r=>{
+   const c=charts.get(chartKey(r));if(!c||filter?.difficulties?.length&&!filter.difficulties.includes(c.level_index))return false;
+   return !filter||(filter.range?c.constant>=filter.range.min&&c.constant<=filter.range.max:c.level===filter.level);
+  });
+ }
+ return missing.length?`${filter?'这个范围':''}还有 ${missing.length} 张成绩不在${label.replace(/（.*/,'')}曲库，加「${parseLibraryRegion164(away).label}」可看`:'';
 }
 function qq132PlayerRows(charts,player,version=24500){
  const records=new Map();
@@ -3761,7 +3781,13 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   return qq149ImageResult({...imageSpec,kind:'constants',level:cr183?'const-range':level,...(cr183?{constRange:cr183}:{}),...(fittedScopeMode209?{fittedMode:fittedScopeMode209}:{}),...(options.noGroup?{grouping:'none'}:{}),
    region:historical?'jp':region,note:baseNote+(diffTag?' · '+diffTag:'')+(options.noGroup?' · 不分组':'')});
  }
- const imageExtra255=player?._reqMemo?{reqMemo:player._reqMemo}:null;
+ // Not when the command names the region or the version itself.
+ let hint='';
+ if(personalImageOnly&&!options.region&&!options.version){
+  const words=positional.filter(w=>!/^(?:仅?计入op|op构成|op谱面|op)$/i.test(w)),range=name==='scores'?qq183ParseConstRange(words,true):null;
+  hint=await qqHiddenHint(env,player,region,version,name==='scores'&&!range?.error?{level:words[0]||'',range,difficulties}:null).catch(()=>'');
+ }
+ const imageExtra255=player?._reqMemo?{reqMemo:player._reqMemo,hint}:null;
  if(name==='old30'){
   return qq149ImageResult({...imageSpec,kind:'b50',mode:'old30',sheetCount:30},imageExtra255);
  }

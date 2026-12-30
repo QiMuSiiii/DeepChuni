@@ -71,6 +71,9 @@ try {
     json: defaultCatalogForSourceProvider('json'),
     csv: defaultCatalogForSourceProvider('csv'),
     csvCn: defaultCatalogForSourceProvider('csv', null, false, 'cn'),
+    looseCn: defaultCatalogForSourceProvider('json', { jsonCatalog: 'cn' }),
+    looseJp: defaultCatalogForSourceProvider('csv', { jsonCatalog: 'jp_all' }),
+    rinnetCnSongs: defaultCatalogForSourceProvider('json', { jsonCatalog: 'cn' }, false, 'rinnet'),
     jsonIntl: defaultCatalogForSourceProvider('json', null, false, 'intl'),
     jsonRinnet: defaultCatalogForSourceProvider('json', null, false, 'rinnet'),
   }));
@@ -84,6 +87,10 @@ try {
   assert.deepEqual(defaults.munet, { libraryRegion: 'jp', constantVersion: 25500 });
   assert.deepEqual(defaults.json, { libraryRegion: 'jp', constantVersion: 25500 });
   assert.deepEqual(defaults.csv, { libraryRegion: 'jp', constantVersion: 25500 });
+  // A file that belongs to no server counts by the region it was read with.
+  assert.deepEqual(defaults.looseCn, defaults.lxns);
+  assert.deepEqual(defaults.looseJp, { libraryRegion: 'jp_all', constantVersion: 25500 });
+  assert.deepEqual(defaults.rinnetCnSongs, defaults.rinnet);
   // A file whose server is known counts by the version of that server.
   assert.deepEqual(defaults.csvCn, defaults.lxns);
   assert.deepEqual(defaults.jsonIntl, defaults.directIntl);

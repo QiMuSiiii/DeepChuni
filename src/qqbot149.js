@@ -494,7 +494,8 @@ function qq149ScopeCaption(spec){
   ||(regParsed.base==='cn'?'中二节奏2027':regParsed.base==='intl'?'MATE':'MATE PLUS');
  return regLabel+' · '+verDisplay;
 }
-function qq149Caption(spec){
+// `hint`: a second line below the catalogue and version.
+function qq149Caption(spec,hint=''){
  if(spec.kind==='help'||spec.kind==='random-penguin'||spec.kind==='challenge-board')return {title:'',content:''};
  const scopeCaption=qq149ScopeCaption(spec);
  if(spec.kind==='game-lens'){
@@ -519,7 +520,7 @@ function qq149Caption(spec){
  // Score sheets, constant tables, OP reports, song/chart cards & version boards only emit "曲库 · 版本"
  // so other QQ rhythm-game bots in the group are never cross-triggered by keywords like B50 / 定数表 / 查歌 / OP.
  const content=spec.contentOverride||scopeCaption;
- return {title:scopeCaption,content};
+ return {title:scopeCaption,content:hint?content+'\n'+hint:content};
 }
 async function qq149Deliver(env,event,result,route,tokenRef,ctx=null){
  const spec=result.spec,image=await qq149Render(env,spec,ctx,{reqMemo:result?._extra?.reqMemo});
@@ -560,7 +561,7 @@ async function qq149Deliver(env,event,result,route,tokenRef,ctx=null){
   }
   url=origin+'/api/qq-bot/image/'+filename;
  }
- const {title,content}=qq149Caption(spec);
+ const {title,content}=qq149Caption(spec,result?._extra?.hint);
  if(event.group&&event.dmLongImages&&QQ197_LONG_IMAGE_KINDS.has(spec.kind)){
   const dmUser=event.dmTargetOpenid||event.sender;
   if(dmUser&&qq132Id.test(dmUser)){

@@ -25,7 +25,8 @@ function acSource(source,server){
   +'<div class="ac-acts">'+(file&&!s.server?'<button type="button" class="btn small" data-assign-server="'+id+'">归到服务器</button>':'')+(oauth&&reauth?oauth79Form(s.provider,{label:'重新授权',cls:'btn small'}):sync)+more+'</div></article>';
 }
 function acServer(server,ids=[]){
- const settable=settableViews().includes(server),note=server.startsWith('source:')?'还没有归到服务器':settable?planSummary(server):'';
+ const settable=settableViews().includes(server),filled=session79?.fileTimes?.[server];
+ const note=[server.startsWith('source:')?'还没有归到服务器':settable?planSummary(server):'',filled?source79ShortTime(filled)+' 导入文件':''].filter(Boolean).join(' · ');
  return '<section class="ac-group ac-server"'+(server==='all'?' id="serverHeadAll"':'')+'><header class="ac-row">'+acText(serverDot(server)+esc(serverViewName(server)),esc(note))
   +'<div class="ac-acts">'+(settable?'<button type="button" class="textbtn" data-server-plan="'+esc(server)+'">合并设置</button>':'')+(personalChoice().view===server?'<span class="ac-current">正在查看</span>':'<button type="button" class="textbtn" data-server-view="'+esc(server)+'">查看</button>')+'</div></header>'
   +ids.map(id=>acSource(cloudSources.find(s=>s.id===id),server)).join('')+'</section>';

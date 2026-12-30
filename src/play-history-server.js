@@ -653,6 +653,11 @@ async function deletePlayImport(request,env,user,id){
  return {...result,source:historySourceView(await ownedSource(sid,user,env))};
 }
 
+// When a file was last added to each server without being a source itself. Those that are one have a time of their own.
+async function playImportTimes(env,userId){
+ const {results}=await env.DB.prepare("SELECT server,MAX(created_at) at FROM play_imports WHERE user_id=? AND kind='file' AND source_id IS NULL AND server<>'' GROUP BY server").bind(userId).all();
+ return Object.fromEntries(results.map(r=>[r.server,r.at]));
+}
 // Reading must not create the table.
 async function historyReadImports(env,userId,daily=false){
  try{

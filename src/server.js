@@ -1307,7 +1307,7 @@ async function listSources(user,env,ctx=null){
   if(p?.player?.trophy&&typeof reconcileTrophyWithCatalog299==='function')p.player={...p.player,trophy:reconcileTrophyWithCatalog299(p.player.trophy,p.scores)};
   const elig=Boolean(computedElig);
   const cat=String(p.jsonCatalog||p.meta?.jsonCatalog||''),gameVersion=gameVersionOfRow(r,p);
-  return {id:r.id,bound:r.bound,...(cat.endsWith('_all')?{jsonCatalog:cat}:{}),...(p.fromImports?{imported:true}:{}),...(gameVersion?{gameVersion}:{}),server:sourceServer({...r,jsonCatalog:p.jsonCatalog||p.meta?.jsonCatalog}),provider:r.provider,mode:r.mode,friend_code:r.friend_code,player:p.player,scoreCount:p.scoreCount??(p.scores?.length||null),sourceTag:tag,sampleEligible:elig,sampleOptedOut:Boolean(r.sample_opted_out),syncedAt:r.synced_at,scoreRevision:Number(pref._scoreRevision||0),prefSig:prefSig108(r.preferences),trophyId:pref.trophyId??null,board:pref.board||null,libraryRegion:normalizeSavedLibraryRegion(pref.libraryRegion),constantVersion:normalizeSavedConstantVersion(pref.constantVersion),partial:!!p.partial,syncable:r.mode!=='prod-snapshot'&&!FILE_IMPORT_PROVIDERS.includes(r.provider)&&r.provider!=='direct',quickSyncPriority:Boolean(pref.quickSyncPriority),avatar:pref.avatar||DEFAULT_AVATAR_ID,displayName:pref.displayName||null,characterId:charaId,characterMatch:matched?{id:matched.id,name:matched.name,gameId:matched.gameId}:null,health:{status:r.status||'ready',lastAttempt:r.attempted_at,lastSuccess:r.succeeded_at||r.synced_at,error:r.error_message||null,code:r.error_code||null}};
+  return {id:r.id,bound:r.bound,...(cat&&(cat.endsWith('_all')||isFileImportProvider(r.provider))?{jsonCatalog:cat}:{}),...(p.fromImports?{imported:true}:{}),...(gameVersion?{gameVersion}:{}),server:sourceServer({...r,jsonCatalog:p.jsonCatalog||p.meta?.jsonCatalog}),provider:r.provider,mode:r.mode,friend_code:r.friend_code,player:p.player,scoreCount:p.scoreCount??(p.scores?.length||null),sourceTag:tag,sampleEligible:elig,sampleOptedOut:Boolean(r.sample_opted_out),syncedAt:r.synced_at,scoreRevision:Number(pref._scoreRevision||0),prefSig:prefSig108(r.preferences),trophyId:pref.trophyId??null,board:pref.board||null,libraryRegion:normalizeSavedLibraryRegion(pref.libraryRegion),constantVersion:normalizeSavedConstantVersion(pref.constantVersion),partial:!!p.partial,syncable:r.mode!=='prod-snapshot'&&!FILE_IMPORT_PROVIDERS.includes(r.provider)&&r.provider!=='direct',quickSyncPriority:Boolean(pref.quickSyncPriority),avatar:pref.avatar||DEFAULT_AVATAR_ID,displayName:pref.displayName||null,characterId:charaId,characterMatch:matched?{id:matched.id,name:matched.name,gameId:matched.gameId}:null,health:{status:r.status||'ready',lastAttempt:r.attempted_at,lastSuccess:r.succeeded_at||r.synced_at,error:r.error_message||null,code:r.error_code||null}};
  });
 }
 
@@ -3542,14 +3542,16 @@ self.addEventListener('fetch',e=>{
  if(path==='/api/account/visit'&&method==='POST'){const user=await session(request,env);await recordVisit97(user,env,false);return json({ok:true});}
  if(path==='/api/session'){
   const user=await session(request,env,false);
-  const [,sources,manualScores,lxnsIdRow,profileCard,qqLinks,vault]=await Promise.all([
+  const [,sources,manualScores,lxnsIdRow,profileCard,qqLinks,vault,fileTimes]=await Promise.all([
    recordVisit97(user,env,true),
    user?listSources(user,env,ctx):Promise.resolve([]),
    manualScoresFor(user,env),
    user?env.DB.prepare("SELECT 1 FROM identities WHERE provider='lxns' AND user_id=?").bind(user.id).first():Promise.resolve(null),
    user?readUserProfileCard236(user.id,env):Promise.resolve(null),
    user?qqLiveLinks(env,user.id,user.preferences).catch(()=>null):Promise.resolve(null),
-   user&&typeof getUserVaultSessionSummary==='function'?getUserVaultSessionSummary(env,user.id):Promise.resolve(null)
+   user&&typeof getUserVaultSessionSummary==='function'?getUserVaultSessionSummary(env,user.id):Promise.resolve(null),
+   // The table is only made with the first import.
+   user?playImportTimes(env,user.id).catch(()=>({})):{}
   ]);
   if(user)user.qq_bot={linked:!!qqLinks?.total,qqs:qqLinks?.qqs||[]};
   const quickSyncSourceId=sources.find(s=>s.quickSyncPriority)?.id||null;
@@ -3557,7 +3559,7 @@ self.addEventListener('fetch',e=>{
   if(user)user.admin_access=isBoundAdmin222(user,env);
   const activityEconomy=typeof isActivityEconomyEnabled==='function'&&isActivityEconomyEnabled(env);
   const devEconomy=activityEconomy&&typeof getUserDevEconomy==='function'?await getUserDevEconomy(user?.id||null,env).catch(()=>null):null;
-  return json({user,sources,quickSyncSourceId,activeSourceId,manualScores,profileCard,activityEconomy,...(devEconomy?{devEconomy}:{}),...(vault?{vault}:{}),oauthReady:lxns79Ready(env),lxnsLoginReady:lxns79Ready(env),lxnsLookupReady:!!env.LXNS_DEVELOPER_TOKEN,lxnsLinked:!!lxnsIdRow,passwordLoginEnabled:user?user.password_login_enabled!==0:false,fishOAuthReady:fishOAuthReady(env),qqReady:!!(env.QQ_CLIENT_ID&&env.QQ_CLIENT_SECRET),qqVerifiedLogin:!!(user?.qq_verified)});
+  return json({user,sources,fileTimes,quickSyncSourceId,activeSourceId,manualScores,profileCard,activityEconomy,...(devEconomy?{devEconomy}:{}),...(vault?{vault}:{}),oauthReady:lxns79Ready(env),lxnsLoginReady:lxns79Ready(env),lxnsLookupReady:!!env.LXNS_DEVELOPER_TOKEN,lxnsLinked:!!lxnsIdRow,passwordLoginEnabled:user?user.password_login_enabled!==0:false,fishOAuthReady:fishOAuthReady(env),qqReady:!!(env.QQ_CLIENT_ID&&env.QQ_CLIENT_SECRET),qqVerifiedLogin:!!(user?.qq_verified)});
  }
  if(path==='/api/account/trophies'||path==='/api/account/characters'||path==='/api/account/collections'||path==='/api/account/cosmetics'){
   const user=await session(request,env);
