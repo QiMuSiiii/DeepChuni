@@ -54,6 +54,8 @@ function findGameVersionByAlias(text){
 // International 07:00 JST; JP data cannot track the official rollout and applies on import.
 // ── Where a score comes from: one short name for each source, the same everywhere ──
 const SERVER_NAMES={cn:'国服',intl:'国际服',jp:'日服',rinnet:'RinNET',munet:'MuNET',shironet:'ShiroNet'};
+// What a view that is a file by itself is called: the player's name in it says nothing between the names of servers.
+const fileViewName=(name,files)=>files>1&&name?'文件 · '+name:'文件';
 const SOURCE_NAMES={lxns:'落雪',fish:'水鱼',direct:'直连',rinnet:'RinNET',munet:'MuNET',shironet:'ShiroNet'};
 // A file keeps the name of where it was exported and is marked as a file. `file`: an import, whatever its provider says.
 function sourceMark({provider,server,file}={}){

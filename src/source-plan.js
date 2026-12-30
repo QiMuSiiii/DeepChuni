@@ -27,7 +27,7 @@ async function removeManualScore(record){
 // Told on saving, as the score would not be seen anywhere.
 function manualSavedText(server){
  if(!server||personalChoice(server).plan.enabled.includes('manual'))return '已保存手动成绩';
- return `已保存。${SERVER_NAMES[server]}没有计入手动成绩，可以在「高级设置」里勾选`;
+ return `已保存。${SERVER_NAMES[server]}没有计入手动成绩，可以在它的「合并设置」里勾选`;
 }
 // Before choices were kept with the account, whether sources are put together was noted in the browser only.
 function personalPrefs(fallbackId=current?.sourceId){
@@ -48,8 +48,10 @@ const serverOfSource=id=>Object.entries(serverGroups(cloudSources)).find(([,ids]
 function serverViewName(view){
  if(view==='all')return '综合';
  const file=cloudSources.find(s=>'source:'+s.id===view);
- return SERVER_NAMES[view]||file?.displayName||file?.player?.name||'文件档案';
+ return SERVER_NAMES[view]||fileViewName(file?.displayName||file?.player?.name,Object.keys(serverGroups(cloudSources)).filter(v=>v.startsWith('source:')).length);
 }
+// Every server has its colour, next to its name wherever servers are told apart. A file has its own mark.
+const serverDot=view=>view.startsWith('source:')?'<i class="file-mark" aria-hidden="true"></i>':`<i class="server-dot" data-server="${esc(view)}" aria-hidden="true"></i>`;
 // The channel shown while others of the same server are left out, as in 「仅水鱼」.
 function onlySource({view,mode,sourceId}=personalChoice()){
  if(mode!=='single'||(serverGroups(cloudSources)[view]||[]).length<2)return '';
@@ -109,9 +111,9 @@ function rememberSource(id){
  later();
 }
 function sourcePickerHTML(){
- const choice=personalChoice(),only=onlySource(choice),file=v=>v.startsWith('source:')?'<i class="file-mark" aria-hidden="true"></i><span class="sr-only197">导入的文件，</span>':'';
- const chip=v=>`<button type="button" class="hsb-chip226${v===choice.view?' is-active':''}" data-server-tab="${esc(v)}" aria-pressed="${v===choice.view}">${file(v)}<span class="hsb-chip-txt226">${esc(serverViewName(v))}</span>${v===choice.view?'<span class="hsb-chk226" aria-hidden="true">✓</span>':''}</button>`;
- return `<div class="hsb-list226" role="group" aria-label="选择服务器">${choice.tabs.length>1?choice.tabs.map(chip).join(''):`<span class="hsb-label226">${file(choice.view)}${esc(serverViewName(choice.view))}</span>`}${only?`<span class="hsb-only">仅${esc(only)}</span>`:''}</div>`;
+ const choice=personalChoice(),only=onlySource(choice);
+ const chip=v=>`<button type="button" class="hsb-chip226${v===choice.view?' is-active':''}" data-server-tab="${esc(v)}" data-server="${esc(v)}" aria-pressed="${v===choice.view}">${v===choice.view?'<span class="hsb-chk226" aria-hidden="true">✓</span>':serverDot(v)}<span class="hsb-chip-txt226">${esc(serverViewName(v))}</span></button>`;
+ return `<div class="hsb-list226" role="group" aria-label="选择服务器">${choice.tabs.length>1?choice.tabs.map(chip).join(''):`<span class="hsb-label226">${serverDot(choice.view)}${esc(serverViewName(choice.view))}</span>`}${only?`<span class="hsb-only">仅${esc(only)}</span>`:''}</div>`;
 }
 function wireSourcePicker(bar){
  for(const btn of bar.querySelectorAll('[data-server-tab]'))btn.onclick=async()=>{
@@ -139,9 +141,9 @@ function mountServerAsk(bar){
  note.querySelector('[data-merge]').onclick=e=>{
   const state=serverState(),own=state.servers[view]||{};
   state.servers[view]={mode:'best',order:own.order||[],off:(own.off||[]).filter(id=>id==='manual')};
-  save(e,state,'已合并显示，可以在「管理数据源」的「高级设置」里改回');
+  save(e,state,'已合并显示，可以在「管理数据源」的「合并设置」里改回');
  };
- note.querySelector('[data-keep]').onclick=e=>save(e,serverState(),'以后可以在「管理数据源」的「高级设置」里合并');
+ note.querySelector('[data-keep]').onclick=e=>save(e,serverState(),'以后可以在「管理数据源」的「合并设置」里合并');
  bar.after(note);
 }
 // Views that are put together from more than one part have something to set.
@@ -149,6 +151,18 @@ const settableViews=()=>personalChoice().tabs.filter(v=>{
  const {order,enabled}=personalChoice(v).plan;
  return order.filter(id=>id!=='manual'||manualScoresIn(v).length).length>1||order.some(id=>id!=='manual'&&!enabled.includes(id));
 });
+// How a view is put together, in a few words: 「最优 · 落雪、水鱼」, or by servers for 综合.
+function planSummary(view){
+ const {mode,enabled}=personalChoice(view).plan,parts=enabled.filter(id=>id!=='manual'||manualScoresIn(view).length);
+ const names=[...new Set(parts.map(id=>id==='manual'?'手动成绩':view==='all'?serverViewName(serverOfSource(id)):sourceName226(cloudSources.find(s=>s.id===id))))];
+ return parts.length>1?(mode==='best'?'最优':'补全')+' · '+names.join('、'):names.length?'仅'+names[0]:'';
+}
+// 综合 names the server of a channel, as 落雪 alone does not say it.
+function planSourceName(view,id){
+ const s=cloudSources.find(s=>s.id===id),name=sourceName226(s),server=SERVER_NAMES[serverOfSource(id)];
+ return view==='all'&&server&&!name.startsWith(server)?server+' · '+name:name;
+}
+// Each server, and 综合, is set by itself, from where it is listed.
 function openSourcePlan(wanted){
  let dialog=$('#sourcePlanDialog');
  if(!dialog){
@@ -156,35 +170,30 @@ function openSourcePlan(wanted){
   dialog.id='sourcePlanDialog';dialog.className='insight-dialog';
   document.body.append(dialog);
  }
- const owner=siteUser.id,sources=personalSources(),views=settableViews(),shown=personalChoice().view;
+ const owner=siteUser.id,views=settableViews(),shown=personalChoice().view;
  if(!views.length)return toast('绑定第二个数据源后，可以在这里设置怎么合并');
- // Changes of every view are kept until they are saved together.
- const drafts=Object.fromEntries(views.map(v=>[v,personalChoice(v).plan])),changed=new Set(),entered=Object.fromEntries(views.map(v=>[v,manualScoresIn(v).length]));
+ const view=[wanted,shown].find(v=>views.includes(v))||views[0],plan=personalChoice(view).plan,entered=manualScoresIn(view).length;
+ let changed=false;
  // Manual scores that do not exist yet are not listed, and would be in the way of moving the others.
- for(const [v,d] of Object.entries(drafts))if(!entered[v])d.order.sort((a,b)=>(a==='manual')-(b==='manual'));
- let view=[wanted,shown].find(v=>views.includes(v))||views[0],plan=drafts[view];
- dialog.innerHTML=`<form method="dialog" class="dialoghead"><h2>高级设置</h2><button class="btn small">关闭</button></form>
- <div class="insight-body">${views.length>1?`<div class="score-scope-switch164 plan-views" role="group" aria-label="服务器">${views.map(v=>`<button class="score-scope-btn164" data-plan-view="${esc(v)}">${esc(serverViewName(v))}</button>`).join('')}</div>`:`<p class="plan-server">${esc(serverViewName(view))}</p>`}
- <div class="score-scope-switch164" role="group" aria-label="合并方式">
+ if(!entered)plan.order.sort((a,b)=>(a==='manual')-(b==='manual'));
+ dialog.innerHTML=`<form method="dialog" class="dialoghead"><h2>${serverDot(view)}${esc(serverViewName(view))}的合并设置</h2><button class="btn small">关闭</button></form>
+ <div class="insight-body"><h3 id="planModeTitle">合并方式</h3>
+ <div class="score-scope-switch164" role="group" aria-labelledby="planModeTitle">
  <button class="score-scope-btn164" data-plan-mode="best">最优</button><button class="score-scope-btn164" data-plan-mode="primary_fill">补全</button></div>
- <p class="note" data-plan-hint></p><div data-plan-list></div>
+ <p class="note" data-plan-hint></p>
+ <h3 id="planListTitle">参与合并的数据源</h3><div data-plan-list role="group" aria-labelledby="planListTitle"></div>
  <p class="note">第一个勾选的数据源提供昵称、好友码和等级。QQ 机器人使用同样的设置。</p>
  </div><button class="btn gold" data-plan-save>保存</button>`;
  const list=dialog.querySelector('[data-plan-list]'),save=dialog.querySelector('[data-plan-save]');
  let dragging=null;
- const touch=()=>changed.add(view);
+ const touch=()=>{changed=true;};
  function move(from,to){
   if(from===null||from===to||to<0||to>=plan.order.length)return;
   plan.order.splice(to,0,plan.order.splice(from,1)[0]);touch();draw();
  }
  function draw(){
   plan.enabled=plan.order.filter(id=>plan.enabled.includes(id));
-  save.disabled=views.some(v=>!drafts[v].enabled.some(id=>id!=='manual'||entered[v]));
-  for(const btn of dialog.querySelectorAll('[data-plan-view]')){
-   const on=btn.dataset.planView===view;
-   btn.classList.toggle('is-active',on);btn.setAttribute('aria-pressed',String(on));
-   btn.onclick=()=>{view=btn.dataset.planView;plan=drafts[view];draw();};
-  }
+  save.disabled=!plan.enabled.some(id=>id!=='manual'||entered);
   dialog.querySelector('[data-plan-hint]').textContent=plan.mode==='best'?'每张谱面分别取最高分、最高灯和最高 FULL CHAIN。':'从上往下，采用第一份已有成绩及其标记。';
   for(const btn of dialog.querySelectorAll('[data-plan-mode]')){
    const on=btn.dataset.planMode===plan.mode;
@@ -194,11 +203,11 @@ function openSourcePlan(wanted){
   list.replaceChildren();
   plan.order.forEach((id,i)=>{
    // Nothing to put in order while there are no manual scores.
-   if(id==='manual'&&!entered[view])return;
-   const s=sources.find(item=>item.id===id),row=document.createElement('div');
-   const name=id==='manual'?'手动成绩':[sourceProviderShort226(s),s.displayName||s.player?.name].filter(Boolean).join(' · ');
+   if(id==='manual'&&!entered)return;
+   const row=document.createElement('div');
+   const name=id==='manual'?'手动成绩':planSourceName(view,id);
    row.draggable=true;row.className='source-plan-row';row.dataset.planId=id;
-   row.innerHTML=`<label><input type="checkbox" ${plan.enabled.includes(id)?'checked':''}> ${esc(name)}${id===plan.order.find(x=>x!=='manual'&&plan.enabled.includes(x))?' <small>主来源</small>':''}</label>
+   row.innerHTML=`<label><input type="checkbox" ${plan.enabled.includes(id)?'checked':''}> ${view==='all'&&id!=='manual'?serverDot(serverOfSource(id)):''}${esc(name)}${id===plan.order.find(x=>x!=='manual'&&plan.enabled.includes(x))?' <small>主来源</small>':''}</label>
     <button class="btn small" aria-label="上移${esc(name)}" ${!i?'disabled':''}>↑</button>
     <button class="btn small" aria-label="下移${esc(name)}" ${i===plan.order.length-1?'disabled':''}>↓</button>`;
    row.querySelector('input').onchange=e=>{
@@ -218,11 +227,14 @@ function openSourcePlan(wanted){
   save.disabled=true;
   try{
    const state=serverState();
-   for(const v of changed){
-    const {mode,order,enabled}=drafts[v],set={mode,order,off:order.filter(id=>!enabled.includes(id))};
-    if(v==='all')state.all=set;else state.servers[v]=set;
+   if(changed){
+    const {mode,order,enabled}=plan,set={mode,order,off:order.filter(id=>!enabled.includes(id))};
+    if(view==='all')state.all=set;else state.servers[view]=set;
    }
-   if(!changed.size||await saveServerView({...state,asked:true}))dialog.close();
+   if(!changed||await saveServerView({...state,asked:true})){
+    dialog.close();
+    if($('#siteAccountDialog')?.open)renderAccountCenter();
+   }
   }
   catch(err){toast(err.message);}
   finally{save.disabled=false;}

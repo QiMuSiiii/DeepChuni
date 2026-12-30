@@ -170,7 +170,7 @@ const sourceProviderShort226=s=>sourceMark(s||{}).name;
 // `cls`: the look of the place it stands in. The full wording is the tooltip, read aloud, and shown on tap.
 function sourceMarkHTML(source,cls){
  const mark=sourceMark(source);
- return `<span class="${cls} prov-${esc(source.provider||'')}" title="${esc(mark.title)}" data-source-mark="${esc(source.provider||'')}">${mark.file?'<i class="file-mark" aria-hidden="true"></i><span class="sr-only197">导入的文件，</span>':''}${esc(mark.name)}</span>`;
+ return `<span class="${cls} prov-${esc(source.provider||'')}" title="${esc(mark.title)}" data-server="${esc(source.server||'')}" data-source-mark="${esc(source.provider||'')}">${mark.file?'<i class="file-mark" aria-hidden="true"></i><span class="sr-only197">导入的文件，</span>':''}${esc(mark.name)}</span>`;
 }
 // A tooltip needs a mouse. On a touch screen the mark of a file explains itself when it is tapped.
 document.addEventListener?.('click',e=>{

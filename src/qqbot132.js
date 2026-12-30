@@ -1906,7 +1906,7 @@ async function qq157ListUserSources(db,userId,activeSourceId=null,withPayload=fa
 // A server by its name. These come before the names of sources.
 const QQ_SERVER_WORDS={国服:'cn',国际服:'intl',国际:'intl',日服:'jp',rinnet:'rinnet',munet:'munet',shironet:'shironet',综合:'all'};
 const qqServerWord=raw=>{const word=String(raw||'').normalize('NFKC').trim().toLowerCase();return Object.hasOwn(QQ_SERVER_WORDS,word)?QQ_SERVER_WORDS[word]:'';};
-const qqServerName=(view,sources)=>view==='all'?'综合':SERVER_NAMES[view]||sources.find(s=>'source:'+s.id===view)?.playerName||'文件档案';
+const qqServerName=(view,sources)=>view==='all'?'综合':SERVER_NAMES[view]||fileViewName(sources.find(s=>'source:'+s.id===view)?.playerName,Object.keys(serverGroups(sources)).filter(v=>v.startsWith('source:')).length);
 // The choice of the website. Entered scores only count as a part while there are any.
 async function qqSourceChoice(env,userId,prefs,sources,activeSourceId,view){
  const choice=personalSourceChoice(prefs,sources,activeSourceId,view),manual=choice.sourceIds.includes('manual')?manualScoresOf(choice,await manualScoresFor({id:userId},env)):[];

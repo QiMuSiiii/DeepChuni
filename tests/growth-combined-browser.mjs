@@ -85,7 +85,7 @@ async function combined(){
  await growth.locator('[data-value="heat"]').click();await growth.locator('[data-value="updates"]').click();
  assert.match(await growth.locator('.gr-heat .gr-strip').innerText(),/成绩更新\s*3/);
 
- // 高级设置 opens on top; the records are worked out again by the new rule.
+ // 合并设置 opens on top; the records are worked out again by the new rule.
  await growth.locator('.gr-plan button').click();await page.locator('#sourcePlanDialog [data-plan-mode="primary_fill"]').click();await page.locator('#sourcePlanDialog [data-plan-save]').click();
  await page.waitForFunction(()=>document.querySelector('#growth79Dialog .gr-plan span').textContent==='落雪、水鱼 · 补全'&&document.querySelector('#growth79Dialog .gr-heat .gr-strip'));
  await growth.locator('[data-value="records"]').click();await rows.first().waitFor();
