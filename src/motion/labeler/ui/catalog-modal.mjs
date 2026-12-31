@@ -26,10 +26,15 @@ function catalogCoverage(dialog,rows){
   function paint(btn){
     if(!btn.track)return;
     const id=ref(btn.track),badge=btn.lastElementChild,counts=cache.get(id);
+    const origin=btn.children[3];
+    origin.textContent=btn.track.hybrid?'V4-R1':'原预填';
+    origin.title='未标记的音符使用预填手法';
     if(!id||counts===null){badge.textContent='标记暂不可用';return}
     if(!counts){badge.textContent='正在读取标记';return}
     const {mine,others,signedIn}=counts;
     if(!mine&&!others){badge.textContent='尚未标记';return}
+    origin.textContent=mine?'个人':'共享';
+    origin.title='优先使用个人标记，其次为共享手法，剩余音符使用预填';
     badge.replaceChildren();
     if(signedIn)badge.append(cell('我已标记 '+mine+' 节','coverage-mine'));
     badge.append(cell('他人已标记 '+others+' 节','coverage-others'));
@@ -122,7 +127,6 @@ export function catalogModal(request,openChart){
       cells[4].className=diff;cells[4].textContent=diff+' '+t.lv+(t.base==null?'':' · '+t.base.toFixed(1));
       cells[5].textContent=states[state];cells[5].title=detail;
       if(coverage){
-        cells[3].textContent=t.hybrid?'V4-R1':'原预填';
         cells[6].className='track-coverage';
         coverage.paint(btn);
       }else{

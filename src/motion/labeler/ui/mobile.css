@@ -186,7 +186,11 @@ body.touch-editor.focus-stage{--top:0px}
   .touch-editor .shared-key{gap:5px;font-size:10.5px}
   .touch-editor .shared-key span{gap:2px}
   .touch-editor .shared-key span:before{width:7px;height:7px;border-radius:2px}
-  .touch-editor #sharedPrivacy{white-space:normal;width:7.3em;font-size:11px;line-height:1.3}
+  .touch-editor #sharedPrivacy{font-size:10.5px;line-height:1.3}
+  .touch-editor #sharedPrivacy span:first-child{display:none}
+  .touch-editor #sharedPrivacy span+span{display:inline}
+  .touch-editor #sharedRetry{font-size:11px;min-height:0;height:30px}
+  .touch-editor #sharedRetry:not([hidden])+.shared-key{display:none}
   .touch-editor header .summary,.touch-editor #duration,.touch-editor .transport :is(#totals,#issue,#mute){display:none}
   .touch-editor header .song-meta #level{display:none}
   .touch-editor .transport{justify-content:space-evenly;gap:1px}

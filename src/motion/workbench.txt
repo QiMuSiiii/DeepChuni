@@ -29,10 +29,11 @@
 <div id="sharedProgress" role="region" aria-label="全站小节进度" hidden>
   <div class="shared-info">
     <strong id="sharedTotal">已标 —</strong>
+    <button id="sharedRetry" hidden>共享未载入 · 重新载入</button>
     <span class="shared-key"><span data-state="mine">我已标</span><span data-state="shared">他人已标</span><span data-state="none">未标</span></span>
   </div>
   <div id="sectionStrip" role="group" aria-label="按小节定位并全选"></div>
-  <small id="sharedPrivacy">保存后管理员可<wbr>查看手法与备注</small>
+  <small id="sharedPrivacy"><span>保存的手法会匿名共享，备注不公开。管理员可查看修改记录。</span><span>手法匿名共享<br>备注仅管理员可见</span></small>
 </div>
 <main>
   <div class="left">
@@ -191,7 +192,7 @@
 <dialog id="settings">
   <div class="bar"><strong>工作台设置</strong><span class="grow"></span><button data-close aria-label="关闭设置">×</button></div>
   <div class="pad">
-    <p class="site-privacy">保存后，所有玩家都能看到哪些小节已标。管理员可以查看你的账号、手法和备注。</p>
+    <p class="site-privacy">保存的手法会匿名共享，备注不公开。管理员可以查看你的账号、手法和备注。打开谱面时优先使用个人标记，再使用共享手法，未标记处使用预填。</p>
     <div class="row"><strong>预填模式</strong><select id="mode" aria-label="求解视野"><option value="full">Full</option><option value="lookahead">650ms</option></select>
       <button id="reload" title="重新生成预填，清除工作台上的编辑">重新预填</button></div>
     <div class="row"><strong>预览模式</strong><select id="preview" aria-label="预览模式"><option value="hybrid">混合预览</option><option value="annotations_only">纯标注</option><option value="solver_only">原求解器</option></select></div>

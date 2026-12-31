@@ -3,7 +3,7 @@ import {noteList,loopFor} from './ui/note-list.mjs';
 import {quickActions} from './ui/quick-actions.mjs';
 import {workbench} from './ui/workbench.mjs';
 import {mobileWorkbench} from './ui/mobile.mjs';
-import {siteMode,siteRequest,siteWorkspace} from './ui/site.mjs';
+import {siteMode,siteRequest,siteWorkspace,sharedNote} from './ui/site.mjs';
 import {validateLabelDocument,statistics,sections,verified,sustained,splitRelay,splitSegment} from './core/schema.mjs';
 import {clamp} from './core/interp.mjs';
 import {nearestRelay,relayCandidates} from './core/relays.mjs';
@@ -83,7 +83,8 @@ const quick=quickActions($('quickActions'),s,api,{toast,next:()=>step('note')});
 $('quickActions').querySelector('.qa-auto').before($('reviewThrough'));
 const notes=noteList(s,api),workspace=workbench(s,draw);
 const mobile=mobileWorkbench(s,api,{workspace,toast});
-const site=siteWorkspace(s,api,{save,isDirty:()=>revision!==saved,toast:msg=>report(Error(msg))});
+const site=siteWorkspace(s,api,{save,isDirty:()=>revision!==saved,toast:msg=>report(Error(msg)),
+  retry:()=>openChart({input:s.input})});
 function inspect(){inspectFields();quick.render()}
 const judgmentFields=[...document.querySelectorAll('#judgment b')];
 function draw(){
@@ -138,7 +139,7 @@ function updateReview(){
 function measure(){return s.pc.tickToMeasure(s.pc.msToTick(s.now)).measureIndex}
 function state(){
   $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
-  $('save').classList.toggle('dirty',revision!==saved||!onDisk);
+  $('save').classList.toggle('dirty',revision!==saved||(!site&&!onDisk));
   site?.notify(revision!==saved);
   $('save').textContent=revision!==saved||!onDisk?' 保存':'✓ 已保存';
 }
@@ -196,7 +197,9 @@ async function reviewThrough(){
   const {ids,measures,reviewed,ambiguous,edited}=reviewThroughTarget(doc.notes,end);
   const range=end?'第 1 至 '+(end+1)+' 小节':'第 1 小节';
   $('throughRange').textContent=range+'（含整节），将核验 '+ids.length+' 个音符。';
-  $('throughInfo').textContent='其中 '+(ids.length-edited)+' 个沿用预填，'+edited+' 个保留人工修改。'+
+  const shared=ids.filter(i=>sharedNote(s,doc.notes[i])).length;
+  $('throughInfo').textContent='其中 '+(shared?shared+' 个沿用共享手法，':'')+
+    (ids.length-edited-shared)+' 个沿用预填，'+edited+' 个保留人工修改。'+
     '跳过已核验 '+reviewed+' 个、存疑 '+ambiguous+' 个。后续小节不变。';
   $('throughSite').hidden=!site;
   if(site)$('throughSite').textContent=site.reviewNotice(measures);
@@ -325,7 +328,14 @@ for(const dir of ['prev','next'])bind(dir+'Judgment',()=>{
 bind('unverified',()=>step('note'));bind('issue',()=>step('issue'));
 bind('go',()=>seek(+$('jump').value));$('jump').onkeydown=e=>{if(e.key==='Enter'){seek(+e.target.value);e.target.blur()}};
 $('seek').oninput=e=>seek(+e.target.value);$('seek').onchange=e=>e.target.blur();
-$('preview').onchange=()=>{if(s.doc)rebuild()};$('overlay').checked=view.overlay;
+$('preview').onchange=()=>{
+  if(!s.doc)return;
+  if(site){
+    site.update();
+    if($('preview').value==='solver_only')toast('原求解器模式不播放标记。切回混合预览可查看手法。');
+  }
+  rebuild();
+};$('overlay').checked=view.overlay;
 $('overlay').onchange=e=>{view.overlay=e.target.checked;saveViewState(view);chart.draw()};
 $('tapAirSameHand').checked=view.tapAirSameHand;
 $('tapAirSameHand').onchange=e=>{
@@ -371,19 +381,20 @@ window.addEventListener('resize',applyPanels);
 window.addEventListener('pagehide',()=>saveViewState(view));
 new ResizeObserver(()=>{draw();panel.heat()}).observe($('chart').parentElement);
 new ResizeObserver(()=>{if(s.doc&&!$('monitor').hidden)hands()}).observe($('hands'));
-window.addEventListener('beforeunload',e=>{if(revision!==saved){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if(revision!==saved||site?.saving){e.preventDefault();e.returnValue=''}});
 function download(text,name,type){
   const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');
   a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 async function save(){
   if(!s.doc)return;
+  if(busy)throw Error('正在载入谱面，请稍后保存。');
   if(pendingMotion||timer)scan();
   s.doc.updatedAt=new Date().toISOString();
   validateLabelDocument(s.doc,s.parsed);
   const rev=revision,doc=s.doc;
-  const result=site?await site.persist(doc):await request('/api/labels/'+doc.chart.chartKey,'PUT',doc);
-  if(doc===s.doc){onDisk=true;saved=rev;state();toast(result.message??'已保存 · '+result.path)}
+  const result=site?await site.persist(doc,{explicit:true}):await request('/api/labels/'+doc.chart.chartKey,'PUT',doc);
+  if(doc===s.doc){onDisk=result.saved!==false;saved=rev;state();toast(result.message??'已保存 · '+result.path)}
   return result;
 }
 bind('save',()=>save().catch(report));
@@ -460,8 +471,10 @@ async function openChart(spec){
     $('mode').title=v4?'V4-R1 Hybrid 预填 · 实验版，请复核手法与诊断':'求解视野';
     $('song').title=$('song').textContent=c.title;
     $('level').className=c.diffName;$('level').textContent=c.diffName+' '+c.lv;
-    $('origin').textContent=site?.origin||(v4?'V4-R1':onDisk?'已存工程':s.doc.prefill.mode==='lookahead'?'650 ms':'原预填');
-    $('origin').title=site?.detail||s.doc.prefill.modelVersion;
+    if(!site){
+      $('origin').textContent=v4?'V4-R1':onDisk?'已存工程':s.doc.prefill.mode==='lookahead'?'650 ms':'原预填';
+      $('origin').title=s.doc.prefill.modelVersion;
+    }
     $('choose').textContent='曲库 · '+(c.songId??'TXT')+' ▾';$('choose').title='打开曲库 / 上传 .txt / 导入工程';
     s.playbackEndMs=c.durationMs;
     setBrush(null);

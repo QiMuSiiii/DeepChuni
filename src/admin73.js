@@ -370,10 +370,13 @@ async function motionLabelHistory(ticket){
    <label>结束时间<input type="datetime-local" name="to"></label>
    <div><button type="submit" class="primary">查询</button><button type="reset">重置</button></div>
   </form>
-  <p class="motion-feedback muted" role="status"></p>
+  <div class="panel-head">
+   <p class="motion-feedback muted" role="status"></p>
+   <button type="button" class="motion-all" hidden>加载全部</button>
+  </div>
   <div class="motion-revisions"></div>
   <div class="motion-paging" hidden>
-   <span></span><button type="button">上一页</button><button type="button">下一页</button>
+   <span></span><button type="button">加载更多</button>
   </div>
   <dialog id="motionHistoryDetails" aria-labelledby="motionHistoryTitle" closedby="any">
    <div class="dialog-heading"><h2 id="motionHistoryTitle">标记明细</h2><button type="button" data-close="motionHistoryDetails">关闭</button></div>
@@ -382,18 +385,18 @@ async function motionLabelHistory(ticket){
  $('#content').replaceChildren(panel);
  const form=panel.querySelector('form'), feedback=panel.querySelector('.motion-feedback');
  const list=panel.querySelector('.motion-revisions'),pager=panel.querySelector('.motion-paging');
- const [prev,next]=pager.querySelectorAll('button');
+ const more=pager.querySelector('button'),loadAll=panel.querySelector('.motion-all');
  const dialog=panel.querySelector('dialog'),body=dialog.querySelector('.motion-diff');
- const cursors=[''];
- let query='',nextCursor=null,page=0,latestList=0,latestDetail=0;
+ const seen=new Set(),saveIds=new Set(),cursors=new Set();
+ let query='',nextCursor=null,total=null,tail=null,busy=false,latestList=0,latestDetail=0;
  const active=()=>ticket===state.request&&panel.isConnected;
- function identity(r){
+ function identity(r,revision=r.revision){
   const chart=String(r.chartKey||''),[song,difficulty]=chart.split('-');
   const author=r.displayName||r.username||r.userId||'未知用户';
   const account=[r.username&&r.username!==author?'@'+r.username:'',r.userId&&r.userId!==author?r.userId:''].filter(Boolean).join(' · ');
   const title=r.chartTitle&&r.chartTitle!==chart?r.chartTitle:'曲目 '+song;
   return `<span><b>${esc(author)}</b><small>${esc(account)}</small></span>
-    <span><b lang="ja">${esc(title)}</b><small>${esc(chart)} · ${esc(diff[Number(difficulty)]||'')} · 修订 ${esc(r.revision)}</small></span>`;
+    <span><b lang="ja">${esc(title)}</b><small>${esc(chart)} · ${esc(diff[Number(difficulty)]||'')} · 修订 ${esc(revision)}</small></span>`;
  }
  function numberedRanges(values,unit){
   const nums=[...new Set(values.map(Number))].sort((a,b)=>a-b);
@@ -444,32 +447,105 @@ async function motionLabelHistory(ticket){
      <ol>${changes.map(changeEntry).join('')}</ol>`+(changes.length?'':'<p>本次没有音符或腕轨改动。</p>');
   }catch(e){if(current())body.textContent=e.message||'暂时无法读取详情'}
  }
- async function load(target,filter=query){
-  const request=++latestList,params=new URLSearchParams(filter);
-  params.set('limit','30');
-  if(target>0)params.set('cursor',target>page?nextCursor:cursors[target]);
-  prev.disabled=next.disabled=true;
-  feedback.textContent='正在读取标记历史…';
+ function saveButton(r){
+  const button=document.createElement('button');
+  button.type='button';button.className='motion-record motion-save';
+  button.innerHTML=`${identity(r)}<span>${esc(measures(r.measures||[]))}<small>${Number(r.noteCount)||0} 个音符 · ${Number(r.anchorCount)||0} 个腕轨点</small></span>
+    <span>${esc(date(r.createdAt))}<small>查看明细 ›</small></span>`;
+  button.onclick=()=>detail(r);
+  return button;
+ }
+ // batchStart is calculated before filtering. A gap in this chart's own
+ // revisions also breaks the group, even if a measure filter hid the gap.
+ function adjacent(newer,older){
+  return newer.batchStart===false&&newer.userId===older.userId&&newer.chartKey===older.chartKey&&
+   newer.geometrySha256===older.geometrySha256&&newer.revision===older.revision+1&&
+   newer.createdAt>=older.createdAt&&newer.createdAt-older.createdAt<=300000;
+ }
+ function renderGroup({box,items}){
+  const newest=items[0],oldest=items.at(-1);
+  if(items.length===1){box.replaceChildren(saveButton(newest));return}
+  const expanded=box.firstElementChild?.getAttribute('aria-expanded')==='true';
+  const button=document.createElement('button'),saves=document.createElement('div');
+  const count=new Set(items.map(r=>r.saveId||r.id)).size;
+  button.type='button';button.className='motion-record motion-group';
+  button.innerHTML=`${identity(newest,oldest.revision+'–'+newest.revision)}
+    <span><b>共保存 ${count} 次</b>${count!==items.length?' · '+items.length+' 条修订':''}<small>${esc(measures(items.flatMap(r=>r.measures||[])))}</small></span>
+    <span>${esc(date(newest.createdAt))}<small></small></span>`;
+  function toggle(open){
+   button.setAttribute('aria-expanded',String(open));
+   button.querySelector('span:last-child small').textContent=open?'收起记录 ▴':'展开记录 ▾';
+   if(open&&!saves.childElementCount)for(const item of items)saves.append(saveButton(item));
+   saves.hidden=!open;
+  }
+  button.onclick=()=>toggle(saves.hidden);
+  toggle(expanded);
+  box.replaceChildren(button,saves);
+ }
+ function append(items){
+  const changed=new Set();
+  for(const r of items){
+   if(seen.has(r.id))continue;
+   seen.add(r.id);
+   saveIds.add(JSON.stringify([r.userId,r.chartKey,r.geometrySha256,r.saveId||r.id]));
+   if(!tail||!adjacent(tail.items.at(-1),r)){
+    tail={box:document.createElement('div'),items:[]};
+    list.append(tail.box);
+   }
+   tail.items.push(r);
+   changed.add(tail);
+  }
+  for(const group of changed)renderGroup(group);
+ }
+ // Small histories open in full. Larger ones grow in place, including a
+ // partially loaded group spanning a cursor boundary.
+ const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+  if(!active())observer.disconnect();
+  else if(entries.some(e=>e.isIntersecting)&&!busy&&nextCursor)load();
+ },{rootMargin:'250px'}):null;
+ async function load(filter,all=false){
+  const reset=filter!==undefined;
+  if(!active()||!reset&&(busy||!nextCursor))return;
+  const request=++latestList;
+  observer?.disconnect();
+  if(reset){
+   query=filter;nextCursor=null;total=null;tail=null;
+   seen.clear();saveIds.clear();cursors.clear();list.replaceChildren();
+   pager.hidden=loadAll.hidden=true;
+   feedback.textContent='正在读取保存记录…';
+  }
+  busy=more.disabled=loadAll.disabled=true;
+  more.textContent='加载中…';
+  let failed=false;
   try{
-   const data=await api(base+'?'+params);
-   if(!active()||request!==latestList)return;
-   if(target===0)cursors.length=1;
-   else if(target>page)cursors[target]=nextCursor;
-   page=target;query=filter;nextCursor=data.nextCursor;
-   const items=data.items||[];
-   feedback.textContent=items.length?'共显示 '+items.length+' 次保存，按最新时间排列。':'没有符合条件的标记记录。';
-   list.innerHTML=items.map(r=>`<button type="button" class="motion-record">
-    ${identity(r)}<span>${esc(measures(r.measures||[]))}<small>${Number(r.noteCount)||0} 个音符 · ${Number(r.anchorCount)||0} 个腕轨点</small></span>
-    <span>${esc(date(r.createdAt))}<small>查看明细 ›</small></span></button>`).join('');
-   [...list.children].forEach((btn,i)=>btn.onclick=()=>detail(items[i]));
-   pager.hidden=!nextCursor&&page===0;
-   pager.querySelector('span').textContent='第 '+(page+1)+' 页';
-   if(target>0)feedback.scrollIntoView({block:'nearest'});
+   do{
+    const params=new URLSearchParams(query);
+    params.set('limit','50');
+    if(nextCursor)params.set('cursor',nextCursor);
+    const data=await api(base+'?'+params);
+    if(!active()||request!==latestList)return;
+    if(!Array.isArray(data.items)||data.nextCursor&&cursors.has(data.nextCursor))
+     throw Error('记录分页异常，请重新查询。');
+    if(total===null&&Number.isSafeInteger(data.total))total=data.total;
+    append(data.items);
+    nextCursor=data.nextCursor||null;
+    if(nextCursor)cursors.add(nextCursor);
+    const progress=seen.size+(total==null?'':' / '+total);
+    feedback.textContent=seen.size?'已显示 '+progress+' 条修订 · '+saveIds.size+' 次保存，按时间倒序排列。':'没有符合条件的标记记录。';
+    pager.querySelector('span').textContent=progress+' 条修订';
+    pager.hidden=loadAll.hidden=!nextCursor;
+   }while(nextCursor&&(all||reset&&total!==null&&total<=200));
   }catch(e){
    if(!active()||request!==latestList)return;
-   feedback.textContent=(e.message||'暂时无法读取标记历史')+(list.childElementCount?'。下方仍是上次查询结果。':'');
+   failed=true;
+   if(nextCursor)pager.querySelector('span').textContent='加载失败';
+   feedback.textContent=(e.message||'暂时无法读取标记历史')+(seen.size?' 已保留 '+seen.size+' 条修订。':'');
   }finally{
-   if(request===latestList){prev.disabled=!page;next.disabled=!nextCursor}
+   if(active()&&request===latestList){
+    busy=more.disabled=loadAll.disabled=false;
+    more.textContent=failed?'重试':'加载更多';
+    if(nextCursor&&!failed)observer?.observe(pager);
+   }
   }
  }
  form.onsubmit=e=>{
@@ -483,12 +559,12 @@ async function motionLabelHistory(ticket){
   if(p.has('from')&&p.has('to')&&+p.get('from')>+p.get('to')){
    feedback.textContent='结束时间不能早于开始时间。';return;
   }
-  load(0,p.toString());
+  load(p.toString());
  };
- form.onreset=()=>load(0,'');
- prev.onclick=()=>load(page-1);
- next.onclick=()=>load(page+1);
- await load(0,'');
+ form.onreset=()=>load('');
+ more.onclick=()=>load();
+ loadAll.onclick=()=>load(undefined,true);
+ await load('');
 }
 
 function renderRoomsTable194(data){
