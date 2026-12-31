@@ -1,6 +1,6 @@
 import {dt} from '../../air-physics/air-sensor-refined.mjs';
 import {spanAt} from '../../runtime/v2/group-planner.mjs';
-import {windows,arcadeJudgments,easyDifficulty,heavenMs,mineRadiusMs,tapWindow,tierFor} from './arcade-spec.mjs';
+import {windows,arcadeJudgments,easyDifficulty,heavenMs,mineRadiusMs,tapWindow,tierFor,isAirAction as isAction} from './arcade-spec.mjs';
 import {adjacent,createSensorStream,lanes,spanMask,warped} from './arcade-sensors.mjs';
 
 export {timingTier} from './arcade-spec.mjs';
@@ -68,15 +68,6 @@ function indexChart(pc){
     return (down?'airDown':'airUp')+(tap?'Tap':'');
   }
   return {notes,exHead,waveType};
-}
-
-// The lexer encodes ACTION as a scored endpoint, not an additional combo.
-// A curved AIR-SLIDE knot can coincide with a normal sustain tick.
-function isAction(j,p){
-  if(j.kind==='airaction'||j.role==='action')return true;
-  if(j.role!=='tick')return false;
-  if(j.kind==='airhold')return p.endTick!=null&&j.tick===p.endTick;
-  return j.kind==='airslide'&&p.nodes?.some(u=>u.tick===j.tick&&(u.joinType??u.join)==='sharp');
 }
 
 function source(left,right){

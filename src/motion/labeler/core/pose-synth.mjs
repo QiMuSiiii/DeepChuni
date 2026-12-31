@@ -9,6 +9,7 @@ import {groundStacks,sameStack} from './ground-stacks.mjs';
 import {placedSlide,slideX} from './slide-position.mjs';
 import {airTailPlan,groundTailFlights,headDown,tailMotion} from './air-tails.mjs';
 import {relayContacts} from './relays.mjs';
+import {airStrikePlan,shapeAirStrikes} from './air-strikes.mjs';
 
 const floor=.30*IR.zScale;
 export {floor as deckHeightCm};
@@ -107,8 +108,13 @@ function clusterAir(notes,h,contacts,earliest){
   return clusters;
 }
 function planFlicks(h,notes,contacts,clusters,restrikes){
-  const found=[];
+  const found=[],otherGround=new Set(),sustains=[];
   for(const n of notes){
+    if(n.kind!=='flick'&&!airLike(n)&&sides(n.hand).includes(h))otherGround.add(n.ms);
+    if(groundLong(n))for(const segment of n.slideRelays.length?n.slideRelays:[n])
+      if(sides(segment.hand).includes(h))sustains.push({
+        start:frame(segment.startMs??n.ms),end:frame(segment.endMs)+Number(n.kind==='slide')
+      });
     if(n.slideRelays.length){
       n.slideRelays.forEach((s,j)=>{
         if(!flickStroke(s)||!sides(s.hand).includes(h))return;
@@ -119,10 +125,17 @@ function planFlicks(h,notes,contacts,clusters,restrikes){
     }
   }
   found.sort((a,b)=>a.start-b.start||a.n.eventIndex-b.n.eventIndex);
+  // A hand still following a ribbon has less lateral freedom. An ordinary
+  // HOLD can flow into a stroke on its final sample, unlike a moving tail.
+  sustains.sort((a,b)=>a.start-b.start);
+  let nextSustain=0,occupiedUntil=-Infinity;
   // One reversal per stroke, not one per labelled pad. In particular a
   // TAP labelled Flick and its simultaneous FLICK share a direction.
   const strokes=[];
   for(const hit of found){
+    while(nextSustain<sustains.length&&sustains[nextSustain].start<=hit.start)
+      occupiedUntil=Math.max(occupiedUntil,sustains[nextSustain++].end);
+    if(hit.start<occupiedUntil)otherGround.add(hit.n.ms);
     const prev=strokes.at(-1);
     if(prev&&prev.start===hit.start&&prev.n.ms===hit.n.ms)prev.chord.push(hit.n);
     else strokes.push({...hit,chord:[hit.n]});
@@ -140,18 +153,37 @@ function planFlicks(h,notes,contacts,clusters,restrikes){
       (strokes[j].start-strokes[j-1].start)*dt<=flickChainMs)j++;
     const chain=strokes.slice(i,j),chained=chain.length>1;
     const pivot=rubPivot(chain,h);
+    // A broad, repeated two-hand rub uses the labelled fingers as the
+    // leading pads. Let the neighbouring fingers ride on the deck too,
+    // only when the entire run leaves room for both spreads to reverse.
+    const fan=chained&&chain.every(({n,s,chord})=>n.kind==='flick'&&chord.length===1&&
+      s.hand==='BOTH'&&s.subPrimitive==='rub_protect'&&n.contactX==null&&n.r-n.l+1>=14&&!otherGround.has(n.ms)&&
+      s.fingers.some(f=>f[0]===h)&&!s.fingers.includes(h+'1'));
+    // Keep a common turning radius through the run. Shortening the time
+    // between reversals increases acceleration with the inverse square.
+    const period=fan?chain.reduce((min,c,i)=>i?Math.min(min,c.start-chain[i-1].start):min,7):0;
+    const radius=fan?1.1*(period/6)**2:0;
     let prevDir=sign(h);
     for(let c=0;c<chain.length;c++){
       const cur=chain[c],next=chain[c+1],gap=next?Math.max(1,next.start-cur.start):flickFrames;
       const frames=Math.min(flickFrames,gap);
-      const dir=c===0?sign(h):-prevDir;
+      const single=!chained&&cur.chord.length===1&&cur.n.kind==='flick'&&!otherGround.has(cur.n.ms);
+      const x=cur.center??(cur.n.l+cur.n.r+1)/2;
+      // With no attached flight, flick inwards at the bezel rather than
+      // running out of deck after a fraction of the intended wrist throw.
+      const inward=single&&cur.s.hand===h&&!flights.has(cur.start)&&
+        (h==='L'?x:16-x)<2.6;
+      const dir=c===0?(inward?-sign(h):sign(h)):-prevDir;
       // A chained flick reverses across ~2 amplitudes, so cap travel by limits.x.
       const travel=c===0?1:2;
-      const amp=chained?Math.min(2,Math.max(.35,laneStep*frames*.88/travel)):2;
+      // Leave space for the spread index fingers to pass one another.
+      const half=Math.min(fan?3.5:3.4,(cur.n.r-cur.n.l+1)/4);
+      const maxAmp=fan?radius:2;
+      const amp=chained?Math.min(maxAmp,Math.max(.35,laneStep*frames*.88/travel)):single?2.6:2;
       const stop=next?Math.max(cur.start,next.start-1):cur.start+frames;
-      const plan={dir,amp,frames,stop,chain:chained,index:c,prev:c?plans.get(chain[c-1].n.noteId):null,cur};
-      if(pivot!=null){
-        plan.rock={x:pivot-dir*.5,next:next?.start};
+      const plan={dir,amp,half,frames,stop,chain:chained,fan,index:c,prev:c?plans.get(chain[c-1].n.noteId):null,cur};
+      if(pivot){
+        plan.rock={x:pivot.x-dir*pivot.travel/2,travel:pivot.travel,next:next?.start};
       }
       // Alternating across different keys also travels between their
       // centres. Use spare time after the preceding swipe to wind up.
@@ -169,21 +201,25 @@ function planFlicks(h,notes,contacts,clusters,restrikes){
   return plans;
 }
 // Rapid overlapping FLICKs can be rubbed with the same joined fingers.
-// Rock across three shared lanes, entering one new outer cell per beat.
+// Rock inside the shared strip. Wide keys need more room to reverse.
 // Following each wide key's centre plus a full two-lane throw instead
 // produces extra edges in the following key's early window.
 function rubPivot(chain,h){
   if(chain.length<2)return null;
   const digits=chain[0].s.fingers.join();
-  let l=0,r=16;
+  let l=0,r=16,gap=flickFrames,wide=false;
   for(const [i,{n,s,chord,start}] of chain.entries()){
     if(n.kind!=='flick'||chord.length!==1||n.contactX!=null||s.hand!==h||
        s.fingers.length!==2||s.fingers.join()!==digits||s.row!==chain[0].s.row||
        s.subPrimitive==='palm_flick'||s.subPrimitive==='palm'||
        (i&&(start-chain[i-1].start>11||start-chain[i-1].start<4)))return null;
+    if(i)gap=Math.min(gap,start-chain[i-1].start);
+    if(n.r-n.l+1>=8)wide=true;
     l=Math.max(l,n.l);r=Math.min(r,n.r+1);
   }
-  return r-l>=3?Math.floor((l+r)/2)+.5:null;
+  if(r-l<3)return null;
+  const travel=Math.min(wide?2.5:1.35,r-l-1,laneStep*gap*.6);
+  return {x:wide?(l+r)/2:Math.floor((l+r)/2)+.5,travel};
 }
 function follow(prev,raw,snap=.12,gain=.42){
   if(!Number.isFinite(prev))return raw;
@@ -523,11 +559,16 @@ function planFlickTakeoffs(clusters,claims,tips,rawFlick){
       arrival.down++;
       arrival.tail--;
     }
-    // Leave braking room for the change of direction into the wave.
+    // Accelerate and brake before takeoff. A constant velocity limited to
+    // one frame of acceleration barely moves a single lane over five frames.
     const step=.95*limits.armDxChange/(IR.pitch*HZ);
+    const frames=hit.stop-start;
+    const speed=Array.from({length:frames},(_,j)=>Math.min(laneStep,step*Math.min(j+1,frames-j)));
+    const reach=speed.reduce((a,b)=>a+b,0);
     for(const id of hit.ids){
       const path=tips[id].x;
-      for(let k=start+1;k<=hit.stop;k++)path[k]=approach(path[k-1],path[k],step);
+      const scale=clamp((path[hit.stop]-path[start])/reach,-1,1);
+      for(let k=start+1;k<=hit.stop;k++)path[k]=path[k-1]+scale*speed[k-start-1];
     }
     flight.roll=landing?2:1;
     flight.begin=hit.stop;
@@ -659,6 +700,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
     const prev=group&&groups.get(group);
     if(group)groups.set(group,{end,x:center,n});
     const plan=flick?flickPlans.get(n.noteId):null;
+    if(plan?.fan)ids.splice(0,ids.length,1,2,3,4);
     let stop=Math.min(count-1,plan?plan.stop:n.slideRelays.length?end:Math.max(end,start+(flick?flickFrames:press?1:2)));
     // Reserve up to 100 ms of unscored tail for release and travel.
     // End the grip before building claims so it cannot merge with the
@@ -689,7 +731,10 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
       meanOff/=ids.length;
     }
     for(let j=0;j<ids.length;j++){
-      const i=ids[j],tip=tips[i],row=s.row==='both'?(j%2?'lower':'upper'):s.row;
+      // Mirrored swipes in the same row have a stationary combined centre.
+      // Stagger the hands in depth for the entire rub, keeping authored rows.
+      const stagger=flick&&s.hand==='BOTH'&&s.row==='auto';
+      const i=ids[j],tip=tips[i],row=stagger?(h==='L'?'upper':'lower'):s.row==='both'?(j%2?'lower':'upper'):s.row;
       if(press){
         for(let k=Math.max(lastPress[i],start-2,0);k<start;k++)
           if(tip.note[k]?.primitive==='INDEP_PRESS'&&!groundLong(tip.note[k]))tip.note[k]=null;
@@ -713,29 +758,40 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
           const radius=press ? .18*(ids.length-1) : Math.max(...ids.map(id=>Math.abs(off[id]-curMean)));
           tx=slideX(n,l,r,radius);
         }else if((s.hand==='BOTH'||sharedTaps.has(n))&&n.contactX==null)
-          tx+=direction*Math.min(flick&&s.hand==='BOTH'?3.4:1.4,(r-l)/4);
+          tx+=direction*(plan&&s.hand==='BOTH'?plan.half:Math.min(1.4,(r-l)/4));
         if(k<start&&!plan?.lead){
           const u=(k-prev.end)/(start-prev.end);
           tx=mix(prev.x,center,u)+(rub&&Math.abs(prev.x-center)<1?.26*Math.sin(2*Math.PI*u):0);
           if(isEdited(n)||prev.n.verified||prev.n[proposal])mask[k]=1;
         }
-        if(!press&&ids.length>1)tx+=direction*(off[i]-curMean);
+        // Exactly one lane per pad keeps all four contacts contiguous
+        // even as the hand crosses a lane boundary.
+        const spread=plan?.fan?direction*(i-2.5):ids.length>1?direction*(off[i]-curMean):0;
+        if(!press)tx+=spread;
         if(press&&groundLong(n)&&ids.length>1)
           tx+=direction*(j-(ids.length-1)/2)*Math.min(.36,(r-l)/ids.length);
         if(flick){
-          if(flickX!=null)tx+=flickX-(l0+r0)/2;
+          if(flickX!=null){
+            const delta=flickX-(l0+r0)/2;
+            // Enter a wider stroke along the previous HOLD, continuing the
+            // wrist motion of the merged last sample instead of reversing it.
+            tx+=delta+(delta*plan.dir<0&&r0-l0>=8?plan.dir*Math.min(laneStep*.9,Math.abs(delta)):0);
+          }
           const lead=plan?.lead??0;
           const u=clamp((k-start+lead)/((plan?.frames??flickFrames)+lead),0,1);
-          if(plan?.rock){
-            const {x,next}=plan.rock;
-            const lead=next==null?0:Math.min(7,next-start);
-            const progress=lead?clamp(1-(next-k)/lead,0,1):0;
-            tx=x+plan.dir*(1-Math.cos(Math.PI*progress))/2+direction*(j-.5)*.62;
+          if(plan?.fan){
+            // Run through the turn, without stopping for a frame and then
+            // abruptly resuming in the opposite direction.
+            const span=Math.min(7,plan.stop-start+1);
+            tx+=plan.dir*plan.amp*(2*cosine((k-start+.5)/span)-1);
+          }else if(plan?.rock){
+            const {x,next,travel}=plan.rock;
+            const progress=next==null?u:clamp(1-(next-k)/Math.min(7,next-start),0,1);
+            tx=x+plan.dir*travel*cosine(progress)+direction*(j-.5)*.62;
           }else if(plan?.chain&&plan.prev){
             const prevPlan=plan.prev,prevNote=prevPlan.cur.n,prevP=active[prevNote.eventIndex];
-            const previousHalf=prevPlan.cur.s.hand==='BOTH'?direction*Math.min(3.4,(prevP.r-prevP.l+1)/4):0;
+            const previousHalf=prevPlan.cur.s.hand==='BOTH'?direction*prevPlan.half:0;
             const prevCenter=prevNote.contactX??mid(prevP)+previousHalf;
-            const spread=ids.length>1?direction*(off[i]-curMean):0;
             const prevU=clamp((start-1-prevPlan.cur.start)/prevPlan.frames,0,1);
             const fromX=prevCenter+spread+prevPlan.dir*prevPlan.amp*prevU;
             const toX=tx+plan.dir*plan.amp;
@@ -775,6 +831,20 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
       stroke(n,s,start,end,!!enter?.landing);
     }
   }
+  // Reach forward with the whole wrist so even the short pinky remains
+  // in the upper row. Approach and withdraw only across unoccupied frames.
+  if(h==='L')for(let k=0;k<count;k++){
+    const c=claims[k][0];
+    if(!c?.plan?.fan||c.s.row!=='auto'||c.plan.index||c.start!==k)continue;
+    let end=c.stop;
+    while(claims[end+1]?.[0]?.plan?.fan&&claims[end+1][0].s.row==='auto')end=claims[end+1][0].stop;
+    let a=k,b=end;
+    while(a>0&&k-a<6&&!claims[a-1].length)a--;
+    while(b<count-1&&b-end<6&&!claims[b+1].length)b++;
+    if(k-a>=3&&b-end>=3)for(let j=a;j<=b;j++)
+      v[j]=.62-.12*cosine(Math.min(1,(j-a)/(k-a),(b-j)/(b-end)));
+    k=end;
+  }
   const palmFlicks=planPalmFlicks(claims,tips,frameShape,direction);
   planFlickTakeoffs(clusters,claims,tips,rawFlick);
   // In hybrid mode an unedited palm can still replace a solver stroke.
@@ -798,6 +868,21 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
     const {n,start,stop}=c;
     if(k!==start||isEdited(n)||!groundLong(n))continue;
     const slide=n.kind==='slide';
+    // If both ends of overlapping ribbons already belong to a single grip,
+    // keep it down. Blending back to other solver fingers between them would
+    // lift all tips in the middle of a continuous hold.
+    const group=claims[k];
+    if(slide&&group.length>1&&group[0]===c&&mask[start]===1&&mask[stop]===1&&
+       group.every(o=>o.n.kind==='slide'&&o.start===start&&o.stop===stop&&
+         o.n.hand===h&&!o.n.slideRelays.length&&o.ids.join()===c.ids.join()&&o.s.row===c.s.row)){
+      let j=start;
+      for(;j<=stop;j++){
+        if(air[j]||claims[j].length!==group.length)break;
+        const spans=group.map(o=>spanAt(active[o.n.eventIndex],j*dt));
+        if(Math.max(...spans.map(p=>p[0]))>=Math.min(...spans.map(p=>p[1])))break;
+      }
+      if(j>stop){mask.fill(1,start,stop+1);continue}
+    }
     if(slide||c.s.primitive!=='INDEP_PRESS'&&!n.holdBodyPosture){
       if(n.hand==='BOTH'||n.slideRelays.length)continue;
       let conflict=clusters.some(a=>a.begin<=stop&&a.land>=start);
@@ -1028,7 +1113,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
       const merged=claims[k].length>1||(k>0&&!!suppressed[k-1]&&!suppressed[k]);
       if(merged)catchUp=12;
       // Smooth merged-span handoffs and the frames just after a merge ends.
-      // Isolated flicks still travel at their authored 0.4 lane/frame.
+      // Isolated flicks still travel at their planned wrist speed.
       const grip=claims[k][0];
       const returning=claims[k].length===1&&grip.catchX!=null&&grip.start>frame(grip.n.ms);
       x[k]=catchUp&&!exits.has(k)&&Number.isFinite(prevGround)?
@@ -1759,6 +1844,7 @@ export function createPoseSynth(pc,activeNotes,solver,doc,mode='hybrid',{ignoreP
   const masks={L:new Float32Array(count),R:new Float32Array(count)};
   const mask=new Float32Array(count);
   const pure=mode==='annotations_only',original=mode==='solver_only';
+  const strikes=original?null:airStrikePlan(pc,doc.notes);
   let markRange;
   if(pure){masks.L.fill(1);masks.R.fill(1)}
   else if(!original){
@@ -1833,6 +1919,24 @@ export function createPoseSynth(pc,activeNotes,solver,doc,mode='hybrid',{ignoreP
     const rawFlick=(n,k)=>!masks[other][k]&&!isEdited(n)&&
       solver.tracks?.[other]?.pads?.some(p=>k<p.length&&p[k]?.j?.n?.id===n.noteId);
     tracks[h]=targets(h,count,doc.notes,activeNotes,masks[h],markRange,slideTails,relays,rawFlick,tails[h]);
+    // Keep the solver's ground grips independent of the automatic stroke.
+    // Blend from a simultaneous slide tail or FLICK after its contact. A
+    // simple attached tap, however, launches with the holding hand.
+    if(markRange)for(const n of strikes.owners){
+      if(isEdited(n))continue;
+      for(const part of n.slideRelays.length?n.slideRelays:[n]){
+        if(!sides(part.hand).includes(h))continue;
+        const {begin,land,end}=airWindow(n,part);
+        const tail=airTailPlan(n,doc.notes).hands.includes(h)?end:land;
+        const keep=strikes.grips[h].has(begin)||n.kind==='airslide';
+        if(keep){
+          const delay=strikes.grips[h].has(begin)?flickFrames:0;
+          const blend=Math.min(13,end-begin-delay);
+          if(blend>0)markRange(h,begin+delay+blend,end,blend,Math.max(1,tail-end));
+        }else markRange(h,begin,tail,6,6);
+      }
+    }
+    if(strikes)shapeAirStrikes(tracks[h],strikes[h]);
     // targets can take over a prefilled grip or swipe after bridgeEdits.
     // Finish its release in rigid IK instead of blending back to raw idle.
     if(markRange&&masks[h][frame(noteEnd)]===1)masks[h].fill(1,frame(noteEnd));
@@ -1906,6 +2010,14 @@ export function createPoseSynth(pc,activeNotes,solver,doc,mode='hybrid',{ignoreP
       return blendHand(raw[h],rigid(h,synW,tr,k,synXBody),u,tr,k,bridges[h].get(k));
     };
     const L=evalSide('L',a,uL),R=evalSide('R',b,uR);
+    // The gesture remains visible while the hand passes between two rays.
+    // The judge reads only actual intersections from sampleHand().
+    for(const h of ['L','R'])if(tracks[h].airStrike?.[k]){
+      const hand=h==='L'?L:R;
+      if(!hand.contact&&!hand.anchored&&hand.palmHeightCm>=IR.beams[0].z-.5){
+        hand.airStrike=true;hand.activeSummaryCn='滞空挥击';
+      }
+    }
     const wristCrossed=L.wrist.x>R.wrist.x;
     L.isCross=R.isCross=wristCrossed;
     return {ms,xBody,L,R,wristCrossed,irMask:L.irMask|R.irMask};
