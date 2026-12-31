@@ -199,7 +199,18 @@ export function stageScene(g,nowMs,approachMs,activeNotes,labels,mines=[],scroll
 }
 export function cutAt3D(scene,x,y){
   if(y<0||y>scene.g.height)return;
-  return scene.cuts.findLast(q=>Math.abs(y-q.y)<=8&&x>=q.xL-8&&x<=q.xR+8);
+  const badge=labelAt(scene.cuts,x,y);
+  if(badge)return badge;
+  // Only the padding may overlap adjacent handles. Prefer the closest
+  // painted segment, retaining foreground priority on an exact tie.
+  let hit,best=Infinity;
+  for(const q of scene.cuts){
+    const dx=Math.max(q.xL-x,0,x-q.xR),dy=Math.abs(y-q.y);
+    if(dx>8||dy>8)continue;
+    const distance=dx*dx+dy*dy;
+    if(distance<=best){hit=q;best=distance}
+  }
+  return hit;
 }
 export function hitTest3D(scene,x,y,after){
   if(y<0||y>scene.g.height)return;
