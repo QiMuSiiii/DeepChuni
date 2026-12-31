@@ -66,6 +66,33 @@ export class MuniPlayer {
  pause(){this.pos=this.getMediaMs();this.playing=false}
 }`;
 
+async function checkJudgmentNavigation(page,engine){
+ await page.locator('[data-pane=monitor]').click();
+ assert.equal(await page.locator('#judgeSource').innerText(),engine==='muni'?'MuniPlay':'内置判定');
+ const read=()=>page.evaluate(()=>{
+  const [index,total]=document.getElementById('judgeRank').textContent.split('/').map(Number);
+  const counts=[...document.querySelectorAll('#judgment b')].slice(0,4).reduce((n,b)=>n+Number(b.textContent),0);
+  return {index,total,ms:+document.getElementById('seek').value,counts};
+ });
+ const next=page.locator('#nextJudgment'),prev=page.locator('#prevJudgment');
+ await next.click();
+ const a=await read();
+ assert(a.index>0&&a.index<a.total,engine+' navigation shows the resolved frame index');
+ await next.click();
+ const b=await read();
+ assert.equal(b.index,a.index+1);
+ assert.equal(b.total,a.total);
+ assert(b.ms>a.ms&&b.counts>a.counts,'each step should expose newly resolved judgments');
+ if(engine==='muni'){
+  const ms=await page.evaluate(()=>window.mockMuni.seeks.at(-1));
+  assert(Math.abs(ms-b.ms)<1,'the SDK clock must follow the selected judgment');
+  assert(Math.abs(ms*.12-Math.round(ms*.12))<1e-6,'resolution snaps to a 120 Hz replay frame');
+ }
+ await prev.click();
+ assert.deepEqual(await read(),a,'back returns to the previous resolved frame');
+ await page.locator('[data-pane=editing]').click();
+}
+
 const server=await previewServer();
 const browser=await chromium.launch({channel:process.env.CHROMIUM_CHANNEL||(process.platform==='win32'?'chrome':undefined)});
 try{
@@ -88,6 +115,7 @@ try{
  await page.goto(server.url+'/motion/index.html?chart=3-2');
  await page.locator('#lxnsWrap[data-renderer="muni"]').waitFor();
  await page.locator('#judgment[data-engine="muni"]').waitFor({state:'attached'});
+ await checkJudgmentNavigation(page,'muni');
  const log=await page.evaluate(()=>window.mockMuni);
  assert.deepEqual(log.input,[false,false]);
  assert.equal(log.halfFrame,true,'120 Hz replay must include the half-frame sample');
@@ -128,6 +156,7 @@ try{
  await page.locator('#lxnsWrap[data-renderer="builtin"]').waitFor();
  assert(await page.locator('#stageHudCanvas').isHidden());
  await page.locator('#judgment[data-engine="builtin"]').waitFor({state:'attached'});
+ await checkJudgmentNavigation(page,'builtin');
  assert.match(await page.locator('#audioStatus').getAttribute('title'),/该难度未发布/);
  assert.equal(await page.evaluate(()=>window.mockMuni.loads),1);
  const before=await page.evaluate(()=>[+document.querySelector('#seek').value,window.mockMuni.plays]);

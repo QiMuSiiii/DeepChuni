@@ -74,6 +74,12 @@ body:not(.site-edit) .site-privacy{display:none}
 #leavePrompt .leave-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:18px}
 #leavePrompt button{min-height:38px;padding:5px 10px}
 #leavePrompt [value=discard]{color:#b43837}
+#throughPrompt{width:min(430px,96vw)}
+#throughTitle{display:block;font-size:17px;margin-top:4px}
+#throughPrompt p{font-size:13px;line-height:1.6;color:#425b70;margin:10px 0}
+#throughPrompt #throughRange{padding:9px 11px;background:var(--soft);color:#006a6e;border-radius:8px;font-weight:650}
+#throughPrompt .row{justify-content:flex-end;gap:8px;margin:18px 0 0}
+#throughPrompt button{min-height:38px;padding:5px 12px}
 main{padding:12px 14px 10px;grid-template-columns:minmax(0,1fr) 12px var(--aside)}
 .left{grid-template-rows:minmax(0,1fr) 8px minmax(150px,min(var(--wrist-h),50%))}
 .left.wrist-collapsed{grid-template-rows:minmax(0,1fr);gap:0}
@@ -151,6 +157,9 @@ aside section{box-shadow:none;border:0;border-radius:0}
 #errorCount:not(:empty){font-size:11px;padding:1px 6px;color:#b74142;background:#ffe8e5;border-radius:5px}
 #editing{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-height:0}
 #quickActions{border-radius:0;border:0;border-bottom:1px solid var(--line);padding:12px 13px}
+#quickActions .qa-heading{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#reviewThrough{flex:none;color:#056e70;border-color:#b0ddd8;background:#edf9f8;font-size:12px;font-weight:650;line-height:18px;padding:3px 8px}
+#reviewThrough:hover:not(:disabled){background:#daf1ee;color:#005c5f;border-color:#79c1bc}
 .inspect-tools{padding:10px 13px 6px;justify-content:space-between}
 #brush{font-size:12px;background:#f5f8fb;color:#325672;padding:4px 8px}
 #brush.active{background:#dff4ed;color:#08756c;border-color:#92cfca}
@@ -163,7 +172,21 @@ aside section{box-shadow:none;border:0;border-radius:0}
 #inspector .mixed{background:#fff1d3;color:#805002}
 #inspector .row .takeover{color:#96601f;background:#fff7ec}
 #editing #inspector .row button{font-size:12px;padding:5px;line-height:1.3;min-height:27px}
-#editing #inspector .row.fingers button{padding-inline:2px}
+#editing #inspector .row.fingers{
+  display:grid;grid-template-columns:28px repeat(5,minmax(0,1fr)) minmax(33px,1.1fr);
+  gap:clamp(2px,1cqw,4px)
+}
+#editing #inspector .row.fingers>small{min-width:0}
+#editing #inspector .row.fingers button{padding-inline:1px}
+@container(max-width:295px){
+  .touch-editor.touch-detail #editing #inspector .row.fingers button{font-size:12px;letter-spacing:-.2px}
+}
+#inspector :is(.fingers,.relay-digits) button{
+  touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
+}
+#inspector :is(.fingers,.relay-digits) .digit-all{font-weight:650;border-style:dashed}
+#editing #inspector :is(.fingers,.relay-digits) button.digit-preview{background:#006f88;border-color:#00566d;color:#fff}
+#editing #inspector :is(.fingers,.relay-digits) button.R.digit-preview{background:#ad4434;border-color:#983624}
 #inspector button.L{color:#06657f}
 #inspector button.R{color:#ae4942}
 #inspector button.L.active{background:#def5fc;border-color:#78cbd9}
@@ -186,9 +209,9 @@ aside section{box-shadow:none;border:0;border-radius:0}
 #inspector .relay-locate b.R{color:#af3b30}
 #inspector .relay-locate:after{content:'定位';font-size:11px;color:#41668c}
 #inspector .current .relay-locate:after{content:'当前';color:#006864}
-#inspector .relay-digits{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#inspector .relay-digits{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(2px,1cqw,4px)}
 #inspector .relay-digits+.relay-digits{margin-top:4px}
-#inspector .relay-digits button{min-height:29px;padding:3px 0}
+#inspector .relay-digits button{min-height:29px;padding:3px 0;font-size:clamp(11px,3.7cqw,13px)}
 #inspector .relay-digits button.R.active{background:#ffebe5;border-color:#ffab96}
 .touch-editor #inspector :is(.relay-digits button,button.relay-locate){min-height:36px}
 #inspector .relay-scope{display:block;margin:7px 0}
@@ -218,6 +241,10 @@ aside section{box-shadow:none;border:0;border-radius:0}
 kbd{font-size:11px;padding:1px 4px;background:#eaf0f4;color:#455f74;border-radius:4px}
 .primary kbd{background:#ffffff26;color:#fff}
 #monitor{overflow-y:auto}
+#monitor #judgeNav{flex:none;flex-wrap:nowrap;justify-content:space-between;gap:4px;padding:6px 8px}
+#judgeNav button{min-height:34px;padding:4px 7px;font-size:13px;white-space:nowrap}
+#judgeRank{font-size:12px;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted)}
+@media(pointer:coarse){#judgeNav button{min-height:42px}}
 #monitor #hands{background:#10213b;height:clamp(162px,53cqw,244px);flex:none}
 #contactReadout{padding:10px 12px;border-top:1px solid var(--line)}
 .pads{display:grid;grid-template-columns:18px repeat(5,1fr);align-items:center;gap:4px;margin:10px 0}
@@ -267,7 +294,12 @@ body:not(.site-edit) .site-media, .touch-editor #openMedia{display:none}
 @media(max-width:1220px){#openMedia{display:none}}
 #library{width:min(880px,95vw)}
 #results{background:#f6f9fd}
-#results .entry{font-size:13px}
+#results .entry{height:50px;font-size:13px;grid-template-columns:43px minmax(0,1.5fr) minmax(0,1fr) 48px 101px 65px 111px}
+#results .track-completion{background:#e2e9f1;color:#506074;text-align:center;font-size:11px;font-weight:650;border-radius:5px;line-height:21px}
+#results [data-completion=unfinished] .track-completion{background:#fff0d6;color:#8c5400}
+#results [data-completion=complete] .track-completion{background:#ceefe8;color:#065d53}
+#library #completionFilter{color:#075f65}
+#library #catalogCount{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 #results .origin{color:#426483;background:#e0eaf3}
 #results .entry:hover,#results .entry:focus-visible{background:#dfefef}
 #catalogBadge{color:#00696a;background:#e5f6f5}
@@ -347,7 +379,5 @@ body.focus-stage{grid-template-rows:minmax(0,1fr) 80px}
   .event{grid-template-columns:61px 40px 22px 1fr 46px 16px}
   .view-tools{overflow-x:auto}
   #quickActions{max-width:510px;width:100%;margin:auto}
-  #results .entry{grid-template-columns:36px minmax(0,1fr) 66px 72px;gap:4px}
-  #results .track-artist,#results .origin{display:none}
   .transport{gap:3px}footer{padding:0 5px}
 }

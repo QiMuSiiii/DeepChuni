@@ -16,13 +16,14 @@ const packed=obj=>JSON.stringify(obj);
 // The server replaces whole measures. An imported project can contain
 // accepted prefill rows without promoting them to verified training labels.
 // Keep only those previous rows, so resetting an authored edit still removes it.
-export function partition(doc,starts,{includeAll=false,acceptedPrefills}={}){
+export function partition(doc,starts,{includeAll=false,acceptedPrefills,sharedAnchors}={}){
   const parts=new Map();
   const get=m=>{if(!parts.has(m))parts.set(m,empty(m));return parts.get(m)};
   for(const n of doc.notes)if(includeAll||chosen(n)||acceptedPrefills?.has(n.noteId)){
     get(n.measureIndex+1).notes.push(takeFields(n,['noteId','kind','ms','endMs',...labels]));
   }
   for(const side of ['L','R'])for(const a of doc.wristAnchors[side]){
+    if(!includeAll&&sharedAnchors?.has(a.id)&&sharedAnchors.get(a.id)===packed(takeFields(a,anchors)))continue;
     const m=Math.min(starts.length-1,Math.max(1,starts.findLastIndex(t=>t<=a.ms)+1));
     get(m).wristAnchors[side].push(takeFields(a,anchors));
   }
@@ -31,7 +32,7 @@ export function partition(doc,starts,{includeAll=false,acceptedPrefills}={}){
   return structuredClone(parts);
 }
 
-export function restoreDraft(doc,parts,parsed,{tapAirSameHand=true}={}){
+export function restoreDraft(doc,parts,parsed,{tapAirSameHand=true,protectedNotes}={}){
   const byId=new Map(doc.notes.map(n=>[n.noteId,n]));
   const acceptedPrefills=new Set();
   for(const m of parts){
@@ -51,9 +52,63 @@ export function restoreDraft(doc,parts,parsed,{tapAirSameHand=true}={}){
     for(const h of ['L','R'])doc.wristAnchors[h].push(...structuredClone(m.wristAnchors?.[h]??[]));
   }
   validateLabelDocument(doc,parsed);
-  if(parts.length&&tapAirSameHand)alignPrefilledAirHands(doc.notes,undefined,undefined,acceptedPrefills);
+  if(parts.length&&tapAirSameHand)alignPrefilledAirHands(doc.notes,undefined,undefined,
+    protectedNotes?.size?new Set([...acceptedPrefills,...protectedNotes.keys()]):acceptedPrefills);
   doc.stats=statistics(doc);
   return acceptedPrefills;
+}
+
+// A publication is playback context, never a draft owned by the viewer.
+// Validate on a copy so a stale reference cannot partially replace the local
+// prefill. A saved personal row takes precedence even when not yet verified.
+export function publishedReference(doc,parts,own,parsed){
+  const originals=new Map(),sharedAnchors=new Map();
+  if(!Array.isArray(parts))throw Error('已发布手法数据不完整');
+  if(!parts.length)return {doc,originals,sharedAnchors};
+  const personal=new Set(own.flatMap(m=>m.notes.map(n=>n.noteId)));
+  const anchorIds=new Set(),times={L:new Set(),R:new Set()};
+  for(const m of [...own,doc])for(const side of ['L','R'])for(const a of m.wristAnchors?.[side]??[]){
+    anchorIds.add(a.id);times[side].add(a.ms);
+  }
+  for(const n of doc.notes)if(chosen(n))personal.add(n.noteId);
+  const clean=parts.map(m=>{
+    const row=empty(m.measure);
+    for(const p of m.notes){
+      if(personal.has(p.noteId))continue;
+      const n=takeFields(p,['noteId','kind',...labels]);
+      n.comment='';
+      n.slideRelays=n.slideRelays.map(r=>takeFields(r,
+        ['startMs','endMs','hand','primitive','subPrimitive','fingers','row','handoffMode']));
+      if(n.airAction)n.airAction=takeFields(n.airAction,['motion','dir','peakCm','targetX','tailMotion']);
+      row.notes.push(n);
+      originals.set(n.noteId,{source:n.source,verified:n.verified,ambiguous:n.ambiguous});
+    }
+    for(const h of ['L','R'])for(const a of m.wristAnchors?.[h]??[]){
+      if(anchorIds.has(a.id)||times[h].has(a.ms))continue;
+      const copy={...takeFields(a,anchors),comment:'',verified:false};
+      row.wristAnchors[h].push(copy);
+      sharedAnchors.set(copy.id,packed(takeFields(copy,anchors)));
+    }
+    return row;
+  });
+  const next=structuredClone(doc);
+  restoreDraft(next,clean,parsed,{tapAirSameHand:false});
+  for(const n of next.notes)if(originals.has(n.noteId)){
+    Object.assign(n,{verified:false,source:'model_prefill',ambiguous:false});
+  }
+  next.stats=statistics(next);
+  return {doc:next,originals,sharedAnchors};
+}
+
+// Hybrid synthesis uses provenance to decide between authored strokes and
+// solver contacts. Preserve that decision without counting anyone else's
+// confirmations in the editor, exported labels or the viewer's saved draft.
+export function playbackDocument(doc,originals){
+  if(!originals?.size)return doc;
+  return {...doc,notes:doc.notes.map(n=>{
+    const reference=originals.get(n.noteId);
+    return reference&&!chosen(n)&&n.source==='model_prefill'?{...n,...reference}:n;
+  })};
 }
 
 export function changes(before,after){
@@ -135,18 +190,38 @@ export function siteWorkspace(s,api,{save,isDirty,toast}){
       el.title='第 '+m+' 小节 · '+({mine:'我已保存',shared:'其他玩家已标',none:'还没有标记'})[state];
       el.setAttribute('aria-label',el.title);
     }
-    $('sharedTotal').textContent='已标 '+current.coverage.size+'/'+strip.children.length;
+    $('sharedTotal').textContent='已标 '+current.coverage.size+'/'+strip.children.length+
+      (current.origin?' · '+current.origin:'');
+    $('sharedTotal').title=current.detail;
     $('save').title=current.ownerId?'保存改动的小节，后台会记录账号及具体修改。':'登录后可保存。游客可导出本地工程。';
   };
   async function open(ctx,source){
     const c=ctx.doc.chart;
-    const [coverage,own]=await Promise.all([
-      json(url('coverage',c)),json(url('draft',c)).catch(e=>{if(e.status===401)return null;throw e})
+    const [coverage,own,shared]=await Promise.all([
+      json(url('coverage',c)),json(url('draft',c)).catch(e=>{if(e.status===401)return null;throw e}),
+      json(url('shared',c),{signal:AbortSignal.timeout(8000)}).catch(()=>null)
     ]);
-    ctx.acceptedPrefills=restoreDraft(ctx.doc,own?.measures??[],ctx.parsed,s.view);
+    const mine=own?.measures??[];
+    let reference,origin='',detail='';
+    try{
+      reference=publishedReference(ctx.doc,shared?.measures,mine,ctx.parsed);
+      if(reference.originals.size||reference.sharedAnchors.size){
+        origin='已发布手法';
+        detail='已载入 '+reference.originals.size+' 个参考动作。优先使用自己的草稿，参考动作不计入你的核验。';
+      }
+    }catch{
+      reference=publishedReference(ctx.doc,[],mine,ctx.parsed);
+      origin='参考未载入';detail='已发布手法暂不可用，已使用原预填和你的草稿。';
+      toast?.(detail);
+    }
+    const {doc,originals,sharedAnchors}=reference;
+    const acceptedPrefills=restoreDraft(doc,mine,ctx.parsed,{...s.view,protectedNotes:originals});
+    ctx.doc=doc;
+    // Link protection includes the public rows. Persistence never does.
+    ctx.acceptedPrefills=originals.size?new Set([...acceptedPrefills,...originals.keys()]):acceptedPrefills;
     current={chart:c,starts:source.measureStartsMs,coverage:new Set(coverage.measures),
-      ownerId:own?.ownerId,revision:own?.revision??0,acceptedPrefills:ctx.acceptedPrefills,
-      baseline:partition(ctx.doc,source.measureStartsMs,{acceptedPrefills:ctx.acceptedPrefills})};
+      ownerId:own?.ownerId,revision:own?.revision??0,acceptedPrefills,originals,sharedAnchors,origin,detail,
+      baseline:partition(doc,source.measureStartsMs,{acceptedPrefills,sharedAnchors})};
     active=-1;
     strip.replaceChildren(...ctx.pc.measures.map((part,i)=>{
       const b=document.createElement('button');b.type='button';b.textContent=i+1;b.dataset.m=i+1;
@@ -183,11 +258,18 @@ export function siteWorkspace(s,api,{save,isDirty,toast}){
     if(previous===value)return;
     previous=dirty=value;post('motion-dirty',{dirty});
   }
+  function reviewNotice(measures){
+    if(!current?.ownerId)return '游客可核验并导出本地工程，登录后可保存到站内。';
+    let shared=0;
+    for(const m of measures)if(current.coverage.has(m)&&!current.baseline.has(m))shared++;
+    return (shared?'其中 '+shared+' 个小节已有他人标记。':'')+
+      '保存时只更新自己的草稿，不会覆盖他人的标记。';
+  }
   async function persist(doc){
     if(!current?.ownerId)throw Error('请先登录 DeepChuni。游客可用导出保存本地工程。');
     if(loading)throw Error('正在保存，请稍候');
     const ref=current,{chartKey,geometrySha256}=doc.chart;
-    const next=partition(doc,ref.starts,{acceptedPrefills:ref.acceptedPrefills});
+    const next=partition(doc,ref.starts,ref);
     const modified=changes(ref.baseline,next);
     const groups=batches(modified);
     loading=true;
@@ -199,7 +281,10 @@ export function siteWorkspace(s,api,{save,isDirty,toast}){
         const data=await request().catch(e=>{if(e.status)throw e;return request()});
         ref.revision=data.revision;
         for(const section of measures)for(const note of section.notes){
-          if(chosen(note))ref.acceptedPrefills.delete(note.noteId);
+          // A batch confirmation keeps the original imported prefill eligible
+          // for undo after saving. An authored replacement still supersedes it.
+          if(chosen(note)&&note.source!=='human_confirmed'&&ref.acceptedPrefills.delete(note.noteId))
+            s.acceptedPrefills?.delete(note.noteId);
         }
         for(const {measure:m} of measures)if(next.has(m))ref.baseline.set(m,next.get(m));else ref.baseline.delete(m);
         ref.coverage=new Set(data.measures);
@@ -230,5 +315,7 @@ export function siteWorkspace(s,api,{save,isDirty,toast}){
     }
   },true);
   post('motion-ready');
-  return {open,position,persist,notify,confirmExit};
+  return {open,position,persist,notify,confirmExit,reviewNotice,
+    playback:doc=>playbackDocument(doc,current?.originals),
+    get origin(){return current?.origin},get detail(){return current?.detail}};
 }

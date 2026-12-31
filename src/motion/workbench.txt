@@ -106,7 +106,9 @@
       <button data-pane="diagnosis" aria-pressed="false">诊断 <span id="errorCount"></span></button>
     </nav>
     <div id="editing" class="pane">
-      <div id="quickActions"></div>
+      <div id="quickActions">
+        <button type="button" id="reviewThrough" aria-haspopup="dialog" aria-controls="throughPrompt" disabled>确认到本小节</button>
+      </div>
       <div class="inspect-tools">
         <button id="brush" aria-pressed="false" title="C 取样并开启格式刷，按住 Ctrl 点击或拖动刷标">格式刷 C</button>
         <label title="单手地键和附属的瞬时 AIR 同步手别，AIR-HOLD 保持独立"><input type="checkbox" id="tapAirSameHand" checked>Tap 与 AIR 同手</label>
@@ -119,6 +121,11 @@
       <div id="judgment" aria-label="实时手势判定">
         <span>JC <b>0</b></span><span>J <b>0</b></span><span>A <b>0</b></span><span>M <b>0</b></span>
         <span>分 <b>0</b></span><span>连 <b>0</b></span>
+      </div>
+      <div class="bar" id="judgeNav" aria-label="按实际判定时间跳转">
+        <button id="prevJudgment" disabled>‹ 上一个判定</button>
+        <output class="grow" id="judgeRank" aria-live="off"></output>
+        <button id="nextJudgment" disabled>下一个判定 ›</button>
       </div>
       <canvas id="hands" aria-label="双排触板与十指姿态"></canvas>
       <div id="poses"><span class="L"></span><span class="R"></span></div>
@@ -158,6 +165,18 @@
     <button id="issue" title="上个问题用 Shift+E">下个问题 <kbd>E</kbd></button>
   </div>
 </footer>
+<dialog id="throughPrompt" aria-labelledby="throughTitle" aria-describedby="throughRange throughInfo throughSite">
+  <form method="dialog" class="pad">
+    <strong id="throughTitle">确认到本小节</strong>
+    <p id="throughRange"></p>
+    <p id="throughInfo"></p>
+    <p id="throughSite" hidden></p>
+    <div class="row">
+      <button value="cancel" autofocus>取消</button>
+      <button id="confirmThrough" class="primary" value="confirm">我已看过，确认核验</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="leavePrompt" aria-labelledby="leaveTitle" aria-describedby="leaveMsg">
   <form method="dialog" class="pad">
     <strong id="leaveTitle">还有未保存的标注</strong>

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import app from '../deploy/cloudflare/app.mjs';
 import {adminConsole} from '../deploy/cloudflare/admin-console.mjs';
 import {localDB} from '../scripts/local-db.mjs';
@@ -9,10 +11,15 @@ const identity={chartKey:'504-3',geometrySha256:'a'.repeat(64)};
 const geometry={...identity,title:'Calamity Fortune',measureStartsMs:[0,2000,4000,6000],notes:[
  [0,1,240.002,'tap',240.002],[2,1,240.002,'air',240.002],[4,2,2050,'slide',3100],[7,3,4321,'airhold',5150]
 ]};
-let pulls=0;
+let pulls=0,catalogPulls=0;
+const track={...identity,total:17,labelTotal:geometry.notes.length};
 const env={DB,ADMIN_TOKEN:randomBytes(32).toString('hex'),ASSETS:{
  async fetch(request){
   assert.equal(request.headers.has('Cookie'),false);
+  if(new URL(request.url).pathname==='/motion/catalog.json'){
+   catalogPulls++;
+   return Response.json({tracks:[track]});
+  }
   pulls++;
   return new URL(request.url).pathname==='/motion/data/504-3.json'?Response.json(geometry):new Response('',{status:404});
  }
@@ -21,6 +28,8 @@ const ctx={waitUntil(){}};
 const draft='/api/motion-labels/draft',summary='/api/motion-labels/coverage',history='/api/admin/console/motion-labels';
 const query='?'+new URLSearchParams(identity);
 const catalog='/api/motion-labels/catalog',chartRef=identity.chartKey+'.'+identity.geometrySha256;
+const progressPath='/api/motion-labels/progress';
+const sharedPath='/api/motion-labels/shared';
 const batchQuery=(...ids)=>catalog+'?charts='+ids.join(',');
 async function account(name){
  const id=randomUUID(),token=randomBytes(32).toString('hex');
@@ -54,6 +63,13 @@ try{
   assert.deepEqual(await response.json(),{ok:true,version});
  }
  const a=await account('alice'),b=await account('bob');
+ assert.deepEqual(await expect(call(sharedPath+query.replace('504-3','999999-4'))),{ok:true,measures:[]});
+ await expect(call(sharedPath),400);
+ await expect(call(sharedPath+query+'&ownerId='+a.id,a),400);
+ await expect(call(sharedPath+query+'&chartKey=504-3'),400);
+ await expect(call(sharedPath+query+'&revision=1'),400);
+ await expect(call(sharedPath+query+'&id='+randomUUID()),400);
+ await expect(call(sharedPath+query,b,{}),405);
  const admin=await call('/api/admin/console/login',null,{token:env.ADMIN_TOKEN},{},'POST');
  assert.equal(admin.status,200);
  const tap={noteId:0,ms:240.0024,kind:'tap',endMs:240.0024,verified:true,hand:'L',primitive:'PALM_JOIN',subPrimitive:'join',fingers:['L2','L3'],comment:'private annotation'};
@@ -73,6 +89,12 @@ try{
  const save=(data=batch,actor=a,headers)=>call(draft,actor,data,headers);
  const own=actor=>expect(call(draft+query,actor));
  const progress=()=>expect(call(summary+query));
+ const reviewed=(actor=null)=>expect(call(progressPath,actor));
+ const report=n=>({ok:true,items:n?[{...identity,reviewed:n,total:4}]:[]});
+ assert.deepEqual(await reviewed(),report(0));
+ await expect(call(progressPath+'?ownerId='+a.id,a),400);
+ await expect(call(progressPath+'?total=1'),400);
+ await expect(call(progressPath,a,{}),405);
  assert.deepEqual(await progress(),{ok:true,measures:[]});
  assert.deepEqual(await expect(call(batchQuery(chartRef))),{ok:true,signedIn:false,items:[]});
  await expect(call(catalog),400);
@@ -124,12 +146,17 @@ try{
  assert.equal(current.measures[1].notes[0].slideRelays[1].hand,'R');
  assert.deepEqual(await progress(),{ok:true,measures:[1,2]});
  assert.equal(pulls,oldPulls,'draft reads and anonymous coverage do not load geometric assets');
+ assert.deepEqual(await reviewed(a),report(2),'verified tap and slide count once each, irrespective of anchors and relays');
+ assert.deepEqual(await reviewed(),report(2));
+ assert.equal(catalogPulls,1,'public progress reuses one manifest for all charts');
+ assert.equal(pulls,oldPulls,'progress does not fetch chart packets');
  assert.equal((await expect(save())).replayed,true);
  await expect(save({...batch,measures:[first]}),409,'REQUEST_CONFLICT');
  await expect(save(payload(a,0,[third])),409,'REVISION_CONFLICT');
  assert.equal((await expect(save(payload(a,1,[second])))).noChange,true);
  await expect(save(payload(a,1,[{...third,wristAnchors:{L:[{...anchor,ms:4444}]}}])),400);
  assert.equal((await expect(save(payload(b,0,[first]),b))).revision,1);
+ assert.deepEqual(await reviewed(b),report(2),'a second user cannot inflate the same verified note');
  // A third player on the same measure cannot inflate the anonymous count.
  // An unrelated chart and an old geometry must not inflate it either.
  const c=await account('carol'),oldHash='b'.repeat(64),otherKey='700-2';
@@ -234,7 +261,106 @@ try{
  assert.deepEqual(await progress(),{ok:true,measures:[]});
  await DB.prepare('DELETE FROM users WHERE id=?').bind(a.id).run();
  assert.equal((await DB.prepare('SELECT count(*) AS n FROM motion_label_edits WHERE user_id=?').bind(a.id).first()).n,0);
- console.log('Motion draft, public coverage, authenticated admin history, validation, idempotency and concurrency passed.');
+ assert.deepEqual(await reviewed(),report(0),'cleared notes do not survive in progress via history');
+
+ const d=await account('dave'),e=await account('erin');
+ const unreviewed={...first,notes:[{...tap,verified:false,source:'human_edited'},
+  {...sleeve,source:'model_prefill'}]};
+ const solver={...second,notes:[{...slide,verified:false,source:'solver_prefill'}]};
+ const unsure={...third,notes:[{...third.notes[0],source:'human_edited',ambiguous:true}]};
+ await expect(save(payload(d,0,[unreviewed,solver,unsure]),d));
+ assert.deepEqual(await reviewed(),report(0),'prefills, revoked reviews, ambiguity, comments and anchors do not count');
+ const checkedAir={...third,notes:[{...third.notes[0],verified:true,source:'model_prefill'}]};
+ const paired={...first,notes:[tap,{...sleeve,verified:true,source:'solver_prefill'}]};
+ await expect(save(payload(e,0,[paired,checkedAir]),e));
+ assert.deepEqual(await reviewed(),report(3),'verified prefill is a review');
+ await expect(save(payload(d,1,[first,second]),d));
+ assert.deepEqual(await reviewed(),report(4),'the cross-user union covers all four sparse note IDs, not 17 combo');
+ await expect(save(payload(d,2,[solver]),d));
+ assert.deepEqual(await reviewed(),report(3),'revoking a unique review removes completion');
+ await expect(save(payload(e,1,[clear(1),clear(3)]),e));
+ assert.deepEqual(await reviewed(),report(1),'clearing a duplicate keeps the other contributor');
+
+ // Simulate historical records without a verified property. Explicit false
+ // wins even for human provenance. An obsolete version must never be merged.
+ const legacy=await account('legacy');
+ for(const [key,digest,measure,notes] of [
+  [identity.chartKey,identity.geometrySha256,1,[
+   {...sleeve,verified:undefined,source:'human_confirmed'},
+   {...tap,verified:undefined,source:'human_edited',ambiguous:true}]],
+  [identity.chartKey,identity.geometrySha256,2,[{...slide,verified:'true'}]],
+  [identity.chartKey,oldHash,2,[slide]],
+  [otherKey,identity.geometrySha256,1,[tap]]
+ ]){
+  const raw=JSON.stringify({measure,notes});
+  await insert.bind(legacy.id,key,digest,measure,raw,Buffer.byteLength(raw),'[]').run();
+ }
+ await expect(save(payload(d,3,[clear(1)]),d));
+ assert.deepEqual(await reviewed(),report(1),'only one legitimate legacy note on the matching geometry');
+ const assets=env.ASSETS;
+ env.ASSETS={fetch:async()=>Response.json({tracks:[{...identity,total:17}]})};
+ await expect(call(progressPath),503,'CATALOG_UNAVAILABLE');
+ env.ASSETS={fetch:async()=>Response.json({tracks:[{...track,geometrySha256:'c'.repeat(64)}]})};
+ assert.deepEqual(await reviewed(),report(0),'refreshing geometry cannot carry over earlier progress');
+ env.ASSETS=assets;
+
+ // Inject a test-only publication into the real handler, without a runtime
+ // configuration hook or any dependency on real approved chart/edit IDs.
+ const source=readFileSync(new URL('../src/motion-labels-server.js',import.meta.url),'utf8');
+ const published={};
+ const handler=runInNewContext(source.slice(0,source.indexOf('export function motionLabelsAdminAPI'))
+   .replace(/const publishedMotionEdits\s*=\s*\{[^;]*\};/,'const publishedMotionEdits=published;')+'\nmotionLabelsAPI',
+   {Request,URL,published,requireDB:env=>env.DB,json:value=>Response.json(value),
+    AppError:class extends Error{constructor(message,status,code){super(message);this.status=status;this.code=code;}}});
+ async function shared(ids,actor=null,suffix=query){
+  published[identity.chartKey]=ids;
+  const url=new URL(sharedPath+suffix,origin);
+  const res=await handler(new Request(url,{headers:actor?{Cookie:actor.cookie}:{}}),env,url);
+  return res.json();
+ }
+ const author=await account('published-editor');
+ const privateId='private-id-'+author.id;
+ const initial={...first,wristAnchors:{L:[{...anchor,id:privateId,groupId:privateId,comment:'private wrist'}]}};
+ const revised={...initial,notes:[{...newTap,source:'human_edited',gestureGroupId:privateId},sleeve],
+  wristAnchors:{L:[{...initial.wristAnchors.L[0],x:7}]}};
+ const ribbon={...second,notes:[{...slide,gestureGroupId:privateId,verified:false,source:'model_prefill'}]};
+ await expect(save(payload(author,0,[initial,ribbon,third]),author));
+ await expect(save(payload(author,1,[revised,clear(3)]),author));
+ await expect(save(payload(author,2,[clear(1),clear(2)]),author));
+ const edits=async user=>(await DB.prepare('SELECT id FROM motion_label_edits WHERE user_id=? ORDER BY revision')
+  .bind(user.id).all()).results.map(r=>r.id);
+ const sequence=await edits(author),approved=sequence.slice(0,2);
+ assert.deepEqual((await own(author)).measures,[]);
+ const sharedResult=await shared(approved);
+ assert.deepEqual(await shared(approved,e),sharedResult);
+ assert.deepEqual(Object.keys(sharedResult),['ok','measures']);
+ assert.deepEqual(sharedResult.measures.map(m=>m.measure),[1,2]);
+ const [one,two]=sharedResult.measures;
+ assert.equal(one.notes[0].hand,'R');
+ assert.equal(one.notes[0].verified,true);
+ assert.equal(one.notes[1].airAction.dir,'upleft');
+ assert.equal(two.notes[0].slideRelays[1].hand,'R');
+ assert.equal(two.notes[0].source,'model_prefill');
+ assert.equal(two.notes[0].verified,false);
+ const grip=one.notes[0].gestureGroupId;
+ assert(grip&&grip===two.notes[0].gestureGroupId&&grip===one.wristAnchors.L[0].groupId);
+ assert.equal(one.wristAnchors.L[0].x,7);
+ assert(one.wristAnchors.L[0].id);
+ const text=JSON.stringify(sharedResult);
+ for(const secret of ['comment','private','published-editor',author.id,author.cookie,'ownerId','userId','revision',...sequence])
+  assert(!text.includes(secret),'unexpected private field or identifier');
+ const foreign=await edits(e);
+ for(const invalid of [[],[approved[1]],approved.slice().reverse(),[approved[0],randomUUID()],
+  [approved[0],approved[0]],[approved[0],foreign[1]],[approved[0],sequence[2]],sequence]){
+  await assert.rejects(shared(invalid),{status:503,code:'PUBLICATION_UNAVAILABLE'});
+ }
+ await assert.rejects(shared(approved,null,query.replace(identity.geometrySha256,oldHash)),{status:409,code:'CHART_CHANGED'});
+ const change=await DB.prepare('SELECT changes_json FROM motion_label_edits WHERE id=?').bind(approved[0]).first();
+ const tampered=JSON.parse(change.changes_json);
+ tampered.changes.find(v=>v.noteId===4).after.slideRelays[1].internal='private value';
+ await DB.prepare('UPDATE motion_label_edits SET changes_json=? WHERE id=?').bind(JSON.stringify(tampered),approved[0]).run();
+ await assert.rejects(shared(approved),{status:503,code:'PUBLICATION_UNAVAILABLE'});
+ console.log('Motion drafts, progress, frozen publications, admin history, validation, idempotency and concurrency passed.');
 }finally{
  DB.close();
 }

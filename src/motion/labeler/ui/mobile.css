@@ -62,7 +62,11 @@ body.touch-editor.site-edit:has(>#sharedProgress:not([hidden])){
 }
 .touch-editor #chart,.touch-editor #lxnsOverlay{touch-action:none;-webkit-user-select:none;user-select:none}
 .touch-editor #zoomBar button{min-width:30px;height:29px}
-.touch-editor main aside{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:0}
+/* The hidden inspector may still contain fine controls. Override its
+   desktop two-row layout even when a different pane is active. */
+.touch-editor main aside,.touch-editor main aside:has(#inspector .fine){
+  display:grid;grid-template-rows:auto var(--tap) minmax(0,1fr);gap:0
+}
 .touch-editor .touch-sections{
   display:grid;align-items:center;grid-template-columns:38px minmax(0,1fr) 38px minmax(54px,.58fr) minmax(80px,.87fr);
   gap:4px;padding:4px 6px;border-bottom:1px solid var(--line);background:#f5f9fc;
@@ -86,6 +90,9 @@ body.touch-editor.site-edit:has(>#sharedProgress:not([hidden])){
 .touch-editor .qa .qa-head{height:calc(var(--tap) - 7px);gap:6px;margin:0}
 .touch-editor .qa .qa-heading{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
 .touch-editor .qa .qa-auto{height:100%;flex-shrink:0}
+.touch-editor #reviewThrough{padding:0 6px;height:100%;line-height:1.1}
+.touch-editor #throughPrompt{width:min(430px,96vw)}
+.touch-editor #throughPrompt .pad{padding:12px 14px 16px}
 .touch-editor .qa button.qa-preset{height:var(--tap);font-size:14px}
 /* The landscape editor can be narrower than a portrait phone. Use the
    panel's actual width, not the viewport, to preserve both complete rows. */
@@ -153,11 +160,13 @@ body.touch-editor.site-edit:has(>#sharedProgress:not([hidden])){
 .touch-editor #levelChips{padding-block:3px;overscroll-behavior-x:contain}
 .touch-editor #levelChips button{flex:none;min-width:36px;height:34px}
 .touch-editor #results{height:clamp(130px,39dvh,375px)}
-.touch-editor #results .entry{height:38px;padding-inline:4px}
+.touch-editor #results .entry{padding-inline:4px}
 .touch-editor #library #studioId{max-width:112px}
 .touch-editor #library #catalogBadge{font-size:11px;overflow:hidden;text-overflow:ellipsis}
 .touch-editor #results .entry .track-title{font-size:13px}
-.site-edit #results .entry{height:50px;grid-template-columns:43px minmax(0,1.6fr) minmax(0,1fr) 48px 96px 120px}
+.site-edit #results .entry{grid-template-columns:43px minmax(0,1.6fr) minmax(0,1fr) 48px 96px 65px 120px}
+.touch-editor #results .entry{grid-template-columns:36px minmax(0,1.6fr) minmax(0,1fr) 92px 65px 114px;gap:5px}
+.touch-editor #results .origin{display:none}
 .site-edit #results .track-coverage{display:flex;flex-direction:column;align-items:flex-end;gap:2px;color:var(--muted);font-variant-numeric:tabular-nums}
 .site-edit #results .track-coverage span{border-radius:5px;font-size:11px;line-height:18px;padding-inline:6px;font-weight:600}
 .site-edit #results .coverage-mine{color:#025b52;background:#cbf3eb}
@@ -186,13 +195,19 @@ body.touch-editor.focus-stage{--top:0px}
   .touch-editor .chart-layout:not(.hide-notes) .chart-stage{display:none}
   .touch-editor .chart-layout.hide-notes .notes-panel{display:none}
   .touch-editor #eventRows .event{grid-template-columns:60px 40px 22px minmax(0,1fr) 42px 12px;gap:5px;padding:0 10px}
-  .touch-editor #results .entry{grid-template-columns:33px minmax(0,1fr) 68px 77px;gap:4px}
-  .touch-editor #results .entry .track-artist,.touch-editor #results .origin{display:none}
-  .site-edit #results .entry{grid-template-columns:33px minmax(0,1fr) auto;grid-template-rows:21px 19px;gap:1px 5px;align-content:center}
-  .site-edit #results .entry .track-artist,.site-edit #results .origin{display:none}
-  .site-edit #results .track-coverage{grid-column:2/-1;flex-direction:row;align-items:center;gap:4px}
+  #library #results .entry{grid-template-columns:33px 26px minmax(0,1fr) auto;grid-template-rows:21px 19px;gap:2px 5px;align-content:center}
+  #results .entry .track-artist,#results .origin{display:none}
+  #results .track-title{grid-column:2/4}
+  #results .track-completion{grid-column:1/3;line-height:18px}
+  #results .entry>span:last-child{grid-column:3/-1}
+  .site-edit #results .track-coverage{flex-direction:row;align-items:center;gap:4px}
   .site-edit #results .track-coverage span{padding-inline:4px}
   .touch-editor #query{flex-basis:100%}
+  .touch-editor #library .row:has(#query) select{flex:auto;padding-inline:4px;font-size:12px}
+}
+@media (max-width:350px){
+  .site-edit #results .track-coverage span{font-size:10px;padding-inline:2px}
+  .touch-editor #library .row:has(#query) select{font-size:11px;padding-inline:2px}
 }
 @media (max-width:520px){
   .touch-editor .view-tools .seg button{padding-inline:5px}
