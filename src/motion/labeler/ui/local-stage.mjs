@@ -168,7 +168,13 @@ export function hands(canvas,g,s){
     c.font='bold '+(w>370?14:11)+'px "Segoe UI","Microsoft YaHei",sans-serif';
     c.fillText(isLeft?'左手':'右手',x,h*.23,Math.max(1,margin-14));
     c.font='600 '+(w>370?12:10)+'px "Segoe UI","Microsoft YaHei",sans-serif';
-    c.fillText(hand.activeSummaryCn.replace(/^[左右]手/,''),x,h*.49,Math.max(1,margin-14));
+    const space=Math.max(1,margin-14);
+    let action=hand.activeSummaryCn.replace(/^[左右]手/,'');
+    if(hand.airStrike){
+      action=c.measureText('滞空挥击').width<=space?'滞空挥击':'挥击';
+      c.fillStyle='#ffbce8';
+    }
+    c.fillText(action,x,h*.49,space);
     const info=down.length?'指 '+down.map(f=>f.num).join(' '):hand.palmHeightCm.toFixed(1)+' cm';
     c.fillStyle='#d8ebff';c.fillText(info,x,h*.75,Math.max(1,margin-12));
     for(const f of down){

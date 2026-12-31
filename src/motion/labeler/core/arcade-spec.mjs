@@ -1,5 +1,14 @@
 import {comboStepForBpm} from '../../web/lexer.mjs';
 
+// The lexer emits a scored endpoint for ACTION, not an additional combo.
+// A curved AIR-SLIDE knot can coincide with a normal sustain tick.
+export function isAirAction(j,p){
+  if(j.kind==='airaction'||j.role==='action')return true;
+  if(j.role!=='tick')return false;
+  if(j.kind==='airhold')return p.endTick!=null&&j.tick===p.endTick;
+  return j.kind==='airslide'&&p.nodes?.some(u=>u.tick===j.tick&&(u.joinType??u.join)==='sharp');
+}
+
 // Milliseconds relative to the *chart* time, negative = FAST, positive = LATE.
 // Each row nests inclusive JC, JUSTICE and ATTACK intervals in that order.
 // The first containing interval wins. Missing intervals are impossible grades.
