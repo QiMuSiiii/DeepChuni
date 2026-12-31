@@ -151,7 +151,11 @@ async function json(path,init){
   }
   return body;
 }
-let library;
+let library,packet;
+export function warmPacket(key){
+  if(!siteMode||!/^\d{1,6}-[234]$/.test(key))return;
+  packet={key,task:json('/motion/data/'+key+'.json',{cache:'default'}).catch(()=>null)};
+}
 export async function siteRequest(path){
   if(path==='/api/catalog'){
     library??=await json('/motion/catalog.json');
@@ -162,7 +166,10 @@ export async function siteRequest(path){
   if(!match)throw Error('请从站内曲库选择谱面');
   const key=match[1]+'-'+match[2];
   const meta=library.tracks.find(t=>t.chartKey===key);
-  const data=await json('/motion/data/'+key+'.json');
+  const hot=packet?.key===key?packet.task:null;
+  packet=null;
+  let data=await hot;
+  if(!data||data.geometrySha256!==meta?.geometrySha256)data=await json('/motion/data/'+key+'.json');
   if(!meta||data.chartKey!==key)throw Error('谱面版本已变更，请刷新');
   const {chartText,geometrySha256,chartTextSha256,measureStartsMs,predictions,decisions,templates}=data;
   const input={...meta,chartText,geometrySha256,chartTextSha256,sourceKind:'studio',measureStartsMs};
@@ -187,6 +194,7 @@ export function siteWorkspace(s,api,{save,isDirty,toast,retry}){
     if(el.id!=='loadError')el.style.display='none';
   for(const el of document.querySelectorAll('#export option[value]:not([value=""]):not([value=json]),#sort option[value="saved_first"]'))el.remove();
   $('mode').value='full';
+  $('mode').closest('.row').hidden=true;
   $('library').querySelector('strong').textContent='选择谱面';
   const progress=$('sharedProgress'),strip=$('sectionStrip');
   progress.hidden=false;
@@ -218,24 +226,32 @@ export function siteWorkspace(s,api,{save,isDirty,toast,retry}){
     }
     $('save').title=current.ownerId?privacy+'管理员可查看账号与修改记录。':'登录后可保存。游客可导出本地工程。';
   };
-  async function open(ctx,source){
+  const sharedRows=c=>json(url('shared',c),{signal:AbortSignal.timeout(12000)});
+  function prepare(c){
+    if(!c?.geometrySha256||!c.chartKey)return null;
+    return {key:c.chartKey,hash:c.geometrySha256,task:Promise.all([
+      json(url('coverage',c)),json(url('draft',c)).catch(e=>{if(e.status===401)return null;throw e}),
+      sharedRows(c).catch(()=>null)
+    ]).catch(error=>({error}))};
+  }
+  async function open(ctx,source,planned,valid=()=>true){
     if(saveQueue)throw Error('请等待当前保存完成');
     const c=ctx.doc.chart;
-    const load=()=>json(url('shared',c),{signal:AbortSignal.timeout(12000)});
-    const [coverage,own,shared]=await Promise.all([
-      json(url('coverage',c)),json(url('draft',c)).catch(e=>{if(e.status===401)return null;throw e}),
-      load().catch(()=>null)
-    ]);
+    const plan=planned?.key===c.chartKey&&planned.hash===c.geometrySha256?planned:prepare(c);
+    const result=await plan.task;
+    if(result.error)throw result.error;
+    const [coverage,own,shared]=result;
     const mine=own?.measures??[];
     let reference,origin='',detail='';
     // Retry one failed or invalid response. Keep the user's draft even
     // if a shared row cannot be applied to this revision of the chart.
     for(let i=0;i<2&&!reference;i++){
       try{
-        const data=i?await load():shared;
+        const data=i?await sharedRows(c):shared;
         reference=publishedReference(ctx.doc,data?.measures,mine,ctx.parsed);
       }catch{/* The fallback below is displayed until the next successful load. */}
     }
+    if(!valid())return false;
     const failed=!reference;
     if(failed){
       reference=publishedReference(ctx.doc,[],mine,ctx.parsed);
@@ -370,7 +386,7 @@ export function siteWorkspace(s,api,{save,isDirty,toast,retry}){
     }
   },true);
   post('motion-ready');
-  return {open,position,persist,notify,confirmExit,reviewNotice,update,
+  return {prepare,open,position,persist,notify,confirmExit,reviewNotice,update,
     get saving(){return !!saveQueue},
     playback:doc=>playbackDocument(doc,current?.originals,current?.acceptedPrefills),
     get origin(){return current?.origin},get detail(){return current?.detail}};

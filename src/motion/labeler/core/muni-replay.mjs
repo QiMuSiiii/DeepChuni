@@ -96,6 +96,13 @@ export function buildMuniReplay(player,s){
   if(snapshot.judgedCount!==snapshot.totalCount||events.length!==snapshot.judgedCount)
     throw Error('MuniPlay 判定未完成，请重新载入谱面');
   events.sort((a,b)=>a.ms-b.ms||a.id-b.id);
+  // A late AIR or release can resolve after the last chart timestamp.
+  // Only extend the transport. Keep the chart, annotations and ticks intact.
+  const endMs=Math.ceil((history.at(-1)?.ms??0)+frameMs);
+  return {replay:sim.exportReplay(),judgment:replayReader({events,history,empty,final,endMs})};
+}
+
+export function replayReader({events,history,empty,final,endMs}){
   function at(ms){
     let l=0,r=history.length;
     while(l<r){
@@ -104,8 +111,5 @@ export function buildMuniReplay(player,s){
     }
     return history[l-1]?.value??empty;
   }
-  // A late AIR or release can resolve after the last chart timestamp.
-  // Only extend the transport. Keep the chart, annotations and ticks intact.
-  const endMs=Math.ceil((history.at(-1)?.ms??0)+frameMs);
-  return {replay:sim.exportReplay(),judgment:{events,at,final,endMs}};
+  return {events,history,empty,at,final,endMs};
 }

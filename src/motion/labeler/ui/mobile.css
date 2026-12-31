@@ -150,8 +150,17 @@ body.touch-editor.site-edit:has(>#sharedProgress:not([hidden])){
 .touch-editor #settings .mobile-option:has(>strong:only-child){display:none}
 .touch-editor #settings .mobile-option strong{min-width:66px}
 .touch-editor #settings .mobile-option #volume{width:95px}
-.touch-editor #settings #hiSpeedBar{gap:5px;flex-wrap:wrap}
-.touch-editor #settings .mobile-option #hiSpeed{width:96px}
+.touch-editor #settings #hiSpeedBar{gap:6px;flex-wrap:wrap;margin:0;min-width:0;width:100%}
+.touch-editor #settings #hiSpeedBar small{display:none}
+.touch-editor #settings #hiSpeedBar button{display:block;min-width:36px}
+.touch-editor #settings .mobile-option #hiSpeed{width:clamp(64px,30vw,108px);flex:1 1 64px}
+.touch-editor #settings #hiSpeedBar label{
+  display:flex;align-items:center;justify-content:center;gap:5px;flex:1 0 24%;min-height:38px;
+  margin:0;padding:0 6px;border-radius:7px;background:#f0f5fb;color:#34506d;white-space:nowrap
+}
+.touch-editor #settings #hiSpeedBar label:has(:checked){background:#dcf5f1;color:#096d6b}
+.touch-editor #settings #hiSpeedBar input[type=checkbox]{margin:0;min-height:0;width:15px;height:15px}
+.touch-editor #settings #hiSpeedBar #stageMarksLabel{flex-basis:36%}
 .touch-editor #settings .mobile-option #export{display:block;width:auto}
 .touch-editor #settings .mobile-option #audioStatus{display:block;max-width:100%}
 .touch-editor #settings .mobile-option #overlayLabel{margin:0}

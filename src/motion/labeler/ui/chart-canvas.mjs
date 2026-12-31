@@ -428,7 +428,7 @@ export function chartCanvas(el,s,api){
     scroll={scrollX:x,scrollY:y};
   }
   function draw(){
-    if(!s.doc||!(stage()?cabinet.overlay:el).clientHeight)return;
+    if(!s.doc||s.synth===null||!(stage()?cabinet.overlay:el).clientHeight)return;
     prepare();
     if(stage()){
       scene=cabinet.render(hover,drag);shapes=scene?.heads??[];return;

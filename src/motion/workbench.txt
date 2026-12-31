@@ -50,6 +50,7 @@
           <input id="hiSpeed" type="range" min="4" max="14" step="0.25" value="8" aria-label="HiSpeed">
           <output id="hiSpeedVal" for="hiSpeed">8.0</output>
           <label id="stageMarksLabel"><input type="checkbox" id="stageMarks" checked>动作标签</label>
+          <label id="stageSceneLabel" title="显示本曲的 MuniPlay 舞台" hidden><input type="checkbox" id="stageScene" checked>舞台</label>
           <label id="stageHudLabel" title="显示曲目、实时判定、分数和连击" hidden><input type="checkbox" id="stageHud" checked>HUD</label>
         </div>
         <select id="measuresPerCol" aria-label="每列小节数">
@@ -70,6 +71,7 @@
         </div>
       <div class="chart-stage">
         <canvas id="chart" aria-label="16 轨谱面"></canvas>
+        <div class="stage-start" id="stageStart" role="status"><strong>正在打开谱面</strong><span>读取曲库和标记…</span></div>
         <div id="lxnsWrap" class="lxns-stage-wrap stage-wrap" hidden>
           <div id="lxnsCabinet" class="cabinet">
             <div class="official-screen-wrap">
