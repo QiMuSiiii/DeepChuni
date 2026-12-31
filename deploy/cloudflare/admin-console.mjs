@@ -1,5 +1,6 @@
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {adminHandler} from './admin.mjs';
+import {motionLabelsAdminAPI} from './app.mjs';
 import {ADMIN_HTML,ADMIN_CSS,ADMIN_JS} from './admin-assets.mjs';
 import {applyScoreOverrides} from './admin-score-domain.mjs';
 import {ADMIN_SONG_NAMES} from './admin-song-names.mjs';
@@ -763,6 +764,7 @@ export async function adminConsole(request,env,ctx=null){
   if(path.startsWith('/api/admin/console/social')){const response=await socialAdminAPI100(request,env,ctx);if(response?.ok&&!['GET','HEAD'].includes(method))await audit(env,'social.'+method.toLowerCase(),path.split('/').slice(-2).join('/'));return response;}
   if(path==='/api/admin/console/challenges'||path.startsWith('/api/admin/console/challenges/')){const response=await challengesAdminAPI(request,env,ctx,byAccount?player:{username:'admin'});if(response?.ok&&!['GET','HEAD'].includes(method))await audit(env,'challenge.'+method.toLowerCase(),path.split('/').slice(-2).join('/'));return response;}
   if(/^\/api\/admin\/console\/(?:collectibles|shop|currency)(?:\/|$)/.test(path)){const response=await collectiblesAdminAPI(request,env,ctx,byAccount?player:{username:'admin'});if(response?.ok&&!['GET','HEAD'].includes(method))await audit(env,'collectible.'+method.toLowerCase(),path.split('/').slice(-2).join('/'));return response;}
+  if(path==='/api/admin/console/motion-labels'||path.startsWith('/api/admin/console/motion-labels/'))return await motionLabelsAdminAPI(request,env);
   if(path==='/api/admin/console/overview'){
    const forceFresh=url.searchParams.get('fresh')==='1';
    return json(await buildAdminOverviewData(env,ctx,{forceFresh,devSite,activityEconomy}));

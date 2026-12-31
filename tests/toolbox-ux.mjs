@@ -45,14 +45,15 @@ try {
     };
   });
 
-  assert.equal(initial.items.length, 31, `Expected 31 tools, got ${initial.items.length}`);
+  assert.equal(initial.items.length, 32, `Expected 32 tools, got ${initial.items.length}`);
   assert.equal(initial.items.some(i => i.id === 'annual-report'), true, 'Annual report must be available on production');
   assert.equal(initial.items.some(i => i.id === 'challenges' && i.cat === 'practice'), true, '挑战课题 should be grouped in 抽曲与谱面');
+  assert.equal(initial.items.filter(i=>i.id==='motion-labels' && i.cat==='practice' && i.title==='谱面标记').length,1);
   assert.deepEqual(
     initial.sections.map(s => s.title),
     ['推分与规划', '抽曲与谱面', '分表与导图', '资料与装扮', '查分与社区']
   );
-  for (const [catId, expected] of [['push', 6], ['practice', 7], ['export', 6], ['archive', 6], ['social', 6]]) {
+  for (const [catId, expected] of [['push', 6], ['practice', 8], ['export', 6], ['archive', 6], ['social', 6]]) {
     const count = initial.items.filter(i => i.cat === catId).length;
     assert.equal(count, expected, `Unexpected tool count for ${catId}: ${count}`);
   }
@@ -78,6 +79,60 @@ try {
   assert.deepEqual(initial.optgroups, ['推分与规划', '抽曲与谱面', '分表与导图', '资料与装扮', '查分与社区']);
   assert.equal(initial.activeInCustom, false);
   assert.equal(initial.activeOnClose, false, 'Opening Toolbox must not leave focus on the close button');
+  // Exercise the frame contract independently of the offline chart pack.
+  await page.route('**/motion/index.html', route=>route.fulfill({
+    contentType:'text/html',
+    body:`<!doctype html><html><body>
+      <button id="edit">标记</button><span id="role"></span>
+      <dialog id="exit"><button id="stay">取消</button><button id="discard">放弃</button></dialog>
+      <script>
+       const send=(type,dirty)=>parent.postMessage({type,dirty},location.origin);
+       const dlg=document.querySelector('dialog');
+       onmessage=e=>{
+        if(e.origin!==location.origin||e.source!==parent)return;
+        if(e.data.type==='motion-session')document.querySelector('#role').textContent=e.data.loggedIn?'player':'guest';
+        if(e.data.type==='motion-exit'&&!dlg.open)dlg.showModal();
+       };
+       document.querySelector('#edit').onclick=()=>send('motion-dirty',true);
+       document.querySelector('#stay').onclick=()=>dlg.close();
+       document.querySelector('#discard').onclick=()=>send('motion-close');
+       onkeydown=e=>{if(e.key==='Escape'&&!dlg.open){e.preventDefault();send('motion-request-exit')}};
+       send('motion-ready');
+      </script></body></html>`
+  }));
+  async function motionDialog(role){
+    await page.locator('.toolbox-cat-pill[data-toolbox-cat="practice"]').click();
+    await page.locator('#toolboxDialog [data-toolbox-id="motion-labels"]').click();
+    const parent=page.locator('#motionWorkbenchDialog');
+    const editor=page.frameLocator('#motionWorkbench');
+    await editor.getByText(role,{exact:true}).waitFor();
+    assert(await page.locator('#toolboxDialog').isVisible(),'Opening workbench preserves toolbox '+role);
+    for(const [width,height] of [[320,568],[375,812],[812,375],[768,1024],[1024,768],[1440,900]]){
+      await page.setViewportSize({width,height});
+      const box=await parent.boundingBox(),frame=await page.locator('#motionWorkbench').boundingBox();
+      assert(box.width<=width+1&&box.height<=height+1&&frame.width>=width-2&&
+        frame.height>=height-68&&frame.y+frame.height<=height+1,
+        role+' '+width+'x'+height+' '+JSON.stringify({box,frame}));
+      assert.equal(await parent.evaluate(d=>d.scrollWidth-d.clientWidth),0,'motion overflow '+role+' '+width);
+    }
+    await editor.locator('#edit').click();
+    await parent.getByText('尚未保存').waitFor();
+    // An unrelated same-origin window must not be allowed to close the editor.
+    await page.evaluate(()=>postMessage({type:'motion-close'},location.origin));
+    await page.keyboard.press('Escape');
+    await editor.locator('#stay').click();
+    assert(await parent.isVisible(),role+' dirty cancel leaves the workbench open');
+    await page.goBack();
+    await editor.locator('#stay').click();
+    await parent.locator('.close').click();
+    await editor.locator('#discard').click();
+    await parent.waitFor({state:'detached'});
+    await page.waitForFunction(()=>!history.state?.motionWorkbenchKey);
+    assert(await page.locator('#toolboxDialog .toolbox-cat-pill[data-toolbox-cat="practice"][aria-selected="true"]').isVisible(),role+' category restored');
+    await page.locator('.toolbox-cat-pill[data-toolbox-cat="all"]').click();
+  }
+  await motionDialog('guest');
+
 
   // 2. Category filtering + Esc peels category filter back to 全部 before closing dialog
   await page.locator('#toolboxDialog .toolbox-cat-pill[data-toolbox-cat="export"]').click();
@@ -85,7 +140,7 @@ try {
   assert.equal(await page.locator('#toolboxDialog .toolbox-section-head').count(), 0);
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => document.getElementById('toolboxDialog')?.open), true, 'First Esc must peel category filter');
-  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 31);
+  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 32);
 
   // 3. `/` focuses search input, keyword/alias search works, empty state resets, and Esc peels search query
   await page.keyboard.press('/');
@@ -98,7 +153,7 @@ try {
   await page.locator('#toolboxSearchInput').fill('nonexistent_keyword_xyz');
   await page.locator('#toolboxDialog .toolbox-empty').waitFor();
   await page.locator('#toolboxResetFilter').click();
-  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 31);
+  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 32);
 
   await page.locator('#toolboxSearchInput').fill('tier');
   assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 1);
@@ -114,7 +169,7 @@ try {
   );
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => document.getElementById('toolboxDialog')?.open), true, 'Esc with active search must clear search first');
-  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 31);
+  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 32);
 
   assert.equal(await page.locator('.toolbox-slot-select option[value="annual-report"]').count(), 3);
   await page.locator('#toolboxSearchInput').fill('年报');
@@ -128,7 +183,7 @@ try {
   assert.equal(await page.evaluate(() => DialogStack.top().id), 'toolboxDialog');
   assert.equal(await page.locator('#toolboxSearchInput').inputValue(), '年报');
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => document.getElementById('toolboxSearchInput')?.value === '' && document.querySelectorAll('#toolboxDialog .toolbox-item').length === 31);
+  await page.waitForFunction(() => document.getElementById('toolboxSearchInput')?.value === '' && document.querySelectorAll('#toolboxDialog .toolbox-item').length === 32);
   assert.equal(await page.evaluate(() => DialogStack.top().id), 'toolboxDialog');
 
   // 3b. Verify corresponding tool dialog titles: 补 OP -> 补 OP, 成长记录 -> 成长记录, 夯？人上人？拉完了…… -> keeps 梯度表 inside tool
@@ -211,8 +266,9 @@ try {
   await page.locator('#emptyToolbox').waitFor({ state: 'visible' });
   await page.locator('#emptyToolbox').click();
   await page.locator('#toolboxDialog[open] .toolbox-grid').waitFor();
-  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 31);
+  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 32);
 
+  await motionDialog('player');
   assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join('; ')}`);
   await ctx.close();
   console.log('PASS tests/toolbox-ux.mjs');

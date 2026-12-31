@@ -1,4 +1,5 @@
 import {copyJacketAssets90} from './jacket-assets90.mjs';
+import {prepareMotionAssets} from './motion-assets.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -6,6 +7,7 @@ import {promisify} from 'node:util';
 import {brotliCompress,constants as zlib,gzipSync} from 'node:zlib';
 const root=path.resolve(import.meta.dirname,'..'),out=path.join(root,'deploy/cloudflare');
 await fs.mkdir(path.join(out,'public/_bundled'),{recursive:true});
+await prepareMotionAssets(path.join(out,'public'));
 let source=await fs.readFile(path.join(root,'worker/index.js'),'utf8');
 const extract=name=>{const re=new RegExp('(^|\\n)const '+name+'=(.*);(?=\\r?\\n)');const m=source.match(re);if(!m)throw Error('Missing '+name);return {re,value:JSON.parse(m[2])};};
 for(const [name,file] of [['HTML','index.html'],['APP','app.js'],['CSS','app.css']]){const {re,value}=extract(name);await fs.writeFile(path.join(out,'public',file),value);source=source.replace(re,(_,prefix)=>prefix+'const '+name+'="";');}

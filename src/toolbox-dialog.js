@@ -20,6 +20,7 @@ const TOOLBOX_META={
  courses:{cat:'practice',order:2,kw:'course 段位 课题 认定 考核'},
  courseRandom:{cat:'practice',order:3,kw:'course 段位 随机 抽曲 挑战'},
  'chart-viewer':{cat:'practice',order:4,kw:'sdvx 谱面 预览 座学 双指 缩放'},
+ 'motion-labels':{cat:'practice',order:4.5,kw:'谱面标记 手法 指法 标注 左右手 小节 motion'},
  bingo:{cat:'practice',order:5,kw:'bingo 九宫格 连线 出勤 挑战'},
  'guess-hub':{cat:'practice',order:6,kw:'wordle chartle 猜歌 看谱 曲绘 开字母 娱乐'},
  'mixed-b50':{cat:'export',order:1,kw:'b30 n20 混合 拟合 组合 筛选 分表'},
@@ -53,6 +54,7 @@ const TOOLBOX_ICON_SHAPES={
  courses:'<path d="M12 3 4.5 6v5.5c0 4.8 3.2 8.7 7.5 9.8 4.3-1.1 7.5-5 7.5-9.8V6L12 3Z"/><path d="m9 12 2 2 4-4"/>',
  courseRandom:'<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
  'chart-viewer':'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16M5.2 9h2.2M10.9 13.5h2.2M16.6 8h2.2M10.9 7.5h2.2"/>',
+ 'motion-labels':'<path d="M12 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5M6 9h4M6 13h2M19 3l2 2-10 10-3 1 1-3z"/>',
  bingo:'<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/>',
  'guess-hub':'<rect x="2.5" y="6.5" width="19" height="11" rx="4"/><path d="M7.5 10v4M5.5 12h4"/><circle cx="15" cy="11" r="1.1" fill="currentColor" stroke="none"/><circle cx="17.6" cy="13" r="1.1" fill="currentColor" stroke="none"/>',
  'mixed-b50':'<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><path d="M14 17h6M17 14v6"/>',
@@ -299,5 +301,70 @@ function openToolboxDialogImpl(editShortcuts=false){
  }
  return d;
 }
+function openMotionWorkbench(){
+ if(document.getElementById('motionWorkbenchDialog')?.open)return;
+ const dlg=document.createElement('dialog');
+ dlg.id='motionWorkbenchDialog';
+ dlg.innerHTML='<div class="dialoghead"><h2>谱面标记</h2><span role="status">正在载入…</span><button type="button" class="textbtn close">关闭</button></div>';
+ const frame=document.createElement('iframe');
+ frame.id='motionWorkbench';
+ frame.title='谱面标记工作区';
+ frame.src='/motion/index.html';
+ const caption=dlg.querySelector('[role="status"]');
+ const key=crypto.getRandomValues(new Uint32Array(2)).join('-');
+ let dirty=false;
+ const session=()=>typeof siteUser!=='undefined'&&Boolean(siteUser);
+ function update(){
+  caption.textContent=dirty?'尚未保存':session()?'':'登录后可保存';
+ }
+ function requestExit(){
+  if(!dirty)DialogStack.close(dlg);
+  else{
+   frame.focus();
+   frame.contentWindow.postMessage({type:'motion-exit'},location.origin);
+  }
+  return true;
+ }
+ function receive(event){
+  if(!dlg.open||event.origin!==location.origin||event.source!==frame.contentWindow)return;
+  const msg=event.data;
+  if(msg?.type==='motion-ready'){
+   frame.contentWindow.postMessage({type:'motion-session',loggedIn:session()},location.origin);
+   update();
+  }else if(msg?.type==='motion-dirty'&&typeof msg.dirty==='boolean'){
+   dirty=msg.dirty;
+   update();
+  }else if(msg?.type==='motion-request-exit')requestExit();
+  else if(msg?.type==='motion-close')DialogStack.close(dlg);
+ }
+ function enter(){
+  history.pushState({...history.state,motionWorkbenchKey:key},'');
+ }
+ function onBack(){
+  if(!dlg.open||history.state?.motionWorkbenchKey===key)return;
+  if(dirty)enter();
+  requestExit();
+ }
+ function beforeLeave(event){
+  if(dirty){event.preventDefault();event.returnValue=true}
+ }
+ dlg.querySelector('.close').addEventListener('click',requestExit);
+ dlg.addEventListener('close',()=>{
+  if(dlg.open||DialogStack.isPromoting(dlg))return;
+  window.removeEventListener('message',receive);
+  window.removeEventListener('popstate',onBack);
+  window.removeEventListener('beforeunload',beforeLeave);
+  dlg.remove();
+  if(history.state?.motionWorkbenchKey===key)history.back();
+ },{once:true});
+ window.addEventListener('message',receive);
+ window.addEventListener('popstate',onBack);
+ window.addEventListener('beforeunload',beforeLeave);
+ dlg.append(frame);
+ document.body.append(dlg);
+ DialogStack.open(dlg,{backdropClose:false,onCancelLayer:requestExit});
+ enter();
+}
+globalThis.__openMotionWorkbench=openMotionWorkbench;
 globalThis.__openToolboxDialogImpl=openToolboxDialogImpl;
 })();

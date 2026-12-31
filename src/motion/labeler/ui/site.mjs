@@ -1,0 +1,220 @@
+// Optional same-origin DeepChuni integration. No local label file is uploaded.
+import {validateLabelDocument,statistics,fields} from '../core/schema.mjs';
+
+export const siteMode=typeof location!=='undefined'&&location.pathname.startsWith('/motion/');
+const $=id=>document.getElementById(id);
+const post=(type,data={})=>{if(parent!==window)parent.postMessage({type,...data},location.origin)};
+const url=(name,c)=>'/api/motion-labels/'+name+'?'+new URLSearchParams({chartKey:c.chartKey,geometrySha256:c.geometrySha256});
+const takeFields=(n,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(n,k)&&n[k]!==undefined).map(k=>[k,n[k]]));
+const labels=[...fields,'verified','source','ambiguous','comment','primaryFinger'];
+const anchors=['id','ms','x','zCm','deckV','interp','groupId','verified','comment'];
+const chosen=n=>n.verified||n.ambiguous||n.source==='human_edited'||n.source==='human_confirmed'||n.comment;
+const empty=measure=>({measure,notes:[],wristAnchors:{L:[],R:[]}});
+const packed=obj=>JSON.stringify(obj);
+
+export function partition(doc,starts){
+  const parts=new Map();
+  const get=m=>{if(!parts.has(m))parts.set(m,empty(m));return parts.get(m)};
+  for(const n of doc.notes)if(chosen(n)){
+    get(n.measureIndex+1).notes.push(takeFields(n,['noteId','kind','ms','endMs',...labels]));
+  }
+  for(const side of ['L','R'])for(const a of doc.wristAnchors[side]){
+    const m=Math.min(starts.length-1,Math.max(1,starts.findLastIndex(t=>t<=a.ms)+1));
+    get(m).wristAnchors[side].push(takeFields(a,anchors));
+  }
+  // Freeze the comparison point even while the user keeps editing nested
+  // relay and AIR fields during an in-flight save.
+  return structuredClone(parts);
+}
+
+export function restoreDraft(doc,parts,parsed){
+  const byId=new Map(doc.notes.map(n=>[n.noteId,n]));
+  for(const m of parts){
+    for(const patch of m.notes){
+      const n=byId.get(patch.noteId);
+      if(!n||n.measureIndex+1!==m.measure||n.kind!==patch.kind)throw Error('云端标记与当前谱面不一致');
+      for(const key of ['primaryFinger','holdBodyPosture'])delete n[key];
+      Object.assign(n,structuredClone(takeFields(patch,labels)));
+      if(n.slideRelays.length){
+        n.slideRelays[0].startMs=n.ms;
+        n.slideRelays.at(-1).endMs=n.endMs;
+      }
+    }
+    for(const h of ['L','R'])doc.wristAnchors[h].push(...structuredClone(m.wristAnchors?.[h]??[]));
+  }
+  validateLabelDocument(doc,parsed);
+  doc.stats=statistics(doc);
+}
+
+export function changes(before,after){
+  return [...new Set([...before.keys(),...after.keys()])].sort((a,b)=>a-b)
+    .filter(i=>packed(before.get(i))!==packed(after.get(i))).map(i=>after.get(i)??empty(i));
+}
+
+export function batches(parts){
+  const list=[];let count=0,size=0,rows=[];
+  for(const item of parts){
+    const bytes=new TextEncoder().encode(packed(item)).length+1;
+    if(bytes>250*1024||item.notes.length>768)throw Error('第 '+item.measure+' 小节内容超过保存上限，请精简接力或备注');
+    if(count+item.notes.length>768||size+bytes>250*1024||rows.length>=32){
+      list.push(rows);rows=[];size=count=0;
+    }
+    rows.push(item);count+=item.notes.length;size+=bytes;
+  }
+  if(rows.length)list.push(rows);
+  return list;
+}
+async function json(path,init){
+  const res=await fetch(path,{credentials:'same-origin',cache:'no-store',...init});
+  const body=await res.json().catch(()=>null);
+  if(!res.ok||!body||body.ok===false){
+    const message=res.status===409?'标记已被其他页面修改或登录状态变化。请先导出备份，再重新打开谱面。':
+      res.status===401?'请先登录 DeepChuni，再打开工作台保存。':body?.message||body?.error?.message||body?.error||'无法读取标记，请稍后重试';
+    throw Object.assign(Error(message),{status:res.status});
+  }
+  return body;
+}
+let library;
+export async function siteRequest(path){
+  if(path==='/api/catalog'){
+    library??=await json('/motion/catalog.json');
+    return {tracks:library.tracks,version:library.model,studioCatalog:{available:true,builtinCount:17}};
+  }
+  if(path==='/api/labels')return {items:[]};
+  const match=path.match(/^\/api\/chart\/(?:studio|catalog)\/(\d+)\/([234])$/);
+  if(!match)throw Error('请从站内曲库选择谱面');
+  const key=match[1]+'-'+match[2];
+  const meta=library.tracks.find(t=>t.chartKey===key);
+  const data=await json('/motion/data/'+key+'.json');
+  if(!meta||data.chartKey!==key)throw Error('谱面版本已变更，请刷新');
+  const {chartText,geometrySha256,chartTextSha256,measureStartsMs,predictions,decisions,templates}=data;
+  const input={...meta,chartText,geometrySha256,chartTextSha256,sourceKind:'studio',measureStartsMs};
+  if(predictions)Object.assign(input,{predictions:{full:predictions},modelVersion:library.solverVersion});
+  if(decisions){
+    // The public chart packet stores final discrete choices, not confidences.
+    input.solverVersion=input.modelVersion??'neutral-raw';input.modelVersion=library.model;
+    input.hybridPrefill={chartKey:key,geometrySha256,chartTextSha256,model:library.model,weights:library.weights,
+      rows:decisions.map(i=>i?[...templates[i],false]:[null,null,null,true])};
+  }
+  return input;
+}
+export async function rankedSearch(query,tracks){
+  if(!siteMode||parent===window||typeof parent.deepChuniMotionSearch!=='function')return null;
+  return new Map((await parent.deepChuniMotionSearch(query,tracks)).map((key,i)=>[key,i]));
+}
+
+export function siteWorkspace(s,api,{save,isDirty,toast}){
+  if(!siteMode)return null;
+  document.body.classList.add('site-edit');
+  for(const el of document.querySelectorAll('#results ~ *,#source,#quickUpload,#reload,#mode'))
+    if(el.id!=='loadError')el.style.display='none';
+  for(const el of document.querySelectorAll('#export option[value]:not([value=""]):not([value=json]),#sort option[value="saved_first"]'))el.remove();
+  $('mode').value='full';
+  $('library').querySelector('strong').textContent='选择谱面';
+  const progress=$('sharedProgress'),strip=$('sectionStrip');
+  progress.hidden=false;
+  const dialog=$('leavePrompt');
+  let current,active=-1,previous,dirty=false,loading=false;
+  const update=()=>{
+    if(!current)return;
+    const mine=current.baseline;
+    for(const el of strip.children){
+      const m=+el.dataset.m;
+      const state=mine.has(m)?'mine':current.coverage.has(m)?'shared':'none';
+      el.dataset.state=state;
+      el.title='第 '+m+' 小节 · '+({mine:'我已保存',shared:'其他玩家已标',none:'还没有标记'})[state];
+      el.setAttribute('aria-label',el.title);
+    }
+    $('sharedTotal').textContent='已标 '+current.coverage.size+'/'+strip.children.length;
+    $('save').title=current.ownerId?'保存改动的小节，后台会记录账号及具体修改。':'登录后可保存。游客可导出本地工程。';
+  };
+  async function open(ctx,source){
+    const c=ctx.doc.chart;
+    const [coverage,own]=await Promise.all([
+      json(url('coverage',c)),json(url('draft',c)).catch(e=>{if(e.status===401)return null;throw e})
+    ]);
+    restoreDraft(ctx.doc,own?.measures??[],ctx.parsed);
+    current={chart:c,starts:source.measureStartsMs,coverage:new Set(coverage.measures),
+      ownerId:own?.ownerId,revision:own?.revision??0,baseline:partition(ctx.doc,source.measureStartsMs)};
+    active=-1;
+    strip.replaceChildren(...ctx.pc.measures.map((part,i)=>{
+      const b=document.createElement('button');b.type='button';b.textContent=i+1;b.dataset.m=i+1;
+      b.onclick=()=>{
+        const ids=s.doc.notes.filter(n=>n.measureIndex===i).map(n=>n.eventIndex);
+        api.seek(ids.length?s.doc.notes[ids[0]].ms:part.startMs);
+        api.select(ids,true);
+      };
+      return b;
+    }));
+    update();
+    return current.revision>0;
+  }
+  async function refresh(){
+    if(!current||document.hidden)return;
+    const ref=current;
+    try{
+      const data=await json(url('coverage',ref.chart));
+      if(ref===current){ref.coverage=new Set(data.measures);update()}
+    }catch{/* Retain last visible coverage on a temporary disconnection. */}
+  }
+  window.addEventListener('focus',refresh);setInterval(refresh,60000);
+  function position(m){
+    if(active===m)return;
+    strip.children[active]?.removeAttribute('aria-current');
+    active=m;
+    const el=strip.children[m];
+    if(!el)return;
+    el.setAttribute('aria-current','true');
+    if(el.offsetLeft<strip.scrollLeft||el.offsetLeft+el.offsetWidth>strip.scrollLeft+strip.clientWidth)
+      strip.scrollLeft=Math.max(0,el.offsetLeft-strip.clientWidth*.3);
+  }
+  function notify(value){
+    if(previous===value)return;
+    previous=dirty=value;post('motion-dirty',{dirty});
+  }
+  async function persist(doc){
+    if(!current?.ownerId)throw Error('请先登录 DeepChuni。游客可用导出保存本地工程。');
+    if(loading)throw Error('正在保存，请稍候');
+    const ref=current,{chartKey,geometrySha256}=doc.chart;
+    const next=partition(doc,ref.starts);
+    const modified=changes(ref.baseline,next);
+    const groups=batches(modified);
+    loading=true;
+    try{
+      for(const measures of groups){
+        const requestId=crypto.randomUUID();
+        const payload={chartKey,geometrySha256,ownerId:ref.ownerId,baseRevision:ref.revision,requestId,measures};
+        const request=()=>json('/api/motion-labels/draft',{method:'PUT',headers:{'Content-Type':'application/json'},body:packed(payload)});
+        const data=await request().catch(e=>{if(e.status)throw e;return request()});
+        ref.revision=data.revision;
+        for(const {measure:m} of measures)if(next.has(m))ref.baseline.set(m,next.get(m));else ref.baseline.delete(m);
+        ref.coverage=new Set(data.measures);
+        update();
+      }
+      return {message:modified.length?'已保存 '+modified.length+' 个小节':'没有新的标记'};
+    }finally{loading=false}
+  }
+  async function confirmExit(){
+    if(loading){toast('请等待当前保存完成');return false}
+    if(!isDirty())return true;
+    if(dialog.open)return false;
+    $('leaveMsg').textContent=current?.ownerId?'仅上传你改过的小节。所有人可见已标小节，管理员可查看具体修改。':'游客未登录，可先取消退出并将工程导出到本机。';
+    $('saveExit').disabled=!current?.ownerId;
+    dialog.returnValue='cancel';dialog.showModal();
+    const choice=await new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue),{once:true}));
+    if(choice==='discard')return true;
+    if(choice!=='save')return false;
+    try{await save();return !isDirty()}catch(e){toast(e.message);return false}
+  }
+  window.addEventListener('message',async event=>{
+    if(event.source!==parent||event.origin!==location.origin||event.data?.type!=='motion-exit')return;
+    if(await confirmExit()){notify(false);post('motion-close')}
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('focus-stage')){
+      e.preventDefault();e.stopImmediatePropagation();post('motion-request-exit');
+    }
+  },true);
+  post('motion-ready');
+  return {open,position,persist,notify,confirmExit};
+}

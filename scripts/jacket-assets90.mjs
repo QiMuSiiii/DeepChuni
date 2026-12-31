@@ -2,6 +2,12 @@ import {readFile,mkdir,copyFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 export function jacketAssets90(directory){
  return {async fetch(request){
+  const name=new URL(typeof request==='string'?request:request.url).pathname;
+  if(/^\/motion\/(?:[\w-]+\/)*[\w-]+\.(?:txt|css|mjs|json)$/.test(name)){
+   const base=directory.href.includes('/src/assets/')?'../../../deploy/cloudflare/public/':'../';
+   try{return new Response(await readFile(new URL(base+name.slice(1),directory)))}
+   catch{return new Response('Not found',{status:404})}
+  }
   const match=new URL(typeof request==='string'?request:request.url).pathname.match(/^\/_jackets\/([a-f0-9]{64})\.webp$/);
   if(!match)return new Response('Not found',{status:404});
   try{const data=await readFile(new URL(match[1]+'.webp',directory));return new Response(typeof request!=='string'&&request.method==='HEAD'?null:data,{headers:{'Content-Type':'image/webp','Content-Length':String(data.length)}});}catch{return new Response('Not found',{status:404});}

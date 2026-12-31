@@ -3116,6 +3116,19 @@ async function readAppDocument(request,env){
 
 async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  const u=new URL(request.url),path=u.pathname,method=request.method;
+ if(path.startsWith('/motion/')&&['GET','HEAD'].includes(method)){
+  const asset=path==='/motion/index.html'||path==='/motion/'?'/motion/workbench.txt':path;
+  const ext=asset.split('.').pop();
+  const types={txt:'text/html',css:'text/css',mjs:'text/javascript',json:'application/json'};
+  if(!env.ASSETS||!/^\/motion\/(?:[\w-]+\/)*[\w-]+\.(?:txt|css|mjs|json)$/.test(asset))return new Response('Not found',{status:404});
+  const r=await env.ASSETS.fetch(new Request(new URL(asset,u)));
+  if(!r.ok)return new Response('Not found',{status:404});
+  return new Response(method==='HEAD'?null:r.body,{headers:{
+   ...security,'X-Frame-Options':'SAMEORIGIN','Content-Type':types[ext]+'; charset=utf-8',
+   'Content-Security-Policy':"default-src 'self'; frame-ancestors 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; object-src 'none'",
+   'Cache-Control':ext==='json'&&asset.startsWith('/motion/data/')?'public, max-age=1800':'no-cache'
+  }});
+ }
  const isQqImageDownload=path.startsWith('/api/qq-bot/constant-image/')
   ||path.startsWith('/api/qq-bot/help-image/')
   ||path.startsWith('/api/qq-bot/version-image/')
@@ -3265,6 +3278,7 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  if(/^\/api\/teams(?:\/|$)/.test(path))
   return json({error:'接口不存在',status:404,code:'NOT_FOUND'},404);
  if(['POST','PUT','PATCH','DELETE'].includes(method))originGuard(request);
+ if(path.startsWith('/api/motion-labels/'))return await motionLabelsAPI(request,env,u);
  if(path==='/qq-bot'&&['GET','POST'].includes(method))return await qq132BindingPage(request,env);
  if(path==='/qq-bot/client.js'&&['GET','HEAD'].includes(method))return qq154BindingClientJs(method);
  if(path==='/api/jackets/manifest'&&method==='GET')return json({version:103,files:jacketManifest103},200,{'Cache-Control':'public, max-age=86400, stale-while-revalidate=604800'});

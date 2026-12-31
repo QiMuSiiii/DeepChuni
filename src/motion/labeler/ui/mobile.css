@@ -1,0 +1,248 @@
+/* Touch editing stays inside the iframe's viewport. Keep all commands on
+   the original controls, including the save button and history. */
+.touch-sections,.panels button.touch-detail-button{display:none}
+html:has(>body.touch-editor){height:100%;overflow:hidden}
+body.touch-editor{
+  --tap:clamp(36px,5.25dvh,44px);
+  --editor-height:calc(var(--tap) * 6 + 35px);
+  --top:calc(48px + env(safe-area-inset-top,0px));
+  --bottom:calc(71px + env(safe-area-inset-bottom,0px));
+  display:grid;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:var(--top) minmax(0,1fr) var(--bottom);
+  height:100%;height:100dvh;min-height:0;overflow:hidden;
+  padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px);
+  overscroll-behavior:none;-webkit-text-size-adjust:100%;
+}
+body.touch-editor.site-edit:has(>#sharedProgress:not([hidden])){
+  grid-template-rows:var(--top) 34px minmax(0,1fr) var(--bottom);
+}
+.touch-editor #sharedProgress{
+  display:flex;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;gap:7px;padding:0 6px;
+  touch-action:pan-x;align-items:center;scrollbar-width:none
+}
+.touch-editor #sectionStrip{
+  flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;
+  overscroll-behavior-x:contain
+}
+.touch-editor #sectionStrip button{flex-shrink:0;min-width:30px;min-height:28px}
+.touch-editor #sharedTotal{flex:none}
+.touch-editor :is(button,select,label){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.touch-editor button:active:not(:disabled){filter:brightness(.92)}
+.touch-editor header{
+  position:static;width:100%;height:auto;padding:env(safe-area-inset-top,0px) 7px 0;
+  gap:5px;min-width:0;overflow:hidden
+}
+.touch-editor .brand,.touch-editor #origin,.touch-editor .tools #help{display:none}
+.touch-editor .tools{margin:0;padding:0;border:0;gap:0}
+.touch-editor .tools button{width:37px;height:40px}
+.touch-editor #choose,.touch-editor #save{height:37px;min-width:0;padding:0 9px}
+.touch-editor #choose{font-size:12px;max-width:106px}
+.touch-editor header .song-meta{min-width:0;gap:6px}
+.touch-editor #song{font-size:14px;min-width:0}
+.touch-editor main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--editor-height);min-height:0;overflow:hidden;padding:4px;gap:4px}
+.touch-editor main .left,.touch-editor main aside{min-height:0;height:auto;margin:0;width:100%}
+.touch-editor main #splitter,.touch-editor main #hSplitter{display:none}
+.touch-editor .left{grid-template-rows:minmax(0,1fr) 4px minmax(80px,37%)}
+.touch-editor .left.wrist-collapsed{grid-template-rows:minmax(0,1fr)}
+.touch-editor main :is(section,aside){border-radius:10px}
+.touch-editor .wrist .bar{gap:3px;min-height:34px;padding:2px 4px}
+.touch-editor .wrist .bar :is(strong,small,#anchorCount){display:none}
+.touch-editor .wrist .bar .wrist-tools{min-width:0}
+.touch-editor .chart-layout{min-height:0;flex-direction:row}
+.touch-editor .chart-layout .notes-panel{height:auto;width:min(230px,36vw)}
+.touch-editor .notes-panel .notes-head{display:flex;height:36px}
+.touch-editor .notes-panel .notes-foot{display:none}
+.touch-editor #eventRows{-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.touch-editor #eventRows .event{grid-template-columns:51px 34px 17px minmax(0,1fr) 31px 9px;gap:3px}
+.touch-editor .chart .view-tools{padding:2px 5px;gap:4px;min-height:40px;height:40px}
+.touch-editor .view-tools .seg{gap:1px;padding:2px}
+.touch-editor .view-tools .seg button{font-size:12px;gap:4px;min-height:32px;padding:0 8px}
+.touch-editor .view-tools #toggleNotes,.touch-editor .view-tools #toggleWrist,.touch-editor .view-tools #focusStage{
+  height:34px;min-width:34px;margin:0;display:flex;align-items:center;justify-content:center
+}
+.touch-editor #chart,.touch-editor #lxnsOverlay{touch-action:none;-webkit-user-select:none;user-select:none}
+.touch-editor #zoomBar button{min-width:30px;height:29px}
+.touch-editor main aside{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:0}
+.touch-editor .touch-sections{
+  display:grid;align-items:center;grid-template-columns:38px minmax(0,1fr) 38px minmax(54px,.58fr) minmax(80px,.87fr);
+  gap:4px;padding:4px 6px;border-bottom:1px solid var(--line);background:#f5f9fc;
+}
+.touch-sections button{
+  height:var(--tap);padding:0 3px;min-width:0;overflow:hidden;text-overflow:ellipsis;
+  color:#254866;font:600 13px/1 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums
+}
+.touch-sections button:nth-child(1),.touch-sections button:nth-child(3){font-size:24px}
+.touch-sections button:last-child{color:#006867;background:#e3f6f2;border-color:#9cdbd3}
+.touch-sections button[aria-pressed=true]{font-weight:700}
+.touch-editor .panels{padding:0 4px;height:var(--tap);min-height:var(--tap);gap:2px}
+.touch-editor .panels button{font-size:13px;min-width:0;padding:0 3px;gap:3px;overflow:hidden}
+.touch-editor .panels button.touch-detail-button{display:block}
+.touch-editor .panels svg{width:15px;height:15px}
+.touch-editor aside section{border-radius:0}
+.touch-editor #editing{display:flex;flex-direction:column;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.touch-editor #editing #quickActions{
+  display:grid;width:100%;max-width:none;margin:0;padding:3px 7px 5px;gap:4px;border-bottom:0
+}
+.touch-editor .qa .qa-head{height:calc(var(--tap) - 7px);gap:6px;margin:0}
+.touch-editor .qa .qa-heading{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.touch-editor .qa .qa-auto{height:100%;flex-shrink:0}
+.touch-editor .qa button.qa-preset{height:var(--tap);font-size:14px}
+.touch-editor .qa button.qa-preset.qa-match{box-shadow:inset 0 0 0 1px var(--qa-key)}
+.touch-editor .qa button.qa-preset:hover:not(:disabled){background:var(--qa-fill);color:var(--qa-key)}
+.touch-editor:not(.touch-group) #quickActions .qa-pair{display:none}
+.touch-editor #editing .accept{gap:5px;margin-top:auto;padding:3px 7px 5px}
+.touch-editor #editing .accept button{min-height:var(--tap);padding:5px 2px}
+.touch-editor.touch-group:not(.touch-detail) #editing{
+  display:grid;grid-template-columns:1fr 1fr;align-content:start;padding:3px 7px 5px;gap:4px
+}
+.touch-editor.touch-group:not(.touch-detail) #editing #quickActions{display:contents}
+.touch-editor.touch-group #editing :is(.qa-row,.qa-head){grid-column:1/-1}
+.touch-editor.touch-group #editing .qa-auto{display:none}
+.touch-editor.touch-group:not(.touch-detail) #editing .accept{margin:0;padding:0;border:0}
+.touch-editor.touch-group #quickActions .qa-pair .qa-preset{font-size:13px}
+@container(max-width:410px){
+  .touch-editor.touch-group:not(.touch-detail) #editing #unverified{display:none}
+}
+.touch-editor #editing kbd,.touch-editor:not(.touch-detail) :is(#inspector,.inspect-tools){display:none}
+.touch-editor.touch-detail #editing #quickActions{display:none}
+.touch-editor.touch-detail .inspect-tools{padding:5px 8px}
+.touch-editor.touch-detail #inspector{padding:4px 8px;flex:1;min-height:60px;overflow:auto;overscroll-behavior:contain}
+.touch-editor.touch-detail #editing #inspector .row button{min-height:36px;font-size:13px;padding-inline:6px}
+.touch-editor.touch-detail #editing #inspector .row.fingers button{padding-inline:1px}
+.touch-editor #monitor,.touch-editor #diagnosis{overscroll-behavior:contain}
+.touch-editor #monitor #hands{height:clamp(100px,30cqw,172px)}
+.touch-editor #monitor #poses{padding:6px 9px;gap:4px}
+.touch-editor #monitor .bar,.touch-editor #diagnosis .bar{min-height:35px;padding:4px 8px}
+.touch-editor #diagnosis #reviewCounts{padding:5px 10px}
+.touch-editor footer{position:static;height:auto;min-height:0;padding:0 6px env(safe-area-inset-bottom,0px)}
+.touch-editor .overview{height:25px;flex:none}
+.touch-editor .transport{flex:1;min-height:0;height:auto;gap:4px;overflow:hidden}
+.touch-editor .transport .grow{flex:1;min-width:0}
+.touch-editor .transport button[data-i],.touch-editor #mute{width:38px;height:39px;padding:0}
+.touch-editor .transport #play{min-width:68px;height:38px}
+.touch-editor .transport #loop{width:auto}
+.touch-editor #clock{font-size:15px;margin-left:2px;letter-spacing:-.5px}
+.touch-editor #rate{margin:0;min-width:59px;height:36px;padding-inline:3px}
+.touch-editor #loopWindow,.touch-editor .transport kbd{display:none}
+.touch-editor #toast{bottom:var(--bottom);max-width:min(96vw,490px);width:max-content;padding:8px 12px;font-size:13px;overflow-wrap:anywhere}
+.touch-editor dialog,.touch-editor #library,.touch-editor #settings{width:min(96vw,640px);max-height:94dvh;overscroll-behavior:contain}
+.touch-editor dialog .bar{position:sticky;top:0;z-index:2;background:#fff;padding:5px 10px}
+.touch-editor dialog [data-close]{min-width:38px;height:38px;font-size:20px}
+.touch-editor dialog .pad,.touch-editor #library .pad{padding:10px}
+.touch-editor dialog .row{display:flex;flex-wrap:wrap;gap:6px}
+.touch-editor dialog .row :is(input,button,select){min-height:36px}
+.touch-editor dialog :is(input,textarea){font-size:16px}
+.touch-editor #settings .row{padding:6px 0}
+.touch-editor #settings .mobile-option:has(>strong:only-child){display:none}
+.touch-editor #settings .mobile-option strong{min-width:66px}
+.touch-editor #settings .mobile-option #volume{width:95px}
+.touch-editor #settings #hiSpeedBar{gap:5px;flex-wrap:wrap}
+.touch-editor #settings .mobile-option #hiSpeed{width:96px}
+.touch-editor #settings .mobile-option #export{display:block;width:auto}
+.touch-editor #settings .mobile-option #audioStatus{display:block;max-width:100%}
+.touch-editor #settings .mobile-option #overlayLabel{margin:0}
+.touch-editor #library #query{min-width:140px}
+.touch-editor .levels,.touch-editor #levelChips{flex-wrap:nowrap;overflow:auto}
+.touch-editor #levelChips{padding-block:3px;overscroll-behavior-x:contain}
+.touch-editor #levelChips button{flex:none;min-width:36px;height:34px}
+.touch-editor #results{height:clamp(130px,39dvh,375px)}
+.touch-editor #results .entry{height:38px;padding-inline:4px}
+.touch-editor #library #studioId{max-width:112px}
+.touch-editor #library #catalogBadge{font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.touch-editor #results .entry .track-title{font-size:13px}
+body.touch-editor.focus-stage{--top:0px}
+.touch-editor.focus-stage :is(header,main aside,#toggleNotes,#toggleWrist){display:none}
+.touch-editor.focus-stage main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0}
+.touch-editor.focus-stage main .left{grid-template-rows:minmax(0,1fr)}
+.touch-editor.focus-stage main .chart-layout .chart-stage{display:flex}
+.touch-editor.focus-stage .chart-layout .notes-panel{display:none}
+.touch-editor.focus-stage main{grid-row:3}
+.touch-editor.focus-stage:not(:has(>#sharedProgress:not([hidden]))) main{grid-row:2}
+.touch-editor.focus-stage #sharedProgress{grid-row:2}
+.touch-editor.focus-stage footer{grid-row:-2}
+@media (max-width:720px){
+  .touch-editor .shared-info{flex-direction:column;gap:1px;align-items:flex-start;line-height:1.25}
+  .touch-editor .shared-key{gap:5px;font-size:10.5px}
+  .touch-editor .shared-key span{gap:2px}
+  .touch-editor .shared-key span:before{width:7px;height:7px;border-radius:2px}
+  .touch-editor #sharedPrivacy{white-space:normal;width:7.3em;font-size:11px;line-height:1.3}
+  .touch-editor header .summary,.touch-editor #duration,.touch-editor .transport :is(#totals,#issue,#mute){display:none}
+  .touch-editor header .song-meta #level{display:none}
+  .touch-editor .transport{justify-content:space-evenly;gap:1px}
+  .touch-editor .transport .grow{display:none}
+  .touch-editor .chart-layout .notes-panel{width:100%}
+  .touch-editor .chart-layout:not(.hide-notes) .chart-stage{display:none}
+  .touch-editor .chart-layout.hide-notes .notes-panel{display:none}
+  .touch-editor #eventRows .event{grid-template-columns:60px 40px 22px minmax(0,1fr) 42px 12px;gap:5px;padding:0 10px}
+  .touch-editor #results .entry{grid-template-columns:33px minmax(0,1fr) 68px 77px;gap:4px}
+  .touch-editor #results .entry .track-artist,.touch-editor #results .origin{display:none}
+  .touch-editor #query{flex-basis:100%}
+}
+@media (max-width:520px){
+  .touch-editor .view-tools .seg button{padding-inline:5px}
+  .touch-editor .view-tools :is(#focusStage,#toggleNotes,#toggleWrist) svg{display:block}
+  .touch-editor .view-tools .seg svg,.touch-editor .tools #redo,.touch-editor .transport #loop{display:none}
+  .touch-editor .transport #play{min-width:58px}
+  .touch-editor .transport button[data-i]{width:35px}
+  .touch-editor #rate{width:62px}
+  .touch-editor #settings .mobile-option #volume{display:block}
+}
+@media(max-width:359px){
+  .touch-editor #sharedProgress{gap:4px;padding-inline:3px}
+  .touch-editor .shared-key{gap:3px;font-size:10px}
+  .touch-editor #leavePrompt .leave-actions{gap:4px}
+  .touch-editor #leavePrompt button{flex:1;font-size:12px;padding-inline:3px}
+  .touch-editor .view-tools .seg button{padding-inline:3px;font-size:11.5px}
+  .touch-editor .tools button{width:34px}
+  .touch-editor header{padding-inline:4px;gap:3px}
+  .touch-editor #choose{max-width:82px;padding:0 6px}
+  .touch-editor .transport :is(#plus,#minus){display:none}
+  .touch-editor .transport #clock{font-size:14px}
+  .touch-editor .panels button svg{display:none}
+  .touch-editor .touch-sections{grid-template-columns:34px minmax(0,1fr) 34px 48px 72px}
+}
+@media (min-width:670px) and (orientation:landscape){
+  .touch-editor:not(.focus-stage) main{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) clamp(292px,37vw,364px)}
+  .touch-editor .chart-layout .notes-panel{width:100%}
+  .touch-editor .chart-layout:not(.hide-notes) .chart-stage{display:none}
+  .touch-editor #eventRows .event{grid-template-columns:60px 40px 22px minmax(0,1fr) 42px 12px}
+}
+@media (max-height:600px){
+  body.touch-editor{--top:calc(41px + env(safe-area-inset-top,0px));--bottom:calc(56px + env(safe-area-inset-bottom,0px));--tap:34px}
+  .touch-editor footer .overview{height:17px}
+  .touch-editor .transport #play,.touch-editor .transport button[data-i]{height:34px}
+  .touch-editor .touch-sections{padding-block:2px}
+  .touch-editor #editing #quickActions{gap:3px}
+  .touch-editor .chart .view-tools{height:35px;min-height:35px;padding-block:1px}
+  .touch-editor .view-tools .seg button{min-height:29px}
+}
+@media (max-height:520px) and (min-width:540px) and (max-width:669px){
+  .touch-editor:not(.focus-stage) main{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) min(48vw,274px)}
+  .touch-editor header .summary,.touch-editor .panels button svg,.touch-editor .tools #redo{display:none}
+  .touch-editor .touch-sections{grid-template-columns:30px minmax(0,1fr) 30px 43px 64px;gap:2px;padding-inline:2px}
+  .touch-editor .touch-sections button:not(:first-child):not(:nth-child(3)){font-size:11px}
+  .touch-editor .qa .qa-row{grid-template-columns:16px repeat(5,minmax(0,1fr));gap:2px}
+  .touch-editor .qa button.qa-preset{font-size:12px}
+  .touch-editor .panels button[data-pane],.touch-editor .panels button.touch-detail-button{font-size:12px}
+  .touch-editor .qa .qa-heading{font-size:11px}
+  .touch-editor .chart .view-tools{gap:2px;padding-inline:2px;scrollbar-width:none}
+  .touch-editor .view-tools .seg button{font-size:11px;padding-inline:3px}
+  .touch-editor .view-tools #toggleNotes,.touch-editor .view-tools #toggleWrist,.touch-editor .view-tools #focusStage{
+    min-width:30px;width:30px;height:31px
+  }
+}
+@media(max-height:359px) and (orientation:landscape){
+  body.touch-editor{
+    --top:calc(36px + env(safe-area-inset-top,0px));
+    --bottom:calc(45px + env(safe-area-inset-bottom,0px));
+    --tap:30px
+  }
+  .touch-editor footer .overview{height:12px}
+  .touch-editor .transport #play,.touch-editor .transport button[data-i],.touch-editor #rate{height:31px;min-height:30px}
+  .touch-editor .tools button,.touch-editor #choose,.touch-editor #save{height:32px}
+  .touch-editor .chart .view-tools{height:32px;min-height:32px;padding-block:0}
+  .touch-editor .view-tools .seg button{min-height:28px}
+  .touch-editor .touch-sections{padding-block:1px}
+  .touch-editor .qa .qa-head{height:20px}
+  .touch-editor:not(.touch-detail) #editing .accept{padding-block:2px}
+}
