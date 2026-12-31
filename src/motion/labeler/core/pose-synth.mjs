@@ -107,7 +107,7 @@ function clusterAir(notes,h,contacts,earliest){
   }
   return clusters;
 }
-function planFlicks(h,notes,contacts,clusters,restrikes){
+function planFlicks(h,notes,contacts,clusters,restrikes,mines){
   const found=[],otherGround=new Set(),sustains=[];
   for(const n of notes){
     if(n.kind!=='flick'&&!airLike(n)&&sides(n.hand).includes(h))otherGround.add(n.ms);
@@ -152,13 +152,18 @@ function planFlicks(h,notes,contacts,clusters,restrikes){
       (strokes[j].n.kind==='flick')===(strokes[j-1].n.kind==='flick')&&
       (strokes[j].start-strokes[j-1].start)*dt<=flickChainMs)j++;
     const chain=strokes.slice(i,j),chained=chain.length>1;
-    const pivot=rubPivot(chain,h);
-    // A broad, repeated two-hand rub uses the labelled fingers as the
+    // A broad, repeated rub uses the labelled fingers as the
     // leading pads. Let the neighbouring fingers ride on the deck too,
     // only when the entire run leaves room for both spreads to reverse.
+    const first=chain[0],last=chain.at(-1),both=first.s.hand==='BOTH';
+    const clear=pad=>!airLike(pad)&&pad.kind!=='flick'&&pad.ms<=last.n.ms+125&&
+      (pad.endMs??pad.ms)>=first.n.ms-85&&pad.l<=first.n.r&&pad.r>=first.n.l;
     const fan=chained&&chain.every(({n,s,chord})=>n.kind==='flick'&&chord.length===1&&
-      s.hand==='BOTH'&&s.subPrimitive==='rub_protect'&&n.contactX==null&&n.r-n.l+1>=14&&!otherGround.has(n.ms)&&
-      s.fingers.some(f=>f[0]===h)&&!s.fingers.includes(h+'1'));
+      s.hand===first.s.hand&&s.subPrimitive==='rub_protect'&&n.contactX==null&&
+      n.l===first.n.l&&n.r===first.n.r&&n.r-n.l+1>=(both?14:7)&&!otherGround.has(n.ms)&&
+      s.fingers.some(f=>f[0]===h)&&!s.fingers.includes(h+'1'))&&
+      !notes.some(clear)&&!mines.some(clear);
+    const pivot=fan?null:rubPivot(chain,h);
     // Keep a common turning radius through the run. Shortening the time
     // between reversals increases acceleration with the inverse square.
     const period=fan?chain.reduce((min,c,i)=>i?Math.min(min,c.start-chain[i-1].start):min,7):0;
@@ -629,7 +634,7 @@ function sharedEntries(claims,headOnly,tips,active,air,clusters){
   }
   return entry;
 }
-function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,{earliest,lastContact,restrikes,headOnly}){
+function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,{earliest,lastContact,restrikes,headOnly},mines){
   const array=()=>new Float32Array(count);
   const x=array().fill(NaN),z=array().fill(floor),v=array().fill(.62);
   const tips=Array.from({length:5},()=>({x:array(),v:array(),note:new Array(count)}));
@@ -642,7 +647,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
   const contacts=new Map(),clusters=clusterAir(notes,h,contacts,earliest);
   for(const c of clusters)c.restrike=c.items.some(i=>i.start===c.begin&&restrikes.has(i.n.ms));
   const clustered=new Set(clusters.flatMap(c=>c.items.map(i=>i.n)));
-  const flickPlans=planFlicks(h,notes,contacts,clusters,restrikes);
+  const flickPlans=planFlicks(h,notes,contacts,clusters,restrikes,mines);
   // Simultaneous same-hand palms share one span, grouped or not.
   const chords=new Map();
   // An opposite-hand Tap stacked on a long head can use its half of
@@ -1911,14 +1916,14 @@ export function createPoseSynth(pc,activeNotes,solver,doc,mode='hybrid',{ignoreP
     for(const h of ['L','R'])curves[h]=wristCurve(original?[]:doc.wristAnchors[h]);
   }
   updateAnchors();
-  const slideTails=[],relays=new Map();
+  const slideTails=[],relays=new Map(),mines=pc.notes.filter(p=>p.kind==='mine');
   for(const n of doc.notes)if(n.slideRelays.length)relays.set(n,relayContacts(n,doc.notes));
   for(const h of ['L','R']){
     const other=h==='L'?'R':'L';
     // Don't duplicate a prefilled stroke still played by the raw opposite hand.
     const rawFlick=(n,k)=>!masks[other][k]&&!isEdited(n)&&
       solver.tracks?.[other]?.pads?.some(p=>k<p.length&&p[k]?.j?.n?.id===n.noteId);
-    tracks[h]=targets(h,count,doc.notes,activeNotes,masks[h],markRange,slideTails,relays,rawFlick,tails[h]);
+    tracks[h]=targets(h,count,doc.notes,activeNotes,masks[h],markRange,slideTails,relays,rawFlick,tails[h],mines);
     // Keep the solver's ground grips independent of the automatic stroke.
     // Blend from a simultaneous slide tail or FLICK after its contact. A
     // simple attached tap, however, launches with the holding hand.
