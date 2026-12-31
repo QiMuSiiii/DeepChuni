@@ -132,11 +132,12 @@ const motionLabels = (() => {
   check(['slide','hold','airhold','airslide'].includes(kind)&&end>start,'该音符不能分段');
   let previous=start;
   const segments=rows.map((r,i)=>{
-   fields(r,['startMs','endMs','hand','fingers','primitive','subPrimitive','row','handoffMode']);
+   fields(r,['startMs','endMs','hand','fingers','primitive','subPrimitive','row','handoffMode','ignoreMotion']);
    const labels=stroke(r);
    check(i||n.hand===labels.hand&&JSON.stringify(n.fingers)===JSON.stringify(labels.fingers),'接力首段与起手不一致');
    check(sameTime(r.startMs,previous)&&Number.isFinite(r.endMs)&&r.endMs>previous,'接力时间不连续');
    const segment={startMs:previous,endMs:r.endMs,...labels,handoffMode:pick(r.handoffMode,i?['overlap_relay','jump_relay','both_hold']:[null])};
+   if(Object.hasOwn(r,'ignoreMotion'))segment.ignoreMotion=flag(r.ignoreMotion);
    previous=r.endMs;
    return segment;
   });

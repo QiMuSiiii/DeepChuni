@@ -395,7 +395,7 @@ async function motionLabelHistory(ticket){
   return `<span><b>${esc(author)}</b><small>${esc(account)}</small></span>
     <span><b lang="ja">${esc(title)}</b><small>${esc(chart)} · ${esc(diff[Number(difficulty)]||'')} · 修订 ${esc(r.revision)}</small></span>`;
  }
- function measures(values){
+ function numberedRanges(values,unit){
   const nums=[...new Set(values.map(Number))].sort((a,b)=>a-b);
   const spans=[];
   for(let i=0;i<nums.length;i++){
@@ -403,14 +403,18 @@ async function motionLabelHistory(ticket){
    while(nums[i+1]===nums[i]+1)i++;
    spans.push(nums[i]===start?start:start+'–'+nums[i]);
   }
-  return spans.length?'第 '+spans.join('、')+' 小节':'无小节编号';
+  return spans.length?'第 '+spans.join('、')+' '+unit:'无'+unit+'编号';
  }
+ const measures=values=>numberedRanges(values,'小节');
  function label(action){
   if(!action)return '<span class="muted">无标记</span>';
   const hands={L:'左手',R:'右手',BOTH:'双手'};
   const gestures={join:'并指拍',palm:'大掌拍',beat:'单掌接拍',sweep:'连续扫',glide:'随条',brush:'折返滑',flick:'整腕 Flick',palm_flick:'大掌 Flick',
    rub_protect:'保护搓',rub_ex:'黄键搓',rub_sustain:'贴板搓',press:'独立指压',counter:'对切',fixed_brace:'定掌',air_wave:'挥击',air_hold:'滞空',cloth:'布配置',air_dip:'短落弹回'};
+  const segments=action.slideRelays??[];
+  const ignored=segments.flatMap((s,i)=>s.ignoreMotion===true?[i+1]:[]);
   const parts=[hands[action.hand]||action.hand,gestures[action.subPrimitive]||action.subPrimitive||action.primitive,action.fingers?.join(' '),
+   segments.length>1?'共 '+segments.length+' 段':'',ignored.length?'忽略'+numberedRanges(ignored,'段')+'动作':'',
    action.ignoreAirMotion?'AIR 借挥':'',
    action.ignoreHoldBody?'忽略 HOLD 动作':action.holdBodyPosture?'持条转掌':'',action.row&&action.row!=='auto'?({upper:'上排',lower:'下排',both:'双排'}[action.row]||action.row):'',
    action.slidePosition!=null?'条内位置 '+Math.round(action.slidePosition*10000)/100+'%':

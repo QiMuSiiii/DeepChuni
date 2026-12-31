@@ -1,4 +1,4 @@
-import {sides,sortFingers,verified} from './schema.mjs';
+import {airborne,segmentIgnored,sides,sortFingers,verified} from './schema.mjs';
 
 // Geometry is immutable, but undo replaces label objects. Keep event indices,
 // resolving chart note IDs separately (mines can leave gaps in those IDs).
@@ -34,6 +34,8 @@ export function syncFirst(n){
 // A confirmed prefill can keep its original source. An edited AIR can also
 // be unverified. Neither is available for passive repair on load or undo.
 const canAutoLinkAir=(n,accepted)=>!n.verified&&n.source!=='human_edited'&&n.source!=='human_confirmed'&&!accepted?.has(n.noteId);
+// TAP/AIR linking concerns the entry hand only, never a later relay.
+const borrowedAirHead=n=>airborne(n)&&segmentIgnored(n,n.slideRelays?.[0]);
 export function alignPrefilledAirHands(notes,links,record,acceptedPrefills){
   return normalizeAirHands(notes,links,record,n=>canAutoLinkAir(n,acceptedPrefills));
 }
@@ -43,7 +45,7 @@ export function alignPrefilledAirHands(notes,links,record,acceptedPrefills){
 export function normalizeAirHands(notes,links=airHandLinks(notes),record,eligible){
   let changed=0;
   for(const [i,group] of links){
-    if(i===group[0]||notes[i].ignoreAirMotion||(eligible&&!eligible(notes[i])))continue;
+    if(i===group[0]||borrowedAirHead(notes[i])||(eligible&&!eligible(notes[i])))continue;
     const hand=notes[group[0]].hand;
     if((hand==='L'||hand==='R')&&notes[i].hand!==hand){
       record?.(i);
@@ -162,7 +164,7 @@ export function noteTransaction(s,api){
         syncFirst(n);
         // A borrowed AIR keeps its stored hand for later restoration. It
         // neither drives the ground hand nor follows a linked hand change.
-        const group=n.ignoreAirMotion?null:links?.get(i);
+        const group=borrowedAirHead(n)?null:links?.get(i);
         if(group&&n.hand==='BOTH'&&(assignHand||old!==n.hand))bothTargets.add(n);
         // Only an explicit hand assignment may drive the parent from AIR.
         if(group&&(assignHand||old!==n.hand)&&['L','R'].includes(n.hand)){
@@ -174,7 +176,7 @@ export function noteTransaction(s,api){
         if(notes[group[0]].hand==='BOTH')continue;
         for(const i of group){
           const n=notes[i];
-          if(n.ignoreAirMotion||n.hand===hand)continue;
+          if(borrowedAirHead(n)||n.hand===hand)continue;
           record(i);setHand(n,hand);syncFirst(n);api.mark(n);
         }
       }

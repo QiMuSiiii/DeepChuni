@@ -1,4 +1,5 @@
-import {gestures,primitives,sides,sortFingers,airborne,sustained,fields,verified,groundLong,fingerCatch} from '../core/schema.mjs';
+import {gestures,primitives,sides,sortFingers,airborne,sustained,fields,verified,groundLong,fingerCatch,
+  mergeSegment,segmentAt,segmentIgnored,setSegmentIgnored,setAllSegmentsIgnored} from '../core/schema.mjs';
 import {airDefaults} from '../core/prefill.mjs';
 import {sameStack,overlappingLongIndices} from '../core/ground-stacks.mjs';
 import {tailMotion} from '../core/air-tails.mjs';
@@ -53,6 +54,32 @@ export function setTailMotion(api,notes,value){
     else a.tailMotion=value;
   },true,notes.map(n=>n.eventIndex));
 }
+const allIgnored=n=>segmentIgnored(n)||
+  (n.slideRelays.length>0&&n.slideRelays.every(p=>p.ignoreMotion));
+function changeMotion(api,notes,apply){
+  if(!notes.length)return;
+  api.pause?.();
+  const before=api.snapshot(notes.map(n=>n.eventIndex));
+  // A motion switch must not realign a linked AIR or its parent, even on undo.
+  before.reviewOnly=true;
+  for(const n of notes){apply(n);api.mark(n)}
+  api.commit(before);
+}
+function borrowControl(row,list,kind,run){
+  const air=kind==='AIR',hold=kind==='HOLD',verb=air?'借挥':'借按';
+  const count=list.filter(allIgnored).length,all=count===list.length;
+  const partial=list.some(n=>!allIgnored(n)&&n.slideRelays.some(p=>p.ignoreMotion));
+  const status=all?'已'+verb:partial?'部分忽略':count?'已'+verb+' '+count+'/'+list.length:verb;
+  const r=row();r.classList.add(air?'air-borrow':'hold-borrow');
+  const key=air?'ignoreAirMotion':hold?'ignoreHoldBody':'ignoreSlideMotion';
+  const b=button(r,'忽略 '+kind+' 动作',()=>run(key),all);
+  b.title=(all?'恢复':'忽略')+'所选 '+kind+' 的全部动作，保留原标注和判定';
+  b.setAttribute?.('aria-pressed',all?'true':count||partial?'mixed':'false');
+  const hint=node('small',r,status+' · 保留判定，复用其他'+(air?'挥击':'触点')+
+    (hold&&list.some(n=>allIgnored(n)&&n.holdBodyPosture)?'。恢复后转掌生效。':''));
+  hint.id=air?'airBorrowHint':hold?'borrowHint':'slideBorrowHint';
+  b.setAttribute?.('aria-describedby',hint.id);
+}
 export function command(s,api,key,shift=false){
   const list=[...s.selected].map(i=>s.doc.notes[i]);
   if(!list.length)return;
@@ -61,37 +88,14 @@ export function command(s,api,key,shift=false){
     if(ids.length)return api.edit(n=>chooseTechnique(n,key),true,ids);
     return;
   }
-  if(key==='ignoreAirMotion'){
-    const air=list.filter(airborne);
-    const restore=air.every(n=>n.ignoreAirMotion===true);
-    const changed=air.filter(n=>!!n.ignoreAirMotion===restore);
-    if(!changed.length)return;
-    // No hand, relay or parent changes. Bypass passive TAP/AIR alignment
-    // for the edit and its undo, including other notes in a mixed selection.
-    api.pause?.();
-    const before=api.snapshot(changed.map(n=>n.eventIndex));
-    before.reviewOnly=true;
-    for(const n of changed){
-      if(restore)delete n.ignoreAirMotion;
-      else n.ignoreAirMotion=true;
-      api.mark(n);
-    }
-    api.commit(before);
-    return;
-  }
-  if(key==='ignoreHoldBody'){
-    const holds=list.filter(n=>n.kind==='hold');
-    const remove=holds.every(n=>n.ignoreHoldBody===true);
-    const ids=holds.filter(n=>!!n.ignoreHoldBody===remove).map(n=>n.eventIndex);
-    if(!ids.length)return;
-    api.pause?.();
-    return api.edit(n=>{
-      if(remove)delete n.ignoreHoldBody;
-      else n.ignoreHoldBody=true;
-    },true,ids);
+  if(['ignoreAirMotion','ignoreHoldBody','ignoreSlideMotion'].includes(key)){
+    const targets=list.filter(n=>key==='ignoreAirMotion'?airborne(n):
+      key==='ignoreHoldBody'?n.kind==='hold':n.kind==='slide'&&sustained(n));
+    const ignore=!targets.every(allIgnored);
+    return changeMotion(api,targets.filter(n=>!ignore||!allIgnored(n)),n=>setAllSegmentsIgnored(n,ignore));
   }
   if(key==='t'||key==='wide_palm'){
-    const targets=list.filter(n=>groundLong(n)&&!n.ignoreHoldBody);
+    const targets=list.filter(n=>groundLong(n)&&!allIgnored(n));
     if(!targets.length)return;
     const wide=key==='wide_palm';
     const remove=targets.every(n=>wide?n.holdBodyPosture==='wide_palm':!!n.holdBodyPosture);
@@ -282,22 +286,54 @@ function relayLabel({note,hand,tail}){
   const type=tail?'粉尾':({tap:'拍',hold:'长',slide:'滑',flick:'拨'})[note.kind]??'AIR';
   return (note.kind==='flick'?'↔':'')+(hand==='BOTH'?'双':hand)+type;
 }
+function splitTools(row,s,n,api){
+  const actions=row('分段');
+  button(actions,'在此分段',()=>api.split(s.now,true)).title='按播放头切分，保留当前手法与手别 · Shift+H';
+  button(actions,'＋ 当前时刻切分换手 H',()=>api.split(s.now)).title='换手时吸附附近音符（±60 ms）';
+  if(!n)return;
+  const track=node('div',actions,null,'segment-track');
+  node('small',track,'拖动定位');
+  const slider=node('input',track),time=node('output',track);
+  slider.type='range';slider.min=n.ms;slider.max=n.endMs;slider.step='any';
+  slider.setAttribute?.('aria-label','长条分段位置');
+  slider.oninput=()=>api.seek(Number(slider.value));
+  let last;
+  const update=()=>{
+    const ms=Math.min(n.endMs,Math.max(n.ms,s.now??n.ms));
+    if(ms===last)return;
+    last=ms;
+    slider.value=ms;
+    time.textContent=(ms/1000).toFixed(3)+' s';
+    slider.setAttribute?.('aria-valuetext',time.textContent);
+  };
+  update();
+  return update;
+}
 // A relay can change fingers without changing hands. Identify the exact
 // interval, never a hand name or the nearest note at the same timestamp.
 function relayFingerPicker(el,s,n,api){
   const box=node('div',el,null,'relay-pick');
   const header=node('div',box,null,'relay-heading');
   node('strong',header,'分段改指');
-  node('small',header,'点选或横拖多指 · 仅本段');
+  node('small',header,'忽略动作仍保留判定');
   if(n.holdBodyPosture)node('small',box,'已启用指接转掌，持续用指请先关闭转掌。');
   const time=ms=>(ms/1000).toFixed(3);
   const cards=n.slideRelays.map((part,j)=>{
     const card=node('div',box,null,'relay-card');
     const seek=()=>api.seek(part.startMs+Math.min(80,(part.endMs-part.startMs)/2));
-    const jump=button(card,'第 '+(j+1)+' 段',seek,false,'relay-locate');
+    const bar=node('div',card,null,'segment-bar');
+    const jump=button(bar,'第 '+(j+1)+' 段',seek,false,'relay-locate');
     jump.title='定位到第 '+(j+1)+' 段 · '+part.fingers.join(' ');
     node('span',jump,time(part.startMs)+' – '+time(part.endMs)+' s');
     node('b',jump,part.fingers.join(' '),part.hand);
+    const ignored=segmentIgnored(n,part);
+    const toggle=button(bar,ignored?'恢复本段':'忽略本段',()=>{
+      if(s.selected.size!==1||!s.selected.has(n.eventIndex)||s.doc.notes[n.eventIndex]!==n||n.slideRelays[j]!==part)return;
+      changeMotion(api,[n],note=>setSegmentIgnored(note,j,!ignored));
+    },ignored,'segment-motion');
+    toggle.title='第 '+(j+1)+' 段 · '+(ignored?'恢复':'忽略')+'动作，保留判定与指法';
+    toggle.setAttribute?.('aria-label','第 '+(j+1)+' 段 · '+toggle.textContent);
+    toggle.setAttribute?.('aria-pressed',String(ignored));
     for(const h of sides(part.hand)){
       const line=node('div',card,null,'relay-digits');
       const own=part.fingers.filter(f=>f[0]===h),buttons=[];
@@ -327,7 +363,7 @@ function relayFingerPicker(el,s,n,api){
   });
   let previous=-1;
   const update=()=>{
-    const index=n.slideRelays.findIndex((p,i,a)=>p.startMs<=s.now&&(s.now<p.endMs||i===a.length-1&&s.now===p.endMs));
+    const index=n.slideRelays.indexOf(segmentAt(n,s.now));
     if(index===previous)return;
     cards[previous]?.card.classList.toggle('current',false);
     cards[previous]?.jump.removeAttribute?.('aria-current');
@@ -377,7 +413,6 @@ function relayEditor(row,n,notes,api){
       const parts=note.slideRelays;
       fn(parts[j],parts);
       note.hand=parts[0].hand;note.fingers=[...parts[0].fingers];delete note.primaryFinger;
-      if(parts.length===1)note.slideRelays=[];
     });
     select(r,{L:'L',R:'R',BOTH:'双'},seg.hand,h=>change(q=>setHand(q,h)),'接力手');
     input(r,'指号 L2 L3',seg.fingers.join(' '),v=>{
@@ -386,10 +421,7 @@ function relayEditor(row,n,notes,api){
       change(q=>{q.fingers=f;q.hand=new Set(f.map(x=>x[0])).size===2?'BOTH':f[0][0]});
     });
     if(j)select(r,{overlap_relay:'重叠',jump_relay:'跳换',both_hold:'双按'},seg.handoffMode,v=>change(q=>q.handoffMode=v),'交接方式');
-    button(r,'×',()=>change((q,parts)=>{
-      if(j)parts[j-1].endMs=q.endMs;else if(parts[1]){parts[1].startMs=q.startMs;parts[1].handoffMode=null}
-      if(parts.length>1)parts.splice(j,1);
-    })).title='删除此段';
+    if(a.length>1)button(r,'×',()=>api.edit(note=>mergeSegment(note,j))).title=j?'并入前段，沿用前段动作':'并入下一段，沿用下一段动作';
   });
 }
 // Staggered AIR HOLD fans finish together. Bound each group by the first
@@ -439,16 +471,7 @@ function airControls(row,s,api,list,run){
       }
     }
   }
-  if(air.length){
-    const count=air.filter(a=>a.ignoreAirMotion).length,all=count===air.length;
-    const r=row();r.classList.add('air-borrow');
-    const b=button(r,'忽略 AIR 动作',()=>run('ignoreAirMotion'),all);
-    b.title=(all?'恢复':'忽略')+'选中的 '+air.length+' 个 AIR 动作，保留原标注和判定';
-    b.setAttribute?.('aria-pressed',all?'true':count?'mixed':'false');
-    b.setAttribute?.('aria-describedby','airBorrowHint');
-    const status=all?'已借挥':count?'已借挥 '+count+'/'+air.length:'借挥';
-    node('small',r,status+' · 保留判定，复用其他挥击').id='airBorrowHint';
-  }
+  if(air.length)borrowControl(row,air,'AIR',run);
   return group;
 }
 
@@ -482,7 +505,7 @@ function layerPicker(el,s,api,list,airGroup){
     const main=button(line,label,()=>pick([i]),selected,'layer-main '+n.hand);
     main.title=label+' · '+n.fingers.join(' ')+' · '+(n.ms/1000).toFixed(3)+' – '+(n.endMs/1000).toFixed(3)+' s';
     main.setAttribute?.('aria-pressed',String(selected));
-    node('small',main,n.ignoreAirMotion?'借挥':'至 '+(n.endMs/1000).toFixed(2)+'s');
+    node('small',main,allIgnored(n)?(airborne(n)?'借挥':'借按'):'至 '+(n.endMs/1000).toFixed(2)+'s');
     const toggle=button(line,selected?'−':'+',()=>{
       const next=new Set(s.selected);
       if(next.has(i))next.delete(i);else next.add(i);
@@ -543,9 +566,15 @@ export function inspector(el,s,api){
     }
     const slides=list.filter(a=>a.kind==='slide');
     if(slides.length)slidePositionPicker(el,slides,api);
+    const longSlides=slides.filter(sustained);
+    if(longSlides.length)borrowControl(row,longSlides,'SLIDE',run);
+    const holds=list.filter(a=>a.kind==='hold');
+    if(holds.length)borrowControl(row,holds,'HOLD',run);
+    if(list.some(sustained))render.updateSegment=splitTools(row,s,list.length===1?n:null,api);
     const relay=list.length===1&&n.slideRelays.length>0;
     if(relay){
-      render.updateSegment=relayFingerPicker(el,s,n,api);
+      const position=render.updateSegment,current=relayFingerPicker(el,s,n,api);
+      render.updateSegment=()=>{position?.();current()};
       node('small',el,'下方手别和动作应用于整条，指号和数字键只改首段。','relay-scope');
     }
     const same=k=>list.every(a=>JSON.stringify(a[k])===JSON.stringify(n[k]));
@@ -554,7 +583,7 @@ export function inspector(el,s,api){
     for(const [h,k,t] of [['L','q','L 左手 Q'],['R','w','R 右手 W'],['BOTH','b','双手 B']])
       button(r,t,()=>run(k),same('hand')&&n.hand===h,h);
     button(r,'互换 X',()=>run('x'));
-    const tails=list.filter(a=>a.kind==='airhold'&&!a.ignoreAirMotion);
+    const tails=list.filter(a=>a.kind==='airhold'&&!segmentIgnored(a,a.slideRelays.at(-1)));
     if(tails.length){
       r=row('粉尾');
       for(const [v,t] of Object.entries({auto:'自动',lower:'下落 ↓',hold:'保持'}))
@@ -569,20 +598,7 @@ export function inspector(el,s,api){
     const pads=list.filter(palmFlickTarget);
     if(pads.length)button(r,gestures.SWEEP_BLADE.palm_flick,()=>run('palm_flick'),pads.every(a=>a.subPrimitive==='palm_flick'))
       .title='同手多押一起张掌横拨，保留手别和 AIR 标注';
-    const holds=list.filter(a=>a.kind==='hold');
-    if(holds.length){
-      const count=holds.filter(a=>a.ignoreHoldBody).length,all=count===holds.length;
-      const status=all?'已借按':count?'已借按 '+count+'/'+holds.length:'借按';
-      r=row();r.classList.add('hold-borrow');
-      const b=button(r,'忽略 HOLD 动作',()=>run('ignoreHoldBody'),all);
-      b.title=(all?'恢复':'忽略')+'选中的 '+holds.length+' 个 HOLD 动作，保留原手法和判定';
-      b.setAttribute?.('aria-pressed',all?'true':count?'mixed':'false');
-      b.setAttribute?.('aria-describedby','borrowHint');
-      const hint=node('small',r,status+' · 保留判定，复用其他触点'+
-        (holds.some(a=>a.ignoreHoldBody&&a.holdBodyPosture)?'。恢复后转掌生效。':''));
-      hint.id='borrowHint';
-    }
-    const activeHolds=list.filter(a=>groundLong(a)&&!a.ignoreHoldBody);
+    const activeHolds=list.filter(a=>groundLong(a)&&!allIgnored(a));
     if(activeHolds.length){
       r=row('长条');
       button(r,'指接转掌 T',()=>run('t'),activeHolds.every(a=>!!a.holdBodyPosture)).title='保留指压或并指接头，按住后按跨度自动铺掌';
@@ -627,11 +643,7 @@ export function inspector(el,s,api){
       button(r,t,()=>api.edit(a=>a.crossIntent=k),same('crossIntent')&&n.crossIntent===k);
     r=row('动作组');button(r,'合并为一笔 G',()=>run('g'));button(r,'解绑 ⇧G',()=>run('g',true));
     node('small',r,same('gestureGroupId')?n.gestureGroupId?.slice(0,10)??'未分组':'混合');
-    if(list.some(sustained)){
-      r=row('接力');button(r,'＋ 当前时刻切分换手 H',()=>api.split(s.now));
-      node('small',r,'自动吸附 ±60 ms · Shift 自由拖动');
-      if(list.length===1)relayEditor(row,n,s.doc.notes,api);
-    }
+    if(list.length===1&&sustained(n))relayEditor(row,n,s.doc.notes,api);
     if(list.some(a=>a.airAction)){
       const a=list.find(a=>a.airAction).airAction;
       const change=(k,v)=>api.edit(n=>{

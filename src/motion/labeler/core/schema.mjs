@@ -25,22 +25,83 @@ export const fields = ['hand','primitive','subPrimitive','fingers','row','contac
 export const labelKeys = ['noteId','kind','isEx','tick','ms','endTick','endMs','l','r','airDir','parentId','measureIndex'];
 export const segment = n=>({startMs:n.ms,endMs:n.endMs,hand:n.hand,fingers:[...n.fingers],row:n.row,
   primitive:n.primitive,subPrimitive:n.subPrimitive,handoffMode:null});
-export function splitRelay(n,ms) {
-  if(!sustained(n)||ms<=n.ms||ms>=n.endMs)return false;
+// A cut owns its incoming sample. The final segment also owns the tail.
+export const segmentAt = (n,ms)=>n.slideRelays?.find((s,i,a)=>
+  s.startMs<=ms && (ms<s.endMs || (i===a.length-1 && ms===s.endMs)));
+export const segmentIgnored = (n,part)=>
+  n.ignoreHoldBody===true || n.ignoreAirMotion===true || part?.ignoreMotion===true;
+function cut(n,ms,relay){
+  if(!sustained(n)||!Number.isFinite(ms)||ms<=n.ms||ms>=n.endMs)return false;
   const a=n.slideRelays;
   if(!a.length)a.push(segment(n));
   const i=a.findIndex(s=>s.startMs<ms && ms<s.endMs);
   if(i<0)return false;
-  const s=a[i],hand=s.hand==='L'?'R':'L';
-  a.splice(i+1,0,{...s,startMs:ms,hand,fingers:sortFingers(s.fingers.map(f=>hand+f[1])),handoffMode:'overlap_relay'});
+  const s=a[i],next={...s,startMs:ms,fingers:[...s.fingers],handoffMode:'overlap_relay'};
+  if(relay){
+    next.hand=s.hand==='L'?'R':'L';
+    next.fingers=sortFingers(s.fingers.map(f=>next.hand+f[1]));
+    delete next.primaryFinger;
+  }
+  a.splice(i+1,0,next);
   s.endMs=ms;
+  return true;
+}
+export const splitRelay = (n,ms)=>cut(n,ms,true);
+export const splitSegment = (n,ms)=>cut(n,ms,false);
+export function mergeSegment(n,index){
+  const a=n.slideRelays;
+  if(!sustained(n)||!Number.isInteger(index)||!a[index]||a.length===1)return false;
+  if(index)a[index-1].endMs=a[index].endMs;
+  else{
+    const next=a[1];
+    next.startMs=n.ms;
+    next.handoffMode=null;
+    for(const k of ['hand','primitive','subPrimitive','row'])n[k]=next[k];
+    n.fingers=[...next.fingers];
+    delete n.primaryFinger;
+    if(!fingerCatch(n))delete n.holdBodyPosture;
+  }
+  // Keep the last segment. Its ignore flag has no whole-note SLIDE equivalent.
+  a.splice(index,1);
+  return true;
+}
+export function setSegmentIgnored(n,index,ignored){
+  if(!sustained(n)||typeof ignored!=='boolean'||!Number.isInteger(index))return false;
+  const a=n.slideRelays;
+  if(!a[index]&&(a.length||index!==0))return false;
+  if(segmentIgnored(n,a[index])===ignored)return false;
+  if(!a.length)a.push(segment(n));
+  // Only expand a legacy whole-note override when making an exception.
+  if(n.ignoreHoldBody||n.ignoreAirMotion){
+    for(const part of a)part.ignoreMotion=true;
+    delete n.ignoreHoldBody;
+    delete n.ignoreAirMotion;
+  }
+  if(ignored)a[index].ignoreMotion=true;
+  else delete a[index].ignoreMotion;
+  return true;
+}
+export function setAllSegmentsIgnored(n,ignored){
+  if(typeof ignored!=='boolean')return false;
+  const a=n.slideRelays;
+  const field=n.kind==='hold'?'ignoreHoldBody':airborne(n)?'ignoreAirMotion':null;
+  if(!field&&!(n.kind==='slide'&&sustained(n)))return false;
+  if((a.length?a:[null]).every(part=>segmentIgnored(n,part)===ignored))return false;
+  if(field&&ignored)n[field]=true;
+  else if(field)delete n[field];
+  if(!field&&!a.length)a.push(segment(n));
+  for(const part of a){
+    if(!field&&ignored)part.ignoreMotion=true;
+    else delete part.ignoreMotion;
+  }
   return true;
 }
 export function validRelays(n) {
   const a=n.slideRelays;
-  return Array.isArray(a) && (!a.length || (sustained(n) && a[0].hand===n.hand &&
-    JSON.stringify(a[0].fingers)===JSON.stringify(n.fingers) && a.at(-1).endMs===n.endMs &&
-    a.every((s,i)=>s.slidePosition==null && !Object.hasOwn(s,'ignoreHoldBody') && !Object.hasOwn(s,'ignoreAirMotion') &&
+  return Array.isArray(a) && (!a.length || (sustained(n) && a[0]?.hand===n.hand &&
+    JSON.stringify(a[0].fingers)===JSON.stringify(n.fingers) && a.at(-1)?.endMs===n.endMs &&
+    a.every((s,i)=>s!=null && s.slidePosition==null && !Object.hasOwn(s,'ignoreHoldBody') && !Object.hasOwn(s,'ignoreAirMotion') &&
+      (!Object.hasOwn(s,'ignoreMotion')||typeof s.ignoreMotion==='boolean') &&
       Number.isFinite(s.endMs) && s.endMs>s.startMs && s.startMs===(i?a[i-1].endMs:n.ms)
       && (i?['overlap_relay','jump_relay','both_hold'].includes(s.handoffMode):s.handoffMode===null))));
 }
@@ -109,6 +170,7 @@ export function validateLabelDocument(doc,expected){
       (!ref||labelKeys.every(k=>ref[k]===n[k])),'音符几何或索引不匹配 #'+i);
     checkGesture(n,i);checkGesture(n.solverBaseline,i);
     for(const label of [n,n.solverBaseline]){
+      check(!Object.hasOwn(label,'ignoreMotion'),'ignoreMotion 只能设置在接力段内 #'+i);
       // Whole-note playback overrides leave the authored motion and relays
       // intact. A TAP with an AIR gesture is still a ground note.
       check(!Object.hasOwn(label,'ignoreHoldBody')||(n.kind==='hold'&&label.ignoreHoldBody===true),

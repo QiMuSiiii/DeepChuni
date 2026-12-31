@@ -78,7 +78,7 @@ export function publishedReference(doc,parts,own,parsed){
       const n=takeFields(p,['noteId','kind',...labels]);
       n.comment='';
       n.slideRelays=n.slideRelays.map(r=>takeFields(r,
-        ['startMs','endMs','hand','primitive','subPrimitive','fingers','row','handoffMode']));
+        ['startMs','endMs','hand','primitive','subPrimitive','fingers','row','handoffMode','ignoreMotion']));
       if(n.airAction)n.airAction=takeFields(n.airAction,['motion','dir','peakCm','targetX','tailMotion']);
       row.notes.push(n);
       originals.set(n.noteId,{source:n.source,verified:n.verified,ambiguous:n.ambiguous});

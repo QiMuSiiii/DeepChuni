@@ -1,5 +1,5 @@
 import {dt,HZ,IR,ease} from '../../air-physics/air-sensor-refined.mjs';
-import {sides} from './schema.mjs';
+import {sides,segmentAt,segmentIgnored} from './schema.mjs';
 import {isAirAction} from './arcade-spec.mjs';
 
 // One physical gesture per hand and timestamp, even for a fan of ribbons.
@@ -10,6 +10,7 @@ export function airStrikePlan(pc,notes){
   const labels=new Map(notes.map(n=>[n.noteId,n]));
   const plan={L:new Set(),R:new Set(),owners:new Set(),grips:{L:new Set(),R:new Set()}};
   for(const n of notes)if(['flick','slide','hold'].includes(n.kind)){
+    if(segmentIgnored(n,n.slideRelays?.at(-1)))continue;
     for(const h of sides(n.slideRelays?.at(-1)?.hand??n.hand))
       plan.grips[h].add(Math.round((n.endMs??n.ms)/dt));
   }
@@ -19,7 +20,8 @@ export function airStrikePlan(pc,notes){
     const n=labels.get(j.kind==='airaction'?p.parentId:j.noteId);
     if(!n||!['airhold','airslide'].includes(n.kind)||n.subPrimitive==='air_dip'||
       ['dip','air_dip'].includes(n.airAction?.motion))continue;
-    const seg=n.slideRelays?.find(r=>j.ms>=r.startMs-.01&&j.ms<=r.endMs+.01);
+    const seg=segmentAt(n,j.ms);
+    if(segmentIgnored(n,seg))continue;
     for(const h of sides(seg?.hand??n.hand))plan[h].add(Math.round(j.ms/dt));
     plan.owners.add(n);
   }

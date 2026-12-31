@@ -15,8 +15,8 @@ export function relayCandidates(n,notes){
   }
   for(const o of notes){
     if(o===n||o.kind==='mine')continue;
-    add(o,o.ms,o.hand);
-    if(o.kind==='airhold')add(o,o.endMs,o.slideRelays?.at(-1)?.hand??o.hand,true);
+    if(!o.slideRelays?.[0]?.ignoreMotion)add(o,o.ms,o.hand);
+    if(o.kind==='airhold'&&!o.slideRelays?.at(-1)?.ignoreMotion)add(o,o.endMs,o.slideRelays?.at(-1)?.hand??o.hand,true);
   }
   return list.sort((a,b)=>a.ms-b.ms||a.rank-b.rank);
 }
@@ -83,7 +83,7 @@ export function relayContacts(n,notes){
   const list=relayCandidates(n,notes);
   return n.slideRelays.map((s,j,a)=>{
     const prev=a[j-1];
-    if(!prev||s.hand===prev.hand||s.hand==='BOTH'||prev.hand==='BOTH')return null;
+    if(!prev||s.ignoreMotion||prev.ignoreMotion||s.hand===prev.hand||s.hand==='BOTH'||prev.hand==='BOTH')return null;
     const nearby=list.filter(c=>Math.abs(c.ms-s.startMs)<=radius&&
       c.ms>(prev.startMs+s.startMs)/2&&c.ms<(s.startMs+s.endMs)/2);
     const landing=nearestRelay(nearby.filter(c=>sides(c.hand).includes(s.hand)&&canLand(c)),s.startMs);
