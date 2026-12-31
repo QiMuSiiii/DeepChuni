@@ -268,7 +268,7 @@ export function copyPreset(n){
   if(!n)return null;
   const {hand,primitive,subPrimitive,fingers,row,contactX,crossIntent,airAction,primaryFinger}=n;
   return structuredClone({hand,primitive,subPrimitive,fingers,row,contactX,crossIntent,airAction,primaryFinger,
-    holdBodyPosture:n.holdBodyPosture??null});
+    holdBodyPosture:n.holdBodyPosture??null,slidePosition:n.slidePosition??null});
 }
 export function presetStroke(s,api,preset){
   const touched=new Set(),tx=noteTransaction(s,api);
@@ -280,6 +280,7 @@ export function presetStroke(s,api,preset){
         Object.assign(n,structuredClone(preset));
         if(n.kind!=='airhold'&&n.airAction)delete n.airAction.tailMotion;
         if(!groundLong(n)||!preset.holdBodyPosture)delete n.holdBodyPosture;
+        if(n.kind!=='slide'||preset.slidePosition==null)delete n.slidePosition;
         if(!n.primaryFinger)delete n.primaryFinger;
       },true,[i],{assignHand:true});
       return true;

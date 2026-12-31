@@ -193,6 +193,25 @@ aside section{box-shadow:none;border:0;border-radius:0}
 .touch-editor #inspector :is(.relay-digits button,button.relay-locate){min-height:36px}
 #inspector .relay-scope{display:block;margin:7px 0}
 #inspector .relay-locate:focus-visible{outline-offset:0}
+#inspector .slide-position{
+  margin:7px 0;padding:7px 8px 8px;
+  background:#f3f8fd;border:1px solid #d4e4f3;border-radius:9px
+}
+#inspector .slide-position-heading,#inspector .slide-position-track{display:flex;gap:6px;align-items:center}
+#inspector .slide-position-heading strong{font-size:13px}
+#inspector .slide-position-heading small,#inspector .slide-position-track span{font-size:11.5px;color:#506881}
+#inspector .slide-position-heading output{
+  margin-left:auto;color:#075e68;font-weight:650;font-size:12px;font-variant-numeric:tabular-nums
+}
+#inspector .slide-position-track span{flex:none}
+#inspector .slide-position-track input{
+  accent-color:#08818c;min-width:0;flex:1;height:30px;margin:0;cursor:pointer;
+  padding:0;border:0;background:transparent;touch-action:pan-y
+}
+#inspector .slide-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#inspector .slide-presets button{font-size:12px;min-height:29px;padding:3px}
+#inspector .slide-presets button.active{color:#005a60;background:#d9f4f2;border-color:#74c9c5}
+.touch-editor #inspector .slide-position-track input,.touch-editor #inspector .slide-presets button{min-height:38px}
 #editing .accept{padding:10px 12px;border-top:1px solid var(--line)}
 .accept button{flex:1;white-space:nowrap;font-size:13px;padding:8px 5px}
 .accept .primary{flex:1.16}

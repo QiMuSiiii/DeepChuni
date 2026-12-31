@@ -33,7 +33,7 @@ export function restoreDraft(doc,parts,parsed){
     for(const patch of m.notes){
       const n=byId.get(patch.noteId);
       if(!n||n.measureIndex+1!==m.measure||n.kind!==patch.kind)throw Error('云端标记与当前谱面不一致');
-      for(const key of ['primaryFinger','holdBodyPosture'])delete n[key];
+      for(const key of ['primaryFinger','holdBodyPosture','slidePosition'])delete n[key];
       Object.assign(n,structuredClone(takeFields(patch,labels)));
       if(n.slideRelays.length){
         n.slideRelays[0].startMs=n.ms;

@@ -412,6 +412,8 @@ async function motionLabelHistory(ticket){
    rub_protect:'保护搓',rub_ex:'黄键搓',rub_sustain:'贴板搓',press:'独立指压',counter:'对切',fixed_brace:'定掌',air_wave:'挥击',air_hold:'滞空',cloth:'布配置',air_dip:'短落弹回'};
   const parts=[hands[action.hand]||action.hand,gestures[action.subPrimitive]||action.subPrimitive||action.primitive,action.fingers?.join(' '),
    action.holdBodyPosture?'持条转掌':'',action.row&&action.row!=='auto'?({upper:'上排',lower:'下排',both:'双排'}[action.row]||action.row):'',
+   action.slidePosition!=null?'条内位置 '+Math.round(action.slidePosition*10000)/100+'%':
+    action.contactX!=null?'横向 X '+action.contactX:action.kind==='slide'?'条内位置自动':'',
    action.x!=null?'X '+action.x:'',action.zCm!=null?'高 '+action.zCm+' cm':'',action.deckV!=null?'纵向 '+action.deckV:'',
    action.ambiguous?'模糊':action.verified?'已核验':action.verified===false?'未核验':''];
   return esc(parts.filter(Boolean).join(' · ')||'已记录')+(action.comment?'<small>'+esc(action.comment)+'</small>':'');

@@ -91,7 +91,7 @@ const motionLabels = (() => {
  }
  function note(n,measure,chart){
   fields(n,['noteId','ms','endMs','kind','hand','primitive','subPrimitive','fingers','verified','ambiguous','row','contactX','crossIntent',
-    'gestureGroupId','slideRelays','airAction','holdBodyPosture','primaryFinger','comment','source']);
+    'gestureGroupId','slideRelays','airAction','holdBodyPosture','slidePosition','primaryFinger','comment','source']);
   const ref=chart.notes.get(n.noteId);
   check(ref&&ref[1]===measure,'音符不在此小节');
   const [noteId,,ms,kind,endMs]=ref;
@@ -109,6 +109,11 @@ const motionLabels = (() => {
    slideRelays:relays(n.slideRelays??[],label,kind,ms,endMs),airAction:air(n.airAction,kind),
    comment:comment(n.comment)
   };
+  // Keep automatic positions sparse so old notes and explicit resets compare equally.
+  if(n.slidePosition!=null){
+   check(kind==='slide'&&result.contactX===null,'仅滑条支持条内位置，不能同时指定横向 X');
+   result.slidePosition=number(n.slidePosition,0,1);
+  }
   if(n.holdBodyPosture!=null){
    check(['hold','slide'].includes(kind)&&endMs>ms&&(label.primitive==='INDEP_PRESS'||label.subPrimitive==='join'),'指接转掌标记无效');
    result.holdBodyPosture=pick(n.holdBodyPosture,['palm','wide_palm']);
