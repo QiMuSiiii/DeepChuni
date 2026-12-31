@@ -1,0 +1,85 @@
+.qa {
+  --qa-left: var(--quick-left, #006d82);
+  --qa-left-bg: var(--quick-left-bg, #dff5fa);
+  --qa-right: var(--quick-right, #ae3e40);
+  --qa-right-bg: var(--quick-right-bg, #ffebe6);
+  --qa-line: var(--quick-line, #d9e2eb);
+  --qa-text: var(--quick-text, #20384c);
+  --qa-bg: var(--quick-bg, #fff);
+  background: var(--qa-bg);
+  color: var(--qa-text);
+  padding: 10px 11px 11px;
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 6px;
+  border-bottom: 1px solid var(--qa-line);
+}
+.qa .qa-head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 1px;
+}
+.qa .qa-heading {font-size: 14px; line-height: 22px; font-weight: 650}
+.qa .qa-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 0;
+  border: 0;
+  color: var(--qa-text);
+  background: transparent;
+  font-size: 12px;
+  line-height: 18px;
+}
+.qa .qa-auto::after {
+  content: '';
+  width: 25px;
+  height: 15px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 7.5px 50%,white 5px,transparent 5.8px) #99aabc;
+}
+.qa .qa-auto[aria-checked=true]::after {
+  background: radial-gradient(circle at 17.5px 50%,white 5px,transparent 5.8px) var(--qa-left);
+}
+.qa .qa-row, .qa .qa-pair {
+  display: grid;
+  grid-template-columns: 22px repeat(5,minmax(0,1fr));
+  align-items: center;
+  gap: 4px;
+}
+.qa .qa-pair {grid-template-columns: repeat(2,minmax(0,1fr))}
+.qa [data-hand=L] {--qa-key: var(--qa-left); --qa-fill: var(--qa-left-bg)}
+.qa [data-hand=R] {--qa-key: var(--qa-right); --qa-fill: var(--qa-right-bg)}
+.qa .qa-hand {
+  color: var(--qa-key);
+  font-size: 13px;
+  text-align: center;
+  font-weight: 700;
+}
+.qa button.qa-preset {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-size: 13px;
+  font-weight: 550;
+  height: 28px;
+  padding: 0 2px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--qa-fill);
+  color: var(--qa-key);
+}
+.qa .qa-pair .qa-preset {background: var(--qa-bg); border-color: var(--qa-line)}
+.qa button.qa-preset.qa-match {border-color: var(--qa-key); font-weight: 700}
+.qa button.qa-preset:hover:not(:disabled) {border-color: var(--qa-key); background: var(--qa-key); color: white}
+.qa button.qa-preset:disabled {opacity: .57; cursor: not-allowed}
+.qa button:focus-visible {outline: 2px solid var(--qa-text); outline-offset: 1px}
+@media(max-height: 800px) {
+  .qa {padding: 6px 9px; gap: 4px}
+  .qa button.qa-preset {height: 25px}
+}

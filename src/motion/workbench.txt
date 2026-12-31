@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DeepChuni Labeler · 全谱手法标注</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/motion/labeler/labeler.css">
+<link rel="stylesheet" href="/motion/labeler/ui/quick-actions.css">
+<link rel="stylesheet" href="/motion/labeler/workbench.css">
+<link rel="stylesheet" href="/motion/labeler/ui/mobile.css">
+<script type="module" src="/motion/labeler/app.mjs"></script>
+</head>
+<body>
+<header>
+  <strong class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#14385b" d="M7 1h18q6 0 6 6v18q0 6-6 6H7q-6 0-6-6V7q0-6 6-6"/><path fill="#52e4d1" d="M5 21 11 8h4L9 21zm6 3 7-16h4l-7 16z"/><path fill="white" d="M17 24 22 13h5l-5 11z"/></svg>DeepChuni</strong>
+  <button id="choose" title="曲库与标注工程">曲库 ▾</button>
+  <div class="song-meta"><strong id="song">正在读取谱面…</strong><span id="level"></span><span id="origin"></span></div>
+  <div class="summary"><span id="count">已核验 —</span><progress id="done" max="1" value="0"></progress></div>
+  <div class="tools">
+    <button id="undo" data-i="undo" aria-label="撤销" title="撤销 Ctrl+Z"></button>
+    <button id="redo" data-i="redo" aria-label="重做" title="重做 Ctrl+Y"></button>
+    <button id="help" data-i="keyboard" title="快捷键 ?" aria-label="快捷键"></button>
+    <button id="settingsButton" data-i="tune" title="预填、预览与音频设置" aria-label="设置"></button>
+  </div>
+  <select id="export" aria-label="导出"><option value="">导出</option><option value="json">工程 JSON</option><option value="all">完整 JSONL</option><option value="verified">仅核验 JSONL</option><option value="dataset">合并全部已存工程</option></select>
+  <button id="save" class="primary" title="保存工程 Ctrl+S">保存</button>
+</header>
+<div id="sharedProgress" role="region" aria-label="全站小节进度" hidden>
+  <div class="shared-info">
+    <strong id="sharedTotal">已标 —</strong>
+    <span class="shared-key"><span data-state="mine">我已标</span><span data-state="shared">他人已标</span><span data-state="none">未标</span></span>
+  </div>
+  <div id="sectionStrip" role="group" aria-label="按小节定位并全选"></div>
+  <small id="sharedPrivacy">保存后管理员可<wbr>查看手法与备注</small>
+</div>
+<main>
+  <div class="left">
+    <section class="chart">
+      <div class="bar view-tools">
+        <div class="seg" role="group" aria-label="谱面视图">
+          <button id="stage3d" data-i="stage" aria-pressed="false">3D 动画</button>
+          <button id="single" data-i="single" aria-pressed="false">单列精修</button>
+          <button id="multi" data-i="multi" aria-pressed="true">多列座学</button>
+        </div>
+        <div id="hiSpeedBar" hidden>
+          <small>流速</small>
+          <button id="speed6">6</button><button id="speed8">8</button><button id="speed10">10</button>
+          <input id="hiSpeed" type="range" min="4" max="14" step="0.25" value="8" aria-label="HiSpeed">
+          <output id="hiSpeedVal" for="hiSpeed">8.0</output>
+          <label id="stageMarksLabel"><input type="checkbox" id="stageMarks" checked>动作标签</label>
+        </div>
+        <select id="measuresPerCol" aria-label="每列小节数">
+          <option value="2">2 小节 / 列</option><option value="4" selected>4 小节 / 列</option>
+          <option value="6">6 小节 / 列</option><option value="8">8 小节 / 列</option>
+        </select>
+        <label id="overlayLabel"><input type="checkbox" id="overlay">叠加腕轨</label>
+        <span class="grow"></span>
+        <button id="toggleNotes" data-i="list" aria-pressed="true" title="显示或收起逐音列表">音符</button>
+        <button id="toggleWrist" data-i="wave" aria-expanded="false" aria-controls="wrist" title="显示或收起腕轨">腕轨</button>
+        <button id="focusStage" data-i="expand" title="放大谱面，按 Esc 返回" aria-label="放大谱面" aria-pressed="false"></button>
+      </div>
+      <div class="chart-layout">
+        <div class="notes-panel">
+          <div class="notes-head"><strong>逐音动作</strong><button id="onlyPending" title="仅查看待核验音符" aria-pressed="false">仅待核验</button></div>
+          <div id="eventRows" role="group" aria-label="音符时间与手法" tabindex="0"><div></div></div>
+          <div class="notes-foot"><span id="measure"></span><button id="review" disabled>核验本小节</button></div>
+        </div>
+      <div class="chart-stage">
+        <canvas id="chart" aria-label="16 轨谱面"></canvas>
+        <div id="lxnsWrap" class="lxns-stage-wrap stage-wrap" hidden>
+          <div id="lxnsCabinet" class="cabinet">
+            <div class="official-screen-wrap">
+              <canvas id="official-screen" width="1920" height="1080" aria-label="落雪查分器 3D 谱面动画"></canvas>
+              <canvas id="lxnsOverlay" aria-label="3D 直标交互叠加层"></canvas>
+            </div>
+            <canvas id="official-deck" width="1920" height="480" aria-label="32 格触控手元与双手"></canvas>
+          </div>
+          <div id="lxnsStatus" class="lxns-status" role="status" hidden></div>
+        </div>
+        <div id="chartScroll" role="scrollbar" aria-controls="chart" aria-orientation="horizontal" aria-label="横向浏览谱面" tabindex="0" hidden><span></span></div>
+        <div id="zoomBar" role="group" aria-label="多列缩放">
+          <button id="zoomOut" aria-label="缩小">−</button><output id="zoomPct"></output><button id="zoomIn" aria-label="放大">+</button>
+          <button id="fit" class="active">适应</button><button id="actual">1:1</button><button id="detail">2.5×</button>
+        </div>
+      </div>
+      </div>
+    </section>
+    <div id="hSplitter" role="separator" aria-orientation="horizontal" aria-label="调整腕轨高度"></div>
+    <section class="wrist">
+      <div class="bar"><strong>腕轨与掌高</strong><span id="anchorCount"></span>
+        <div class="wrist-tools"><select id="side" aria-label="编辑手"><option value="L">L 左手</option><option value="R">R 右手</option><option value="BOTH">双手</option></select>
+        <select id="window" aria-label="时间窗"><option value="500">0.5 s</option><option value="1000">1 s</option><option value="2000" selected>2 s</option><option value="4000">4 s</option></select>
+        <button id="anchor">＋ 锚点 K</button><button id="sample">采样本窗</button><button id="clear">清空本窗</button><span class="grow"></span><small>┄ 求解器　━ 生效</small></div>
+      </div>
+      <canvas id="wrist" aria-label="手腕轨迹与掌高"></canvas>
+    </section>
+  </div>
+  <div id="splitter" role="separator" aria-orientation="vertical" aria-label="调整栏宽"></div>
+  <aside>
+    <nav class="panels" aria-label="工作面板">
+      <button data-pane="editing" class="active" aria-pressed="true" data-i="edit">标注</button>
+      <button data-pane="monitor" aria-pressed="false" data-i="hand">手元</button>
+      <button data-pane="diagnosis" aria-pressed="false">诊断 <span id="errorCount"></span></button>
+    </nav>
+    <div id="editing" class="pane">
+      <div id="quickActions"></div>
+      <div class="inspect-tools">
+        <button id="brush" aria-pressed="false" title="C 取样并开启格式刷，按住 Ctrl 点击或拖动刷标">格式刷 C</button>
+        <label title="单手地键和附属的瞬时 AIR 同步手别，AIR-HOLD 保持独立"><input type="checkbox" id="tapAirSameHand" checked>Tap 与 AIR 同手</label>
+      </div>
+      <section id="inspector"></section>
+      <div class="accept"><button id="acceptNext" class="primary">核验并继续 <kbd>Enter</kbd></button><button id="unverified" title="上一个用 Shift+N">下个待核验 <kbd>N</kbd></button></div>
+    </div>
+    <section id="monitor" class="hands pane" hidden>
+      <div class="bar"><strong>双手回放</strong><span id="cross"></span><span class="grow"></span><small>120 Hz<span>　/　32 ZONES</span></small></div>
+      <div id="judgment" aria-label="实时手势判定">
+        <span>JC <b>0</b></span><span>J <b>0</b></span><span>A <b>0</b></span><span>M <b>0</b></span>
+        <span>分 <b>0</b></span><span>连 <b>0</b></span>
+      </div>
+      <canvas id="hands" aria-label="双排触板与十指姿态"></canvas>
+      <div id="poses"><span class="L"></span><span class="R"></span></div>
+      <div id="contactReadout">
+        <strong>实时触指</strong>
+        <div class="pads L" aria-label="左手触指"><b>左</b></div>
+        <div class="pads R" aria-label="右手触指"><b>右</b></div>
+        <small>高亮为正在触板的手指，数字对应谱面标签。腕轨可查看掌高变化。</small>
+      </div>
+    </section>
+    <section id="diagnosis" class="pane" hidden>
+      <small id="reviewCounts"></small>
+      <div class="bar"><button id="problems" class="active">问题提示</button><button id="sections">段落进度</button><span class="grow"></span>
+        <select id="severity" aria-label="诊断等级"><option value="">全部等级</option><option value="error">错误</option><option value="warn">警告</option><option value="info">信息</option></select>
+        <select id="length" hidden aria-label="段落长度"><option value="1">单小节</option><option value="4">4 小节</option><option value="8" selected>8 小节</option><option value="16">16 小节</option></select>
+      </div>
+      <div id="list"></div>
+    </section>
+  </aside>
+</main>
+<footer>
+  <div class="overview"><canvas id="heat" aria-label="全曲密度与进度"></canvas><input type="range" id="seek" step="1" min="0" value="0" aria-label="全曲定位"></div>
+  <div class="transport">
+    <button id="back" data-i="prev" title="上一组 [" aria-label="上一组"></button><button id="minus" data-i="left" title="上一帧 ←" aria-label="上一帧"></button>
+    <button id="play" class="primary">播放</button>
+    <button id="plus" data-i="right" title="下一帧 →" aria-label="下一帧"></button><button id="next" data-i="next" title="下一组 ]" aria-label="下一组"></button>
+    <output id="clock">00:00.000</output><small id="duration"></small>
+    <select id="rate" aria-label="倍速"><option>0.25×</option><option>0.5×</option><option>0.75×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select>
+    <button id="loop" data-i="repeat" aria-pressed="false" title="循环播放当前小节或选择的音符段">循环</button>
+    <span id="loopWindow" hidden></span>
+    <span class="grow"></span>
+    <button id="mute" title="切换静音" aria-label="静音" aria-pressed="false"></button>
+    <input type="range" id="volume" min="0" max="1" step="0.05" aria-label="音量">
+    <small id="audioStatus" role="status"></small>
+    <button id="totals" title="显示物理诊断"></button>
+    <button id="issue" title="上个问题用 Shift+E">下个问题 <kbd>E</kbd></button>
+  </div>
+</footer>
+<dialog id="leavePrompt" aria-labelledby="leaveTitle" aria-describedby="leaveMsg">
+  <form method="dialog" class="pad">
+    <strong id="leaveTitle">还有未保存的标注</strong>
+    <p id="leaveMsg">离开前要保存改动吗？</p>
+    <div class="leave-actions">
+      <button value="cancel" autofocus>继续编辑</button>
+      <button value="discard">不保存退出</button>
+      <button id="saveExit" value="save" class="primary">保存并退出</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="settings">
+  <div class="bar"><strong>工作台设置</strong><span class="grow"></span><button data-close aria-label="关闭设置">×</button></div>
+  <div class="pad">
+    <p class="site-privacy">保存后，所有玩家都能看到哪些小节已标。管理员可以查看你的账号、手法和备注。</p>
+    <div class="row"><strong>预填模式</strong><select id="mode" aria-label="求解视野"><option value="full">Full</option><option value="lookahead">650ms</option></select>
+      <button id="reload" title="重新生成预填，清除工作台上的编辑">重新预填</button></div>
+    <div class="row"><strong>预览模式</strong><select id="preview" aria-label="预览模式"><option value="hybrid">混合预览</option><option value="annotations_only">纯标注</option><option value="solver_only">原求解器</option></select></div>
+    <div class="row"><strong>本地文件</strong><button id="quickUpload" title="上传谱面">上传谱面</button><button id="loadAudio">导入音频</button><input hidden type="file" id="audioFile" accept=".mp3,.ogg,.wav,.m4a,.flac,audio/*"></div>
+    <div class="row"><strong>音频偏移</strong><label title="音频时间 = 谱面时间 + 偏移"><input type="number" id="audioOffset" min="-500" max="500" step="5"> ms</label></div>
+    <div class="row"><strong>跳转定位</strong><input id="jump" type="number" min="0" placeholder="毫秒" aria-label="跳转到毫秒"><button id="go">跳转</button></div>
+  </div>
+</dialog>
+<dialog id="library">
+  <div class="bar"><strong>打开谱面或工程</strong><span id="catalogBadge">正在载入曲库…</span><span class="grow"></span><button data-close>×</button></div>
+  <div class="pad">
+    <div class="row"><input id="query" placeholder="曲名 / 曲号 / 曲师 / 谱师 / 别名" class="grow"><select id="difficulty" aria-label="筛选难度"><option value="">全部难度</option><option value="2">EXP</option><option value="3">MAS</option><option value="4">ULT</option></select>
+      <select id="source" aria-label="曲库来源"><option value="all">全部曲库</option><option value="builtin">内置演示 (17)</option><option value="saved">已保存工程</option></select>
+      <select id="sort" aria-label="排序"><option value="id_asc">曲号 ↑</option><option value="lv_desc">等级 ↓</option><option value="lv_asc">等级 ↑</option><option value="base_desc">定数 ↓</option><option value="base_asc">定数 ↑</option><option value="saved_first">已保存优先</option></select></div>
+    <div class="levels"><div id="levelChips" role="group" aria-label="按等级筛选"></div><span id="catalogCount"></span></div>
+    <div id="results"></div>
+    <div class="row"><strong>导入</strong><select id="rawDiff" aria-label="原始谱难度"><option value="2">EXP</option><option value="3" selected>MAS</option><option value="4">ULT</option></select>
+      <button id="upload">上传 .txt 谱面</button><button id="import">载入 JSON / JSONL</button>
+      <input hidden type="file" id="file" accept=".txt,.json,.jsonl,.lxchu"></div>
+    <textarea id="raw" rows="3" placeholder="粘贴 lxchu/1 或 &chart_3= 多难度谱面"></textarea>
+    <div class="row"><button id="paste">载入文本</button><span class="grow"></span><input id="studioId" placeholder="Studio 曲号" maxlength="6"><button id="studio">从 4399 读取</button></div>
+    <small>JSONL 请使用单谱文件。已掩码的内容用原始预填补齐，上传谱请先打开对应谱面。</small>
+    <div id="loadError" role="alert"></div>
+  </div>
+</dialog>
+<dialog id="shortcuts"><div class="bar"><strong>快捷键速查</strong><span class="grow"></span><button data-close>×</button></div><div class="pad" id="keys"></div></dialog>
+<button id="context" hidden>在此添加换手接力点</button>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

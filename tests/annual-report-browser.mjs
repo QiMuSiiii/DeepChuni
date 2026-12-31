@@ -103,7 +103,8 @@ async function filling(){
  await click('#homeAnnualReport');await page.locator('#annualReportDialog[open]').waitFor();await page.keyboard.press('Escape');
  await click('#openToolboxBtn');
  await page.locator('#toolboxDialog[open] .toolbox-grid').waitFor();
- assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(),31);
+ assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(),32);
+ assert.equal(await page.locator('#toolboxDialog [data-toolbox-id="motion-labels"][data-toolbox-cat="practice"]').count(),1);
  assert.equal(await page.locator('#toolboxDialog .toolbox-item[data-toolbox-cat="export"]').count(),6);
  await click('[data-toolbox-id="annual-report"]');
  await page.locator('#annualReportDialog[open]').waitFor();

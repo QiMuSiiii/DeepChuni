@@ -174,7 +174,7 @@ async function signedIn(preloadedSession=null){
  const vaultNav=$('#navCollectiblesBtn');if(vaultNav)vaultNav.hidden=!actOn;
  const envPill=$('.environment');
  if(envPill)envPill.textContent=r.devSite?'● dev.deepchuni.xyz (测试站)':'● deepchuni.xyz';
- const validViews=['overview','users','leaderboard','samples','announcements','feedback','aliases','traffic','qqbot','cloudflare','rooms','audit',...(actOn?['challenges','collectibles']:[])];
+ const validViews=['overview','users','leaderboard','samples','motion-labels','announcements','feedback','aliases','traffic','qqbot','cloudflare','rooms','audit',...(actOn?['challenges','collectibles']:[])];
  const initView=validViews.includes(rawHash)?rawHash:'overview';
  await view(initView,initView==='overview'?ovPromise:null);
 }
@@ -219,7 +219,7 @@ async function view(name,prefetchedOverview=null,forceFresh=false){
  if(name!=='rooms'&&state.roomTimer){clearTimeout(state.roomTimer);state.roomTimer=null;}
  if(name!=='traffic'&&typeof stopOpsTimers222==='function')stopOpsTimers222();
  state.view=name;
- const titles={overview:'站点概览',rooms:'联机实时房间',traffic:'实时流量监控',qqbot:'QQ 机器人控制台',cloudflare:'Cloudflare 网络与边缘监控',aliases:'乐曲与曲师/谱师/马甲别名审计',users:'用户管理',leaderboard:'榜单与匿名',samples:'群体样本',feedback:'许愿箱',announcements:'公告管理',challenges:'挑战课题与人工审核',collectibles:'收藏品库、商店与企鹅币',audit:'操作记录'};
+ const titles={overview:'站点概览',rooms:'联机实时房间',traffic:'实时流量监控',qqbot:'QQ 机器人控制台',cloudflare:'Cloudflare 网络与边缘监控',aliases:'乐曲与曲师/谱师/马甲别名审计',users:'用户管理',leaderboard:'榜单与匿名',samples:'群体样本','motion-labels':'谱面标记',feedback:'许愿箱',announcements:'公告管理',challenges:'挑战课题与人工审核',collectibles:'收藏品库、商店与企鹅币',audit:'操作记录'};
  const pageTitle=titles[name]||'站点管理';
  $('#sectionTitle').textContent=pageTitle;
  document.title=pageTitle+' · DEEPCHUNI 管理后台';
@@ -339,6 +339,7 @@ async function view(name,prefetchedOverview=null,forceFresh=false){
   if(name==='challenges'&&typeof challengesView==='function'){await challengesView(ticket,forceFresh);return;}
   if(name==='collectibles'&&typeof collectiblesAdminView==='function'){await collectiblesAdminView(ticket,forceFresh);return;}
   if(name==='users'){await users(ticket,forceFresh);return;}
+  if(name==='motion-labels'){await motionLabelHistory(ticket);return;}
   if(name==='leaderboard'){await leaderboardView115(ticket,forceFresh);return;}
   if(name==='samples'){await samplesView115(ticket,forceFresh);return;}
   if(name==='feedback'){
@@ -352,6 +353,135 @@ async function view(name,prefetchedOverview=null,forceFresh=false){
  }catch(e){
   if(ticket===state.request){status(e.message,true);$('#content').innerHTML='<div class="panel admin-error-state"><p>暂时无法读取此栏目。</p><p class="muted">'+esc(e.message||'请稍后重试')+'</p><button type="button" class="primary" data-refresh>重试</button></div>';}
  }
+}
+
+// Read-only revision log. Keep the cursor tied to its submitted filter and
+// ignore a late response once the page, filter or detail dialog has changed.
+async function motionLabelHistory(ticket){
+ const base='/api/admin/console/motion-labels';
+ const panel=document.createElement('section');
+ panel.className='panel motion-history';
+ panel.innerHTML=`
+  <form class="motion-filters" aria-label="筛选谱面标记">
+   <label>用户<input type="search" name="user" placeholder="用户名、昵称或 ID" maxlength="96"></label>
+   <label>谱面编号<input name="chartKey" placeholder="如 504-3" pattern="[1-9][0-9]{0,5}-[234]" title="曲号加难度，2 为 EXP、3 为 MAS、4 为 ULT"></label>
+   <label>小节<input type="number" name="measure" min="1" max="1000000" step="1" placeholder="全部"></label>
+   <label>开始时间<input type="datetime-local" name="from"></label>
+   <label>结束时间<input type="datetime-local" name="to"></label>
+   <div><button type="submit" class="primary">查询</button><button type="reset">重置</button></div>
+  </form>
+  <p class="motion-feedback muted" role="status"></p>
+  <div class="motion-revisions"></div>
+  <div class="motion-paging" hidden>
+   <span></span><button type="button">上一页</button><button type="button">下一页</button>
+  </div>
+  <dialog id="motionHistoryDetails" aria-labelledby="motionHistoryTitle" closedby="any">
+   <div class="dialog-heading"><h2 id="motionHistoryTitle">标记明细</h2><button type="button" data-close="motionHistoryDetails">关闭</button></div>
+   <div class="motion-diff"></div>
+  </dialog>`;
+ $('#content').replaceChildren(panel);
+ const form=panel.querySelector('form'), feedback=panel.querySelector('.motion-feedback');
+ const list=panel.querySelector('.motion-revisions'),pager=panel.querySelector('.motion-paging');
+ const [prev,next]=pager.querySelectorAll('button');
+ const dialog=panel.querySelector('dialog'),body=dialog.querySelector('.motion-diff');
+ const cursors=[''];
+ let query='',nextCursor=null,page=0,latestList=0,latestDetail=0;
+ const active=()=>ticket===state.request&&panel.isConnected;
+ function identity(r){
+  const chart=String(r.chartKey||''),[song,difficulty]=chart.split('-');
+  const author=r.displayName||r.username||r.userId||'未知用户';
+  const account=[r.username&&r.username!==author?'@'+r.username:'',r.userId&&r.userId!==author?r.userId:''].filter(Boolean).join(' · ');
+  const title=r.chartTitle&&r.chartTitle!==chart?r.chartTitle:'曲目 '+song;
+  return `<span><b>${esc(author)}</b><small>${esc(account)}</small></span>
+    <span><b lang="ja">${esc(title)}</b><small>${esc(chart)} · ${esc(diff[Number(difficulty)]||'')} · 修订 ${esc(r.revision)}</small></span>`;
+ }
+ function measures(values){
+  const nums=[...new Set(values.map(Number))].sort((a,b)=>a-b);
+  const spans=[];
+  for(let i=0;i<nums.length;i++){
+   const start=nums[i];
+   while(nums[i+1]===nums[i]+1)i++;
+   spans.push(nums[i]===start?start:start+'–'+nums[i]);
+  }
+  return spans.length?'第 '+spans.join('、')+' 小节':'无小节编号';
+ }
+ function label(action){
+  if(!action)return '<span class="muted">无标记</span>';
+  const hands={L:'左手',R:'右手',BOTH:'双手'};
+  const gestures={join:'并指拍',palm:'大掌拍',beat:'单掌接拍',sweep:'连续扫',glide:'随条',brush:'折返滑',flick:'整腕 Flick',palm_flick:'大掌 Flick',
+   rub_protect:'保护搓',rub_ex:'黄键搓',rub_sustain:'贴板搓',press:'独立指压',counter:'对切',fixed_brace:'定掌',air_wave:'挥击',air_hold:'滞空',cloth:'布配置',air_dip:'短落弹回'};
+  const parts=[hands[action.hand]||action.hand,gestures[action.subPrimitive]||action.subPrimitive||action.primitive,action.fingers?.join(' '),
+   action.holdBodyPosture?'持条转掌':'',action.row&&action.row!=='auto'?({upper:'上排',lower:'下排',both:'双排'}[action.row]||action.row):'',
+   action.x!=null?'X '+action.x:'',action.zCm!=null?'高 '+action.zCm+' cm':'',action.deckV!=null?'纵向 '+action.deckV:'',
+   action.ambiguous?'模糊':action.verified?'已核验':action.verified===false?'未核验':''];
+  return esc(parts.filter(Boolean).join(' · ')||'已记录')+(action.comment?'<small>'+esc(action.comment)+'</small>':'');
+ }
+ function changeEntry(change){
+  const target=change.noteId!=null?'#'+change.noteId+' '+String(change.kind||'').toUpperCase():'腕轨 '+(change.hand||'');
+  const details=JSON.stringify({before:change.before,after:change.after},null,2);
+  return `<li><div class="motion-point"><b>第 ${esc(change.measure)} 小节</b> · ${esc(target)} · ${(Number(change.ms)/1000).toFixed(3)} 秒</div>
+    <div class="motion-pair"><div><small>修改前</small>${label(change.before)}</div><div><small>修改后</small>${label(change.after)}</div></div>
+    <details><summary>完整字段</summary><pre>${esc(details)}</pre></details></li>`;
+ }
+ async function detail(record){
+  const request=++latestDetail;
+  const current=()=>active()&&dialog.open&&request===latestDetail;
+  body.textContent='正在读取标记明细…';
+  dialog.showModal();dialog.scrollTop=0;
+  try{
+   const {item}=await api(base+'/'+encodeURIComponent(record.id));
+   if(!current())return;
+   const changes=[...(item.changes||[]),...(item.anchorChanges||[])].sort((a,b)=>a.measure-b.measure||a.ms-b.ms);
+   body.innerHTML=`<div class="motion-byline">${identity(item)}<span>${esc(date(item.createdAt))}</span></div>
+     <p class="muted">记录 ${esc(item.id)} · ${esc(measures(item.measures||[]))}</p>
+     <ol>${changes.map(changeEntry).join('')}</ol>`+(changes.length?'':'<p>本次没有音符或腕轨改动。</p>');
+  }catch(e){if(current())body.textContent=e.message||'暂时无法读取详情'}
+ }
+ async function load(target,filter=query){
+  const request=++latestList,params=new URLSearchParams(filter);
+  params.set('limit','30');
+  if(target>0)params.set('cursor',target>page?nextCursor:cursors[target]);
+  prev.disabled=next.disabled=true;
+  feedback.textContent='正在读取标记历史…';
+  try{
+   const data=await api(base+'?'+params);
+   if(!active()||request!==latestList)return;
+   if(target===0)cursors.length=1;
+   else if(target>page)cursors[target]=nextCursor;
+   page=target;query=filter;nextCursor=data.nextCursor;
+   const items=data.items||[];
+   feedback.textContent=items.length?'共显示 '+items.length+' 次保存，按最新时间排列。':'没有符合条件的标记记录。';
+   list.innerHTML=items.map(r=>`<button type="button" class="motion-record">
+    ${identity(r)}<span>${esc(measures(r.measures||[]))}<small>${Number(r.noteCount)||0} 个音符 · ${Number(r.anchorCount)||0} 个腕轨点</small></span>
+    <span>${esc(date(r.createdAt))}<small>查看明细 ›</small></span></button>`).join('');
+   [...list.children].forEach((btn,i)=>btn.onclick=()=>detail(items[i]));
+   pager.hidden=!nextCursor&&page===0;
+   pager.querySelector('span').textContent='第 '+(page+1)+' 页';
+   if(target>0)feedback.scrollIntoView({block:'nearest'});
+  }catch(e){
+   if(!active()||request!==latestList)return;
+   feedback.textContent=(e.message||'暂时无法读取标记历史')+(list.childElementCount?'。下方仍是上次查询结果。':'');
+  }finally{
+   if(request===latestList){prev.disabled=!page;next.disabled=!nextCursor}
+  }
+ }
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const p=new URLSearchParams();
+  for(const [key,value] of new FormData(form)){
+   if(!value.trim())continue;
+   const field=key==='from'||key==='to'?new Date(value).getTime()+(key==='to'?59999:0):value.trim();
+   p.set(key,field);
+  }
+  if(p.has('from')&&p.has('to')&&+p.get('from')>+p.get('to')){
+   feedback.textContent='结束时间不能早于开始时间。';return;
+  }
+  load(0,p.toString());
+ };
+ form.onreset=()=>load(0,'');
+ prev.onclick=()=>load(page-1);
+ next.onclick=()=>load(page+1);
+ await load(0,'');
 }
 
 function renderRoomsTable194(data){

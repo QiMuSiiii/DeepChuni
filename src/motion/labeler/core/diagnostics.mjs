@@ -1,0 +1,244 @@
+import {IR,dt,HZ,flightTime,onDeck} from '../../air-physics/air-sensor-refined.mjs';
+import {limits} from '../../runtime/v2/motion-limits.mjs';
+import {ABD_CAP,U_ROOT} from '../../runtime/v2/digit-ik.mjs';
+import {spanAt,mid} from '../../runtime/v2/group-planner.mjs';
+import {validRelays,sides,airborne,flickStroke} from './schema.mjs';
+
+// A solved track never changes. Cache only on-deck digits; the remaining fingers
+// cannot hit a mine or a finger on the other hand.
+const contactCache=new WeakMap();
+function contactTable(track){
+  if(!track)return null;
+  if(contactCache.has(track))return contactCache.get(track);
+  // Cache in solver time. Different synths can outlast the same track.
+  const count=track.x.length;
+  const bits=new Uint8Array(count);
+  for(let i=0;i<5;i++){
+    const a=track.bones[i];
+    for(let k=0,j=6;k<count;k++,j+=9){
+      const z=a[j+2]+track.z[k];
+      if(z<-.03||z>.012)continue;
+      const x=a[j]+track.x[k],v=a[j+1]+track.rock[k];
+      if(x>=-.06&&x<16.06&&v>=0&&v<=1)bits[k]|=1<<i;
+    }
+  }
+  contactCache.set(track,bits);
+  return bits;
+}
+const maxSpan=4.35;
+function gap([l,r],[a,b]){
+  return Math.max(l-b,a-r);
+}
+// Manual contacts follow the slide. Otherwise the whole key is available.
+function contactRange(n,p,ms){
+  const [l,r]=spanAt(p,ms);
+  if(n.contactX==null)return [l,r];
+  const x=n.contactX+(l+r)/2-mid(p);
+  return [x,x];
+}
+export const messages={
+  OVERSPEED_X:'腕部横移过快',OVERSPEED_ARM:'合速度或抬落速度超限',RAPID_REV:'手腕急停或高速折返',
+  HAND_COLLISION:'双手低位挤撞',MINE_HIT:'触板指尖进入地雷判定区',FINGER_SPAN_OVERFLOW:'同手跨度或手指外展超限',
+  SINGLE_FINGER_JACK:'独立指连续高速敲击',AIR_FLIGHT_SHORT:'抬手后回落时间不足',
+  SLIDE_RELAY_INVALID:'接力段有空档、重叠或首尾不连续',WRIST_CROSS:'左右腕交叉，请检查出张意图'
+};
+export function diagnose(pc,activeNotes,doc,synth){
+  const issues=[],recent=new Map(),jack=new Map(),up={},held={L:[],R:[]};
+  const byId=new Map(activeNotes.map(p=>[p.id,p]));
+  const cooldown=flightTime(1,IR.beams[0].z,1,IR).total;
+  function add(code,ms,hand=null,noteIds=[],severity='error',endMs=ms){
+    const key=code+hand+severity,prev=recent.get(key);
+    if(prev&&ms>=prev.ms&&ms-prev.endMs<=dt+1e-5){
+      prev.endMs=Math.max(prev.endMs,endMs);
+      for(const id of noteIds)if(!prev.noteIds.includes(id))prev.noteIds.push(id);
+      return;
+    }
+    const item={id:'issue_'+issues.length,severity,code,ms,endMs,hand,noteIds,message:messages[code]};
+    recent.set(key,item);issues.push(item);
+  }
+  function solverSpan(state,k,ms,size){
+    const {xs,ids,h}=state;
+    for(let i=0;i<size;i++)for(let j=0;j<i;j++){
+      if(Math.abs(xs[i]-xs[j])<=maxSpan||ids[i]===ids[j])continue;
+      const a=byId.get(ids[i]),b=byId.get(ids[j]);
+      // A wide grip is optional if the two keys have closer edges.
+      if(!a||!b||gap(spanAt(a,ms),spanAt(b,ms))<=maxSpan+1e-6)continue;
+      // The last outgoing and first incoming frames bracket a slide relay.
+      // Ignore a one-sample crossing only if the other hand takes that slide.
+      const other=synth.solver.tracks?.[h==='L'?'R':'L'];
+      if(other&&k+1<other.x.length&&gap(spanAt(a,ms-dt),spanAt(b,ms-dt))<=maxSpan+1e-6){
+        const bits=contactTable(other)[k+1];
+        if([a,b].some(p=>p.kind==='slide'&&other.pads.some((pads,d)=>
+          (bits&(1<<d))&&pads[k+1]?.j?.n?.id===p.id)))continue;
+      }
+      add('FINGER_SPAN_OVERFLOW',ms,h,[a.id,b.id]);
+    }
+  }
+  for(const n of doc.notes){
+    if(!validRelays(n))add('SLIDE_RELAY_INVALID',n.ms,n.hand,[n.noteId]);
+    for(const h of sides(n.hand)){
+      if(airborne(n)){
+        if((n.airAction?.dir??n.airDir)?.startsWith('up')&&n.subPrimitive!=='air_dip')up[h]=n;
+        continue;
+      }
+      const a=up[h];
+      // A same-hand AIR attached to this tap, or a still-active AIR-HOLD,
+      // belongs to one continuous airborne action rather than a landing.
+      const mergedAir=doc.notes.some(o=>sides(o.hand).includes(h)&&airborne(o)&&o.subPrimitive!=='air_dip'&&
+        !['dip','air_dip'].includes(o.airAction?.motion)&&(Math.abs(o.ms-n.ms)<2||
+        ((o.kind==='airhold'||o.kind==='airslide')&&o.ms<=n.ms&&n.ms<=o.endMs)));
+      if(a&&n.ms>a.ms&&n.ms-a.ms<cooldown&&!mergedAir&&n.subPrimitive!=='air_dip'&&!['dip','air_dip'].includes(n.airAction?.motion))
+        add('AIR_FLIGHT_SHORT',n.ms,h,[a.noteId,n.noteId],'warn');
+      held[h]=held[h].filter(q=>q.endMs>=n.ms-2);
+      for(const q of held[h]){
+        const relay=q.slideRelays.find(seg=>seg.startMs<=n.ms&&seg.endMs>=n.ms);
+        if(relay&&!sides(relay.hand).includes(h))continue;
+        // Solver ownership comes from the pads, not the prefilled labels.
+        const k=Math.round(n.ms/dt);
+        if(!(synth.masks?.[h]?.[k]??synth.mask[k])&&synth.solver.tracks?.[h]&&!synth.sample(h,n.ms,k).anchored)continue;
+        if(gap(contactRange(q,activeNotes[q.eventIndex],n.ms),contactRange(n,activeNotes[n.eventIndex],n.ms))>maxSpan)
+          add('FINGER_SPAN_OVERFLOW',n.ms,h,[q.noteId,n.noteId]);
+      }
+      held[h].push(n);
+      for(const seg of n.slideRelays)for(const other of sides(seg.hand)){
+        if(other!==h&&!held[other].includes(n))held[other].push(n);
+      }
+    }
+    for(const f of n.fingers){
+      if(n.primitive!=='INDEP_PRESS'){jack.delete(f);continue}
+      let run=jack.get(f);
+      if(!run||n.ms-run.at(-1).ms>94||n.ms===run.at(-1).ms)run=[];
+      run.push(n);jack.set(f,run);
+      if(run.length===4)add('SINGLE_FINGER_JACK',run[0].ms,f[0],run.map(q=>q.noteId),'warn',n.ms);
+    }
+  }
+  const mines=pc.notes.filter(n=>n.kind==='mine').sort((a,b)=>a.ms-b.ms);
+  let first=0;
+  const states=['L','R'].map(h=>({h,bits:contactTable(synth.solver.tracks?.[h]),prev:null,vx:0,fast:0,lastFast:-100,dir:0,
+    xs:new Float64Array(5),vs:new Float64Array(5),ids:new Array(5),digits:new Uint8Array(5)}));
+  function precise(state,k){
+    if(state.exact)return;
+    const {h,xs,vs,ids,prev}=state;
+    let count=0;
+    for(let i=0;i<state.size;i++){
+      const f=synth.evalDigit(h,k,state.digits[i],prev);
+      if(!onDeck(f))continue;
+      xs[count]=f.tip.x;vs[count]=f.tip.deckV;ids[count++]=ids[i];
+    }
+    state.exact=true;state.size=count;
+  }
+  for(let k=0;k<synth.count;k++){
+    const ms=k*dt;
+    let blendedPose;
+    while(first<mines.length&&ms>mines[first].ms+72)first++;
+    for(const state of states){
+      const {h,prev,xs,vs,ids}=state,w=synth.sample(h,ms,k),t=synth.tracks[h];
+      if(prev){
+        const vx=(w.x-prev.x)*IR.pitch*HZ,vy=(w.deckV-prev.deckV)*IR.depth*HZ,vz=(w.zCm-prev.zCm)*HZ;
+        state.fast=Math.abs(vx)>238?state.fast+1:0;
+        if(Math.abs(vx)>limits.x)add('OVERSPEED_X',ms,h);
+        else if(state.fast>15)add('OVERSPEED_X',ms,h,[],'warn');
+        if(vx*vx+vy*vy+vz*vz>limits.arm**2||vz>IR.up||-vz>IR.down)add('OVERSPEED_ARM',ms,h);
+        const fast=Math.abs(vx)>limits.armDxChange;
+        if(Math.abs(vx-state.vx)>limits.armDxChange||fast&&state.dir*vx<0&&(k-state.lastFast)*dt<=90)
+          add('RAPID_REV',ms,h,[],'warn');
+        if(fast){state.lastFast=k;state.dir=Math.sign(vx)}
+        state.vx=vx;
+      }
+      state.prev=w;
+      let size=0,min=Infinity,max=-Infinity,leftId,rightId;
+      const weight=synth.masks?.[h]?.[k]??synth.mask[k];
+      const mixed=weight>0&&weight<1&&!w.anchored;
+      const raw=!weight&&!w.anchored?synth.solver.tracks?.[h]:null;
+      const q=raw?Math.min(k,state.bits.length-1):0;
+      const bits=raw?state.bits[q]:0;
+      for(let i=0;i<5;i++){
+        // In a crossfade the synthetic target and the blended wrist
+        // belong to different poses. Measure the displayed chain and
+        // the actual pads on deck, just as for mine and collision checks.
+        if(mixed){
+          blendedPose??=synth.evalPoseAt(ms);
+          const f=blendedPose[h].fingers[i];
+          if(!onDeck(f))continue;
+          const {x,deckV}=f.tip;
+          xs[size]=x;vs[size]=deckV;ids[size++]=f.noteId;
+          min=Math.min(min,x);max=Math.max(max,x);
+          if(Math.abs(x-f.mcp.x)>ABD_CAP[i]+.35)
+            add('FINGER_SPAN_OVERFLOW',ms,h,[f.noteId]);
+          continue;
+        }
+        if(raw){
+          if(!(bits&(1<<i)))continue;
+          const a=raw.bones[i],j=q*9+6,x=a[j]+raw.x[q],v=a[j+1]+raw.rock[q];
+          xs[size]=x;vs[size]=v;ids[size++]=raw.pads[i][q]?.j?.n?.id;
+          min=Math.min(min,x);max=Math.max(max,x);
+          continue;
+        }
+        const tip=t.tips[i],n=tip.note[k];
+        if(!n)continue;
+        // An AIR can own the wrist while a ground claim is still
+        // scheduled. An unpressed, airborne digit is not stretching to it.
+        if(!t.press[i][k]&&w.zCm>1.1)continue;
+        const root=w.x+(h==='L'?-1:1)*U_ROOT[i];
+        // Between grouped strokes the finger is travelling, so the next
+        // key's interval is not a constraint yet. A flick also leaves its key.
+        // During flattening the extra fingers support the palm. Only their
+        // physical targets constrain abduction, not the nearest head's lane.
+        const hold=t.holds[k];
+        const supporting=hold?.press[i]!=null&&(!hold.caught[i]||hold.blend>=.5);
+        const moving=supporting||t.palmFlicks[k]||k<Math.round(n.ms/dt)||(flickStroke(n)&&k>Math.round(n.ms/dt));
+        const [l,r]=moving?[tip.x[k],tip.x[k]]:contactRange(n,activeNotes[n.eventIndex],ms);
+        if(!supporting){
+          if(r<min){min=r;leftId=n.noteId}
+          if(l>max){max=l;rightId=n.noteId}
+        }
+        const reach=n.contactX==null?Math.max(l-root,root-r):Math.abs(tip.x[k]-root);
+        if(reach>ABD_CAP[i]+.35)add('FINGER_SPAN_OVERFLOW',ms,h,[n.noteId]);
+        if(w.zCm<1.1&&(!supporting||t.press[i][k]>=.45)){
+          state.digits[size]=i;
+          xs[size]=Math.max(root-ABD_CAP[i],Math.min(root+ABD_CAP[i],tip.x[k]));
+          vs[size]=tip.v[k]+w.deckV-.62;ids[size++]=n.noteId;
+        }
+      }
+      if(max-min>maxSpan){
+        if(raw||mixed)solverSpan(state,k,ms,size);
+        else if(leftId!==rightId)add('FINGER_SPAN_OVERFLOW',ms,h,[leftId,rightId]);
+      }
+      state.size=size;state.exact=!!raw||mixed;
+      if(!size||!mines[first]||mines[first].ms>ms+72)continue;
+      for(let j=first;j<mines.length&&mines[j].ms<=ms+72;j++){
+        const mine=mines[j];
+        for(let i=0;i<state.size;i++){
+          if(xs[i]<mine.l-.061||xs[i]>mine.r+1.061)continue;
+          if(!state.exact){precise(state,k);i=-1;continue}
+          if(xs[i]<mine.l-.06||xs[i]>mine.r+1.06)continue;
+          add('MINE_HIT',ms,h,[mine.id,...ids.slice(0,state.size).filter(Number.isInteger)],Math.abs(mine.ms-ms)<=47?'error':'warn');
+          break;
+        }
+      }
+    }
+    const [l,r]=states,L=l.prev,R=r.prev;
+    if(L.x>R.x)add('WRIST_CROSS',ms,null,[],'info');
+    if(!l.size||!r.size||Math.max(L.zCm,R.zCm)>=5||Math.abs(L.zCm-R.zCm)>=3.5||Math.abs(L.x-R.x)>6)continue;
+    let possible=Math.abs(L.x-R.x)<1.5;
+    for(let i=0;!possible&&i<l.size;i++)for(let j=0;j<r.size;j++)
+      if(Math.abs(l.xs[i]-r.xs[j])<.352)possible=true;
+    if(!possible)continue;
+    precise(l,k);precise(r,k);
+    if(!l.size||!r.size)continue;
+    let collision=Math.abs(L.x-R.x)<1.5;
+    for(let i=0;i<l.size;i++)for(let j=0;j<r.size;j++)
+      if(Math.abs(l.xs[i]-r.xs[j])<.35&&Math.abs(l.vs[i]-r.vs[j])<.25)collision=true;
+    if(collision)add('HAND_COLLISION',ms,null,[...l.ids.slice(0,l.size),...r.ids.slice(0,r.size)].filter(Number.isInteger));
+  }
+  issues.sort((a,b)=>a.ms-b.ms);
+  let i=0;
+  for(const issue of issues){
+    while(i+1<activeNotes.length&&activeNotes[i+1].ms<=issue.ms)i++;
+    if((!issue.noteIds.length||issue.code==='MINE_HIT'&&issue.noteIds.length===1)&&activeNotes.length){
+      const a=activeNotes[i],b=activeNotes[i+1];
+      issue.noteIds.push(b&&b.ms-issue.ms<issue.ms-a.ms?b.id:a.id);
+    }
+  }
+  return issues;
+}

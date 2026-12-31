@@ -7204,6 +7204,51 @@
     font-weight: 700;
   }
 
+  dialog#motionWorkbenchDialog[open] {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    border: 0;
+    border-radius: 0;
+    background: var(--ds-l2-bg);
+    color: var(--ds-ink);
+  }
+
+  #motionWorkbenchDialog > .dialoghead {
+    flex: none;
+    position: static;
+    margin: 0;
+    padding: calc(9px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 9px max(12px, env(safe-area-inset-left));
+    background: var(--ds-l2-bg);
+    border-bottom: 1px solid var(--ds-border-2);
+    border-radius: 0;
+  }
+
+  #motionWorkbenchDialog [role="status"] {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--ds-ink-muted);
+  }
+
+  #motionWorkbench {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    border: 0;
+  }
+
   dialog#toolboxDialog[open] {
     display: flex;
     flex-direction: column;
