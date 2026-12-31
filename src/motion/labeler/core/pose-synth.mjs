@@ -5,6 +5,7 @@ import {limits} from '../../runtime/v2/motion-limits.mjs';
 import {clamp,mix,wristCurve,cosine,pchip} from './interp.mjs';
 import {sides,airborne,gestures,sustained,groundLong,flickStroke} from './schema.mjs';
 import {palmHolds} from './palm-hold.mjs';
+import {connectDeck} from './deck-strokes.mjs';
 import {groundStacks,sameStack} from './ground-stacks.mjs';
 import {placedSlide,slideX} from './slide-position.mjs';
 import {airTailPlan,groundTailFlights,headDown,tailMotion} from './air-tails.mjs';
@@ -167,13 +168,14 @@ function planFlicks(h,notes,contacts,clusters,restrikes,mines){
   const flights=new Set(clusters.filter(isTakeoff).map(c=>c.begin));
   function connected(a,b){
     const gap=b.start-a.start;
-    if(!sweepFlick(a)&&!sweepFlick(b))return gap<=frame(flickChainMs);
+    if(!sweepFlick(a)&&!sweepFlick(b)){
+      if(a.s.primitive==='LOCKED_RUB'||b.s.primitive==='LOCKED_RUB')
+        for(const t of otherGround)if(t>a.n.ms&&t<b.n.ms)return false;
+      return gap<=frame(flickChainMs);
+    }
     if(!sweepFlick(a)||!sweepFlick(b)||gap<4||gap>frame(150))return false;
     if(a.s.hand!==b.s.hand||a.s.row!==b.s.row||a.s.fingers.join()!==b.s.fingers.join())return false;
-    // Prefill groups can change in the middle of a manually labelled run.
-    // Only an explicitly assigned group separates otherwise compatible hits.
-    const assigned=n=>n.gestureGroupId!=null&&n.gestureGroupId!==n.solverBaseline?.gestureGroupId;
-    if(a.n.gestureGroupId!==b.n.gestureGroupId&&(assigned(a.n)||assigned(b.n)))return false;
+    // Editing groups do not interrupt a physically continuous sweep.
     for(const t of otherGround)if(t>=a.n.ms&&t<=b.n.ms)return false;
     if(clusters.some(c=>c.begin<b.start&&c.land>a.start))return false;
     return !mines.some(m=>m.ms>=a.n.ms&&m.ms<=b.n.ms&&
@@ -685,7 +687,8 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
   const x=array().fill(NaN),z=array().fill(floor),v=array().fill(.62);
   const tips=Array.from({length:5},()=>({x:array(),v:array(),note:new Array(count)}));
   const frameShape=new Array(count);
-  const air=[],dips=[],pendingDips=[],groups=new Map(),lastPress=Array(5).fill(-100);
+  const air=[],dips=[],pendingDips=[],lastPress=Array(5).fill(-100);
+  let lastWristFlick;
   const claims=Array.from({length:count},()=>[]);
   const exits=new Map();
   const suppressed=new Uint8Array(count);
@@ -744,12 +747,15 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
         end=start;
       }
     }
-    const rub=s.primitive==='LOCKED_RUB',sweep=s.primitive==='SWEEP_BLADE',flick=flickStroke(s);
+    const flick=flickStroke(s);
+    // In a grouped wrist-flick chain a TAP can be the final contact
+    // immediately before takeoff. Bring the wrist there before it rises.
+    const wristFlick=s.subPrimitive==='flick'&&n.gestureGroupId&&!groundLong(n);
+    const prior=wristFlick&&lastWristFlick?.n.gestureGroupId===n.gestureGroupId&&
+      start>lastWristFlick.end&&start-lastWristFlick.end<=frame(flickChainMs)?lastWristFlick:null;
+    lastWristFlick=wristFlick?{end,x:center,n}:null;
     const palm=s.subPrimitive==='palm',press=s.primitive==='INDEP_PRESS';
     const chord=palm&&n.ms===n.endMs?chords.get(chordKey(n)):null;
-    const group=n.gestureGroupId&&(rub||sweep)?n.gestureGroupId:null;
-    const prev=group&&groups.get(group);
-    if(group)groups.set(group,{end,x:center,n});
     const plan=flick?flickPlans.get(n.noteId):null;
     if(plan?.fan)ids.splice(0,ids.length,1,2,3,4);
     let stop=Math.min(count-1,plan?plan.stop:n.slideRelays.length?end:Math.max(end,start+(flick?flickFrames:press?1:2)));
@@ -791,8 +797,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
           if(tip.note[k]?.primitive==='INDEP_PRESS'&&!groundLong(tip.note[k]))tip.note[k]=null;
         lastPress[i]=start+1;
       }
-      const from=plan?.rock||plan?.sweepPath?start:plan?.lead?start-plan.lead:
-        prev&&prev.end<start&&!(flick&&s.subPrimitive==='sweep'&&prev.n.kind==='flick')?prev.end+1:start;
+      const from=plan?.rock?start:plan?.lead?start-plan.lead:prior?prior.end+1:start;
       for(let k=Math.max(0,from);k<=stop;k++){
         const [l,r]=chord??spanAt(p,k*dt);
         const shape=palm&&!relaxed?classifyShape(s,r-l):strokeShape;
@@ -812,9 +817,8 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
         }else if((s.hand==='BOTH'||sharedTaps.has(n))&&n.contactX==null)
           tx+=direction*(plan&&s.hand==='BOTH'?plan.half:Math.min(1.4,(r-l)/4));
         if(k<start&&!plan?.lead){
-          const u=(k-prev.end)/(start-prev.end);
-          tx=mix(prev.x,center,u)+(rub&&Math.abs(prev.x-center)<1?.26*Math.sin(2*Math.PI*u):0);
-          if(isEdited(n)||prev.n.verified||prev.n[proposal])mask[k]=1;
+          tx=mix(prior.x,center,(k-prior.end)/(start-prior.end));
+          if(isEdited(n)||isEdited(prior.n))mask[k]=1;
         }
         // Exactly one lane per pad keeps all four contacts contiguous
         // even as the hand crosses a lane boundary.
@@ -1166,6 +1170,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
     }
     for(let i=0;i<5;i++)if(!ids.includes(i)&&uniq.some(c=>c.ids.includes(i)))tips[i].note[k]=null;
   }
+  connectDeck({claims,tips,shapes:frameShape,mask,air,heldWrist,mines,isEdited,dir:direction});
   const refOffAt=(k,i)=>{
     const sh=frameShape[k];
     return !sh||sh==='press'?U_ROOT[i]:POSTURES[sh].off[i];
