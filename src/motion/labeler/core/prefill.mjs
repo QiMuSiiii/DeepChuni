@@ -4,7 +4,7 @@ import {extractNoteFeatures} from '../../runtime/feature-extractor.mjs';
 import {buildContactTimeline} from '../../runtime/v2/contacts.mjs';
 import {IR} from '../../air-physics/air-sensor-refined.mjs';
 import {mid} from '../../runtime/v2/group-planner.mjs';
-import {airHandLinks,normalizeAirHands} from './note-edits.mjs';
+import {airHandLinks,normalizeAirHands,alignPrefilledAirHands} from './note-edits.mjs';
 import {VERSION,gestures,primitives,sortFingers,sides,airborne,sustained,groundLong,sections,statistics,segment,validateLabelDocument,importJSONL} from './schema.mjs';
 
 async function digest(...parts){
@@ -120,5 +120,5 @@ export function loadLabelDocument(data,document,{tapAirSameHand=true}={}){
   validateLabelDocument(doc,data.parsed);
   if(doc.chart.chartKey!==data.doc.chart.chartKey||doc.chart.durationMs!==data.doc.chart.durationMs)throw Error('工程与谱面不匹配');
   data.doc=doc;
-  return tapAirSameHand?normalizeAirHands(doc.notes,data.airLinks):0;
+  return tapAirSameHand?alignPrefilledAirHands(doc.notes,data.airLinks):0;
 }

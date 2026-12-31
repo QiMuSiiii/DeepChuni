@@ -151,6 +151,7 @@
     <button id="mute" title="切换静音" aria-label="静音" aria-pressed="false"></button>
     <input type="range" id="volume" min="0" max="1" step="0.05" aria-label="音量">
     <small id="audioStatus" role="status"></small>
+    <button id="openMedia" class="site-media" title="导入本机音乐、音效和 4401 舞台">音乐与舞台</button>
     <button id="totals" title="显示物理诊断"></button>
     <button id="issue" title="上个问题用 Shift+E">下个问题 <kbd>E</kbd></button>
   </div>
@@ -174,6 +175,14 @@
       <button id="reload" title="重新生成预填，清除工作台上的编辑">重新预填</button></div>
     <div class="row"><strong>预览模式</strong><select id="preview" aria-label="预览模式"><option value="hybrid">混合预览</option><option value="annotations_only">纯标注</option><option value="solver_only">原求解器</option></select></div>
     <div class="row"><strong>本地文件</strong><button id="quickUpload" title="上传谱面">上传谱面</button><button id="loadAudio">导入音频</button><input hidden type="file" id="audioFile" accept=".mp3,.ogg,.wav,.m4a,.flac,audio/*"></div>
+    <div class="site-media" id="mediaPanel">
+      <strong>4401 音乐与舞台</strong>
+      <p>选择本机 <code>output/lxns-cache</code> 文件夹，载入舞台、音效和已缓存的音乐。也可选择音乐文件夹，按曲号匹配，如 3.mp3。</p>
+      <div><button id="pickMedia">导入并记住素材</button> <button id="clearMedia" hidden>清除浏览器副本</button>
+        <input type="file" hidden id="mediaFolder" webkitdirectory multiple></div>
+      <p id="mediaSummary" role="status"></p>
+      <small>素材仅保存在此浏览器，同一设备的其他使用者也可播放。不会上传到 DeepChuni。</small>
+    </div>
     <div class="row"><strong>音频偏移</strong><label title="音频时间 = 谱面时间 + 偏移"><input type="number" id="audioOffset" min="-500" max="500" step="5"> ms</label></div>
     <div class="row"><strong>跳转定位</strong><input id="jump" type="number" min="0" placeholder="毫秒" aria-label="跳转到毫秒"><button id="go">跳转</button></div>
   </div>

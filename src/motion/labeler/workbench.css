@@ -259,6 +259,12 @@ dialog .pad{padding:14px 18px 20px}
 #settings .row{padding:8px;gap:9px}
 #settings strong{min-width:88px}
 #settings #jump{width:98px}
+body:not(.site-edit) .site-media, .touch-editor #openMedia{display:none}
+#mediaPanel{background:var(--panel,#f6f9fc);border:1px solid var(--line,#d8e2ec);border-radius:10px;padding:12px;line-height:1.55}
+#mediaPanel p{font-size:13px;overflow-wrap:anywhere;margin:6px 0}
+#mediaPanel small{color:var(--muted)}
+#mediaPanel #mediaSummary{font-weight:600;color:#026461}
+@media(max-width:1220px){#openMedia{display:none}}
 #library{width:min(880px,95vw)}
 #results{background:#f6f9fd}
 #results .entry{font-size:13px}

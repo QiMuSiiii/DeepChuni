@@ -150,6 +150,11 @@ body.touch-editor.site-edit:has(>#sharedProgress:not([hidden])){
 .touch-editor #library #studioId{max-width:112px}
 .touch-editor #library #catalogBadge{font-size:11px;overflow:hidden;text-overflow:ellipsis}
 .touch-editor #results .entry .track-title{font-size:13px}
+.site-edit #results .entry{height:50px;grid-template-columns:43px minmax(0,1.6fr) minmax(0,1fr) 48px 96px 120px}
+.site-edit #results .track-coverage{display:flex;flex-direction:column;align-items:flex-end;gap:2px;color:var(--muted);font-variant-numeric:tabular-nums}
+.site-edit #results .track-coverage span{border-radius:5px;font-size:11px;line-height:18px;padding-inline:6px;font-weight:600}
+.site-edit #results .coverage-mine{color:#025b52;background:#cbf3eb}
+.site-edit #results .coverage-others{color:#5e439d;background:#ece5fc}
 body.touch-editor.focus-stage{--top:0px}
 .touch-editor.focus-stage :is(header,main aside,#toggleNotes,#toggleWrist){display:none}
 .touch-editor.focus-stage main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0}
@@ -176,6 +181,10 @@ body.touch-editor.focus-stage{--top:0px}
   .touch-editor #eventRows .event{grid-template-columns:60px 40px 22px minmax(0,1fr) 42px 12px;gap:5px;padding:0 10px}
   .touch-editor #results .entry{grid-template-columns:33px minmax(0,1fr) 68px 77px;gap:4px}
   .touch-editor #results .entry .track-artist,.touch-editor #results .origin{display:none}
+  .site-edit #results .entry{grid-template-columns:33px minmax(0,1fr) auto;grid-template-rows:21px 19px;gap:1px 5px;align-content:center}
+  .site-edit #results .entry .track-artist,.site-edit #results .origin{display:none}
+  .site-edit #results .track-coverage{grid-column:2/-1;flex-direction:row;align-items:center;gap:4px}
+  .site-edit #results .track-coverage span{padding-inline:4px}
   .touch-editor #query{flex-basis:100%}
 }
 @media (max-width:520px){

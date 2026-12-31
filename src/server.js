@@ -3125,7 +3125,9 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
   if(!r.ok)return new Response('Not found',{status:404});
   return new Response(method==='HEAD'?null:r.body,{headers:{
    ...security,'X-Frame-Options':'SAMEORIGIN','Content-Type':types[ext]+'; charset=utf-8',
-   'Content-Security-Policy':"default-src 'self'; frame-ancestors 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; object-src 'none'",
+   // Only the isolated motion workbench imports digest-pinned local player
+   // modules. Its media requests stay same-origin or in the local blob store.
+   'Content-Security-Policy':"default-src 'self'; frame-ancestors 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; script-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' blob:; media-src 'self' blob:; base-uri 'none'; object-src 'none'; form-action 'self'",
    'Cache-Control':ext==='json'&&asset.startsWith('/motion/data/')?'public, max-age=1800':'no-cache'
   }});
  }

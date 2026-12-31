@@ -221,6 +221,6 @@ export function stage3DCanvas(el,s,view,draw,rate){
   return {overlay,render,onChartChanged:()=>host?.onChartChanged(),show(active){
     if(!real)return;
     el.hidden=active;$('lxnsWrap').hidden=!active;
-    if(active)host.retry();
+    if(active)host.retry();else host.silence();
   }};
 }
