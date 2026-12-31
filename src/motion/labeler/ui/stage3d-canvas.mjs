@@ -96,6 +96,27 @@ function readout(c,q,scene,s){
 function near(a,b){
   return Math.abs(a.x-b.x)<(a.w+b.w)/2+2&&Math.abs(a.y-b.y)<(a.h+(b.h??14))/2+1;
 }
+// Keep a handle and its label at the same time (y) when dragging. Put the
+// label on the free side of adjacent ribbons, or keep just the line.
+export function drawRelayTags(c,scene,occupied,selected){
+  const {width,height}=scene.g;
+  for(const q of scene.cuts){
+    delete q.badgeBox;
+    if(!selected.has(q.i)&&q.scale<.5)continue;
+    const y=q.y;
+    if(y<7||y+7>height)continue;
+    for(const x of [q.xL-20,q.xR+20]){
+      const box={x,y,w:34,h:14},left=x-17,right=x+17;
+      if(left<1||right>width-1||occupied.some(o=>near(box,o)))continue;
+      if(scene.cuts.some(o=>o!==q&&Math.abs(y-o.y)<=15&&right>=o.xL-8&&left<=o.xR+8))continue;
+      if(scene.heads.some(o=>y+7>=o.top&&y-7<=o.bottom&&right>=o.xL&&left<=o.xR))continue;
+      pill(c,x,y,q.text,gold,box.w);
+      q.badgeBox={left,right,top:y-7,bottom:y+7};
+      occupied.push(box);
+      break;
+    }
+  }
+}
 // A normal badge is also a seek target. Never put one on top of a different
 // note, a relay handle or a stacked badge. Hover must not move the targets.
 export function drawActionTags(c,scene,occupied){
@@ -138,15 +159,13 @@ function drawMarks(c,scene,s,marks,hover,drag){
     for(const q of scene.tails)occupied.push(drawAirTail(c,q,s));
     for(const q of scene.cuts){
       line(c,q.xL,q.y,q.xR,q.y,gold,2.5);dot(c,q.xL,q.y,4,gold);
-      if(active(q)||q.scale>=.5){
-        pill(c,q.xL-20,q.y,q.text,gold,34);occupied.push({x:q.xL-20,y:q.y,w:34});
-      }
     }
     for(const stack of scene.stacks){
       const q=stack[0],x=(q.xL+q.xR)/2;
       const half=Math.max((q.xR-q.xL)/2,stack.length*18);
       occupied.push(drawStack(c,stack,s.selected,x-half,x+half,Math.max(10,q.top-10),18));
     }
+    drawRelayTags(c,scene,occupied,s.selected);
     drawActionTags(c,scene,occupied);
     if(!s.playing&&!drag){
       const current=hover?.i??(s.selected.size===1?[...s.selected][0]:undefined);

@@ -197,7 +197,11 @@ function approach(prev,raw,maxStep=laneStep*.9){
 // inner strike. A join is a movable pair, an independent press is literal.
 function planHeldChords(claims,active,dir,tips,shapes){
   const plans=new Map(),wrist=[];
-  const independent=c=>c.s.primitive==='INDEP_PRESS';
+  // A single-pad join on a held segment is an explicit grip. A thumb
+  // anchoring a ribbon must stay there while an outer finger strikes.
+  // Never reinterpret the pair as a palm at their average position.
+  const independent=c=>c.s.primitive==='INDEP_PRESS'||
+    (groundLong(c.n)&&c.s.subPrimitive==='join'&&c.ids.length===1);
   const span=(c,k)=>spanAt(active[c.n.eventIndex],k*dt);
   for(let k=0;k<claims.length;k++){
     const list=claims[k];

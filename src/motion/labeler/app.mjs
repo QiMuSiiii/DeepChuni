@@ -71,6 +71,7 @@ function inspect(){inspectFields();quick.render()}
 const judgmentFields=[...document.querySelectorAll('#judgment b')];
 function draw(){
   if(!s.doc)return;
+  inspectFields.updateSegment?.();
   if(s.judgedSynth!==s.synth||s.judgedAnchors!==s.synth.anchorRevision){
     s.judgment=createJudgment(s.pc,s.synth,s.doc);
     s.judgedSynth=s.synth;s.judgedAnchors=s.synth.anchorRevision;

@@ -170,6 +170,29 @@ aside section{box-shadow:none;border:0;border-radius:0}
 #inspector .row>button.R.active{background:#ffebe5;color:#aa423b;border-color:#ffab96}
 #inspector .row button.active:not(.R,.L){background:#e2f6f2;color:#006768;border-color:#8bd0c6}
 #inspector .row>small:only-child{width:auto}
+#inspector .relay-pick{display:grid;gap:5px;margin:7px 0;grid-template-columns:minmax(0,1fr)}
+#inspector .relay-heading{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#inspector .relay-heading strong{font-size:13px}
+#inspector .relay-heading small,#inspector .relay-scope{color:#52657a;font-size:11.5px}
+#inspector .relay-card{background:#f5f8fc;border:1px solid #dce6ef;border-radius:8px;padding:3px 5px 5px}
+#inspector .relay-card.current{border-color:#41a19f;background:#effaf9}
+#inspector button.relay-locate{
+  display:flex;align-items:center;gap:5px;width:100%;padding:2px 0 4px;border:none;
+  color:#234460;background:none;min-height:26px;font-weight:650;font-variant-numeric:tabular-nums
+}
+#inspector .relay-locate span{font-size:11px;color:#536b80;font-weight:400}
+#inspector .relay-locate b{margin-left:auto;white-space:normal;overflow-wrap:anywhere}
+#inspector .relay-locate b.L{color:#00657c}
+#inspector .relay-locate b.R{color:#af3b30}
+#inspector .relay-locate:after{content:'定位';font-size:11px;color:#41668c}
+#inspector .current .relay-locate:after{content:'当前';color:#006864}
+#inspector .relay-digits{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#inspector .relay-digits+.relay-digits{margin-top:4px}
+#inspector .relay-digits button{min-height:29px;padding:3px 0}
+#inspector .relay-digits button.R.active{background:#ffebe5;border-color:#ffab96}
+.touch-editor #inspector :is(.relay-digits button,button.relay-locate){min-height:36px}
+#inspector .relay-scope{display:block;margin:7px 0}
+#inspector .relay-locate:focus-visible{outline-offset:0}
 #editing .accept{padding:10px 12px;border-top:1px solid var(--line)}
 .accept button{flex:1;white-space:nowrap;font-size:13px;padding:8px 5px}
 .accept .primary{flex:1.16}
