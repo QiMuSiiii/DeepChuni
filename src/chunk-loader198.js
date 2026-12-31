@@ -6,6 +6,7 @@ if(typeof window==='undefined'||typeof document==='undefined')return;
 const SPLIT_THEME_SET198=new Set(['luminous','sun','new','crystal','amazon','star','air','origin']);
 const SCRIPT_CHUNKS198=new Set(['export','community','tools','creator-search','import','rich-text-editor','trophy-picker']);
 const CHUNK_CSS_MAP198={
+ handcam:'handcam',
  'annual-report':'annual-report',
  'plate-progress':'plate-progress',
  'activity-hub':'activity-hub',
@@ -110,7 +111,7 @@ function ensureChunk198(name){
  if(chunkPromises198.has(name))return chunkPromises198.get(name);
  const cssName=CHUNK_CSS_MAP198[name];
  const cssTask=cssName?ensureCss198(cssName):Promise.resolve(true);
- const depTask=(name==='qqbot-render'||name==='insights198')&&assetRevs198().chunks?.export
+ const depTask=(name==='qqbot-render'||name==='insights198'||name==='handcam')&&assetRevs198().chunks?.export
   ?ensureChunk198('export')
   :Promise.resolve(true);
  const url=chunkHref198(name);
@@ -289,6 +290,7 @@ document.addEventListener('focusin',maybeWarmPinyin198,{passive:true});
 document.addEventListener('input',maybeWarmPinyin198,{passive:true});
 
 // Lazy dialog entry points.
+window.openHandcamCover=makeLazyDialogStub198('handcam','openHandcamCover');
 if(typeof window.openAnnualReportDialog!=='function'){
  window.openAnnualReportDialog=makeLazyDialogStub198('annual-report','openAnnualReportDialog');
 }
@@ -628,7 +630,21 @@ function organizeDetailDialog223(box,r){
  const footer=document.createElement('div');
  footer.className='dt223-footer';
  const editBtn=detailEditBtn||editManualBtn;
- for(const btn of [actionsRow?.querySelector('#detailViewChartBtn151'),todoBtn,editBtn,actionsRow?.querySelector('#detailToCalcBtn'),actionsRow?.querySelector('#detailToLbBtn107')]){
+ const cover=document.createElement('button');
+ cover.type='button';
+ cover.id='detailHandcamCover';
+ cover.className='btn';
+ cover.textContent='制作封面';
+ cover.onclick=async()=>{
+  cover.disabled=true;
+  try{
+   await ensureChunk198('handcam');
+   if(cover.isConnected&&dlg?.open)await window.openHandcamCover({row:r,record:r.recentIndex===undefined?null:r});
+  }catch{
+   if(cover.isConnected&&dlg?.open)toast('手元封面加载失败，请重试');
+  }finally{cover.disabled=false;}
+ };
+ for(const btn of [actionsRow?.querySelector('#detailViewChartBtn151'),todoBtn,cover,editBtn,actionsRow?.querySelector('#detailToCalcBtn'),actionsRow?.querySelector('#detailToLbBtn107')]){
   if(!btn)continue;
   btn.classList.remove('small');
   if(btn===todoBtn)btn.classList.remove('gold');

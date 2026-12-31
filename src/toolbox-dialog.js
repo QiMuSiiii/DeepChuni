@@ -8,6 +8,7 @@ const TOOLBOX_CATEGORIES=[
  {id:'social',label:'查分与社区',short:'查分与社区'}
 ];
 const TOOLBOX_META={
+ handcam:{cat:'export',order:6.5,kw:'手元 视频 封面 制作 截帧 立绘 曲绘 导图 cover'},
  'annual-report':{cat:'export',order:7,kw:'年报 年度报告 年度总结 回顾 海报 导图 2025 2026'},
  challenges:{cat:'practice',order:2.5,kw:'挑战 课题 recent 连续 奖励 截图 人工 审核 活动'},
  rating:{cat:'push',order:1,kw:'b30 n20 b50 rt 推分 推荐 收益'},
@@ -42,6 +43,7 @@ const TOOLBOX_META={
  feedback:{cat:'social',order:6,kw:'wish 反馈 建议 报错 留言 社区'}
 };
 const TOOLBOX_ICON_SHAPES={
+ handcam:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 8 6 4-6 4z"/>',
  'annual-report':'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v4h8V3M8 16v-3M12 16v-6M16 16v-4M8 19h8"/>',
  challenges:'<path d="M6 3v18"/><path d="M6 4h11l-2.4 4.2L17 12.5H6"/>',
  rating:'<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',

@@ -30,6 +30,7 @@ const cssFiles=[
  'unslop155.css','core-polish198.css','polish164.css','theme-xvx203.css','field-visibility.css','penguin-dressup244.css','todo264.css','ui-system.css'
 ];
 const splitCssMap198={
+ handcam:['handcam.css','handcam-media.css'],
  'annual-report':'annual-report.css',
  'plate-progress':'plate-progress.css',
  'collectibles-fx':'collectibles-fx.css',
@@ -95,7 +96,7 @@ const css=CSS_LAYER_ORDER+'\n'+wrapLegacyCssLayer((await Promise.all(cssFiles.ma
 const splitCssBuilt198={};
 const themeCssRevs={};
 for(const [name,file] of Object.entries(splitCssMap198)){
- const raw=wrapLegacyCssLayer(await readSrc(file));
+ const raw=wrapLegacyCssLayer((await Promise.all([].concat(file).map(readSrc))).join('\n'));
  splitCssBuilt198[name]=raw;
  themeCssRevs[name]=createHash('sha256').update(raw).digest('hex').slice(0,16);
 }
@@ -156,6 +157,7 @@ app+='\n'+await readSrc('penguin-dressup244.js');
 app+='\n'+await readSrc('chunk-loader198.js');
 app+='\n'+await readSrc('clean-ui174.js');
 const chunkJsDefs198={
+ handcam:['handcam-source.js','handcam-materials.js','handcam-media.js','handcam-art.js','handcam.js'],
  'annual-report':['board-art.js','sticker-drag.js','annual-report.js'],
  'plate-progress':['plate-progress.js'],
  'activity-hub':['site-trophy-render.js','activity-hub.js'],
