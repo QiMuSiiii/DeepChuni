@@ -87,7 +87,7 @@ export function buildMuniReplay(player,s){
       // GUILTY, ATTACK, JUSTICE, CRITICAL, HEAVEN. The editor combines
       // HEAVEN and CRITICAL in the first counter, but keeps the flag.
       const tier=Math.max(0,3-j.grade);
-      events.push({...row,tier,heaven:j.grade===4,judgment:tiers[tier],q:Math.round(j.frame*HZ/60),
+      events.push({...row,resolvedMs:k*dt,tier,heaven:j.grade===4,judgment:tiers[tier],q:Math.round(j.frame*HZ/60),
         offsetMs:j.deltaFrame*frameMs,hand:null,
         reason:row.kind==='mine'?(tier===3?'damage':'avoided'):tier===3?'miss':undefined});
     }

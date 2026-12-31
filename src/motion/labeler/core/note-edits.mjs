@@ -62,6 +62,12 @@ export function normalizeAirHands(notes,links=airHandLinks(notes),record,eligibl
 export function restoreNotes(s,snapshot,inverse){
   const notes=s.doc.notes;
   for(const n of snapshot.notes)notes[n.eventIndex]=n;
+  // A review has no hand edits. Do not relink an unrelated unreviewed AIR
+  // outside the confirmed range when undoing or redoing it.
+  if(snapshot.reviewOnly){
+    inverse.reviewOnly=true;
+    return 0;
+  }
   if(s.view?.tapAirSameHand===false)return 0;
   const included=new Set(snapshot.ids);
   return alignPrefilledAirHands(notes,s.airLinks,i=>{
@@ -80,6 +86,37 @@ export function verificationTarget(s,measure,shortcut=false){
   const ids=selection?[...s.selected]:s.doc.notes.filter(n=>n.measureIndex===measure).map(n=>n.eventIndex);
   const count=ids.filter(i=>verified(s.doc.notes[i])).length;
   return {ids,count,selection};
+}
+
+// Measure indices are zero-based. A note belongs to its head's measure,
+// including a long note with relays. The current selection is irrelevant.
+export function reviewThroughTarget(notes,end){
+  if(!Number.isInteger(end)||end<0)throw RangeError('请选择要核验到的小节');
+  const ids=[],measures=new Set();
+  let reviewed=0,ambiguous=0,edited=0;
+  for(const n of notes){
+    if(n.measureIndex>end)continue;
+    if(n.ambiguous){ambiguous++;continue}
+    if(verified(n)){reviewed++;continue}
+    ids.push(n.eventIndex);
+    measures.add(n.measureIndex+1);
+    if(n.source==='human_edited')edited++;
+  }
+  return {ids,measures,reviewed,ambiguous,edited};
+}
+
+export function confirmReviewThrough(s,api,end){
+  const {ids}=reviewThroughTarget(s.doc.notes,end);
+  if(!ids.length)return 0;
+  const before=api.snapshot(ids);
+  before.reviewOnly=true;
+  for(const i of ids){
+    const n=s.doc.notes[i];
+    n.verified=true;
+    if(n.source!=='human_edited')n.source='human_confirmed';
+  }
+  api.commit(before);
+  return ids.length;
 }
 
 // A review changes no gestures, relay segments, solver baseline or provenance.

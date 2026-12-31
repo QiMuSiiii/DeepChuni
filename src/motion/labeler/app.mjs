@@ -9,6 +9,7 @@ import {clamp} from './core/interp.mjs';
 import {nearestRelay,relayCandidates} from './core/relays.mjs';
 import {createPoseSynth} from './core/pose-synth.mjs';
 import {createJudgment} from './core/judgment.mjs';
+import {judgmentSteps,neighbors} from './core/judgment-steps.mjs';
 import {diagnose} from './core/diagnostics.mjs';
 import {dt} from '../air-physics/air-sensor-refined.mjs';
 import {catalogModal} from './ui/catalog-modal.mjs';
@@ -21,7 +22,8 @@ import {chartCanvas,copyPreset,presetStroke} from './ui/chart-canvas.mjs';
 import {wristCanvas} from './ui/wrist-canvas.mjs';
 import {handPreview} from './ui/hand-preview.mjs';
 import {inspector,command} from './ui/inspector.mjs';
-import {mark,reviewNotes,verificationTarget,normalizeAirHands,noteTransaction,restoreNotes} from './core/note-edits.mjs';
+import {mark,reviewNotes,verificationTarget,reviewThroughTarget,confirmReviewThrough,
+  normalizeAirHands,noteTransaction,restoreNotes} from './core/note-edits.mjs';
 import {progressPanel,timecode} from './ui/progress-panel.mjs';
 
 import {isEditingText,loadViewState,saveViewState,DEFAULT_VIEW_STATE} from './ui/view-state.mjs';
@@ -78,6 +80,7 @@ const api={rate:()=>parseFloat($('rate').value),previewStroke,select,seek,draw,e
 const chart=chartCanvas($('chart'),s,api),wrist=wristCanvas($('wrist'),s,api);
 const hands=handPreview($('hands'),s),inspectFields=inspector($('inspector'),s,api),panel=progressPanel(s,api);
 const quick=quickActions($('quickActions'),s,api,{toast,next:()=>step('note')});
+$('quickActions').querySelector('.qa-auto').before($('reviewThrough'));
 const notes=noteList(s,api),workspace=workbench(s,draw);
 const mobile=mobileWorkbench(s,api,{workspace,toast});
 const site=siteWorkspace(s,api,{save,isDirty:()=>revision!==saved,toast:msg=>report(Error(msg))});
@@ -88,6 +91,7 @@ function draw(){
   inspectFields.updateSegment?.();
   if(s.judgedSynth!==s.synth||s.judgedAnchors!==s.synth.anchorRevision){
     s.judgment=s.muni?.adjudicate()??createJudgment(s.pc,s.synth,s.doc);
+    s.judgeSteps=judgmentSteps(s.judgment.events);
     $('judgment').dataset.engine=s.muni?.active()?'muni':'builtin';
     $('judgment').dataset.score=s.judgment.final.score;
     $('judgeSource').textContent=s.muni?.active()?'MuniPlay':'内置判定';
@@ -96,6 +100,13 @@ function draw(){
     s.judgedSynth=s.synth;s.judgedAnchors=s.synth.anchorRevision;
   }
   const live=s.judgment.at(s.now);
+  if(!$('monitor').hidden){
+    const {prev,next,index}=neighbors(s.judgeSteps,s.now);
+    $('prevJudgment').disabled=!prev;
+    $('nextJudgment').disabled=!next;
+    const rank=index+' / '+s.judgeSteps.length;
+    if($('judgeRank').textContent!==rank)$('judgeRank').textContent=rank;
+  }
   const values=[...live.counts,live.score,live.combo];
   for(const [i,node] of judgmentFields.entries()){
     const text=String(values[i]);
@@ -116,6 +127,8 @@ function updateReview(){
   site?.position(m);
   const {ids,count,selection}=verificationTarget(s,m);
   const button=$('review'),scope=selection?'选区':'本小节';
+  $('reviewThrough').disabled=false;
+  $('reviewThrough').title='从开头到第 '+(m+1)+' 小节末，先查看范围再确认';
   $('acceptNext').disabled=!s.selected.size;
   $('measure').textContent='M'+(m+1)+(selection?' · 选区':'')+' ✓ '+count+'/'+ids.length;
   button.textContent=(ids.length&&count===ids.length?'取消核验':'核验')+scope;
@@ -146,7 +159,7 @@ function rebuild(lazy=false){
   }else computeMotion();
 }
 function computeMotion(){
-  s.synth=createPoseSynth(s.pc,s.activeNotes,s.timeline,s.doc,$('preview').value);
+  s.synth=createPoseSynth(s.pc,s.activeNotes,s.timeline,site?.playback(s.doc)??s.doc,$('preview').value);
   document.body.classList.remove('motion-updating');
   timer=setTimeout(scan,360);
   draw();
@@ -174,6 +187,27 @@ function restore(from,to){
 }
 function toggleReview(shortcut=false){
   reviewNotes(s,api,verificationTarget(s,measure(),shortcut).ids);
+}
+async function reviewThrough(){
+  const dialog=$('throughPrompt');
+  if(busy||dialog.open)return;
+  pause();
+  const end=measure(),doc=s.doc,rev=revision;
+  const {ids,measures,reviewed,ambiguous,edited}=reviewThroughTarget(doc.notes,end);
+  const range=end?'第 1 至 '+(end+1)+' 小节':'第 1 小节';
+  $('throughRange').textContent=range+'（含整节），将核验 '+ids.length+' 个音符。';
+  $('throughInfo').textContent='其中 '+(ids.length-edited)+' 个沿用预填，'+edited+' 个保留人工修改。'+
+    '跳过已核验 '+reviewed+' 个、存疑 '+ambiguous+' 个。后续小节不变。';
+  $('throughSite').hidden=!site;
+  if(site)$('throughSite').textContent=site.reviewNotice(measures);
+  $('confirmThrough').disabled=!ids.length;
+  dialog.returnValue='cancel';
+  dialog.showModal();
+  await new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
+  if(dialog.returnValue!=='confirm'||!ids.length)return;
+  if(doc!==s.doc||rev!==revision)return toast('标注已变化，请重新确认范围');
+  const count=confirmReviewThrough(s,api,end);
+  toast('已核验 '+count+' 个音符 · 可撤销，记得保存');
 }
 function edit(...args){
   const tx=noteTransaction(s,api);
@@ -276,6 +310,14 @@ function acceptNext(){
 bind('acceptNext',acceptNext);
 bind('play',play);bind('minus',()=>seek(s.now-dt));bind('plus',()=>seek(s.now+dt));
 bind('back',()=>step('group',true));bind('next',()=>step('group'));
+for(const dir of ['prev','next'])bind(dir+'Judgment',()=>{
+  if(!s.doc)return;
+  flushMotion();
+  const target=neighbors(s.judgeSteps,s.now)[dir];
+  if(!target)return;
+  seek(target.ms);
+  select(target.noteIds.map(id=>s.index.get(id)).filter(Number.isInteger));
+});
 bind('unverified',()=>step('note'));bind('issue',()=>step('issue'));
 bind('go',()=>seek(+$('jump').value));$('jump').onkeydown=e=>{if(e.key==='Enter'){seek(+e.target.value);e.target.blur()}};
 $('seek').oninput=e=>seek(+e.target.value);$('seek').onchange=e=>e.target.blur();
@@ -289,6 +331,7 @@ $('tapAirSameHand').onchange=e=>{
   }
 };
 bind('review',()=>toggleReview());
+bind('reviewThrough',()=>reviewThrough().catch(report));
 bind('undo',()=>restore(undo,redo));bind('redo',()=>restore(redo,undo));
 const left=document.querySelector('.left'),root=document.documentElement;
 const asideLimit=()=>Math.min(500,Math.floor(innerWidth*.42));
@@ -413,8 +456,8 @@ async function openChart(spec){
     $('mode').title=v4?'V4-R1 Hybrid 预填 · 实验版，请复核手法与诊断':'求解视野';
     $('song').title=$('song').textContent=c.title;
     $('level').className=c.diffName;$('level').textContent=c.diffName+' '+c.lv;
-    $('origin').textContent=v4?'V4-R1':onDisk?'已存工程':s.doc.prefill.mode==='lookahead'?'650 ms':'原预填';
-    $('origin').title=s.doc.prefill.modelVersion;
+    $('origin').textContent=site?.origin||(v4?'V4-R1':onDisk?'已存工程':s.doc.prefill.mode==='lookahead'?'650 ms':'原预填');
+    $('origin').title=site?.detail||s.doc.prefill.modelVersion;
     $('choose').textContent='曲库 · '+(c.songId??'TXT')+' ▾';$('choose').title='打开曲库 / 上传 .txt / 导入工程';
     s.playbackEndMs=c.durationMs;
     setBrush(null);

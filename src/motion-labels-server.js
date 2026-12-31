@@ -10,6 +10,76 @@ const motionLabels = (() => {
  };
  const chartPattern=/^[1-9]\d{0,5}-[234]$/,geometryPattern=/^[0-9a-f]{64}$/;
  const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+ // Reviewed publications only. Each list is the exact sequence of edit
+ // UUIDs from revision 1 through the approved import, never a live draft.
+ const publishedMotionEdits={
+  '1014-3':[
+    '5ded9263-db05-46cf-b6b7-520f98249420',
+    'ed99bdb8-6af5-409b-997a-6860144c9db2',
+    'b844aae0-85cf-4593-950f-d5a6dbe7b147',
+    '445e85c4-1985-49eb-ab25-2cd308136302'
+  ],
+  '3-2':[
+    'ed11fff2-c512-4e92-9f9e-5b03d69c6118',
+    '420395e5-e5e1-4939-bebc-e3f9c437b31a',
+    'cd776e75-fd40-494b-bd38-224f646eb0aa'
+  ],
+  '317-3':[
+    '85439960-41e3-43ff-a706-51865d1d83d3',
+    'e33c572c-f0c6-4d86-a6bd-6f46dd5e8db4',
+    '53eb2eaa-5625-4b05-b2ad-8eae76d052c7',
+    'f52a3bd6-4000-4004-b2f9-ae341fbb5e84'
+  ],
+  '710-3':[
+    'de0b35da-11a7-425e-938e-6d2fd55f65bc',
+    '0b9f3807-b995-48ca-92dd-34d67468fba8',
+    'c2e610c1-14f3-411e-8de4-1199c60efd90'
+  ],
+  '971-3':[
+    '103343d5-97f9-4c5a-a0ca-644db81dbda0',
+    '69382da0-1d11-4a73-927e-70970718e9e9',
+    'dce69237-b743-41d0-ba13-a02d0eca1846',
+    '2a35d253-ae71-4aa6-ab73-f84da19e1193',
+    'b48a2d81-487e-480a-af77-e0a38aea3128',
+    'c68180cc-49ab-44d4-a691-4b83bbf4af5b',
+    'e0e9b337-b9eb-4db7-8597-ecd87974f958',
+    '5b5bef93-5ba5-4fb1-bebe-057f49846866',
+    '406c0b4d-2381-4770-86bc-db71aefc78c7',
+    '1a593b1c-5c2e-45c8-9fd8-14e1514ff696',
+    'dce38b91-50b9-40bb-b93e-33cb9d42f7d4'
+  ],
+  '999-3':[
+    'ee2052ac-6c59-4b82-ab05-8535cfbc9184',
+    '4599afcb-7d0c-4cb7-9380-8315ebc8d02e',
+    'c41bc8fa-8574-4fd5-ba63-2ac0fb3695a6',
+    '374a5b18-7bdc-4b17-9846-0538aed35f19',
+    '0201e954-adad-4eae-b7bc-9b35b827c475',
+    '1a966693-9649-4c9c-a4a0-51d52da31984',
+    'e3c3f406-c3ab-44d2-b724-593e5c090efd',
+    'a4ca3304-d7e8-4ac1-b38a-cf0da4363480',
+    'a30673f4-188a-43ca-abd9-959fdb788fb0',
+    '6069dd3e-731e-4085-a8a1-747344493f70',
+    'de3a20ef-4c77-4f0a-bcf9-b01cc98d0481',
+    'e0d7a8d4-9b98-4267-a6ea-c07b1d767cd2',
+    '352b0cbe-7a16-4946-929c-1e9424bfdce4'
+  ],
+  '918-3':[
+    '0d0379e4-18fd-4245-b400-60a9bff9c926',
+    'b64f43bd-6d90-483b-9ca8-8a92cc06a361',
+    '1a2b6e77-9cc8-440c-9e8d-2cb7031e4013',
+    '67c3dad1-1008-4ddd-8c5a-238f03509e3d',
+    'cec9e8cf-2d51-4211-bcec-5fd638072ff0',
+    '0e54fef2-cdeb-4175-b8e1-beb6c09f83c8',
+    '5fd5119c-ceeb-47ce-bd3d-ce01b6a2995a',
+    '234354c4-aa8a-4615-a4d7-70e67d2b767e',
+    'da8462b5-a554-41b2-a2ed-7d3400221d71',
+    '75b41542-34ad-4a14-80c4-5f761dbff672',
+    '5ce3d435-5807-4b7f-a5c3-7ebc38653f92',
+    'a360c472-24da-46c5-aa8b-ef0475f0adc6',
+    '4d660873-c25a-4309-a767-decc7460f8e9',
+    '2ab86e6c-0b1a-4120-be13-0ee52a40cbd1'
+  ]
+ };
  const requestLimit=256*1024,chartLimit=4*1024*1024,editLimit=1500*1024;
  function check(test,message='标注字段无效',status=400,code='INVALID'){
   if(!test)throw new AppError(message,status,code);
@@ -186,6 +256,45 @@ const motionLabels = (() => {
   const {results}=await db.prepare('SELECT DISTINCT measure FROM motion_label_sections WHERE chart_key=? AND geometry_sha256=? ORDER BY measure').bind(...key).all();
   return results.map(row=>row.measure);
  }
+ // Cache only the anonymous result. A successful write invalidates the local
+ // entry immediately. Other isolates see the change within the short TTL.
+ const progressCache=new WeakMap();
+ async function progress(request,env,db,params){
+  check(request.method==='GET','不支持此操作',405);
+  check(!params.size,'进度查询不接受参数');
+  const cached=progressCache.get(db);
+  if(cached?.assets===env.ASSETS&&cached?.until>Date.now())return json({ok:true,items:cached.items});
+  // The database holds only notes validated against the versioned packet.
+  // Count the union of current drafts, never history, anchors or whole sections.
+  // Match labeler/core/schema.mjs verified(): false overrides human provenance.
+  const {results}=await db.prepare(`SELECT s.chart_key AS chartKey,s.geometry_sha256 AS geometrySha256,
+      count(DISTINCT json_extract(n.value,'$.noteId')) AS reviewed
+    FROM motion_label_sections AS s CROSS JOIN json_each(s.payload_json,'$.notes') AS n
+    WHERE n.type='object' AND json_type(n.value,'$.noteId')='integer'
+      AND coalesce(json_type(n.value,'$.ambiguous'),'false')='false'
+      AND (json_type(n.value,'$.verified')='true' OR
+        (json_type(n.value,'$.verified') IS NULL AND json_extract(n.value,'$.source') IN ('human_edited','human_confirmed')))
+    GROUP BY s.chart_key,s.geometry_sha256`).all();
+  const items=[];
+  if(results.length){
+   let tracks;
+   try{
+    const response=await env.ASSETS.fetch(new Request(new URL('/motion/catalog.json',request.url)));
+    if(response.ok)tracks=(await response.json()).tracks;
+   }catch{}
+   check(Array.isArray(tracks)&&tracks.length&&tracks.every(t=>Number.isSafeInteger(t?.labelTotal)&&t.labelTotal>0),
+    '谱面目录暂不可用',503,'CATALOG_UNAVAILABLE');
+   const byKey=new Map(tracks.map(t=>[t.chartKey,t]));
+   for(const {chartKey,geometrySha256,reviewed} of results){
+    const track=byKey.get(chartKey);
+    if(!track||track.geometrySha256!==geometrySha256||reviewed>track.labelTotal)continue;
+    items.push({chartKey,geometrySha256,reviewed,total:track.labelTotal});
+   }
+  }
+  // Don't repopulate a stale entry if a save completed during the read.
+  if(progressCache.get(db)===cached)progressCache.set(db,{assets:env.ASSETS,until:Date.now()+15000,items});
+  return json({ok:true,items});
+ }
  async function catalog(request,env,db,params){
   check(request.method==='GET','不支持此操作',405);
   check(params.size===1&&params.has('charts'),'谱面列表无效');
@@ -219,6 +328,75 @@ const motionLabels = (() => {
      ORDER BY section.measure`;
   const {results}=await db.prepare(sql).bind(...scope,...scope,...(selected?[JSON.stringify(selected)]:[])).all();
   return {revision:results[0].revision,measures:results.filter(row=>row.payload_json).map(row=>JSON.parse(row.payload_json))};
+ }
+ function publishedMeasures(rows,chart){
+  const sections=new Map(),groups=new Map(),ids=new Set();
+  function alias(id){
+   if(id==null)return null;
+   if(!groups.has(id))groups.set(id,'shared-group-'+groups.size);
+   return groups.get(id);
+  }
+  function apply(change,anchor){
+   const {measure,before,after}=change;
+   integer(measure,1,chart.starts.length-1);
+   if(!sections.has(measure))sections.set(measure,{notes:new Map(),L:new Map(),R:new Map()});
+   const section=sections.get(measure);
+   const map=anchor?section[pick(change.hand,['L','R'])]:section.notes;
+   const field=anchor?'id':'noteId',id=change[field];
+   check(JSON.stringify(map.get(id)??null)===JSON.stringify(before));
+   if(after===null)check(map.delete(id));
+   else{
+    check(after[field]===id);
+    map.set(id,after);
+   }
+  }
+  for(const [i,row] of rows.entries()){
+   check(row.ordinal===i&&row.revision===i+1&&row.owner===rows[0].owner);
+   const {changes,anchorChanges}=JSON.parse(row.changes_json);
+   check(Array.isArray(changes)&&Array.isArray(anchorChanges)&&changes.length+anchorChanges.length>0);
+   for(const change of changes)apply(change,false);
+   for(const change of anchorChanges)apply(change,true);
+  }
+  const measures=[];
+  for(const [measure,section] of sections){
+   if(!section.notes.size&&!section.L.size&&!section.R.size)continue;
+   // Rebuild every nested field through the same allowlists as a save.
+   // Omit free text, and preserve grouping without exposing personal ids.
+   const notes=Array.from(section.notes.values(),raw=>{
+    const {comment,gestureGroupId,...out}=note(raw,measure,chart);
+    return {...out,gestureGroupId:alias(gestureGroupId)};
+   }).sort((a,b)=>a.noteId-b.noteId);
+   const wristAnchors=anchors({L:[...section.L.values()],R:[...section.R.values()]},measure,chart);
+   for(const h of ['L','R']){
+    const times=new Set();
+    wristAnchors[h]=wristAnchors[h].map(({comment,id,groupId,...out})=>{
+     check(!ids.has(id)&&!times.has(out.ms));
+     ids.add(id);times.add(out.ms);
+     return {...out,id:'shared-anchor-'+ids.size,groupId:alias(groupId)};
+    });
+   }
+   measures.push({measure,notes,wristAnchors});
+  }
+  check(measures.length);
+  return measures.sort((a,b)=>a.measure-b.measure);
+ }
+ async function shared(request,env,db,params){
+  check(request.method==='GET','不支持此操作',405);
+  check(params.size===2&&params.has('chartKey')&&params.has('geometrySha256'),'谱面标识无效');
+  const key=identity(params.get('chartKey'),params.get('geometrySha256'));
+  const edits=publishedMotionEdits[key[0]];
+  if(!edits)return json({ok:true,measures:[]});
+  const chart=await geometry(request,env,key);
+  const unavailable=()=>new AppError('已发布手法暂不可用',503,'PUBLICATION_UNAVAILABLE');
+  if(!Array.isArray(edits)||!edits.length||new Set(edits).size!==edits.length||
+    !edits.every(id=>typeof id==='string'&&uuid.test(id)))throw unavailable();
+  const {results}=await db.prepare(`SELECT approved.key AS ordinal,e.user_id AS owner,e.revision,e.changes_json
+    FROM json_each(?) AS approved CROSS JOIN motion_label_edits AS e
+    WHERE e.id=approved.value AND e.chart_key=? AND e.geometry_sha256=?
+    ORDER BY e.revision`).bind(JSON.stringify(edits),...key).all();
+  if(results.length!==edits.length)throw unavailable();
+  try{return json({ok:true,measures:publishedMeasures(results,chart)});}
+  catch{throw unavailable();}
  }
  async function save(request,env,db,user){
   check(request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()==='application/json','仅支持 JSON',415);
@@ -310,7 +488,10 @@ const motionLabels = (() => {
    }
   }
   const [log]=await db.batch(writes);
-  if(log.meta.changes)return success(base+1);
+  if(log.meta.changes){
+   progressCache.set(db,{until:0});
+   return success(base+1);
+  }
   const already=await prior();
   if(already)return replay(already);
   const head=await db.prepare('SELECT coalesce(max(revision),0) AS revision FROM motion_label_edits WHERE user_id=? AND chart_key=? AND geometry_sha256=?')
@@ -326,6 +507,8 @@ const motionLabels = (() => {
    return json({ok:true,version:await visibleChartKit(env,false)});
   }
   const db=requireDB(env),isDraft=url.pathname==='/api/motion-labels/draft';
+  if(url.pathname==='/api/motion-labels/shared')return shared(request,env,db,url.searchParams);
+  if(url.pathname==='/api/motion-labels/progress')return progress(request,env,db,url.searchParams);
   if(url.pathname==='/api/motion-labels/catalog')return catalog(request,env,db,url.searchParams);
   check(isDraft||url.pathname==='/api/motion-labels/coverage','接口不存在',404,'NOT_FOUND');
   const user=isDraft?await session(request,env):null;

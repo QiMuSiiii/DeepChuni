@@ -113,6 +113,70 @@ function node(tag,parent,text,cls){
 function button(parent,text,fn,active=false,cls=''){
   const b=node('button',parent,text,cls);b.classList.toggle('active',active);b.onclick=fn;return b;
 }
+function pickedDigits(n,h,digits,add){
+  const keep=add?n.fingers:n.hand==='BOTH'?n.fingers.filter(f=>f[0]!==h):[];
+  return sortFingers([...keep,...digits]);
+}
+// Keep the existing click and keyboard behavior. A pointer drag only previews
+// its range until release, then submits one transaction for the entire row.
+function digitRange(row,buttons,h,apply,scope=''){
+  const digits=buttons.map((_,i)=>h+(i+1));
+  const label=scope+(h==='L'?'左手':'右手')+'全选五指';
+  const all=button(row,'全选',()=>apply(digits,false),false,h+' digit-all');
+  all.title=label;all.setAttribute?.('aria-label',label);
+  let drag=null,suppressClick=false;
+  const preview=(last=-1)=>{
+    buttons.forEach((b,i)=>b.classList.toggle('digit-preview',last>=0&&
+      i>=Math.min(drag.first,last)&&i<=Math.max(drag.first,last)));
+  };
+  function track(e){
+    if(!drag||drag.id!==e.pointerId)return;
+    const {bounds,first}=drag;
+    const inside=e.clientY>=bounds[first].top&&e.clientY<=bounds[first].bottom&&
+      e.clientX>=bounds[0].left&&e.clientX<=bounds.at(-1).right;
+    const last=inside?bounds.findIndex((r,i)=>i===bounds.length-1||e.clientX<=(r.right+bounds[i+1].left)/2):-1;
+    if(last===first&&!drag.moved)return;
+    drag.moved=true;
+    if(last===drag.last)return;
+    drag.last=last;
+    preview(last);
+  }
+  function finish(e,cancel,click){
+    if(!drag||drag.id!==e.pointerId)return;
+    if(!cancel)track(e);
+    const {first,last,moved,add}=drag;
+    preview();
+    drag=null;
+    // Touch browsers can suppress the click immediately following a swipe.
+    // Commit on release and consume any compatibility click once.
+    suppressClick=cancel||moved||e.pointerType==='touch';
+    if(cancel||last<0||row.isConnected===false)return;
+    if(moved)apply(digits.slice(Math.min(first,last),Math.max(first,last)+1),add);
+    else if(e.pointerType==='touch')click(e);
+  }
+  buttons.forEach((b,first)=>{
+    const click=b.onclick;
+    b.onclick=e=>{
+      if(suppressClick&&e?.detail!==0){suppressClick=false;return}
+      click(e);
+    };
+    b.onpointerdown=e=>{
+      if(drag||e.button!==0||e.isPrimary===false)return;
+      suppressClick=false;
+      drag={id:e.pointerId,first,last:first,add:e.shiftKey,moved:false,
+        bounds:buttons.map(button=>button.getBoundingClientRect())};
+      b.setPointerCapture?.(e.pointerId);
+    };
+    b.onpointermove=track;
+    b.onpointerup=e=>finish(e,false,click);
+    b.onpointercancel=b.onlostpointercapture=e=>finish(e,true);
+  });
+  all.onpointerup=e=>{
+    if(e.pointerType!=='touch'||e.isPrimary===false)return;
+    const {left,right,top,bottom}=all.getBoundingClientRect();
+    if(e.clientX>=left&&e.clientX<=right&&e.clientY>=top&&e.clientY<=bottom)apply(digits,false);
+  };
+}
 function select(parent,options,value,fn,title){
   const el=node('select',parent);
   for(const [v,label] of Object.entries(options))el.add(new Option(label,v));
@@ -193,7 +257,7 @@ function relayFingerPicker(el,s,n,api){
   const box=node('div',el,null,'relay-pick');
   const header=node('div',box,null,'relay-heading');
   node('strong',header,'分段改指');
-  node('small',header,'点指号替换本段 · 顶部可撤销');
+  node('small',header,'点选或横拖多指 · 仅本段');
   if(n.holdBodyPosture)node('small',box,'已启用指接转掌，持续用指请先关闭转掌。');
   const time=ms=>(ms/1000).toFixed(3);
   const cards=n.slideRelays.map((part,j)=>{
@@ -205,24 +269,28 @@ function relayFingerPicker(el,s,n,api){
     node('b',jump,part.fingers.join(' '),part.hand);
     for(const h of sides(part.hand)){
       const line=node('div',card,null,'relay-digits');
-      const own=part.fingers.filter(f=>f[0]===h);
+      const own=part.fingers.filter(f=>f[0]===h),buttons=[];
+      const apply=(digits,add)=>{
+        if(s.selected.size!==1||!s.selected.has(n.eventIndex)||s.doc.notes[n.eventIndex]!==n||n.slideRelays[j]!==part)return;
+        if(s.now<part.startMs||s.now>=part.endMs)seek();else api.pause();
+        const fingers=pickedDigits(part,h,digits,add);
+        if(fingers.join()===part.fingers.join())return;
+        api.edit(note=>{
+          const seg=note.slideRelays[j];
+          seg.fingers=fingers;
+          // syncFirst copies the head back onto segment zero on commit.
+          if(!j){note.fingers=[...seg.fingers];delete note.primaryFinger}
+        },true,[n.eventIndex]);
+      };
       for(let i=1;i<=5;i++){
         const f=h+i,name='拇食中无小'[i-1];
-        const b=button(line,f+' '+name,()=>{
-          if(s.selected.size!==1||!s.selected.has(n.eventIndex)||s.doc.notes[n.eventIndex]!==n||n.slideRelays[j]!==part)return;
-          if(s.now<part.startMs||s.now>=part.endMs)seek();else api.pause();
-          if(own.length===1&&own[0]===f)return;
-          api.edit(note=>{
-            const seg=note.slideRelays[j];
-            seg.fingers=sortFingers([...seg.fingers.filter(d=>d[0]!==h),f]);
-            // syncFirst copies the head back onto segment zero on commit.
-            if(!j){note.fingers=[...seg.fingers];delete note.primaryFinger}
-          },true,[n.eventIndex]);
-        },own.includes(f),h);
+        const b=button(line,f+' '+name,()=>apply([f],false),own.includes(f),h);
+        buttons.push(b);
         b.title='第 '+(j+1)+' 段 · '+(h==='L'?'左':'右')+'手只用'+(i===4?'无名':name)+'指';
         b.setAttribute?.('aria-label',b.title);
         b.setAttribute?.('aria-pressed',String(own.includes(f)));
       }
+      digitRange(line,buttons,h,apply,'第 '+(j+1)+' 段 · ');
     }
     return {card,jump};
   });
@@ -373,6 +441,7 @@ export function inspector(el,s,api){
     }
     for(const h of ['L','R']){
       r=row(h==='L'?'左指':'右指');r.classList.add('fingers');
+      const buttons=[];
       for(let i=1;i<=5;i++){
         const f=h+i,all=list.every(a=>a.fingers.includes(f));
         const b=button(r,f+' '+ '拇食中无小'[i-1],e=>api.edit(a=>{
@@ -380,8 +449,20 @@ export function inspector(el,s,api){
             if(all===a.fingers.includes(f))finger(a,f,true);
           }else finger(a,f,false);
         }),all,h);
-        b.title='独立指压单选 · Shift 多选或切换指号';
+        buttons.push(b);
+        b.title='横拖选择连续手指 · Shift 追加 · 独立指压点按单选';
+        b.setAttribute?.('aria-pressed',String(all));
       }
+      digitRange(r,buttons,h,(digits,add)=>{
+        const changed=list.filter(a=>pickedDigits(a,h,digits,add).join()!==a.fingers.join());
+        if(!changed.length)return;
+        api.pause?.();
+        api.edit(a=>{
+          a.fingers=pickedDigits(a,h,digits,add);
+          a.hand=a.fingers.every(f=>f[0]===h)?h:'BOTH';
+          delete a.primaryFinger;
+        },true,changed.map(a=>a.eventIndex));
+      });
     }
     r=row('触板');
     for(const [k,t] of Object.entries({auto:'自动',upper:'上排 U',lower:'下排 D',both:'双排'}))

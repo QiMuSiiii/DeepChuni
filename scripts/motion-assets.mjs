@@ -21,6 +21,10 @@ export async function prepareMotionAssets(target){
    if(track.geometrySha256!==undefined)assert.equal(track.geometrySha256,item.geometrySha256);
    track.geometrySha256=item.geometrySha256;
    assert(item.measureStartsMs.length>1&&item.notes.length>0);
+   // Combo includes sustain ticks. The annotation packet contains one
+   // entry per selectable note, with potentially non-contiguous ids.
+   assert.equal(new Set(item.notes.map(row=>row[0])).size,item.notes.length);
+   track.labelTotal=item.notes.length;
    if(item.decisions)assert.equal(item.decisions.length,item.notes.length);
    return fs.writeFile(path.join(destination,'data',item.chartKey+'.json'),JSON.stringify(item));
   }));

@@ -78,6 +78,7 @@ export function mergeCatalog(builtinTracks,studioTracks,savedItems=[]){
   return Array.from(merged,([chartKey,t])=>{
     const item=saved.get(chartKey)??fallback.get(chartKey);
     return {...t,chartKey,searchIndex:searchIndex({...t,chartKey}),
+      ...(item?.geometrySha256&&!t.geometry&&!t.geometrySha256?{geometrySha256:item.geometrySha256}:{}),
       saved:item?{...item.stats,updatedAt:item.updatedAt}:null,savedChartKey:item?.chartKey??null};
   });
 }
@@ -88,7 +89,37 @@ function rank(lv){
   return ranks.get(lv);
 }
 const byLevel=(a,b)=>rank(a.lv)-rank(b.lv);
+// Completion is a union of verified note IDs for this geometry. Saved section
+// counts, the chart's combo (track.total), and rounded percentages cannot prove it.
+const unknown={state:'unknown'};
+function status(reviewed,total,expected){
+  if(!Number.isSafeInteger(total)||total<=0||!Number.isSafeInteger(reviewed)||reviewed<0||reviewed>total||
+    (expected!=null&&total!==expected))return unknown;
+  return {state:reviewed===total?'complete':'unfinished',reviewed,total};
+}
+export function catalogProgress(data,{local=false}={}){
+  const rows=new Map(),available=data?.ok===true&&Array.isArray(data.items);
+  if(available)for(const row of data.items){
+    if(typeof row?.chartKey==='string')rows.set(row.chartKey,row);
+  }
+  return t=>{
+    const geometry=t.geometrySha256??t.geometry;
+    const expected=t.labelTotal??t.n;
+    const row=rows.get(t.chartKey);
+    if(row){
+      if(!geometry||row.geometrySha256!==geometry)return unknown;
+      return status(row.reviewed,row.total,expected);
+    }
+    // Older local servers expose exact counts alongside saved projects only.
+    if(local&&t.saved&&(!t.savedChartKey||t.savedChartKey===t.chartKey))
+      return status(t.saved.verifiedCount,t.saved.totalNotes,expected);
+    if(!available||(!local&&!geometry)||t.saved)return unknown;
+    return expected==null?{state:'unfinished',reviewed:0}:status(0,expected,expected);
+  };
+}
+const bucket=t=>t.progress?.state==='unfinished'?(rank(t.lv)>=100?0:1):t.progress?.state==='complete'?3:2;
 const sorts={
+  priority:(a,b)=>bucket(a)-bucket(b),
   id_asc:byId,
   lv_desc:(a,b)=>byLevel(b,a)||(b.base??-1)-(a.base??-1),
   lv_asc:(a,b)=>byLevel(a,b)||(a.base??99)-(b.base??99),
@@ -96,9 +127,13 @@ const sorts={
   base_asc:(a,b)=>(a.base??99)-(b.base??99)||byLevel(a,b),
   saved_first:(a,b)=>Number(!!b.saved)-Number(!!a.saved)||(b.saved?.verifiedRatio??0)-(a.saved?.verifiedRatio??0)
 };
-export function filterAndSortCatalog(items,{query='',diff=0,level='',source='all',sort='id_asc'}={}){
-  const tokens=normalize(query).trim().split(/\s+/).filter(Boolean),compare=sorts[sort]??byId;
+export function filterAndSortCatalog(items,{query='',diff=0,level='',source='all',sort='id_asc',completion='',ranking=null}={}){
+  const tokens=ranking?[]:normalize(query).trim().split(/\s+/).filter(Boolean);
+  // Keep exact matches and aliases in the host search engine's original order.
+  const compare=ranking&&(sort==='priority'||sort==='id_asc')?(a,b)=>ranking.get(a.chartKey)-ranking.get(b.chartKey):
+    sort==='priority'&&tokens.length?byId:sorts[sort]??byId;
   return items.filter(t=>(!+diff||t.d===+diff)&&(source!=='builtin'||t.catalogSource==='builtin')&&
     (source!=='saved'||t.saved)&&matchesLevel(t.lv,level)&&
+    (!completion||(t.progress?.state??'unknown')===completion)&&(!ranking||ranking.has(t.chartKey))&&
     tokens.every(token=>(t.searchIndex??searchIndex(t)).includes(token))).sort((a,b)=>compare(a,b)||byId(a,b));
 }
