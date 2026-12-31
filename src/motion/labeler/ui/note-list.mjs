@@ -1,9 +1,11 @@
-import {gestures,verified} from '../core/schema.mjs';
+import {gestures,verified,airborne} from '../core/schema.mjs';
 import {timecode} from './progress-panel.mjs';
 
 const names={tap:'TAP',hold:'HOLD',slide:'SLIDE',air:'AIR',airhold:'A-HLD',airslide:'A-SLD',airaction:'A-ACT',crush:'CRUSH',flick:'FLICK'};
 const hand={L:'左',R:'右',BOTH:'双'};
-const passiveLabel=n=>n.ignoreAirMotion?'借挥':n.ignoreHoldBody?'借按':null;
+const passiveLabel=n=>n.ignoreAirMotion?'借挥':n.ignoreHoldBody?'借按':
+  !n.slideRelays?.some(p=>p.ignoreMotion)?null:
+    n.slideRelays.every(p=>p.ignoreMotion)?(airborne(n)?'借挥':'借按'):'分段忽略';
 const shortAction={press:'指压',palm:'掌击',sweep:'滑扫',beat:'接拍',flick:'腕拨',palm_flick:'掌拨',glide:'随条',rub_protect:'保护搓',rub_sustain:'慢搓',counter:'对切',fixed_brace:'定掌',air_dip:'落弹'};
 export function describeNote(n){
   const kind=n.isEx&&n.kind==='tap'?'EX':names[n.kind]??n.kind;

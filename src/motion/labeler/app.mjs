@@ -4,7 +4,7 @@ import {quickActions} from './ui/quick-actions.mjs';
 import {workbench} from './ui/workbench.mjs';
 import {mobileWorkbench} from './ui/mobile.mjs';
 import {siteMode,siteRequest,siteWorkspace} from './ui/site.mjs';
-import {validateLabelDocument,statistics,sections,verified,sustained,splitRelay} from './core/schema.mjs';
+import {validateLabelDocument,statistics,sections,verified,sustained,splitRelay,splitSegment} from './core/schema.mjs';
 import {clamp} from './core/interp.mjs';
 import {nearestRelay,relayCandidates} from './core/relays.mjs';
 import {createPoseSynth} from './core/pose-synth.mjs';
@@ -223,16 +223,19 @@ function verifyRange(start,end){
   const ids=s.doc.notes.filter(n=>n.measureIndex>=start&&n.measureIndex<=end).map(n=>n.eventIndex);
   reviewNotes(s,api,ids,true);
 }
-function split(ms){
+function split(ms,keepHand=false){
+  if(!Number.isFinite(ms))return;
   const cuts=new Map();
   for(const i of s.selected){
     const n=s.doc.notes[i];
     if(!sustained(n)||ms<=n.ms||ms>=n.endMs)continue;
-    const time=nearestRelay(relayCandidates(n,s.doc.notes),ms)?.ms??ms;
+    const time=keepHand?ms:nearestRelay(relayCandidates(n,s.doc.notes),ms)?.ms??ms;
     if(!n.slideRelays.some(a=>a.startMs===time))cuts.set(i,time);
   }
   if(!cuts.size)return toast('请在选中长条内选择尚未切分的位置');
-  edit(n=>splitRelay(n,cuts.get(n.eventIndex)),true,[...cuts.keys()]);
+  pause();
+  const cut=keepHand?splitSegment:splitRelay;
+  edit(n=>cut(n,cuts.get(n.eventIndex)),true,[...cuts.keys()]);
 }
 function pause(){
   s.playing=false;cancelAnimationFrame(s.raf);audio.pause();$('play').textContent='播放';
@@ -564,7 +567,8 @@ for(const [keys,desc] of [
   ['I / O · Shift+I / O','左拇指 / 左无名指指压，按住 Shift 换成右手。跳过 FLICK 和空中动作。'],
   ['T','Hold / Slide 指接转掌，按最后一个错位头的时间铺掌，再按取消'],
   ['1–5 · Shift+1–5','拇、食、中、无名、小指，按 Shift 增删'],['U D','切换上排、下排，再按恢复自动'],
-  ['G / ⇧G · H','合并或解散动作组，在长条悬停处或播放头切分换手'],
+  ['G / ⇧G','合并或解散动作组'],
+  ['H / ⇧H','在悬停处或播放头切分。H 吸附换手，Shift+H 原手分段。可逐段忽略动作，保留判定。'],
   ['K · 双击 · Delete','添加、定位添加、删除腕轨锚点，拖动时 Shift 锁时间、Alt 锁数值'],
   ['V / ⇧V · M','切换所选核验（无选择时为本小节）/ 核验本小节，模糊跳过'],['Alt+Backspace','恢复求解器预填'],
   ['Ctrl+Z · Ctrl+Y / ⇧Ctrl+Z','撤销 / 重做'],['Ctrl+S · ?','保存工程 / 快捷键帮助']
@@ -600,7 +604,7 @@ document.addEventListener('keydown',e=>{
     c:()=>{if(!e.repeat)toggleBrush()},' ':play,arrowleft:()=>seek(s.now-(shift?50:dt)),arrowright:()=>seek(s.now+(shift?50:dt)),
     arrowup:()=>step('group',true),arrowdown:()=>step('group'),'[':()=>step('group',true),']':()=>step('group'),
     n:()=>step('note',shift),e:()=>step('issue',shift),escape:()=>{select([]);$('context').hidden=true},
-    h:()=>split(chart.splitTime()),k:wrist.add,delete:()=>wrist.remove(),v:()=>{if(!e.repeat)shift?verifyRange(measure(),measure()):toggleReview(true)}
+    h:()=>{if(!e.repeat)split(chart.splitTime(),shift)},k:wrist.add,delete:()=>wrist.remove(),v:()=>{if(!e.repeat)shift?verifyRange(measure(),measure()):toggleReview(true)}
   })[key];
   if(action){e.preventDefault();action()}
 });

@@ -1,5 +1,5 @@
 import {stage3DCanvas} from './stage3d-canvas.mjs';
-import {hitTest3D,hitLayers3D,cutAt3D,selectInMarquee3D,HISPEED_PRESETS,HISPEED_MAX,HISPEED_MIN} from '../core/perspective-3d.mjs';
+import {cutLabel,hitTest3D,hitLayers3D,cutAt3D,selectInMarquee3D,HISPEED_PRESETS,HISPEED_MAX,HISPEED_MIN} from '../core/perspective-3d.mjs';
 import {setTailMotion} from './inspector.mjs';
 import {noteTransaction} from '../core/note-edits.mjs';
 import {airTailPlan,tailMotion} from '../core/air-tails.mjs';
@@ -11,7 +11,7 @@ import {DEFAULT_VIEW_STATE, rememberScroll, saveViewState} from './view-state.mj
 
 import {spanAt} from '../../runtime/v2/group-planner.mjs';
 import {clamp} from '../core/interp.mjs';
-import {sustained,verified,groundLong,airborne} from '../core/schema.mjs';
+import {sustained,verified,groundLong,airborne,segmentIgnored} from '../core/schema.mjs';
 
 export const colors={L:'#53e3ed',R:'#ff9b88',BOTH:'#fff'};
 export const borrowedAirInk='#9bf7c2';
@@ -33,8 +33,7 @@ export function dot(c,x,y,r,color){
 const palette={tap:'#ff7285',ex:'#ffd15b',flick:'#5cdafa',hold:'#ffb447',slide:'#46adff',air:'#85fa93',
   airhold:'#c490ff',airslide:'#b383ff',crush:'#f4a5f2',mine:'#ba394e'};
 export function badge(n){
-  if(n.ignoreAirMotion)return '借挥';
-  if(n.ignoreHoldBody)return '借按';
+  if(segmentIgnored(n,n.slideRelays?.[0]))return airborne(n)?'借挥':'借按';
   const h=n.hand==='BOTH'?'双':n.hand;
   if(n.holdBodyPosture)return h+(n.subPrimitive==='join'?'并':'指')+'→'+(n.holdBodyPosture==='wide_palm'?'宽掌':'掌');
   return h+({join:'并',palm:'掌',beat:'拍',sweep:'扫',flick:'拨',palm_flick:'掌拨',glide:'滑',brush:'返',cloth:'布',
@@ -45,7 +44,7 @@ export function badge(n){
 // anatomical (1 = thumb), including on the mirrored hand.
 export function actionLabel(n,width){
   const short=badge(n);
-  if(n.ignoreHoldBody||n.hand==='BOTH'||n.holdBodyPosture||airborne(n))return short;
+  if(segmentIgnored(n,n.slideRelays?.[0])||n.hand==='BOTH'||n.holdBodyPosture||airborne(n))return short;
   const digits=n.fingers.map(d=>d[1]).join('');
   if(n.subPrimitive==='press')return width>=40+digits.length*7?n.hand+'指 '+digits:short;
   return digits&&width>=32+digits.length*8+8*(short.length-2)?short+' '+digits:short;
@@ -53,13 +52,14 @@ export function actionLabel(n,width){
 
 export function drawAirTail(c,q,s,single=false){
   const {xL,xR,y,n}=q,selected=s.selected.has(n.eventIndex);
-  const ink=n.ignoreAirMotion?borrowedAirInk:'#ff99d4',x=(xL+xR)/2,cy=single?y-15:y;
-  const hands=n.ignoreAirMotion?[]:airTailPlan(n,s.doc.notes).hands;
-  const text=n.ignoreAirMotion?'借挥':hands.length?(hands.length===2?'双':hands[0])+'↓':'';
+  const passive=segmentIgnored(n,n.slideRelays?.at(-1));
+  const ink=passive?borrowedAirInk:'#ff99d4',x=(xL+xR)/2,cy=single?y-15:y;
+  const hands=passive?[]:airTailPlan(n,s.doc.notes).hands;
+  const text=passive?'借挥':hands.length?(hands.length===2?'双':hands[0])+'↓':'';
   const w=text?28:14;
   line(c,xL,y,xR,y,selected?'#fff':ink,selected?3:2);
   c.save();c.beginPath();c.roundRect(x-w/2,cy-7,w,14,6);
-  c.fillStyle=n.ignoreAirMotion?'#10362c':text?'#321832':ink;c.fill();c.lineWidth=selected?2:1;
+  c.fillStyle=passive?'#10362c':text?'#321832':ink;c.fill();c.lineWidth=selected?2:1;
   c.strokeStyle=selected?'#fff':ink;c.stroke();
   if(text){
     c.textAlign='center';c.font='bold 11px "Segoe UI","Microsoft YaHei"';
@@ -144,7 +144,7 @@ export function handInk(c,hand,x,r){
   return ink;
 }
 export function noteInk(c,n,x,r){
-  return n.ignoreAirMotion?borrowedAirInk:handInk(c,n.hand,x,r);
+  return n.ignoreAirMotion||n.slideRelays?.[0]?.ignoreMotion?borrowedAirInk:handInk(c,n.hand,x,r);
 }
 
 function drawHead(c,q,lod,showText){
@@ -237,7 +237,7 @@ function drawBody(c,L,q,cuts){
       beginTrack(c,L,seg.colIndex);
       c.beginPath();
       for(const [x,,y] of points)c.lineTo(x+1,y);
-      c.strokeStyle=colors[part.hand];c.lineWidth=2.4;c.stroke();c.restore();
+      c.strokeStyle=part.ignoreMotion?borrowedAirInk:colors[part.hand];c.lineWidth=2.4;c.stroke();c.restore();
     }
     if(!j)continue;
     const {colIndex:i,y}=L.msToPoint(part.startMs);
@@ -246,7 +246,7 @@ function drawBody(c,L,q,cuts){
     const left=L.trackLeft(i),right=L.trackRight(i);
     cuts.push({i:n.eventIndex,j,colIndex:i,active:Boolean(active),y,
       x:clamp(L.laneToX(i,l),left,right),r:clamp(L.laneToX(i,r),left,right),
-      text:n.slideRelays[j-1].hand+'→'+part.hand});
+      text:cutLabel(n,j)});
   }
 }
 
@@ -583,10 +583,10 @@ export function chartCanvas(el,s,api){
         }
         if(!n.ignoreHoldBody&&!n.ignoreAirMotion)for(const [j,seg] of n.slideRelays.entries()){
           const a=seg.startMs,b=seg.endMs;
-          line(c,X(spanAt(p,a)[0])+5,Y(a),X(spanAt(p,b)[0])+5,Y(b),colors[seg.hand],3);
+          line(c,X(spanAt(p,a)[0])+5,Y(a),X(spanAt(p,b)[0])+5,Y(b),seg.ignoreMotion?borrowedAirInk:colors[seg.hand],3);
           if(!j)continue;
           const [l,r]=spanAt(p,a).map(X);
-          cuts.push({i:n.eventIndex,j,x:l,r,y:Y(a),text:n.slideRelays[j-1].hand+' → '+seg.hand});
+          cuts.push({i:n.eventIndex,j,x:l,r,y:Y(a),text:cutLabel(n,j,' → ')});
         }
       }
       heads.push(item);
@@ -615,7 +615,7 @@ export function chartCanvas(el,s,api){
       c.lineWidth=active?2.5:1.3;c.strokeStyle=active?'#fff':ink;
       if(!ok)c.setLineDash([4,3]);c.stroke();c.setLineDash([]);
       line(c,x+1,top+14,r-1,top+14,ink,3);
-      const arrow=air&&!n.ignoreAirMotion?({up:'↑',down:'↓',upright:'↗',upleft:'↖',downleft:'↙',downright:'↘'}[p.airDir]??'↑'):p.kind==='flick'?'↔':'';
+      const arrow=air&&!segmentIgnored(n,n.slideRelays?.[0])?({up:'↑',down:'↓',upright:'↗',upleft:'↖',downleft:'↙',downright:'↘'}[p.airDir]??'↑'):p.kind==='flick'?'↔':'';
       c.fillStyle=active||ok?'#051226':'#fff';c.font='bold 12px "Segoe UI","Microsoft YaHei"';
       const freeWidth=Math.max(9,width-(ok||n.ambiguous?17:8));
       if(!item.stack)c.fillText(arrow+actionLabel(n,freeWidth-(arrow?10:0)),x+4,top+7,freeWidth);
@@ -744,7 +744,7 @@ export function chartCanvas(el,s,api){
       const i=q.n.eventIndex;
       if(q.tail&&e.altKey&&!e.ctrlKey&&!e.shiftKey){
         api.select([i]);
-        if(q.n.ignoreAirMotion)return;
+        if(segmentIgnored(q.n,q.n.slideRelays?.at(-1)))return;
         const lower=airTailPlan(q.n,s.doc.notes).hands.length;
         setTailMotion(api,[q.n],tailMotion(q.n)==='auto'?(lower?'hold':'lower'):'auto');
         return;

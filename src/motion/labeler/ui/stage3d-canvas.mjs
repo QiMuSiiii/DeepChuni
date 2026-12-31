@@ -1,5 +1,5 @@
 import {DEPTH_ORIGIN,heightToWorldY,buildScrollModel,createLxnsStageGeometry,stageScene,hiSpeedToApproachMs} from '../core/perspective-3d.mjs';
-import {verified,gestures} from '../core/schema.mjs';
+import {verified,gestures,airborne,segmentAt,segmentIgnored} from '../core/schema.mjs';
 import {spanAt} from '../../runtime/v2/group-planner.mjs';
 import {surface,handInk,noteInk,borrowedAirInk,line,dot,actionLabel,colors,drawStack,drawAirTail} from './chart-canvas.mjs';
 import {drawLocalStage,hands} from './local-stage.mjs';
@@ -27,8 +27,8 @@ function ribbon(c,q,active,marks){
   const {n,points}=q;
   for(let i=1;i<points.length;i++){
     const a=points[i-1],b=points[i];
-    const part=n.slideRelays.find(r=>r.startMs<=a.ms&&a.ms<r.endMs);
-    const color=!marks?'#fff':n.ignoreAirMotion?borrowedAirInk:n.ignoreHoldBody?'#c3d7ea':handInk(c,part?.hand??n.hand,a.xL,a.xR);
+    const part=segmentAt(n,a.ms);
+    const color=!marks?'#fff':n.ignoreAirMotion||part?.ignoreMotion?borrowedAirInk:n.ignoreHoldBody?'#c3d7ea':handInk(c,part?.hand??n.hand,a.xL,a.xR);
     for(const x of ['xL','xR']){
       if(active&&marks)line(c,a[x],a.y,b[x],b.y,'#fff',4);
       line(c,a[x],a.y,b[x],b.y,color,2.2);
@@ -62,10 +62,12 @@ function outline(c,q,active,hovered,marks){
 const directions={up:'↑',down:'↓',upleft:'↖',upright:'↗',downleft:'↙',downright:'↘'};
 const fingerNames=['','拇','食','中','无','小'];
 export function noteReadout(n,now){
-  if(n.ignoreAirMotion)return {hand:n.hand,type:n.kind.toUpperCase(),side:'红外',action:'借挥',fingers:'沿用已有挥击'};
-  if(n.ignoreHoldBody)return {hand:n.hand,type:'HOLD',side:'条身',action:'借按',fingers:'沿用已有触点'};
-  // The active relay can be owned by the opposite hand from the head.
-  const part=n.slideRelays.find(t=>t.startMs<=now&&now<t.endMs)??n;
+  const part=segmentAt(n,now)??n.slideRelays?.[0]??n;
+  if(segmentIgnored(n,part)){
+    const air=airborne(n);
+    return {hand:part.hand,type:n.kind.toUpperCase(),side:air?'红外':'条身',
+      action:air?'借挥':'借按',fingers:air?'沿用已有挥击':'沿用已有触点'};
+  }
   const side=part.hand==='L'?'左手':part.hand==='R'?'右手':'双手';
   const title=gestures[part.primitive]?.[part.subPrimitive]??part.subPrimitive;
   const type=n.kind==='tap'&&n.isEx?'ExTAP':n.kind.toUpperCase();
@@ -79,7 +81,7 @@ function readout(c,q,scene,s){
   const n=q.n,{hand,type,side,fingers,action}=noteReadout(n,s.now);
   const w=Math.min(145,width*.185),x=hand==='R'?width-w-6:6;
   const tall=w>=102,h=tall?90:76,y=Math.round(height*.58-h/2);
-  const ink=n.ignoreAirMotion?borrowedAirInk:colors[hand];
+  const ink=segmentIgnored(n,segmentAt(n,s.now))?borrowedAirInk:colors[hand];
   c.save();
   c.beginPath();c.roundRect(x,y,w,h,8);c.fillStyle='rgba(7,18,34,.94)';c.fill();
   c.lineWidth=1;c.strokeStyle=ink;c.stroke();
@@ -129,7 +131,7 @@ export function drawActionTags(c,scene,occupied){
     if(q.stack)continue;
     const span=q.xR-q.xL,large=q.scale>=.56;
     if(q.scale<.29||span<8)continue;
-    const arrow=q.layer==='air'&&!q.n.ignoreAirMotion?directions[q.p.airDir]??'↑':q.p.kind==='flick'?'↔':'';
+    const arrow=q.layer==='air'&&!segmentIgnored(q.n,q.n.slideRelays?.[0])?directions[q.p.airDir]??'↑':q.p.kind==='flick'?'↔':'';
     const font=large?(width>=740?14:12):11,h=font+6;
     const label=arrow+actionLabel(q.n,large?span-(arrow?10:0):0);
     c.font='bold '+font+'px "Segoe UI","Microsoft YaHei",sans-serif';

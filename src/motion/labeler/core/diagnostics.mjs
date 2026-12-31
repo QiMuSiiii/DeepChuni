@@ -2,7 +2,7 @@ import {IR,dt,HZ,flightTime,onDeck} from '../../air-physics/air-sensor-refined.m
 import {limits} from '../../runtime/v2/motion-limits.mjs';
 import {ABD_CAP,U_ROOT} from '../../runtime/v2/digit-ik.mjs';
 import {spanAt,mid} from '../../runtime/v2/group-planner.mjs';
-import {validRelays,sides,airborne,flickStroke} from './schema.mjs';
+import {validRelays,sides,airborne,flickStroke,segmentAt,segmentIgnored} from './schema.mjs';
 import {placedSlide,slideX} from './slide-position.mjs';
 import {mineDiagnostics} from './mine-diagnostics.mjs';
 
@@ -121,7 +121,13 @@ export function diagnose(pc,activeNotes,doc,synth){
   }
   for(const n of doc.notes){
     if(!validRelays(n))add('SLIDE_RELAY_INVALID',n.ms,n.hand,[n.noteId]);
-    if(synth.mode!=='solver_only'&&(n.ignoreHoldBody||n.ignoreAirMotion))continue;
+    if(synth.mode!=='solver_only'&&segmentIgnored(n,n.slideRelays[0])){
+      // A passive head has no attack, but a later active grip can
+      // still conflict with another note. Track only its real owners.
+      if(!airborne(n))for(const seg of n.slideRelays)if(!segmentIgnored(n,seg))
+        for(const h of sides(seg.hand))if(!held[h].includes(n))held[h].push(n);
+      continue;
+    }
     for(const h of sides(n.hand)){
       if(airborne(n)){
         if((n.airAction?.dir??n.airDir)?.startsWith('up')&&n.subPrimitive!=='air_dip')up[h]=n;
@@ -131,14 +137,15 @@ export function diagnose(pc,activeNotes,doc,synth){
       // A same-hand AIR attached to this tap, or a still-active AIR-HOLD,
       // belongs to one continuous airborne action rather than a landing.
       const mergedAir=doc.notes.some(o=>sides(o.hand).includes(h)&&airborne(o)&&
-        (synth.mode==='solver_only'||!o.ignoreAirMotion)&&o.subPrimitive!=='air_dip'&&
+        (synth.mode==='solver_only'||!segmentIgnored(o,segmentAt(o,n.ms)))&&o.subPrimitive!=='air_dip'&&
         !['dip','air_dip'].includes(o.airAction?.motion)&&(Math.abs(o.ms-n.ms)<2||
         ((o.kind==='airhold'||o.kind==='airslide')&&o.ms<=n.ms&&n.ms<=o.endMs)));
       if(a&&n.ms>a.ms&&n.ms-a.ms<cooldown&&!mergedAir&&n.subPrimitive!=='air_dip'&&!['dip','air_dip'].includes(n.airAction?.motion))
         add('AIR_FLIGHT_SHORT',n.ms,h,[a.noteId,n.noteId],'warn');
       held[h]=held[h].filter(q=>q.endMs>=n.ms-2);
       for(const q of held[h]){
-        const relay=q.slideRelays.find(seg=>seg.startMs<=n.ms&&seg.endMs>=n.ms);
+        const relay=segmentAt(q,n.ms);
+        if(synth.mode!=='solver_only'&&segmentIgnored(q,relay))continue;
         if(relay&&!sides(relay.hand).includes(h))continue;
         // Solver ownership comes from the pads, not the prefilled labels.
         const k=Math.round(n.ms/dt);
@@ -252,7 +259,10 @@ export function diagnose(pc,activeNotes,doc,synth){
     if(!possible)continue;
     precise(l,k);precise(r,k);
     if(!l.size||!r.size)continue;
-    let collision=Math.abs(L.x-R.x)<1.5;
+    // Wrists can pass in different sensor rows. Check physical distance
+    // in the plane of the slider, then test every actual fingertip below.
+    const dx=(L.x-R.x)*IR.pitch,dv=(L.deckV-R.deckV)*IR.depth;
+    let collision=Math.hypot(dx,dv)<1.5*IR.pitch;
     for(let i=0;i<l.size;i++)for(let j=0;j<r.size;j++)
       if(Math.abs(l.xs[i]-r.xs[j])<.35&&Math.abs(l.vs[i]-r.vs[j])<.25)collision=true;
     if(collision)add('HAND_COLLISION',ms,null,[...l.ids.slice(0,l.size),...r.ids.slice(0,r.size)].filter(Number.isInteger));

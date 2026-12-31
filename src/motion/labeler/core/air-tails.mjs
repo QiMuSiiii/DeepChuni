@@ -48,9 +48,9 @@ export function groundTailFlights(pc,labels){
     }
     for(const a of labels){
       const p=parents.get(a.parentId);
-      if(!p||a.ms!==p.endMs||!['air','airhold'].includes(a.kind))continue;
+      if(!p||p.slideRelays?.at(-1)?.ignoreMotion||a.slideRelays?.[0]?.ignoreMotion||a.ms!==p.endMs||!['air','airhold'].includes(a.kind))continue;
       const grip=release.get(p.noteId);
-      for(const h of sides(p.slideRelays.at(-1)?.hand??p.hand)){
+      for(const h of sides(p.slideRelays?.at(-1)?.hand??p.hand)){
         const plan=tails[h];
         // Only the other hand takes this AIR. There is no scored ground
         // contact at the short connector's destination.
@@ -73,7 +73,7 @@ export function groundTailFlights(pc,labels){
 // landing without rescanning the chart for every visible tail.
 export function airTailPlan(n,notes){
   const motion=tailMotion(n),hands=[],ground=[];
-  if(n.kind!=='airhold'||n.ignoreAirMotion||motion==='hold')return {hands,ground};
+  if(n.kind!=='airhold'||n.ignoreAirMotion||n.slideRelays?.at(-1)?.ignoreMotion||motion==='hold')return {hands,ground};
   const owners=sides(n.slideRelays?.at(-1)?.hand??n.hand);
   if(motion==='lower')hands.push(...owners);
   let lo=0,hi=notes.length;
@@ -83,7 +83,7 @@ export function airTailPlan(n,notes){
   }
   for(let i=lo;i<notes.length&&notes[i].ms<=n.endMs+20;i++){
     const o=notes[i],pad=['tap','hold','slide','flick'].includes(o.kind);
-    if(o.ignoreAirMotion||o.ignoreHoldBody)continue;
+    if(o.ignoreAirMotion||o.ignoreHoldBody||o.slideRelays?.[0]?.ignoreMotion)continue;
     if(!pad&&!(airborne(o)&&headDown(o)&&Math.round(o.ms/dt)===Math.round(n.endMs/dt)))continue;
     const shared=owners.filter(h=>sides(o.hand).includes(h));
     if(pad&&shared.length)ground.push(o);

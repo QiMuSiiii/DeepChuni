@@ -5,6 +5,8 @@ import {runInNewContext} from 'node:vm';
 import app from '../deploy/cloudflare/app.mjs';
 import {adminConsole} from '../deploy/cloudflare/admin-console.mjs';
 import {localDB} from '../scripts/local-db.mjs';
+import {prefill} from '../src/motion/labeler/core/prefill.mjs';
+import {publishedReference,playbackDocument,restoreDraft,partition} from '../src/motion/labeler/ui/site.mjs';
 
 const DB=localDB(),origin='https://test.invalid';
 const identity={chartKey:'504-3',geometrySha256:'a'.repeat(64)};
@@ -97,6 +99,7 @@ try{
    {...airStart,hand:'R',fingers:['R2'],startMs:4600,endMs:5150,handoffMode:'overlap_relay'}
   ]},...[8,9,10].map(noteId=>({...sleeve,noteId}))];
  const borrowed=sky.map(n=>({...n,ignoreAirMotion:true}));
+ const segmented=(n,ignoreMotion)=>({...n,slideRelays:n.slideRelays.map((s,i)=>i?{...s,ignoreMotion}:s)});
  const payload=(user,rev,measures)=>({...identity,ownerId:user.id,baseRevision:rev,requestId:randomUUID(),measures});
  const batch=payload(a,0,[first,second]);
  const save=(data=batch,actor=a,headers)=>call(draft,actor,data,headers);
@@ -158,6 +161,10 @@ try{
  const invalidSegment=structuredClone(borrowed[0]);
  invalidSegment.slideRelays[1].ignoreAirMotion=true;
  await expect(save({...batch,measures:[{measure:3,notes:[invalidSegment]}]}),400);
+ for(const note of [{...slide,ignoreMotion:true},...[null,0,1,'true',{},[]].map(v=>segmented(slide,v))]){
+  await expect(save({...batch,measures:[{measure:2,notes:[note]}]}),400);
+ }
+ await expect(save({...batch,measures:[{measure:1,notes:[{...tap,slideRelays:segmented(slide,true).slideRelays}]}]}),400);
  const broken=structuredClone(second);
  broken.notes[0].slideRelays[1].startMs=2502;
  await expect(save({...batch,measures:[broken]}),400);
@@ -311,6 +318,28 @@ try{
   if(notes===sky)assert(changes.every(c=>c.before.ignoreAirMotion===true&&!Object.hasOwn(c.after,'ignoreAirMotion')));
   assert.equal((await expect(save(payload(b,revision,measures),b))).noChange,true);
  }
+ // A segment override is independent of the whole-note overrides and
+ // row ownership. An explicit false and a legacy missing flag both play.
+ const skySlide={...sky[1],slideRelays:[
+  {...airStart,startMs:5200,endMs:5400,handoffMode:null},
+  {...airStart,startMs:5400,endMs:5600,handoffMode:'jump_relay'}
+ ]};
+ for(const value of [true,false,undefined]){
+  const measures=[{measure:2,notes:[slide,hold].map(n=>segmented(n,value))},
+    {measure:3,notes:[sky[0],skySlide].map(n=>segmented(n,value))}];
+  assert.equal((await expect(save(payload(b,revision,measures),b))).revision,++revision);
+  const currentNotes=(await own(b)).measures.flatMap(m=>m.notes);
+  assert.deepEqual(currentNotes.map(n=>n.kind),['slide','hold','airhold','airslide']);
+  const row=(await expect(call(history+'?user='+b.id,b))).items.find(r=>r.revision===revision);
+  const changes=(await expect(call(history+'/'+row.id,b))).item.changes;
+  assert.deepEqual(changes.filter(c=>c.after).map(c=>c.after),currentNotes);
+  for(const n of currentNotes){
+   assert(!Object.hasOwn(n.slideRelays[0],'ignoreMotion'));
+   assert.equal(n.slideRelays[1].ignoreMotion,value);
+   if(value===false)assert.equal(changes.find(c=>c.noteId===n.noteId).before.slideRelays[1].ignoreMotion,true);
+  }
+  assert.equal((await expect(save(payload(b,revision,measures),b))).noChange,true);
+ }
  await expect(save(payload(b,revision,[clear(2),clear(3)]),b));
  const original=await DB.prepare('SELECT * FROM motion_label_edits WHERE user_id=? LIMIT 1').bind(a.id).first();
  await DB.prepare(`WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<180)
@@ -383,7 +412,7 @@ try{
  const initial={...first,wristAnchors:{L:[{...anchor,id:privateId,groupId:privateId,comment:'private wrist'}]}};
  const revised={...initial,notes:[{...newTap,source:'human_edited',gestureGroupId:privateId},{...sleeve,ignoreAirMotion:true}],
   wristAnchors:{L:[{...initial.wristAnchors.L[0],x:7}]}};
- const ribbon={...second,notes:[{...slide,gestureGroupId:privateId,verified:false,source:'model_prefill'},headOnly]};
+ const ribbon={...second,notes:[{...segmented(slide,true),gestureGroupId:privateId,verified:false,source:'model_prefill'},headOnly]};
  await expect(save(payload(author,0,[initial,ribbon,{measure:3,notes:borrowed}]),author));
  await expect(save(payload(author,1,[revised,clear(3)]),author));
  await expect(save(payload(author,2,[clear(1),clear(2)]),author));
@@ -405,6 +434,17 @@ try{
  assert.equal(one.notes[1].airAction.dir,'upleft');
  assert.equal(one.notes[1].ignoreAirMotion,true);
  assert.equal(two.notes[0].slideRelays[1].hand,'R');
+ assert.equal(two.notes[0].slideRelays[1].ignoreMotion,true);
+ // Load the published stroke on matching geometry. It is not the viewer's
+ // draft, and must survive playback without losing the second segment flag.
+ const {doc,parsed}=await prefill({chartText:'bpm 0 125\nbeat 0 4/4\nslide 410 0-3 -> 620 8-11'});
+ const section={measure:2,notes:[{...two.notes[0],noteId:doc.notes[0].noteId}]};
+ const reference=publishedReference(doc,[section],[],parsed);
+ const playback=playbackDocument(reference.doc,reference.originals);
+ assert.deepEqual(playback.notes[0].slideRelays,section.notes[0].slideRelays);
+ assert.equal(partition(reference.doc,geometry.measureStartsMs).size,0);
+ const acceptedPrefills=restoreDraft(doc,[section],parsed);
+ assert.deepEqual(partition(doc,geometry.measureStartsMs,{acceptedPrefills}).get(2).notes[0].slideRelays,section.notes[0].slideRelays);
  assert.equal(two.notes[0].source,'model_prefill');
  assert.equal(two.notes[0].verified,false);
  assert.equal(two.notes[1].ignoreHoldBody,true);

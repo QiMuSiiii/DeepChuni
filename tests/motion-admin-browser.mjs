@@ -8,10 +8,13 @@ const browser=await chromium.launch({channel:'chrome',headless:true});
 const base='http://127.0.0.1:4192';
 const listing={id:'06e285e5-25f0-4392-aa7d-802a3f84b450',userId:'446e7606-baf3-4250-819d-11d1277bedd6',
  username:'<img src=x>',displayName:'小企鹅',chartTitle:'Calamity Fortune',chartKey:'504-3',
- measures:[5,6,7,11],revision:3,createdAt:1770437800000,noteCount:1,anchorCount:1};
+ measures:[5,6,7,11],revision:3,createdAt:1770437800000,noteCount:2,anchorCount:1};
 const record={...listing,
  changes:[{measure:5,noteId:0,ms:12900,kind:'tap',before:{hand:'L',subPrimitive:'press',fingers:['L3']},
-   after:{hand:'R',subPrimitive:'join',fingers:['R2','R3'],comment:'<script>alert(1)</script>',verified:true}}],
+   after:{hand:'R',subPrimitive:'join',fingers:['R2','R3'],comment:'<script>alert(1)</script>',verified:true}},
+   {measure:7,noteId:1,ms:14700,kind:'slide',
+    before:{hand:'L',slideRelays:[{},{ignoreMotion:false},{}]},
+    after:{hand:'L',slideRelays:[{},{ignoreMotion:true},{ignoreMotion:true}]}}],
  anchorChanges:[{measure:6,id:'point',hand:'L',ms:13343,before:null,after:{x:4,zCm:12,deckV:.5}}]
 };
 const assets=new Map([['/admin',['html','text/html']],['/admin/assets/app.js',['js','text/javascript']],['/admin/assets/style.css',['css','text/css']]]);
@@ -66,7 +69,10 @@ try{
   await row.click();
   await dialog.locator('.motion-pair').first().waitFor();
   assert.equal(await dialog.locator('script, img').count(),0);
-  assert.equal(await dialog.locator('li').count(),2);
+  assert.equal(await dialog.locator('li').count(),3);
+  const pair=dialog.locator('.motion-pair').last().locator('div');
+  assert.doesNotMatch(await pair.first().innerText(),/忽略/,key);
+  assert.match(await pair.last().innerText(),/共 3 段 · 忽略第 2–3 段动作/,key);
   const text=await dialog.innerText();
   assert.match(text,/独立指压/,key);assert.match(text,/右手 · 并指拍/,key);assert.match(text,/腕轨 L/,key);
   await dialog.locator('summary').first().click();

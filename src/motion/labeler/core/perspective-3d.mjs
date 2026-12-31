@@ -1,6 +1,6 @@
 import {hiSpeedToLookaheadMs} from '../../lookahead/hispeed-physics.mjs';
 import {spanAt} from '../../runtime/v2/group-planner.mjs';
-import {airborne} from './schema.mjs';
+import {airborne,segmentIgnored} from './schema.mjs';
 import {stackHeads,labelAt} from './ground-stacks.mjs';
 import {clamp} from './interp.mjs';
 
@@ -155,6 +155,11 @@ export function sampleRibbon3D(g,note,now,approach,scroll=normal,relays=[],range
   return points;
 }
 
+export function cutLabel(n,j,arrow='→'){
+  const name=p=>segmentIgnored(n,p)?(airborne(n)?'借挥':'借按'):p.hand;
+  return name(n.slideRelays[j-1])+arrow+name(n.slideRelays[j]);
+}
+
 const farFirst=(a,b)=>a.z-b.z||a.i-b.i;
 export function stageScene(g,nowMs,approachMs,activeNotes,labels,mines=[],scroll=normal){
   const heads=[],bodies=[],tails=[],cuts=[],hazards=[];
@@ -181,7 +186,7 @@ export function stageScene(g,nowMs,approachMs,activeNotes,labels,mines=[],scroll
       for(const [j,part] of n.slideRelays.entries()){
         if(!j)continue;
         const q=points.find(v=>v.ms===part.startMs);
-        if(q&&q.y>=0&&q.y<=g.height)cuts.push({...item,...q,j,text:n.slideRelays[j-1].hand+'→'+part.hand});
+        if(q&&q.y>=0&&q.y<=g.height)cuts.push({...item,...q,j,text:cutLabel(n,j)});
       }
     }
     const z=zAt(p.ms);
