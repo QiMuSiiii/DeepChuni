@@ -113,6 +113,29 @@ function clusterAir(notes,h,contacts,earliest){
 // at a reversal in the chart. Non-overlapping strips need a new entry, so
 // keep the follow-through inside the last strip before lifting.
 const sweepFlick=hit=>hit.n.kind==='flick'&&hit.s.subPrimitive==='sweep';
+// Centre-to-centre motion can be too fast even when the strips are
+// adjacent. Use the entry edge and the last key's interior, reserving
+// two samples for acceleration and braking on the way across.
+function runningSweep(chain,points){
+  const first=points[0],last=points.at(-1),dir=Math.sign(last.x-first.x);
+  const start=chain[0].start,frames=chain.at(-1).start+flickFrames-start;
+  const edge=chain[0].n;
+  const entry=dir>0?edge.l+.7:edge.r+1-.7,b=last.x-dir*.5;
+  const reach=laneStep*.99*(frames-2);
+  const a=b-dir*Math.min(reach,Math.abs(b-entry));
+  // Leave enough of the first strip for a second cell transition.
+  if(dir*(a-first.x)>.25)return null;
+  const pos=k=>travel(a,b,frames,k-start);
+  for(let i=0;i<chain.length;i++){
+    const {n,s,start}=chain[i];
+    if(n.r-n.l<2||s.fingers.length>2)return null;
+    if(i&&(dir>0?chain[i-1].n.r+1!==n.l:chain[i-1].n.l!==n.r+1))return null;
+    // Each key must be crossed during its own part of the stroke.
+    const u=pos(start),v=pos(start+flickFrames);
+    if(Math.min(u,v)>=n.r+1||Math.max(u,v)<n.l)return null;
+  }
+  return {path:ms=>pos(frame(ms)),strips:chain};
+}
 function sweepCurve(chain,h){
   const first=chain[0],points=[];
   if(chain.length<2||!sweepFlick(first))return null;
@@ -120,14 +143,16 @@ function sweepCurve(chain,h){
     if(chord.length!==1||s.hand!==h||s.fingers.join()!==first.s.fingers.join()||
        s.row!==first.s.row||n.l<0||n.r>15||n.contactX!=null||start!==frame(n.ms))return null;
     const x=(n.l+n.r+1)/2,prev=points.at(-1);
-    if(prev&&(x===prev.x||Math.abs(x-prev.x)>laneStep*.95*(n.ms-prev.ms)/dt))return null;
+    if(prev&&x===prev.x)return null;
     points.push({ms:n.ms,x});
   }
+  if(points.some((p,i)=>i&&Math.abs(p.x-points[i-1].x)>laneStep*.95*(p.ms-points[i-1].ms)/dt))
+    return runningSweep(chain,points);
   const last=points.at(-1),dir=Math.sign(last.x-points.at(-2).x);
   const width=chain.at(-1).n.r-chain.at(-1).n.l+1;
   const reach=Math.min(2,Math.max(.8,width/2-.3));
   points.push({ms:last.ms+flickFrames*dt,x:clamp(last.x+dir*reach,.25,15.75)});
-  return pchip(points);
+  return {path:pchip(points)};
 }
 function planFlicks(h,notes,contacts,clusters,restrikes,mines){
   const found=[],otherGround=new Set(),sustains=[];
@@ -173,7 +198,9 @@ function planFlicks(h,notes,contacts,clusters,restrikes,mines){
         for(const t of otherGround)if(t>a.n.ms&&t<b.n.ms)return false;
       return gap<=frame(flickChainMs);
     }
-    if(!sweepFlick(a)||!sweepFlick(b)||gap<4||gap>frame(150))return false;
+    if(!sweepFlick(a)||!sweepFlick(b)||gap>frame(150))return false;
+    // A near-four-frame interval can round to three at a sample boundary.
+    if(gap<4&&(frame(b.n.ms-a.n.ms)<4||a.n.r+1!==b.n.l&&b.n.r+1!==a.n.l))return false;
     if(a.s.hand!==b.s.hand||a.s.row!==b.s.row||a.s.fingers.join()!==b.s.fingers.join())return false;
     // Editing groups do not interrupt a physically continuous sweep.
     for(const t of otherGround)if(t>=a.n.ms&&t<=b.n.ms)return false;
@@ -201,7 +228,7 @@ function planFlicks(h,notes,contacts,clusters,restrikes,mines){
       s.fingers.some(f=>f[0]===h)&&!s.fingers.includes(h+'1'))&&
       !notes.some(clear)&&!mines.some(clear);
     const pivot=fan?null:rubPivot(chain,h);
-    const sweepPath=pivot?null:sweepCurve(chain,h);
+    const sweep=pivot?null:sweepCurve(chain,h);
     // A visually extra-wide key can hang off the left or right bezel.
     // Work inside its playable portion, rather than pinning every contact
     // to the outermost cell when the nominal centre is outside the deck.
@@ -231,7 +258,7 @@ function planFlicks(h,notes,contacts,clusters,restrikes,mines){
       const amp=chained?Math.min(maxAmp,Math.max(.35,laneStep*frames*.88/travel)):single?2.6:2;
       const stop=next?Math.max(cur.start,next.start-1):cur.start+frames;
       const plan={dir,amp,half,frames,stop,chain:chained,fan,index:c,prev:c?plans.get(chain[c-1].n.noteId):null,cur};
-      if(sweepPath)plan.sweepPath=sweepPath;
+      if(sweep)plan.sweep=sweep;
       else if(edge){
         const l=Math.max(0,cur.n.l),r=Math.min(16,cur.n.r+1);
         if(r-l>=3)plan.edge={center:(l+r)/2,radius:Math.min((r-l)/2-.45,1.6)};
@@ -241,7 +268,7 @@ function planFlicks(h,notes,contacts,clusters,restrikes,mines){
       // Alternating across different keys also travels between their
       // centres. Use spare time after the preceding swipe to wind up.
       const prev=plan.prev;
-      if(prev&&!plan.rock&&!plan.sweepPath&&cur.center==null&&prev.cur.center==null){
+      if(prev&&!plan.rock&&!plan.sweep&&cur.center==null&&prev.cur.center==null){
         const end=p=>(p.cur.n.l+p.cur.n.r+1)/2+p.dir*p.amp;
         const need=Math.ceil(Math.abs(end(plan)-end(prev))/(laneStep*.92));
         plan.lead=clamp(need-frames,0,Math.max(0,cur.start-prev.cur.start-prev.frames-1));
@@ -904,8 +931,8 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
           }
           const lead=plan?.lead??0;
           const u=clamp((k-start+lead)/((plan?.frames??flickFrames)+lead),0,1);
-          if(plan?.sweepPath){
-            tx=plan.sweepPath(k*dt)+spread;
+          if(plan?.sweep){
+            tx=plan.sweep.path(k*dt)+spread;
           }else if(plan?.edge){
             const span=Math.min(8,plan.stop-start+1);
             const amplitude=Math.min(plan.edge.radius,plan.amp);
@@ -936,7 +963,10 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
           }else tx+=(plan?.dir??direction)*(plan?.amp??2)*u;
         }
         if(isEdited(tip.note[k])&&!isEdited(n))continue;
-        tip.x[k]=clamp(tx,.04,15.96);tip.v[k]=depth;tip.note[k]=n;
+        // On a continuous pass a pad may already be on the next strip
+        // or still finishing the previous one at the nominal note time.
+        const owner=plan?.sweep?.strips?.find(c=>c.n.l<=tx&&tx<c.n.r+1);
+        tip.x[k]=clamp(tx,.04,15.96);tip.v[k]=depth;tip.note[k]=owner?.n??n;
         frameShape[k]=pickShape(frameShape[k],shape);
       }
     }
@@ -1337,18 +1367,55 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
     // position instead of snapping back to the AIR's unshifted center.
     if(land<count&&!claims[land].length&&z[land]<=floor+.01)x[land]=x[land-1];
   }
+  const flightStep=Math.min(limits.x,Math.sqrt(limits.arm**2-Math.max(IR.up,IR.down)**2))/(IR.pitch*HZ);
+  // An upward AIR can be the approach to a far SLIDE. Waiting until
+  // the hand is back down leaves too few frames to reach the head.
+  // Use the free flight without moving the takeoff or any IR samples.
+  const airApproaches=new Set();
+  for(const c of clusters){
+    const {items,begin,land}=c;
+    if(c.flick||c.restrike||items.length!==1||begin<0||land>=count)continue;
+    const {n,lower}=items[0];
+    if(n.kind!=='air'||lower||n.contactX!=null||n.airAction?.motion==='wave')continue;
+    const target=n.airAction?.targetX;
+    if(target!=null&&Math.abs(target-mid(active[n.eventIndex]))>.01)continue;
+    let k=land;
+    while(k<count&&k-land<=PREP_FRAMES&&!claims[k].length&&(k===land||!Number.isFinite(x[k])))k++;
+    if(k>=count||k-land>PREP_FRAMES||claims[k].length!==1)continue;
+    const head=claims[k][0].n;
+    if(head.kind!=='slide'||frame(head.ms)!==k||head.hand!==h||z[k]>floor+.01)continue;
+    const dx=x[k]-x[begin],dir=n.airAction?.dir??'';
+    if(dir.includes('left')&&dx>0||dir.includes('right')&&dx<0)continue;
+    if(Math.abs(dx)<=Math.max(1,k-land)*flightStep)continue;
+    // A tap can have a short release envelope at takeoff. Any new
+    // stroke or sustained grip on the same hand blocks the shortcut.
+    if(claims.slice(begin+1,k).some(list=>list.some(o=>o.start>begin||groundLong(o.n))))continue;
+    // The first sample may already be several pads into the turn.
+    // Aim for the overlap of the head and that first ribbon sample.
+    if(head.contactX==null&&!placedSlide(head)&&head.endMs-head.ms>=dt){
+      const [l,r]=spanAt(active[head.eventIndex],k*dt);
+      const lo=Math.max(head.l,l),hi=Math.min(head.r+1,r);
+      if(lo<hi){
+        airApproaches.add(head);
+        const shift=(lo+hi-l-r)/2;
+        x[k]+=shift;
+        for(const p of tips)if(p.note[k]===head)p.x[k]+=shift;
+      }
+    }
+    const required=Math.abs(x[k]-x[begin])/flightStep;
+    for(let j=begin+1;j<=land&&j<k;j++)x[j]=travel(x[begin],x[k],k-begin,j-begin,required);
+  }
   // A DOWN or a re-strike can land on a different lane. Give a
   // re-strike room to turn around before the next grounded stroke.
   for(const {items,land,begin,down,restrike} of clusters){
     if(!claims[land]?.length||!(restrike||items.some(i=>(i.lower||i.landing)&&i.land===land)))continue;
     const distance=Math.abs(x[land]-x[land-1]);
     if(!(distance>.01))continue;
-    const step=Math.min(limits.x,Math.sqrt(limits.arm**2-Math.max(IR.up,IR.down)**2))/(IR.pitch*HZ);
     const approachFrames=restrike?PREP_FRAMES+down:down;
-    const earliest=Math.max(0,begin,land-Math.max(approachFrames,Math.ceil(2*distance/step)));
+    const earliest=Math.max(0,begin,land-Math.max(approachFrames,Math.ceil(2*distance/flightStep)));
     let a=land-1;
     while(a>earliest&&z[a]>floor+.01)a--;
-    const required=Math.abs(x[land]-x[a])/step;
+    const required=Math.abs(x[land]-x[a])/flightStep;
     for(let j=a+1;j<land;j++)x[j]=travel(x[a],x[land],land-a,j-a,required);
   }
   // On a quick return to the same side, strike nearer the inside edge of
@@ -1530,7 +1597,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
       extension[k]={begin,reach:reach/IR.zScale,pressure:1-u};
     }
   }
-  return {x,z,v,tips,air,holds,entries,palmFlicks,flat,off,rowV,press,extension,shape:frameShape,pressStarts:phrases.starts,pressEnds:phrases.ends};
+  return {x,z,v,tips,air,airApproaches,holds,entries,palmFlicks,flat,off,rowV,press,extension,shape:frameShape,pressStarts:phrases.starts,pressEnds:phrases.ends};
 }
 
 // Two flattened grips on converging ribbons can have overlapping thumbs
@@ -1790,12 +1857,15 @@ function fitTravel(t,dir,active){
   // Retiming just the wrist would leave the old centre-to-centre jump
   // in the fingers. Share it over adjacent frames of the same joined
   // slide, respecting both fingertip travel and motion relative to MCP.
-  const step=limits.tip/(IR.pitch*HZ),relative=limits.relX/(IR.pitch*HZ);
+  const maxStep=limits.tip/(IR.pitch*HZ),relative=limits.relX/(IR.pitch*HZ);
   for(const [digit,p] of tips.entries()){
     for(const d of [1,-1])for(let i=0;i<corners.length;i++){
       const k=corners[d===1?i:corners.length-1-i],j=k-d,note=p.note[k];
-      if(note?.kind!=='slide'||note.primitive!=='PALM_JOIN'||note.contactX!=null||
-         p.note[j]!==note||t.holds[k]||t.holds[j])continue;
+      if(note?.kind!=='slide'||note.contactX!=null||p.note[j]!==note||t.holds[k]||t.holds[j])continue;
+      const landing=t.airApproaches.has(note);
+      if(!landing&&note.primitive!=='PALM_JOIN')continue;
+      // Allow for the out-of-plane component as the fingers flatten.
+      const step=landing?maxStep*.97:maxStep;
       const dx=x[k]-x[j],root=x[k]+dir*U_ROOT[digit];
       const left=Math.max(root-ABD_CAP[digit],p.x[j]+Math.max(-step,dx-relative));
       const right=Math.min(root+ABD_CAP[digit],p.x[j]+Math.min(step,dx+relative));
