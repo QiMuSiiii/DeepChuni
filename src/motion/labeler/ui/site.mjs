@@ -1,5 +1,6 @@
 // Optional same-origin DeepChuni integration. No local label file is uploaded.
 import {validateLabelDocument,statistics,fields} from '../core/schema.mjs';
+import {alignPrefilledAirHands} from '../core/note-edits.mjs';
 
 export const siteMode=typeof location!=='undefined'&&location.pathname.startsWith('/motion/');
 const $=id=>document.getElementById(id);
@@ -12,10 +13,13 @@ const chosen=n=>n.verified||n.ambiguous||n.source==='human_edited'||n.source==='
 const empty=measure=>({measure,notes:[],wristAnchors:{L:[],R:[]}});
 const packed=obj=>JSON.stringify(obj);
 
-export function partition(doc,starts){
+// The server replaces whole measures. An imported project can contain
+// accepted prefill rows without promoting them to verified training labels.
+// Keep only those previous rows, so resetting an authored edit still removes it.
+export function partition(doc,starts,{includeAll=false,acceptedPrefills}={}){
   const parts=new Map();
   const get=m=>{if(!parts.has(m))parts.set(m,empty(m));return parts.get(m)};
-  for(const n of doc.notes)if(chosen(n)){
+  for(const n of doc.notes)if(includeAll||chosen(n)||acceptedPrefills?.has(n.noteId)){
     get(n.measureIndex+1).notes.push(takeFields(n,['noteId','kind','ms','endMs',...labels]));
   }
   for(const side of ['L','R'])for(const a of doc.wristAnchors[side]){
@@ -27,12 +31,16 @@ export function partition(doc,starts){
   return structuredClone(parts);
 }
 
-export function restoreDraft(doc,parts,parsed){
+export function restoreDraft(doc,parts,parsed,{tapAirSameHand=true}={}){
   const byId=new Map(doc.notes.map(n=>[n.noteId,n]));
+  const acceptedPrefills=new Set();
   for(const m of parts){
     for(const patch of m.notes){
       const n=byId.get(patch.noteId);
       if(!n||n.measureIndex+1!==m.measure||n.kind!==patch.kind)throw Error('云端标记与当前谱面不一致');
+      // A saved prefill is an explicit part of this project. Align only the
+      // unsaved attached arrows generated on this device.
+      if(!chosen(patch))acceptedPrefills.add(n.noteId);
       for(const key of ['primaryFinger','holdBodyPosture','slidePosition'])delete n[key];
       Object.assign(n,structuredClone(takeFields(patch,labels)));
       if(n.slideRelays.length){
@@ -43,7 +51,9 @@ export function restoreDraft(doc,parts,parsed){
     for(const h of ['L','R'])doc.wristAnchors[h].push(...structuredClone(m.wristAnchors?.[h]??[]));
   }
   validateLabelDocument(doc,parsed);
+  if(parts.length&&tapAirSameHand)alignPrefilledAirHands(doc.notes,undefined,undefined,acceptedPrefills);
   doc.stats=statistics(doc);
+  return acceptedPrefills;
 }
 
 export function changes(before,after){
@@ -133,9 +143,10 @@ export function siteWorkspace(s,api,{save,isDirty,toast}){
     const [coverage,own]=await Promise.all([
       json(url('coverage',c)),json(url('draft',c)).catch(e=>{if(e.status===401)return null;throw e})
     ]);
-    restoreDraft(ctx.doc,own?.measures??[],ctx.parsed);
+    ctx.acceptedPrefills=restoreDraft(ctx.doc,own?.measures??[],ctx.parsed,s.view);
     current={chart:c,starts:source.measureStartsMs,coverage:new Set(coverage.measures),
-      ownerId:own?.ownerId,revision:own?.revision??0,baseline:partition(ctx.doc,source.measureStartsMs)};
+      ownerId:own?.ownerId,revision:own?.revision??0,acceptedPrefills:ctx.acceptedPrefills,
+      baseline:partition(ctx.doc,source.measureStartsMs,{acceptedPrefills:ctx.acceptedPrefills})};
     active=-1;
     strip.replaceChildren(...ctx.pc.measures.map((part,i)=>{
       const b=document.createElement('button');b.type='button';b.textContent=i+1;b.dataset.m=i+1;
@@ -176,7 +187,7 @@ export function siteWorkspace(s,api,{save,isDirty,toast}){
     if(!current?.ownerId)throw Error('请先登录 DeepChuni。游客可用导出保存本地工程。');
     if(loading)throw Error('正在保存，请稍候');
     const ref=current,{chartKey,geometrySha256}=doc.chart;
-    const next=partition(doc,ref.starts);
+    const next=partition(doc,ref.starts,{acceptedPrefills:ref.acceptedPrefills});
     const modified=changes(ref.baseline,next);
     const groups=batches(modified);
     loading=true;
@@ -187,6 +198,9 @@ export function siteWorkspace(s,api,{save,isDirty,toast}){
         const request=()=>json('/api/motion-labels/draft',{method:'PUT',headers:{'Content-Type':'application/json'},body:packed(payload)});
         const data=await request().catch(e=>{if(e.status)throw e;return request()});
         ref.revision=data.revision;
+        for(const section of measures)for(const note of section.notes){
+          if(chosen(note))ref.acceptedPrefills.delete(note.noteId);
+        }
         for(const {measure:m} of measures)if(next.has(m))ref.baseline.set(m,next.get(m));else ref.baseline.delete(m);
         ref.coverage=new Set(data.measures);
         update();

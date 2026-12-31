@@ -186,6 +186,28 @@ const motionLabels = (() => {
   const {results}=await db.prepare('SELECT DISTINCT measure FROM motion_label_sections WHERE chart_key=? AND geometry_sha256=? ORDER BY measure').bind(...key).all();
   return results.map(row=>row.measure);
  }
+ async function catalog(request,env,db,params){
+  check(request.method==='GET','不支持此操作',405);
+  check(params.size===1&&params.has('charts'),'谱面列表无效');
+  const items=params.get('charts').split(',');
+  check(items.length<=80,'每次最多查询 80 张谱面');
+  const keys=items.map(s=>{
+   const [chart,digest,...extra]=s.split('.');
+   check(!extra.length,'谱面标识无效');
+   return identity(chart,digest);
+  });
+  check(new Set(keys.map(([chart])=>chart)).size===keys.length,'谱面重复');
+  const user=await session(request,env,false),owner=user?.id??null;
+  // Seek into motion_sections_coverage for the requested versions only.
+  // The two sets can overlap. Never reveal how many players saved a measure.
+  const {results}=await db.prepare(`SELECT s.chart_key AS chartKey,s.geometry_sha256 AS geometrySha256,
+    count(DISTINCT CASE WHEN s.user_id IS ? THEN s.measure END) AS mine,
+    count(DISTINCT CASE WHEN s.user_id IS NOT ? THEN s.measure END) AS others
+    FROM json_each(?) AS requested CROSS JOIN motion_label_sections AS s
+    WHERE s.chart_key=json_extract(requested.value,'$[0]') AND s.geometry_sha256=json_extract(requested.value,'$[1]')
+    GROUP BY s.chart_key,s.geometry_sha256`).bind(owner,owner,JSON.stringify(keys)).all();
+  return json({ok:true,signedIn:!!user,items:results});
+ }
  async function draft(db,scope,selected=null){
   // A single read observes one consistent revision, even if every section was cleared.
   const sql=`SELECT head.revision, section.payload_json FROM (
@@ -298,6 +320,7 @@ const motionLabels = (() => {
  }
  async function player(request,env,url){
   const db=requireDB(env),isDraft=url.pathname==='/api/motion-labels/draft';
+  if(url.pathname==='/api/motion-labels/catalog')return catalog(request,env,db,url.searchParams);
   check(isDraft||url.pathname==='/api/motion-labels/coverage','接口不存在',404,'NOT_FOUND');
   const user=isDraft?await session(request,env):null;
   if(isDraft&&request.method==='PUT')return save(request,env,db,user);

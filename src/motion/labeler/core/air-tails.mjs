@@ -29,12 +29,13 @@ export function groundTailFlights(pc,labels){
     throughMs=Math.max(throughMs,a.ms+window.at(-1)[1]);
     if(a.kind!=='air')throughMs=Math.max(throughMs,a.endMs+windows.action.at(-1)[1]);
   }
-  const handPlan=()=>({earliest:new Map(),lastContact:new Map(),restrikes:new Set()});
+  const handPlan=()=>({earliest:new Map(),lastContact:new Map(),restrikes:new Set(),headOnly:new Set()});
   const tails={L:handPlan(),R:handPlan()};
   if(release.size){
     for(const j of arcadeJudgments(pc,notes)){
       if(j.role!=='tick'||!release.has(j.noteId))continue;
       const grip=release.get(j.noteId);
+      grip.hasTick=true;
       grip.earliest=Math.max(grip.earliest,Math.ceil((j.ms+windows.groundBody[0][0])/dt-1e-9));
       grip.last=Math.max(grip.last,Math.floor(j.ms/dt+1e-9));
     }
@@ -51,6 +52,10 @@ export function groundTailFlights(pc,labels){
       const grip=release.get(p.noteId);
       for(const h of sides(p.slideRelays.at(-1)?.hand??p.hand)){
         const plan=tails[h];
+        // Only the other hand takes this AIR. There is no scored ground
+        // contact at the short connector's destination.
+        if(p.kind==='slide'&&p.endMs-p.ms<dt&&!grip.hasTick&&
+           !sides(a.slideRelays[0]?.hand??a.hand).includes(h))plan.headOnly.add(p.noteId);
         // A strike still needs a fresh edge when the opposite hand takes
         // the AIR. Release only the unscored part of the outgoing grip.
         if(strikes[h].has(a.ms)){

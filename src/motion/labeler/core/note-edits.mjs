@@ -31,12 +31,19 @@ export function syncFirst(n){
   if(n.slideRelays.length)for(const k of ['hand','fingers','row','primitive','subPrimitive'])n.slideRelays[0][k]=structuredClone(n[k]);
 }
 
-// Loading or restoring a label is not a human gesture. Leave the solver
-// baseline, verification flags and AIR motion untouched.
-export function normalizeAirHands(notes,links=airHandLinks(notes),record){
+// A confirmed prefill can keep its original source. An edited AIR can also
+// be unverified. Neither is available for passive repair on load or undo.
+const canAutoLinkAir=(n,accepted)=>!n.verified&&n.source!=='human_edited'&&n.source!=='human_confirmed'&&!accepted?.has(n.noteId);
+export function alignPrefilledAirHands(notes,links,record,acceptedPrefills){
+  return normalizeAirHands(notes,links,record,n=>canAutoLinkAir(n,acceptedPrefills));
+}
+
+// Directly enabling the link is an explicit command. Passive callers supply
+// an eligibility predicate so a saved split between TAP and AIR survives.
+export function normalizeAirHands(notes,links=airHandLinks(notes),record,eligible){
   let changed=0;
   for(const [i,group] of links){
-    if(i===group[0])continue;
+    if(i===group[0]||(eligible&&!eligible(notes[i])))continue;
     const hand=notes[group[0]].hand;
     if((hand==='L'||hand==='R')&&notes[i].hand!==hand){
       record?.(i);
@@ -57,11 +64,11 @@ export function restoreNotes(s,snapshot,inverse){
   for(const n of snapshot.notes)notes[n.eventIndex]=n;
   if(s.view?.tapAirSameHand===false)return 0;
   const included=new Set(snapshot.ids);
-  return normalizeAirHands(notes,s.airLinks,i=>{
+  return alignPrefilledAirHands(notes,s.airLinks,i=>{
     if(included.has(i))return;
     inverse.ids.push(i);
     inverse.notes.push(structuredClone(notes[i]));
-  });
+  },s.acceptedPrefills);
 }
 
 export function mark(n){
@@ -103,7 +110,7 @@ export function noteTransaction(s,api){
   }
   return {
     apply(fn,auto=true,ids=[...s.selected],{assignHand=false}={}){
-      const changes=new Map();
+      const changes=new Map(),bothTargets=new Set();
       for(const i of ids){
         const n=notes[i],old=n.hand,oldX=n.contactX;
         record(i);
@@ -117,6 +124,7 @@ export function noteTransaction(s,api){
         if(auto)api.mark(n);
         syncFirst(n);
         const group=links?.get(i);
+        if(group&&n.hand==='BOTH'&&(assignHand||old!==n.hand))bothTargets.add(n);
         // Only an explicit hand assignment may drive the parent from AIR.
         if(group&&(assignHand||old!==n.hand)&&['L','R'].includes(n.hand)){
           // Defer propagation so a multi-selection flip runs only once.
@@ -133,7 +141,7 @@ export function noteTransaction(s,api){
       }
       // BOTH on an attached AIR cannot override a single-hand parent.
       // Passive repairs keep their verification state, even during a stroke.
-      if(links)normalizeAirHands(notes,links,record);
+      if(links)normalizeAirHands(notes,links,record,n=>canAutoLinkAir(n,s.acceptedPrefills)||bothTargets.has(n));
     },
     finish(){
       if(before){api.commit(before);before=null}

@@ -4,6 +4,7 @@ import {ABD_CAP,U_ROOT} from '../../runtime/v2/digit-ik.mjs';
 import {spanAt,mid} from '../../runtime/v2/group-planner.mjs';
 import {validRelays,sides,airborne,flickStroke} from './schema.mjs';
 import {placedSlide,slideX} from './slide-position.mjs';
+import {mineDiagnostics} from './mine-diagnostics.mjs';
 
 // A solved track never changes. Cache only on-deck digits; the remaining fingers
 // cannot hit a mine or a finger on the other hand.
@@ -31,7 +32,9 @@ function gap([l,r],[a,b]){
   return Math.max(l-b,a-r);
 }
 // Manual contacts follow the slide. Otherwise the whole key is available.
-function contactRange(n,p,ms){
+function contactRange(n,p,ms,track){
+  const entry=track?.entries?.get(Math.round(ms/dt));
+  if(entry?.notes.some(c=>c.n.noteId===n.noteId))return [entry.center,entry.center];
   const [l,r]=spanAt(p,ms);
   if(placedSlide(n)){
     const x=slideX(n,l,r);
@@ -42,11 +45,48 @@ function contactRange(n,p,ms){
   return [x,x];
 }
 export const messages={
-  OVERSPEED_X:'腕部横移过快',OVERSPEED_ARM:'合速度或抬落速度超限',RAPID_REV:'手腕急停或高速折返',
-  HAND_COLLISION:'双手低位挤撞',MINE_HIT:'触板指尖进入地雷判定区',FINGER_SPAN_OVERFLOW:'同手跨度或手指外展超限',
+  OVERSPEED_X:'腕部横移过快',OVERSPEED_ARM:'合速度或抬落速度超限',RAPID_REV:'手腕急加减速或高速折返',
+  HAND_COLLISION:'双手低位挤撞',MINE_HIT:'触板命中地雷',MINE_NEAR:'触点接近地雷，未命中',
+  FINGER_SPAN_OVERFLOW:'同手跨度或手指外展超限',
   SINGLE_FINGER_JACK:'独立指连续高速敲击',AIR_FLIGHT_SHORT:'抬手后回落时间不足',
   SLIDE_RELAY_INVALID:'接力段有空档、重叠或首尾不连续',WRIST_CROSS:'左右腕交叉，请检查出张意图'
 };
+// The limiter's 87 cm/s is a change *per sample*, not a cruising speed.
+// An isolated sub-cell correction need not be a fast turn. Keep abrupt,
+// visible jumps, repeated changes and opposing runs of actual fast motion.
+const cruise=238,burstFrames=15; // same 125 ms allowance as motion-limits.mjs
+const halfCellSpeed=.5*IR.pitch*HZ;
+// Differencing two velocities accumulates rounding from three Float32 x samples.
+const stepLimit=limits.armDxChange+4*16*2**-24*IR.pitch*HZ;
+function wristMonitor(h,add){
+  let last=0,prior=0,delta=0,abrupt=0,run=0,lastFast=-Infinity,direction=0,previousMean=0;
+  return (k,w,prev)=>{
+    const ms=k*dt;
+    const vx=(w.x-prev.x)*IR.pitch*HZ,vy=(w.deckV-prev.deckV)*IR.depth*HZ,vz=(w.zCm-prev.zCm)*HZ;
+    const speed=Math.abs(vx);
+    // Never average a hard violation away. Tolerance only covers double
+    // roundoff when subtracting coordinates exactly at a speed limit.
+    const eps=1e-9;
+    if(speed>limits.x+eps)add('OVERSPEED_X',ms,h);
+    if(vx*vx+vy*vy+vz*vz>(limits.arm+eps)**2||vz>IR.up+eps||-vz>IR.down+eps)add('OVERSPEED_ARM',ms,h);
+    run=speed>cruise+eps?run+1:0;
+    if(run>burstFrames&&speed<=limits.x+eps)
+      add('OVERSPEED_X',run===burstFrames+1?(k-burstFrames)*dt:ms,h,[],'warn',ms);
+
+    const dv=vx-last;
+    abrupt=Math.abs(dv)>stepLimit?abrupt+1:0;
+    // A short stop after a full cell of travel in 25 ms is still visible
+    // even when neither individual interval spans half a cell.
+    const brake=Math.abs(last)-speed>stepLimit&&Math.abs(previousMean)*3>=IR.pitch*HZ;
+    const sudden=abrupt&&(brake||Math.max(speed,Math.abs(last),Math.abs(dv))>=halfCellSpeed||
+      abrupt>=2&&dv*delta>0||abrupt>=3);
+    // A 25 ms signed mean requires net travel, not just an isolated peak.
+    const mean=(vx+last+prior)/3,fast=Math.abs(mean)>cruise+eps;
+    if(sudden||fast&&direction*mean<0&&(k-lastFast)*dt<=90)add('RAPID_REV',ms,h,[],'warn');
+    if(fast){lastFast=k;direction=Math.sign(mean)}
+    prior=last;last=vx;delta=dv;previousMean=mean;
+  };
+}
 export function diagnose(pc,activeNotes,doc,synth){
   const issues=[],recent=new Map(),jack=new Map(),up={},held={L:[],R:[]};
   const byId=new Map(activeNotes.map(p=>[p.id,p]));
@@ -101,7 +141,8 @@ export function diagnose(pc,activeNotes,doc,synth){
         // Solver ownership comes from the pads, not the prefilled labels.
         const k=Math.round(n.ms/dt);
         if(!(synth.masks?.[h]?.[k]??synth.mask[k])&&synth.solver.tracks?.[h]&&!synth.sample(h,n.ms,k).anchored)continue;
-        if(gap(contactRange(q,activeNotes[q.eventIndex],n.ms),contactRange(n,activeNotes[n.eventIndex],n.ms))>maxSpan)
+        const track=synth.tracks[h];
+        if(gap(contactRange(q,activeNotes[q.eventIndex],n.ms,track),contactRange(n,activeNotes[n.eventIndex],n.ms,track))>maxSpan)
           add('FINGER_SPAN_OVERFLOW',n.ms,h,[q.noteId,n.noteId]);
       }
       held[h].push(n);
@@ -117,9 +158,10 @@ export function diagnose(pc,activeNotes,doc,synth){
       if(run.length===4)add('SINGLE_FINGER_JACK',run[0].ms,f[0],run.map(q=>q.noteId),'warn',n.ms);
     }
   }
-  const mines=pc.notes.filter(n=>n.kind==='mine').sort((a,b)=>a.ms-b.ms);
-  let first=0;
-  const states=['L','R'].map(h=>({h,bits:contactTable(synth.solver.tracks?.[h]),prev:null,vx:0,fast:0,lastFast:-100,dir:0,
+  for(const issue of mineDiagnostics(pc,synth)){
+    issues.push({...issue,id:'issue_'+issues.length,message:messages[issue.code]});
+  }
+  const states=['L','R'].map(h=>({h,bits:contactTable(synth.solver.tracks?.[h]),prev:null,motion:wristMonitor(h,add),
     xs:new Float64Array(5),vs:new Float64Array(5),ids:new Array(5),digits:new Uint8Array(5)}));
   function precise(state,k){
     if(state.exact)return;
@@ -135,21 +177,9 @@ export function diagnose(pc,activeNotes,doc,synth){
   for(let k=0;k<synth.count;k++){
     const ms=k*dt;
     let blendedPose;
-    while(first<mines.length&&ms>mines[first].ms+72)first++;
     for(const state of states){
       const {h,prev,xs,vs,ids}=state,w=synth.sample(h,ms,k),t=synth.tracks[h];
-      if(prev){
-        const vx=(w.x-prev.x)*IR.pitch*HZ,vy=(w.deckV-prev.deckV)*IR.depth*HZ,vz=(w.zCm-prev.zCm)*HZ;
-        state.fast=Math.abs(vx)>238?state.fast+1:0;
-        if(Math.abs(vx)>limits.x)add('OVERSPEED_X',ms,h);
-        else if(state.fast>15)add('OVERSPEED_X',ms,h,[],'warn');
-        if(vx*vx+vy*vy+vz*vz>limits.arm**2||vz>IR.up||-vz>IR.down)add('OVERSPEED_ARM',ms,h);
-        const fast=Math.abs(vx)>limits.armDxChange;
-        if(Math.abs(vx-state.vx)>limits.armDxChange||fast&&state.dir*vx<0&&(k-state.lastFast)*dt<=90)
-          add('RAPID_REV',ms,h,[],'warn');
-        if(fast){state.lastFast=k;state.dir=Math.sign(vx)}
-        state.vx=vx;
-      }
+      if(prev)state.motion(k,w,prev);
       state.prev=w;
       let size=0,min=Infinity,max=-Infinity,leftId,rightId;
       const weight=synth.masks?.[h]?.[k]??synth.mask[k];
@@ -192,7 +222,7 @@ export function diagnose(pc,activeNotes,doc,synth){
         const hold=t.holds[k];
         const supporting=hold?.press[i]!=null&&(!hold.caught[i]||hold.blend>=.5);
         const moving=supporting||t.palmFlicks[k]||k<Math.round(n.ms/dt)||(flickStroke(n)&&k>Math.round(n.ms/dt));
-        const [l,r]=moving?[tip.x[k],tip.x[k]]:contactRange(n,activeNotes[n.eventIndex],ms);
+        const [l,r]=moving?[tip.x[k],tip.x[k]]:contactRange(n,activeNotes[n.eventIndex],ms,t);
         if(!supporting){
           if(r<min){min=r;leftId=n.noteId}
           if(l>max){max=l;rightId=n.noteId}
@@ -210,17 +240,6 @@ export function diagnose(pc,activeNotes,doc,synth){
         else if(leftId!==rightId)add('FINGER_SPAN_OVERFLOW',ms,h,[leftId,rightId]);
       }
       state.size=size;state.exact=!!raw||mixed;
-      if(!size||!mines[first]||mines[first].ms>ms+72)continue;
-      for(let j=first;j<mines.length&&mines[j].ms<=ms+72;j++){
-        const mine=mines[j];
-        for(let i=0;i<state.size;i++){
-          if(xs[i]<mine.l-.061||xs[i]>mine.r+1.061)continue;
-          if(!state.exact){precise(state,k);i=-1;continue}
-          if(xs[i]<mine.l-.06||xs[i]>mine.r+1.06)continue;
-          add('MINE_HIT',ms,h,[mine.id,...ids.slice(0,state.size).filter(Number.isInteger)],Math.abs(mine.ms-ms)<=47?'error':'warn');
-          break;
-        }
-      }
     }
     const [l,r]=states,L=l.prev,R=r.prev;
     if(L.x>R.x)add('WRIST_CROSS',ms,null,[],'info');
@@ -236,11 +255,15 @@ export function diagnose(pc,activeNotes,doc,synth){
       if(Math.abs(l.xs[i]-r.xs[j])<.35&&Math.abs(l.vs[i]-r.vs[j])<.25)collision=true;
     if(collision)add('HAND_COLLISION',ms,null,[...l.ids.slice(0,l.size),...r.ids.slice(0,r.size)].filter(Number.isInteger));
   }
+  // Velocities refer to the interval ending at each sample. Backdate only
+  // after coalescing, so one legal interval still separates two violations.
+  for(const issue of issues)if(issue.code==='OVERSPEED_X'||issue.code==='OVERSPEED_ARM')
+    issue.ms=Math.max(0,issue.ms-dt);
   issues.sort((a,b)=>a.ms-b.ms);
   let i=0;
   for(const issue of issues){
     while(i+1<activeNotes.length&&activeNotes[i+1].ms<=issue.ms)i++;
-    if((!issue.noteIds.length||issue.code==='MINE_HIT'&&issue.noteIds.length===1)&&activeNotes.length){
+    if((!issue.noteIds.length||issue.code.startsWith('MINE_')&&issue.noteIds.length===1)&&activeNotes.length){
       const a=activeNotes[i],b=activeNotes[i+1];
       issue.noteIds.push(b&&b.ms-issue.ms<issue.ms-a.ms?b.id:a.id);
     }

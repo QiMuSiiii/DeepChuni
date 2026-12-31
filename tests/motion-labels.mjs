@@ -20,6 +20,8 @@ const env={DB,ADMIN_TOKEN:randomBytes(32).toString('hex'),ASSETS:{
 const ctx={waitUntil(){}};
 const draft='/api/motion-labels/draft',summary='/api/motion-labels/coverage',history='/api/admin/console/motion-labels';
 const query='?'+new URLSearchParams(identity);
+const catalog='/api/motion-labels/catalog',chartRef=identity.chartKey+'.'+identity.geometrySha256;
+const batchQuery=(...ids)=>catalog+'?charts='+ids.join(',');
 async function account(name){
  const id=randomUUID(),token=randomBytes(32).toString('hex');
  await DB.prepare("INSERT INTO users(id,username,display_name,password_hash,password_salt,created_at) VALUES (?,?,?,'','',?)")
@@ -64,6 +66,17 @@ try{
  const own=actor=>expect(call(draft+query,actor));
  const progress=()=>expect(call(summary+query));
  assert.deepEqual(await progress(),{ok:true,measures:[]});
+ assert.deepEqual(await expect(call(batchQuery(chartRef))),{ok:true,signedIn:false,items:[]});
+ await expect(call(catalog),400);
+ await expect(call(batchQuery(chartRef)+'&ownerId='+b.id,a),400);
+ await expect(call(batchQuery(chartRef)+'&charts='+chartRef),400);
+ await expect(call(batchQuery(chartRef,chartRef)),400);
+ await expect(call(batchQuery('504-3.garbage')),400);
+ await expect(call(batchQuery('../504-3.'+identity.geometrySha256)),400);
+ await expect(call(batchQuery(chartRef),a,{}),405);
+ const many=Array.from({length:81},(_,i)=>(i+1)+'-3.'+identity.geometrySha256);
+ await expect(call(batchQuery(...many)),400);
+ assert.deepEqual((await expect(call(batchQuery(...many.slice(0,80)),a))).items,[]);
  await expect(call(draft+query),401,'LOGIN');
  await expect(save(batch,null),401,'LOGIN');
  await expect(save(batch,b),409,'OWNER_CHANGED');
@@ -109,6 +122,25 @@ try{
  assert.equal((await expect(save(payload(a,1,[second])))).noChange,true);
  await expect(save(payload(a,1,[{...third,wristAnchors:{L:[{...anchor,ms:4444}]}}])),400);
  assert.equal((await expect(save(payload(b,0,[first]),b))).revision,1);
+ // A third player on the same measure cannot inflate the anonymous count.
+ // An unrelated chart and an old geometry must not inflate it either.
+ const c=await account('carol'),oldHash='b'.repeat(64),otherKey='700-2';
+ const insert=DB.prepare('INSERT INTO motion_label_sections VALUES(?,?,?,?,?,?,?)');
+ for(const [chart,digest,m] of [[identity.chartKey,identity.geometrySha256,1],[identity.chartKey,oldHash,3],[otherKey,oldHash,3]]){
+  await insert.bind(c.id,chart,digest,m,'{}',2,'[]').run();
+ }
+ const batchPulls=pulls;
+ const otherChart={chartKey:otherKey,geometrySha256:oldHash,mine:0,others:1};
+ const badges=batchQuery(chartRef,otherKey+'.'+oldHash,'701-2.'+oldHash);
+ for(const [actor,mine,others] of [[a,2,1],[b,1,2],[null,0,2],[{cookie:'chuni_session='+'0'.repeat(64)},0,2]]){
+  const response=await expect(call(badges,actor));
+  response.items.sort((x,y)=>x.chartKey.localeCompare(y.chartKey));
+  assert.deepEqual(response,{ok:true,signedIn:mine>0,items:[{...identity,mine,others},otherChart]});
+ }
+ assert.deepEqual((await expect(call(batchQuery(identity.chartKey+'.'+oldHash),a))).items,
+  [{...identity,geometrySha256:oldHash,mine:0,others:1}]);
+ assert.equal(pulls,batchPulls,'the batch uses stored sections without per-chart asset reads');
+ await DB.prepare('DELETE FROM users WHERE id=?').bind(c.id).run();
  const newTap={...tap,hand:'R',primitive:'INDEP_PRESS',subPrimitive:'press',fingers:['R2']};
  const update=payload(a,1,[{measure:1,notes:[newTap]}]);
  const pair=await Promise.all([save(update),save(update)]);
@@ -155,6 +187,7 @@ try{
  assert.deepEqual(await own(a),{ok:true,ownerId:a.id,revision:4,measures:[]});
  await expect(save(payload(b,1,[clear(1)]),b));
  assert.deepEqual(await progress(),{ok:true,measures:[]});
+ assert.deepEqual(await expect(call(batchQuery(chartRef),a)),{ok:true,signedIn:true,items:[]});
  const rows=await expect(call(history+'?chartKey=504-3',admin));
  assert.equal(rows.items.length,6,'empty retries, rejects and no-op do not append history');
  // A historical edit must never survive the loss of its corresponding state update.

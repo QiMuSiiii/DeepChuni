@@ -78,6 +78,31 @@ async function findChart(frame){
  await frame.locator('#library').waitFor({state:'hidden'});
 }
 
+async function checkPicker({page,frame},mine,others,layouts=true){
+ const route='/api/motion-labels/catalog';
+ const pending=page.waitForResponse(r=>new URL(r.url()).pathname===route);
+ await frame.locator('#choose').tap();
+ const response=await pending;
+ assert.equal(response.status(),200);
+ const refs=new URL(response.url()).searchParams.get('charts').split(',');
+ assert(refs.length>1&&refs.length<=80,'one bounded batch for visible rows');
+ assert(refs.every(t=>/^\d+-[234]\.[0-9a-f]{64}$/.test(t)));
+ const button=frame.locator('#results .entry[data-key="3-2"]');
+ await button.locator('.coverage-others').filter({hasText:'他人已标记 '+others+' 节'}).waitFor();
+ if(mine)assert.equal(await button.locator('.coverage-mine').innerText(),'我已标记 '+mine+' 节');
+ else assert.equal(await button.locator('.coverage-mine').count(),0,'guest has no owner badge');
+ if(layouts)for(const [width,height] of viewports){
+  await page.setViewportSize({width,height});
+  await frame.locator(width<1200?'body.touch-editor':'body:not(.touch-editor)').waitFor();
+  const fit=await button.evaluate(b=>[b,b.closest('#results'),...b.querySelectorAll('.track-coverage,.track-coverage span')]
+    .every(el=>el.scrollWidth<=el.clientWidth+1&&(el.id==='results'||el.scrollHeight<=el.clientHeight+1)));
+  assert(fit,'catalog badge cropped at '+width+'×'+height);
+ }
+ await page.setViewportSize({width:375,height:812});
+ await frame.locator('#library [data-close]').tap();
+ await frame.locator('#library').waitFor({state:'hidden'});
+}
+
 async function mark({section,frame,host},m,hand){
  await section(m).tap();
  await frame.locator('#quickActions [data-hand="'+hand+'"][data-quick=join]').tap();
@@ -139,6 +164,7 @@ try{
  assert.deepEqual(writes[0].measures.map(m=>m.measure),[9]);
  assert.deepEqual(writes[0].measures[0].notes.map(n=>n.noteId),[12,13,14,15]);
  assert(writes[0].measures[0].notes.every(n=>n.hand==='L'&&n.subPrimitive==='join'&&n.verified));
+ await checkPicker(player,1,0,false);
  await mark(player,10,'R');
  await close.tap();
  const second=await saved(page,prompt.locator('#saveExit'));
@@ -148,6 +174,7 @@ try{
  assert.deepEqual(writes[1].measures.map(m=>m.measure),[10]);
  await host.waitFor({state:'detached'});
  await open();
+ await checkPicker(player,2,0);
  for(const [m,hand] of [[9,'L'],[10,'R']]){
   assert.equal(await section(m).getAttribute('data-state'),'mine');
   await section(m).tap();
@@ -175,12 +202,13 @@ try{
  await open();
  assert.equal(await (await selectSlide()).inputValue(),'0.75');
  await frame.locator('.slide-presets button').filter({hasText:'自动'}).tap();
- await saved(page,frame.locator('#save'));
+ const lastSave=await saved(page,frame.locator('#save'));
  assert.equal(writes.at(-1).measures[0].notes[0].slidePosition??null,null);
  await close.tap();
  await host.waitFor({state:'detached'});
  await page.close();
  const publicView=await visit(false);
+ await checkPicker(publicView,0,lastSave.measures.length);
  for(const m of [9,10])assert.equal(await publicView.section(m).getAttribute('data-state'),'shared');
  await publicView.section(9).tap();
  assert.equal(await publicView.frame.locator('.touch-sections button:last-child').innerText(),'核验本节');

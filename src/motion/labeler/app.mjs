@@ -13,6 +13,8 @@ import {diagnose} from './core/diagnostics.mjs';
 import {dt} from '../air-physics/air-sensor-refined.mjs';
 import {catalogModal} from './ui/catalog-modal.mjs';
 import {audioController} from './ui/audio-controller.mjs';
+import {createTapFeedback} from './ui/tap-feedback.mjs';
+import {setupMedia,siteMedia} from './ui/site-media.mjs';
 import {gestures} from './core/schema.mjs';
 import {chartCanvas,copyPreset,presetStroke} from './ui/chart-canvas.mjs';
 import {wristCanvas} from './ui/wrist-canvas.mjs';
@@ -33,8 +35,17 @@ try{
 }catch{}
 const $=id=>document.getElementById(id);
 const s={view,selected:new Set(),now:0,issues:[],anchor:null,playing:false};
-const audio=audioController(s,request),catalog=catalogModal(request,openChart),undo=[],redo=[];
+const audio=audioController(s,request,siteMode?{
+  localMedia:id=>siteMedia?.tracks.get(id),
+  loadStudioAudioSync:async()=>siteMedia?.modules.audioSync
+}:{}),catalog=catalogModal(request,openChart),undo=[],redo=[];
 s.audio??=audio;
+const feedback=siteMode?createTapFeedback(s):null;
+function syncFeedback(seek=false){
+  if(!feedback)return;
+  if(!s.playing||s.cabinetSound&&view.viewMode==='stage3d')return feedback.update({playing:false});
+  feedback.update({...audio.sfxAnchor(),seconds:s.now/1000,playing:true,seek});
+}
 let clipboard,strokeFrame;
 let serial=0,revision=0,saved=0,onDisk=false,timer,notice,tick,busy=false,pendingMotion=0;
 function toast(message){
@@ -182,6 +193,7 @@ function split(ms){
 }
 function pause(){
   s.playing=false;cancelAnimationFrame(s.raf);audio.pause();$('play').textContent='播放';
+  syncFeedback();
   $('play').setAttribute('aria-pressed','false');
 }
 let loop=null;
@@ -200,7 +212,9 @@ function animate(t){
   if(!s.playing)return;
   const elapsed=Math.max(0,t-tick);tick=t;
   s.now=audio.step(elapsed);
-  if(loop&&s.now>=loop.end){s.now=loop.start;audio.seek(s.now)}
+  const restart=loop&&s.now>=loop.end;
+  if(restart){s.now=loop.start;audio.seek(s.now)}
+  syncFeedback(!!restart);
   draw();if(s.now>=s.doc.chart.durationMs)pause();else s.raf=requestAnimationFrame(animate);
 }
 function play(){
@@ -210,7 +224,8 @@ function play(){
   if(s.now>=s.doc.chart.durationMs)s.now=0;
   if(loop&&(s.now<loop.start||s.now>=loop.end))s.now=loop.start;
   s.playing=true;tick=performance.now();$('play').textContent='暂停';$('play').setAttribute('aria-pressed','true');
-  audio.seek(s.now);s.raf=requestAnimationFrame(animate);
+  if(siteMode&&!view.muted)s.audio.context()?.resume?.().catch(()=>{});
+  audio.seek(s.now);syncFeedback(true);s.raf=requestAnimationFrame(animate);
 }
 function seek(ms,reveal=true){
   if(!s.doc||!Number.isFinite(ms))return;
@@ -395,7 +410,7 @@ async function openChart(spec){
     $('choose').textContent='曲库 · '+(c.songId??'TXT')+' ▾';$('choose').title='打开曲库 / 上传 .txt / 导入工程';
     $('seek').max=c.durationMs;$('duration').textContent='/ '+timecode(c.durationMs);
     setBrush(null);
-    if(catalog.fullApi&&!siteMode)audio.load(source.weOrigin??item?.weOrigin,c.songId);
+    if(catalog.fullApi||siteMode)audio.load(source.weOrigin??item?.weOrigin,c.songId);
     else audio.load(null,null);
     $('library').close();$('loadError').textContent='';$('inspector').scrollTop=0;
     rebuild();
@@ -535,6 +550,15 @@ document.addEventListener('keydown',e=>{
   if(action){e.preventDefault();action()}
 });
 document.addEventListener('change',e=>{if(e.target.matches('select,input[type=checkbox],input[type=range]'))e.target.blur()});
+if(siteMode){
+  window.addEventListener('pagehide',()=>{pause();feedback.update(null)});
+  await setupMedia(()=>{
+    pause();audio.resetSync();
+    if(!s.doc)return;
+    audio.load(s.input.weOrigin,s.doc.chart.songId);
+    chart.onChartChanged();draw();
+  });
+}
 try{
   const library=await catalog.refresh();
   const requested=new URLSearchParams(location.search).get('chart');

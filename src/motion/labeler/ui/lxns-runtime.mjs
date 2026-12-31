@@ -1,8 +1,16 @@
 import {judgmentEngine} from './lxns-judgment.mjs';
 import {hiSpeedToSpeedRow} from '../core/perspective-3d.mjs';
+import {siteMedia,mediaVersion} from './site-media.mjs';
 
-let loading;
+const online=typeof location!=='undefined'&&location.pathname.startsWith('/motion/');
+let loading,generation;
 async function loadRuntime(){
+  if(online){
+    if(!siteMedia?.core)return {ok:false,reason:'可在设置中导入 4401 素材'};
+    const {modules,base,stages,localFetch}=siteMedia;
+    return startEngine(modules.lxnsEngine,modules.lxnsPreview,modules.lxnsStage,modules.handRenderer,
+      modules.audioSync,base,{stagesAvailable:stages},localFetch);
+  }
   // Older running servers serve new static files immediately but lack the LXNS routes.
   const health=await fetch('/api/health');
   if(!health.headers.get('content-security-policy')?.includes('worker-src'))
@@ -15,16 +23,19 @@ async function loadRuntime(){
     import(modules.lxnsStage.url),import(modules.handRenderer.url),
     modules.audioSync?.url?import(modules.audioSync.url).catch(()=>null):null
   ]);
-  const fetchImpl=window.fetch.bind(window);
+  return startEngine(core,preview,stage,hands,audioSync,base,manifest,window.fetch.bind(window));
+}
+async function startEngine(core,preview,stage,hands,audioSync,base,manifest,fetchImpl){
   const engine=core.createEngine({fetch:fetchImpl,createWorker(){
     try{return core.createWorker()}catch{return core.createInlineWorker()}
   }});
   const [pack,stagesIndex]=await Promise.all([engine.readNotePack(base),
-    manifest.stagesAvailable?fetch(base+'stages/stages.json').then(r=>r.ok?r.json():null).catch(()=>null):null]);
+    manifest.stagesAvailable?fetchImpl(base+'stages/stages.json').then(r=>r.ok?r.json():null).catch(()=>null):null]);
   const evaluateCamera=engine.createFieldCamera(engine.readFieldPack(pack));
   return {ok:true,preview,engine,api:{...stage,...hands},fetchImpl,base,stagesIndex,evaluateCamera,manifest,audioSync};
 }
 export function ensureLxnsRuntime(){
+  if(generation!==mediaVersion){loading=null;generation=mediaVersion}
   return loading??=loadRuntime().catch(error=>({ok:false,reason:error.message})).then(runtime=>{
     if(!runtime.ok)loading=null;
     return runtime;
@@ -41,6 +52,7 @@ export function buildLxchuContainer(doc,input,stagesIndex){
 }
 async function jacket(id,signal){
   if(!Number.isInteger(id)||id===999999)return null;
+  if(online)return siteMedia?.jacket(id)??null;
   try{
     const info=await (await fetch('/api/studio/music-info/'+id,{signal})).json();
     return info.jacketAvailable?info.jacketUrl:null;
@@ -65,25 +77,33 @@ export function cabinetController({canvas,deck,status,s,poseAt,draw,rate}){
     return audioCtx??=s.audioContext=new Ctor({latencyHint:'interactive'});
   }
   async function ensureSound(){
-    if(sfxPlayer||soundPromise)return soundPromise;
+    if(sfxPlayer||soundPromise||s.cabinetSound||online&&!siteMedia?.effects)return soundPromise;
     const ctx=context();
     if(!ctx||!cabinet)return;
+    const current=cabinet,version=seq;
     soundPromise=(async()=>{
       try{
         if(ctx.state==='suspended')await ctx.resume().catch(()=>{});
+        if(seq!==version)return;
         sfxGain??=s.sfxGain=ctx.createGain();
         sfxGain.gain.value=s.view.muted?0:s.view.volume;
         try{sfxGain.connect(ctx.destination)}catch{/* Already connected. */}
-        const hostReady=await cabinet.host?.ensureSound?.();
-        if(hostReady)return;
+        const hostReady=await current.host?.ensureSound?.();
+        if(seq!==version)return;
+        if(hostReady){s.cabinetSound=true;return}
         const engine=runtime?.engine;
         if(!engine?.createSfxPlayer||!engine?.loadSfxLibrary)return;
-        sfxBytes??=await (await fetch(new URL('chunithm-sfx.bin',runtime.base))).arrayBuffer();
-        sfxLibrary??=await engine.loadSfxLibrary(ctx,sfxBytes);
-        const timeline=cabinet.host?.timeline??cabinet.timeline;
-        if(timeline&&!sfxPlayer)sfxPlayer=engine.createSfxPlayer({context:ctx,destination:sfxGain,library:sfxLibrary,timeline});
+        const bytes=sfxBytes??await (await runtime.fetchImpl(new URL('chunithm-sfx.bin',runtime.base))).arrayBuffer();
+        const library=sfxLibrary??await engine.loadSfxLibrary(ctx,bytes);
+        if(seq!==version)return;
+        sfxBytes=bytes;sfxLibrary=library;
+        const timeline=current.host?.timeline??current.timeline;
+        if(timeline&&!sfxPlayer){
+          sfxPlayer=engine.createSfxPlayer({context:ctx,destination:sfxGain,library,timeline});
+          s.cabinetSound=true;
+        }
       }catch{/* Preview host playback still runs when the local SFX graph is unavailable. */}
-      finally{soundPromise=null;}
+      finally{if(seq===version)soundPromise=null;}
     })();
     return soundPromise;
   }
@@ -94,7 +114,7 @@ export function cabinetController({canvas,deck,status,s,poseAt,draw,rate}){
     const group=mode==='guides'?'guides':mode==='judgments'?'judgments':undefined;
     try{
       sfxPlayer.update({
-        phase:s.playing&&!s.view.muted?'playing':'paused',
+        phase:s.playing&&mode?'playing':'paused',
         bufferSeconds:anchor.seconds,outputTime:(audioCtx?.currentTime??0)+(anchor.outputLatency??0),
         playbackRate:anchor.rate??rate()
       },mode==='all'?undefined:group);
@@ -110,6 +130,9 @@ export function cabinetController({canvas,deck,status,s,poseAt,draw,rate}){
   }
   function dispose(){
     seq++;life?.abort();life=null;
+    s.cabinetSound=false;
+    if(online&&!siteMedia?.core){runtime=null;sfxLibrary=null;sfxBytes=null}
+    if(canvas.closest?.('#lxnsWrap'))canvas.closest('#lxnsWrap').dataset.renderer='local';
     cabinet?.dispose();cabinet=null;key=null;s.extraResults=null;lastJudgment=null;lastMs=undefined;
     sfxPlayer?.dispose?.();sfxPlayer=null;soundPromise=null;
     cancelAnimationFrame(frame);frame=null;
@@ -122,13 +145,12 @@ export function cabinetController({canvas,deck,status,s,poseAt,draw,rate}){
   function invalidate(){
     if(!frame&&visible())frame=requestAnimationFrame(()=>{frame=null;if(visible())draw()});
   }
-  const identity=()=>s.doc.chart.chartKey+':'+s.doc.chart.chartTextSha256;
+  const identity=()=>s.doc.chart.chartKey+':'+s.doc.chart.chartTextSha256+':'+mediaVersion;
   function onChartChanged(){
     failed=false;
     if(key&&key!==identity())dispose();
   }
   async function mount(){
-    if(location.pathname.startsWith('/motion/'))return failure('站内模式');
     key=identity();
     const id=++seq,{signal}=life=new AbortController(),{doc,input}=s;
     show('正在载入落雪 3D 舞台与双手…');
@@ -139,6 +161,7 @@ export function cabinetController({canvas,deck,status,s,poseAt,draw,rate}){
         const messages={disabled:'Studio 代理已关闭且没有缓存',offline:'4399 未连接且没有缓存',missing_modules:'未找到完整的落雪模块'};
         return failure(messages[rt.reason]??rt.reason??'请使用新版打标台服务');
       }
+      if(runtime!==rt){sfxLibrary=null;sfxBytes=null}
       runtime=rt;
       const {preview,api,engine,base,fetchImpl,manifest,stagesIndex}=rt;
       const next=await preview.mountCabinet({canvas,deck,api,engine:judgmentEngine(engine,s),base,fetchImpl,poseAt,signal,invalidate,
@@ -147,6 +170,7 @@ export function cabinetController({canvas,deck,status,s,poseAt,draw,rate}){
         enableStages:!!manifest.stagesAvailable,forceSoftwareStage:true,maxUnits:120,stageTimeoutMs:12000});
       if(id!==seq){next.dispose();return}
       cabinet=next;
+      if(canvas.closest?.('#lxnsWrap'))canvas.closest('#lxnsWrap').dataset.renderer='lxns';
       void ensureSound();
       show('');
       if(visible())draw();
@@ -176,5 +200,6 @@ export function cabinetController({canvas,deck,status,s,poseAt,draw,rate}){
   canvas.addEventListener('webglcontextrestored',()=>{lost=failed=false;invalidate()});
   window.addEventListener('pagehide',dispose);
   window.addEventListener('pageshow',e=>{if(e.persisted)invalidate()});
-  return {render,onChartChanged,get loading(){return !failed&&!lost&&!cabinet},retry(){failed=false}};
+  return {render,onChartChanged,get loading(){return !failed&&!lost&&!cabinet},retry(){failed=false},
+    silence(){sfxPlayer?.pause?.();cabinet?.host?.stop?.()}};
 }

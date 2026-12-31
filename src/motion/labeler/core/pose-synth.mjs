@@ -258,13 +258,39 @@ function planHeldChords(claims,active,dir,tips,shapes){
     const grip=list.find(c=>groundLong(c.n)&&c.s.subPrimitive==='join')??
       list.find(c=>groundLong(c.n)&&independent(c));
     if(!grip)continue;
+    // A joined, isolated flick can travel with the moving ribbon. Keep the
+    // chain planner's direction for repeated swipes or an incoming chord.
+    const hit=list.length===2&&list.find(c=>c.flick&&c.start===k);
+    if(hit&&hit.plan&&!hit.plan.chain&&hit.n.kind==='flick'&&hit.s.subPrimitive==='flick'&&hit.n.contactX==null&&
+       grip.n.kind==='slide'&&grip.start<k&&grip.stop>hit.stop&&
+       !placedSlide(grip.n)&&grip.n.contactX==null&&grip.s.hand===hit.s.hand&&
+       grip.s.hand!=='BOTH'&&grip.s.subPrimitive==='join'&&
+       claims.slice(k,hit.stop+1).every(row=>row.length===2&&row.includes(grip)&&row.includes(hit))){
+      const [l,r]=span(grip,k),[a,b]=span(hit,k);
+      const next=midSpan(span(grip,hit.stop+1));
+      if(Math.max(l,a)<Math.min(r,b)&&dir*(next-(a+b)/2)<0&&dir*(next-(l+r)/2)<-1){
+        hit.plan.dir=-dir;
+        // Let the intended fingers take over before the swipe when the
+        // inner taps have finished. Leave their original contacts intact.
+        const plan=plans.get(grip);
+        if(plan&&hit.ids.length===grip.ids.length&&hit.ids.every((id,i)=>id===grip.ids[i]))
+          plan.release??=Math.max(plan.lastBusy+1,k-flickFrames);
+      }
+    }
     // A TAP stacked on the next long head can use the very same press.
     // Keep both judgment rows, but reserve the pad only once for the head.
-    const others=list.filter(c=>c!==grip&&!(c.n.kind==='tap'&&list.some(b=>
-      b!==grip&&groundLong(b.n)&&sameStack(c.n,b.n)&&b.s.hand===c.s.hand&&
+    // During a same-hand transfer, the outgoing pad still owns the hold
+    // while the incoming finger strikes its own tap. Only suppress the
+    // duplicate reservation on the overlap frames occupied by that tap.
+    const incomingTap=c=>c.n===grip.n&&c.start>grip.start&&c.s.handoffMode==='overlap_relay'&&
+      c.s.hand===grip.s.hand&&grip.s.hand!=='BOTH'&&c.ids.length===1&&
+      !grip.ids.includes(c.ids[0])&&list.some(t=>t.n.kind==='tap'&&independent(t)&&
+        t.s.hand===c.s.hand&&t.ids.length===1&&t.ids[0]===c.ids[0]);
+    const others=list.filter(c=>c!==grip&&!incomingTap(c)&&!(c.n.kind==='tap'&&list.some(b=>
+      (b!==grip||list.length>2)&&groundLong(b.n)&&sameStack(c.n,b.n)&&b.s.hand===c.s.hand&&
       b.start===c.start&&b.s.row===c.s.row&&b.n.contactX===c.n.contactX&&
       b.ids.length===c.ids.length&&b.ids.every((id,i)=>id===c.ids[i]))));
-    if(!others.every(independent))continue;
+    if(!others.length||!others.every(independent))continue;
     const busy=others.flatMap(c=>c.ids);
     if(new Set(busy).size!==busy.length)continue;
     const join=!independent(grip);
@@ -273,19 +299,22 @@ function planHeldChords(claims,active,dir,tips,shapes){
       if(busy.some(i=>i>1)||others.some(c=>dir*(center-midSpan(span(c,k)))<=0))continue;
     }else if(busy.some(i=>grip.ids.includes(i)))continue;
     const plan=plans.get(grip)??{ids:grip.ids,other:new Map()};
+    // A later independent press still needs those pads reserved.
+    plan.lastBusy=k;
+    delete plan.release;
     if(join&&(!placedSlide(grip.n)||busy.some(i=>grip.ids.includes(i))))
       plan.ids=busy.includes(1)||plan.ids.includes(4)?[3,4]:[2,3];
     plan.other.set(k,others);
     plans.set(grip,plan);
   }
-  for(const [grip,{ids,other}] of plans){
+  for(const [grip,{ids,other,release}] of plans){
     // Intersect wrist intervals in coordinates relative to the moving
     // ribbon. Use key width before stretching a finger past its root cap.
     const avg=xs=>xs.reduce((a,b)=>a+b,0)/xs.length;
     const rest=-dir*avg(ids.map(i=>U_ROOT[i]));
     let low=-Infinity,high=Infinity;
     const frames=[];
-    for(let k=Math.max(0,grip.start);k<=grip.stop;k++){
+    for(let k=Math.max(0,grip.start);k<=grip.stop&&k<(release??Infinity);k++){
       const list=claims[k];
       if(list.length!==1&&!other.has(k))continue;
       const ribbon=span(grip,k);
@@ -505,7 +534,61 @@ function planFlickTakeoffs(clusters,claims,tips,rawFlick){
     flight.flick=hit;
   }
 }
-function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,{earliest,lastContact,restrikes}){
+// A TAP and one or more identical slide heads can be a single joined
+// strike. A sub-frame connector to the other hand's AIR must not steer
+// that strike towards its endpoint. Preserve the compatible TAP target,
+// or reuse the last contact when the chart leaves the whole grip free.
+function sharedEntries(claims,headOnly,tips,active,air,clusters){
+  const entry=new Map();
+  if(!headOnly.size)return entry;
+  // Cluster heights are rasterized later. Do not reuse a contact from
+  // before a flight, or extend a landing through the next takeoff.
+  const raised=k=>air[k]||clusters.some(c=>c.begin<k&&k<c.land);
+  const samePads=(a,b)=>a.ids.length===b.ids.length&&a.ids.every((id,i)=>id===b.ids[i]);
+  for(let k=0;k<claims.length;k++){
+    const list=claims[k];
+    if(list.length<2||!list.some(c=>c.start===k&&headOnly.has(c.n.noteId)))continue;
+    const tap=list.find(c=>c.n.kind==='tap'||c.n.kind==='extap');
+    if(!tap||!tap.ids.length||list.some(c=>c.start!==k||c.s.hand==='BOTH'||c.s.subPrimitive!=='join'||
+      c.s.row!==tap.s.row||c.n.holdBodyPosture||!samePads(c,tap)||!sameStack(c.n,tap.n)))continue;
+    const long=list.filter(c=>c!==tap&&!headOnly.has(c.n.noteId));
+    if(long.length>1||long.some(c=>c.n.kind!=='slide'||c.n.endMs-c.n.ms<dt))continue;
+    const body=long[0],ids=tap.ids,off=POSTURES.join.off;
+    const avg=ids.reduce((sum,id)=>sum+off[id],0)/ids.length;
+    const radius=Math.max(...ids.map(id=>Math.abs(off[id]-avg)))+.1;
+    const fixed=list.map(c=>c.n.contactX).filter(Number.isFinite);
+    if(fixed.some(v=>v!==fixed[0]))continue;
+    let x=fixed[0];
+    if(x==null){
+      for(let j=k-1;j>=Math.max(0,k-IDLE_TIMEOUT);j--){
+        if(raised(j))break;
+        const prev=claims[j];
+        if(!prev.length)continue;
+        if(prev.length===1&&samePads(prev[0],tap)&&prev[0].s.subPrimitive==='join')
+          x=ids.reduce((sum,id)=>sum+tips[id].x[j],0)/ids.length;
+        break;
+      }
+    }
+    if(x==null||x<tap.n.l+radius||x>tap.n.r+1-radius)continue;
+    const headEnd=Math.max(...list.filter(c=>c!==body).map(c=>c.stop));
+    const blend=Math.round(.16*HZ);
+    const end=body?Math.min(body.stop,headEnd+blend):headEnd;
+    for(let j=k;j<=end;j++){
+      if(raised(j)||claims[j].some(c=>!list.includes(c)))break;
+      const owner=body??tap;
+      let center=x;
+      if(body&&j>k){
+        const [l,r]=spanAt(active[body.n.eventIndex],j*dt);
+        const target=ids.reduce((sum,id)=>sum+tips[id].x[j],0)/ids.length;
+        const inset=Math.min(radius,(r-l)/2);
+        center=clamp(mix(x,target,cosine((j-headEnd)/blend)),l+inset,r-inset);
+      }
+      entry.set(j,{center,owner,avg,notes:j<=headEnd?list:[owner]});
+    }
+  }
+  return entry;
+}
+function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,{earliest,lastContact,restrikes,headOnly}){
   const array=()=>new Float32Array(count);
   const x=array().fill(NaN),z=array().fill(floor),v=array().fill(.62);
   const tips=Array.from({length:5},()=>({x:array(),v:array(),note:new Array(count)}));
@@ -629,7 +712,8 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
         if(placedSlide(n)){
           const radius=press ? .18*(ids.length-1) : Math.max(...ids.map(id=>Math.abs(off[id]-curMean)));
           tx=slideX(n,l,r,radius);
-        }else if((s.hand==='BOTH'||sharedTaps.has(n))&&n.contactX==null)tx+=direction*Math.min(1.4,(r-l)/4);
+        }else if((s.hand==='BOTH'||sharedTaps.has(n))&&n.contactX==null)
+          tx+=direction*Math.min(flick&&s.hand==='BOTH'?3.4:1.4,(r-l)/4);
         if(k<start&&!plan?.lead){
           const u=(k-prev.end)/(start-prev.end);
           tx=mix(prev.x,center,u)+(rub&&Math.abs(prev.x-center)<1?.26*Math.sin(2*Math.PI*u):0);
@@ -649,7 +733,8 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
             tx=x+plan.dir*(1-Math.cos(Math.PI*progress))/2+direction*(j-.5)*.62;
           }else if(plan?.chain&&plan.prev){
             const prevPlan=plan.prev,prevNote=prevPlan.cur.n,prevP=active[prevNote.eventIndex];
-            const prevCenter=prevNote.contactX??mid(prevP);
+            const previousHalf=prevPlan.cur.s.hand==='BOTH'?direction*Math.min(3.4,(prevP.r-prevP.l+1)/4):0;
+            const prevCenter=prevNote.contactX??mid(prevP)+previousHalf;
             const spread=ids.length>1?direction*(off[i]-curMean):0;
             const prevU=clamp((start-1-prevPlan.cur.start)/prevPlan.frames,0,1);
             const fromX=prevCenter+spread+prevPlan.dir*prevPlan.amp*prevU;
@@ -667,10 +752,20 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
   for(const n of notes){
     const a=n.slideRelays;
     if(!a.length)stroke(n,n,frame(n.ms),frame(n.endMs));
-    else a.forEach((s,j)=>{
+    else for(let j=0;j<a.length;j++){
       const overlap=t=>t?.handoffMode==='overlap_relay'?2:t?.handoffMode==='both_hold'?5:0;
-      const cuts=relays.get(n),enter=cuts?.[j],leave=cuts?.[j+1];
-      const start=enter?.landing?frame(enter.ms):frame(s.startMs)-overlap(s);
+      const cuts=relays.get(n),enter=cuts?.[j],first=a[j];
+      // A saved subdivision using the exact same grip is one physical
+      // stroke. An artificial overlap here can start before the head.
+      while(groundLong(n)&&j+1<a.length){
+        const next=a[j+1];
+        if(next.handoffMode!=='overlap_relay'||next.hand!==first.hand||next.row!==first.row||
+           next.subPrimitive!==first.subPrimitive||next.fingers.join()!==first.fingers.join()||
+           Math.abs(a[j].endMs-next.startMs)>.01)break;
+        j++;
+      }
+      const s=a[j],leave=cuts?.[j+1];
+      const start=enter?.landing?frame(enter.ms):Math.max(frame(n.ms),frame(first.startMs)-overlap(first));
       let end=frame(leave?.ms??s.endMs)+(j+1<a.length?(overlap(a[j+1])||-1):0);
       if(leave?.outgoing&&leave.from===h){
         const k=frame(leave.outgoing.ms);
@@ -678,7 +773,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
         exits.set(k,n);
       }
       stroke(n,s,start,end,!!enter?.landing);
-    });
+    }
   }
   const palmFlicks=planPalmFlicks(claims,tips,frameShape,direction);
   planFlickTakeoffs(clusters,claims,tips,rawFlick);
@@ -695,6 +790,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
     markRange(h,k,end);
   }
   const heldWrist=planHeldChords(claims,active,direction,tips,frameShape);
+  const entries=sharedEntries(claims,headOnly,tips,active,air,clusters);
   // A solver grip may start releasing before the last Hold or Slide sample. Use
   // the displayed prefill for self-contained grips, leaving dense transfers,
   // relays and conflicting flights in the original solver's control.
@@ -729,7 +825,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
   // solver_prefill notes so an unedited sibling cannot yank the hand off a slide.
   for(let k=0;k<count;k++){
     const list=claims[k];
-    if(heldWrist[k]!=null||list.length<2||!list.some(c=>isEdited(c.n))||list.every(c=>isEdited(c.n)))continue;
+    if(entries.has(k)||heldWrist[k]!=null||list.length<2||!list.some(c=>isEdited(c.n))||list.every(c=>isEdited(c.n)))continue;
     // A matching prefilled flick is part of the edited takeover.
     if(takeoverGrip(list))continue;
     const kept=list.filter(c=>isEdited(c.n));
@@ -798,6 +894,18 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
   // cannot clobber earlier contacts and snap the wrist into a square wave.
   for(let k=0;k<count;k++){
     const list=claims[k];
+    const entry=entries.get(k);
+    if(entry){
+      const {owner,center,avg}=entry;
+      frameShape[k]='join';
+      for(const i of owner.ids){
+        const tip=tips[i];
+        tip.x[k]=center+direction*(POSTURES.join.off[i]-avg);
+        tip.v[k]=rowDepth('join',owner.s.row,i);
+        tip.note[k]=owner.n;
+      }
+      continue;
+    }
     if(list.length<2||holds[k]||heldWrist[k]!=null)continue;
     const uniq=[],seen=new Set();
     for(const c of list)if(!seen.has(c.n.noteId+'@'+c.start)){seen.add(c.n.noteId+'@'+c.start);uniq.push(c)}
@@ -850,7 +958,9 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
     // midpoint of the union (which can miss the narrower key).
     const takeover=takeoverGrip(useClaims);
     const sweep=useClaims.every(c=>c.s.subPrimitive==='sweep'&&c.start===useClaims[0].start);
-    const shared=(takeover||sweep)&&use.length>1&&gap<=spread&&use.every(s=>s.c.n.contactX==null);
+    const palmHead=palm&&!flickPlan&&use.some(s=>s.c.n.kind==='hold')&&use.some(s=>s.c.n.kind==='tap')&&
+      use.every(s=>s.c.start===use[0].c.start)&&gap<0;
+    const shared=(takeover||sweep||palmHead)&&use.length>1&&gap<=spread&&use.every(s=>s.c.n.contactX==null);
     let center=(l+r)/2+singleOffset;
     // The tap stacked on a very short slide must use the same strip
     // as the tail, even when it wins ownership of the merged stroke.
@@ -881,8 +991,9 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
       // A chord is one grip, but each pad belongs to the key under it.
       // Giving every digit the last head forces the far side of the palm
       // to reach across the wrist in the diagnostic pass.
-      const owner=palm&&!flickPlan?use.reduce((a,b)=>
-        Math.max(a.nl-tx,tx-a.nr)<=Math.max(b.nl-tx,tx-b.nr)?a:b):null;
+      const assigned=palmHead&&use.find(s=>s.c.ids.includes(i)&&tx>=s.nl&&tx<s.nr);
+      const owner=assigned||(palm&&!flickPlan?use.reduce((a,b)=>
+        Math.max(a.nl-tx,tx-a.nr)<=Math.max(b.nl-tx,tx-b.nr)?a:b):null);
       tip.x[k]=clamp(tx,.04,15.96);tip.v[k]=vDepth;tip.note[k]=owner?.c.n??lead;
     }
     for(let i=0;i<5;i++)if(!ids.includes(i)&&uniq.some(c=>c.ids.includes(i)))tips[i].note[k]=null;
@@ -1160,7 +1271,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
       extension[k]={begin,reach:reach/IR.zScale,pressure:1-u};
     }
   }
-  return {x,z,v,tips,air,holds,palmFlicks,flat,off,rowV,press,extension,shape:frameShape,pressStarts:phrases.starts,pressEnds:phrases.ends};
+  return {x,z,v,tips,air,holds,entries,palmFlicks,flat,off,rowV,press,extension,shape:frameShape,pressStarts:phrases.starts,pressEnds:phrases.ends};
 }
 
 // Two flattened grips on converging ribbons can have overlapping thumbs
@@ -1184,6 +1295,58 @@ function separatePalms(L,R,k,active){
       const p=t.tips[i],distance=(p.x[k]-old)*d;
       p.x[k]=edge+d*mix(distance,i*.54,u);
     }
+  }
+}
+
+// A free wide FLICK can start off-centre beside a grip that has not
+// lifted yet. Translate the whole stroke, never just the colliding frame:
+// the distance and direction of the swipe must survive the handoff.
+function separateSwipes(t,other,d,active){
+  const tips=t.tips;
+  for(let k=0;k<t.x.length;k++){
+    const n=tips.find(p=>p.note[k]?.kind==='flick')?.note[k];
+    if(!n||n.hand==='BOTH'||n.r-n.l+1<8||n.contactX!=null||n.crossIntent!=='auto')continue;
+    let end=k,room=Infinity,offset=0;
+    while(end<t.x.length&&tips.some(p=>p.note[end]===n)){
+      const pressed=tips.filter(p=>p.note[end]);
+      if(t.holds[end]||pressed.some(p=>p.note[end]!==n)){room=0;break}
+      for(const p of pressed)room=Math.min(room,d<0?p.x[end]-n.l:n.r+1-p.x[end]);
+      const adjacent=other.tips.filter(p=>p.note[end]&&groundLong(p.note[end]));
+      if(adjacent.length&&other.z[end]<=floor+.01&&t.z[end]<=floor+.01){
+        const wrist=d*(t.x[end]-other.x[end]);
+        if(wrist>=-.5){
+          offset=Math.max(offset,1.9-wrist);
+          for(const p of pressed)for(const q of adjacent){
+            const gap=d*(p.x[end]-q.x[end]);
+            if(Math.abs(gap)<1.6)offset=Math.max(offset,.6-gap);
+          }
+        }
+      }
+      end++;
+    }
+    const move=Math.min(offset,room-.15);
+    if(move>.001){
+      // Blend into the approach and the returning grip. A ribbon that
+      // follows the flick may be narrower, so stay within its free width.
+      for(const step of [-1,1]){
+        for(let j=step<0?k-1:k;j>=0&&j<t.x.length;j+=step){
+          const dist=Math.max(0,k-j,j-end+1);
+          if(dist>=12||!Number.isFinite(t.x[j])||t.holds[j])break;
+          let delta=move*cosine(1-dist/12);
+          if(dist)for(const p of tips){
+            const q=p.note[j];
+            if(!q)continue;
+            if(q.kind!=='slide'||q.contactX!=null||placedSlide(q)){delta=0;break}
+            const [l,r]=spanAt(active[q.eventIndex],j*dt);
+            delta=Math.min(delta,(d<0?p.x[j]-l:r-p.x[j])-.1);
+          }
+          if(delta<=0)break;
+          t.x[j]+=d*delta;
+          for(const p of tips)if(p.note[j])p.x[j]+=d*delta;
+        }
+      }
+    }
+    k=Math.max(k,end-1);
   }
 }
 
@@ -1289,6 +1452,8 @@ function stageHand(t,h){
 function planClearance(tracks,active){
   const {L,R}=tracks,n=L.x.length;
   separateGrips(tracks,active);
+  separateSwipes(L,R,-1,active);
+  separateSwipes(R,L,1,active);
   const left=stageHand(L,'L'),right=stageHand(R,'R');
   // The hand with more free time passes above the working hand. Spread
   // clearance in time so the lift anticipates the crossing even at speed.

@@ -133,7 +133,7 @@ export function audioController(s,request,deps={}){
     clock?.pause?.();clock?.detachAudioBuffer?.();
     audio.pause();audio.removeAttribute('src');audio.load();
     if(blob)URL.revokeObjectURL(blob);
-    blob=null;status('none','无音频');
+    blob=null;status('none',deps.localMedia?'未配乐':'无音频');
   }
   function setRate(){
     rate=parseFloat($('rate').value);
@@ -179,6 +179,13 @@ export function audioController(s,request,deps={}){
   }
   async function load(origin,songId){
     clear();
+    if(deps.localMedia){
+      for(const id of [origin,songId]){
+        const file=deps.localMedia(id);
+        if(file){blob=URL.createObjectURL(file);return use(blob,'local',file.name)}
+      }
+      return;
+    }
     const token=generation;
     for(const id of new Set([origin,songId])){
       if(!Number.isInteger(id)||id<1||id>999999)continue;
@@ -219,11 +226,13 @@ export function audioController(s,request,deps={}){
   $('rate').onchange=setRate;
   function sfxAnchor(){
     return anchorFromClock(clock,fallbackSfxAnchor({
-      ms:s.now,rate,offsetMs:view.audioOffsetMs,playing:s.playing,muted:view.muted,audio,context:audioCtx
+      ms:s.now,rate,offsetMs:view.audioOffsetMs,playing:s.playing,muted:view.muted,audio:hasSource?audio:null,context:audioCtx
     }));
   }
   s.audio={sfxAnchor,clock:()=>clock,context,sourceUrl:()=>sourceUrl};
-  return {load,seek,sfxAnchor,pause(){clock?.pause?.();pauseHtmlAudio()},step(elapsedMs){
+  return {load,seek,sfxAnchor,resetSync(){
+    clear();clock=null;s.audioClock=null;audioSync=null;void ensureClock();
+  },pause(){clock?.pause?.();pauseHtmlAudio()},step(elapsedMs){
     if(clock){
       if(s.playing&&!clock.isPlaying){
         context()?.resume?.().catch(()=>{});
