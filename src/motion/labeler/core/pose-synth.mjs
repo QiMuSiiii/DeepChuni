@@ -1071,6 +1071,21 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
       use.every(s=>s.c.start===use[0].c.start)&&gap<0;
     const shared=(takeover||sweep||palmHead)&&use.length>1&&gap<=spread&&use.every(s=>s.c.n.contactX==null);
     let center=(l+r)/2+singleOffset;
+    // When two adjacent taps use the same grip, the middle of their
+    // combined width can put every finger on the wider key. Keep a grip
+    // that already covers both, otherwise straddle their common edge.
+    const tapPair=use.length===2&&uniq.length===2&&gap===0&&ids.length>=2&&
+      use.every(({c})=>c.n.kind==='tap'&&c.n.ms===lead.ms&&c.start===use[0].c.start&&
+        c.s.primitive==='PALM_JOIN'&&c.s.hand===h&&c.n.contactX==null&&
+        c.s.row===use[0].c.s.row&&c.ids.length===ids.length);
+    if(tapPair){
+      const covers=x=>use.every(({nl,nr})=>ids.some(i=>{
+        const pad=x+direction*(off[i]-meanOff);
+        return pad>=nl+.08&&pad<=nr-.08;
+      }));
+      const seam=Math.max(use[0].nl,use[1].nl);
+      if(!covers(center)&&covers(seam))center=seam;
+    }
     // The tap stacked on a very short slide must use the same strip
     // as the tail, even when it wins ownership of the merged stroke.
     for(const {c,p} of use)if(c.n.kind==='slide'&&c.n.endMs-c.n.ms<dt&&c.n.contactX==null){
@@ -1100,7 +1115,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
       // A chord is one grip, but each pad belongs to the key under it.
       // Giving every digit the last head forces the far side of the palm
       // to reach across the wrist in the diagnostic pass.
-      const assigned=palmHead&&use.find(s=>s.c.ids.includes(i)&&tx>=s.nl&&tx<s.nr);
+      const assigned=(palmHead||tapPair)&&use.find(s=>s.c.ids.includes(i)&&tx>=s.nl&&tx<s.nr);
       const owner=assigned||(palm&&!flickPlan?use.reduce((a,b)=>
         Math.max(a.nl-tx,tx-a.nr)<=Math.max(b.nl-tx,tx-b.nr)?a:b):null);
       tip.x[k]=clamp(tx,.04,15.96);tip.v[k]=vDepth;tip.note[k]=owner?.c.n??lead;
@@ -1844,6 +1859,11 @@ export function createPoseSynth(pc,activeNotes,solver,doc,mode='hybrid',{ignoreP
     if(mode!=='annotations_only')throw Error('Neutral evaluation requires annotations_only');
     doc={...doc,notes:doc.notes.map(n=>({...n,source:'model_prefill',verified:false}))};
   }
+  // A passive HOLD may be covered by any other contact. Exclude only its
+  // motion claim. The original label, chart geometry and judgment ticks stay
+  // intact, including the head and any attached AIR. Keep eventIndex stable.
+  const ignored=mode==='solver_only'?[]:doc.notes.filter(n=>n.kind==='hold'&&n.ignoreHoldBody);
+  if(ignored.length)doc={...doc,notes:doc.notes.filter(n=>n.kind!=='hold'||!n.ignoreHoldBody)};
   const {tails,throughMs}=groundTailFlights(pc,doc.notes);
   // Keep playback duration unchanged. A final TAP can start an UP flight
   // on the very last chart frame, before any beam has been crossed.
@@ -1915,6 +1935,21 @@ export function createPoseSynth(pc,activeNotes,solver,doc,mode='hybrid',{ignoreP
         end=Math.max(end,frame(o.endMs)+(odip?flight.up+2+flight.down:24));
       }
       for(const h of sides(n.hand))markRange(h,start,end);
+    }
+    // A passive hold has no targets. Still take over its old solver pads
+    // so the hybrid path cannot bring back the grip we just removed.
+    for(const n of ignored){
+      const start=frame(n.ms),end=frame(n.endMs)+5;
+      for(const h of ['L','R']){
+        const base=n.solverBaseline;
+        const pads=solver.tracks?.[h]?.pads;
+        let owns=sides(n.hand).includes(h)||n.slideRelays.some(r=>sides(r.hand).includes(h))||
+          (base&&(sides(base.hand).includes(h)||base.slideRelays?.some(r=>sides(r.hand).includes(h))));
+        if(!owns&&pads)for(let k=start;k<=end;k++){
+          if(pads.some(p=>p[k]?.j?.n?.id===n.noteId)){owns=true;break}
+        }
+        if(owns)markRange(h,start,end);
+      }
     }
     bridgeEdits(doc.notes,solver,masks,markRange);
     // Keep a raw transfer that already lands on time. If the solver stays

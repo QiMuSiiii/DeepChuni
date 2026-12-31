@@ -1,12 +1,12 @@
 import {stage3DCanvas} from './stage3d-canvas.mjs';
-import {hitTest3D,cutAt3D,selectInMarquee3D,HISPEED_PRESETS,HISPEED_MAX,HISPEED_MIN} from '../core/perspective-3d.mjs';
+import {hitTest3D,hitLayers3D,cutAt3D,selectInMarquee3D,HISPEED_PRESETS,HISPEED_MAX,HISPEED_MIN} from '../core/perspective-3d.mjs';
 import {setTailMotion} from './inspector.mjs';
 import {noteTransaction} from '../core/note-edits.mjs';
 import {airTailPlan,tailMotion} from '../core/air-tails.mjs';
 import {moveRelay,nearestRelay,relayCandidates} from '../core/relays.mjs';
 import {stackHeads,nextHead,labelAt} from '../core/ground-stacks.mjs';
 import {buildColumns, computeLayout, columnRange, clipSustainedToColumns, computeLod, headBounds,
-  computeFollowScroll, computeZoomAroundPoint, cutAt, hitTestMulti, marquee, selectInMarquee} from '../core/multicolumn-layout.mjs';
+  computeFollowScroll, computeZoomAroundPoint, cutAt, hitTestMulti, hitLayersMulti, marquee, selectInMarquee} from '../core/multicolumn-layout.mjs';
 import {DEFAULT_VIEW_STATE, rememberScroll, saveViewState} from './view-state.mjs';
 
 import {spanAt} from '../../runtime/v2/group-planner.mjs';
@@ -32,6 +32,7 @@ export function dot(c,x,y,r,color){
 const palette={tap:'#ff7285',ex:'#ffd15b',flick:'#5cdafa',hold:'#ffb447',slide:'#46adff',air:'#85fa93',
   airhold:'#c490ff',airslide:'#b383ff',crush:'#f4a5f2',mine:'#ba394e'};
 export function badge(n){
+  if(n.ignoreHoldBody)return '借按';
   const h=n.hand==='BOTH'?'双':n.hand;
   if(n.holdBodyPosture)return h+(n.subPrimitive==='join'?'并':'指')+'→'+(n.holdBodyPosture==='wide_palm'?'宽掌':'掌');
   return h+({join:'并',palm:'掌',beat:'拍',sweep:'扫',flick:'拨',palm_flick:'掌拨',glide:'滑',brush:'返',cloth:'布',
@@ -42,7 +43,7 @@ export function badge(n){
 // anatomical (1 = thumb), including on the mirrored hand.
 export function actionLabel(n,width){
   const short=badge(n);
-  if(n.hand==='BOTH'||n.holdBodyPosture||n.kind.startsWith('air')||n.kind==='crush')return short;
+  if(n.ignoreHoldBody||n.hand==='BOTH'||n.holdBodyPosture||n.kind.startsWith('air')||n.kind==='crush')return short;
   const digits=n.fingers.map(d=>d[1]).join('');
   if(n.subPrimitive==='press')return width>=40+digits.length*7?n.hand+'指 '+digits:short;
   return digits&&width>=32+digits.length*8+8*(short.length-2)?short+' '+digits:short;
@@ -224,6 +225,7 @@ function drawBody(c,L,q,cuts){
     }
     c.restore();
   }
+  if(n.ignoreHoldBody)return;
   for(const [j,part] of n.slideRelays.entries()){
     for(const seg of clipSustainedToColumns(part,L)){
       const points=pathPoints(p,L,seg);
@@ -268,7 +270,8 @@ export function copyPreset(n){
   if(!n)return null;
   const {hand,primitive,subPrimitive,fingers,row,contactX,crossIntent,airAction,primaryFinger}=n;
   return structuredClone({hand,primitive,subPrimitive,fingers,row,contactX,crossIntent,airAction,primaryFinger,
-    holdBodyPosture:n.holdBodyPosture??null,slidePosition:n.slidePosition??null});
+    holdBodyPosture:n.holdBodyPosture??null,slidePosition:n.slidePosition??null,
+    ...(n.ignoreHoldBody===true?{ignoreHoldBody:true}:{})});
 }
 export function presetStroke(s,api,preset){
   const touched=new Set(),tx=noteTransaction(s,api);
@@ -280,6 +283,7 @@ export function presetStroke(s,api,preset){
         Object.assign(n,structuredClone(preset));
         if(n.kind!=='airhold'&&n.airAction)delete n.airAction.tailMotion;
         if(!groundLong(n)||!preset.holdBodyPosture)delete n.holdBodyPosture;
+        if(n.kind!=='hold'||preset.ignoreHoldBody!==true)delete n.ignoreHoldBody;
         if(n.kind!=='slide'||preset.slidePosition==null)delete n.slidePosition;
         if(!n.primaryFinger)delete n.primaryFinger;
       },true,[i],{assignHand:true});
@@ -566,7 +570,7 @@ export function chartCanvas(el,s,api){
         if(p.kind==='crush')for(let y=Math.max(0,Y(p.endMs));y<Math.min(h,Y(p.ms));y+=9){
           const [a,b]=spanAt(p,area.T(y));dot(c,X((a+b)/2),y,2,color);
         }
-        for(const [j,seg] of n.slideRelays.entries()){
+        if(!n.ignoreHoldBody)for(const [j,seg] of n.slideRelays.entries()){
           const a=seg.startMs,b=seg.endMs;
           line(c,X(spanAt(p,a)[0])+5,Y(a),X(spanAt(p,b)[0])+5,Y(b),colors[seg.hand],3);
           if(!j)continue;
@@ -626,6 +630,26 @@ export function chartCanvas(el,s,api){
     for(let i=0;i<16;i++)c.fillText(i+1,X(i+.5),9);
     c.textAlign='left';
   }
+  // Capture the hit list before a touch seek changes the projection.
+  // These are selection candidates only. Editing still uses s.selected.
+  function layersAt(x,y,q){
+    const ids=new Set([q.n.eventIndex]);
+    if(stage()||multi()){
+      const layers=stage()?hitLayers3D(scene,x,y):hitLayersMulti(shapes,bodies,L,x,y);
+      for(const i of layers)ids.add(i);
+    }else{
+      const ms=area.T(y);
+      for(const item of shapes){
+        const {p,n}=item;
+        if(!n||!sustained(n))continue;
+        const head=x>=item.x&&x<=item.r&&y>=item.top-2&&y<=item.top+17;
+        if(!head&&(ms<p.ms||ms>p.endMs))continue;
+        const [l,r]=spanAt(p,clamp(ms,p.ms,p.endMs)).map(area.X);
+        if(head||(x>=l-2&&x<=r+2))ids.add(n.eventIndex);
+      }
+    }
+    return [...ids].filter(i=>s.doc.notes[i]&&sustained(s.doc.notes[i]));
+  }
   function hit(x,y,after){
     if(stage())return hitTest3D(scene,x,y,after);
     const label=labelAt(shapes,x,y);
@@ -653,7 +677,7 @@ export function chartCanvas(el,s,api){
       if(!add)api.select([]);
       return;
     }
-    const ids=new Set(add?s.selected:[]),i=q.n.eventIndex;
+    const ids=new Set(add?s.selected:[]),i=q.n.eventIndex,layers=layersAt(x,y,q);
     if(ids.has(i))ids.delete(i);else ids.add(i);
     // Keep the chart still while accumulating a chord or sweep. A normal
     // tap seeks to the struck note or to the chosen point on a held body.
@@ -663,7 +687,7 @@ export function chartCanvas(el,s,api){
         (stage()&&q.top!=null);
       api.seek(!head&&sustained(q.n)&&t>q.n.ms&&t<=q.n.endMs?t:q.n.ms);
     }
-    anchor=i;api.select(ids,ids.size>1);
+    anchor=i;api.select(ids,ids.size>1,ids.size?layers:[]);
   }
   function brushTo(x,y){
     // Pointer events may skip narrow far-away heads during a fast stroke.
@@ -722,7 +746,7 @@ export function chartCanvas(el,s,api){
         const set=new Set(e.ctrlKey?s.selected:[]);
         if(set.has(i))set.delete(i);else set.add(i);
         const tagHit=stage()&&!e.ctrlKey&&!e.altKey&&!q.stack&&q.badgeBox&&labelAt(shapes,x,y)===q;
-        api.select(set);
+        api.select(set,set.size>1,set.size?layersAt(x,y,q):[]);
         if(tagHit){
           // Jump from a raised tag to the real event time, not the tag's
           // projection. Clicking the highway itself still selects in place.

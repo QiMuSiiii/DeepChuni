@@ -42,7 +42,7 @@ export function restoreDraft(doc,parts,parsed,{tapAirSameHand=true,protectedNote
       // A saved prefill is an explicit part of this project. Align only the
       // unsaved attached arrows generated on this device.
       if(!chosen(patch))acceptedPrefills.add(n.noteId);
-      for(const key of ['primaryFinger','holdBodyPosture','slidePosition'])delete n[key];
+      for(const key of ['primaryFinger','holdBodyPosture','slidePosition','ignoreHoldBody'])delete n[key];
       Object.assign(n,structuredClone(takeFields(patch,labels)));
       if(n.slideRelays.length){
         n.slideRelays[0].startMs=n.ms;

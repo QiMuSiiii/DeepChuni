@@ -130,21 +130,57 @@ export function cutAt(cuts,x,y){
   return cuts.findLast(q=>Math.abs(y-q.y)<=6&&x>=q.x-6&&x<=q.r+6);
 }
 
+function hitsHead(q,x,y,padded){
+  const pad=padded?Math.max(2,(12-(q.bottom-q.top))/2):0;
+  return x>=q.x&&x<=q.r&&y>=q.top-pad&&y<=q.bottom+pad;
+}
+
+function hitsSpan(p,L,c,ms,x){
+  const [l,r]=spanAt(p,ms);
+  return x>=L.laneToX(c,l)-2&&x<=L.laneToX(c,r)+2;
+}
+
 export function hitTestMulti(shapes,sustainedList,L,x,y){
   // At overview zoom a ground head's padded hit box can reach the center
   // of the AIR just above it. Prefer painted bounds before padding.
-  const head=shapes.findLast(q=>x>=q.x&&x<=q.r&&y>=q.top&&y<=q.bottom)??shapes.findLast(q=>{
-    const pad=Math.max(2,(12-(q.bottom-q.top))/2);
-    return x>=q.x&&x<=q.r&&y>=q.top-pad&&y<=q.bottom+pad;
-  });
+  const head=shapes.findLast(q=>hitsHead(q,x,y,false))??shapes.findLast(q=>hitsHead(q,x,y,true));
   if(head)return head;
   const {colIndex:c,ms,inTrack,rawTick,tick}=L.pointToTime(x,y);
   if(!inTrack||Math.abs(rawTick-tick)>1e-6)return;
   return sustainedList.findLast(({p})=>{
     if(ms<=p.ms||ms>=p.endMs)return false;
-    const [l,r]=spanAt(p,ms);
-    return x>=L.laneToX(c,l)-2&&x<=L.laneToX(c,r)+2;
+    return hitsSpan(p,L,c,ms,x);
   });
+}
+
+// Keep the normal pick first. A painted head can obscure several long
+// notes, and their heads can be in a different column or above this row.
+export function hitLayersMulti(shapes,bodies,L,x,y){
+  const ids=new Set();
+  for(const padded of [false,true]){
+    for(let i=shapes.length-1;i>=0;i--){
+      const q=shapes[i];
+      if(q.n&&hitsHead(q,x,y,padded))ids.add(q.n.eventIndex);
+    }
+    if(ids.size)break;
+  }
+  if(!bodies.length)return [...ids];
+  const {colIndex:c,ms,inTrack,rawTick,tick}=L.pointToTime(x,y);
+  if(!inTrack||Math.abs(rawTick-tick)>1e-6)return [...ids];
+  const edges=[];
+  for(let i=bodies.length-1;i>=0;i--){
+    const {n,p}=bodies[i];
+    if(!n||ms<p.ms-1e-6||ms>p.endMs+1e-6||!hitsSpan(p,L,c,ms,x))continue;
+    if(ms>p.ms&&ms<p.endMs)ids.add(n.eventIndex);
+    else{
+      // Include the displaced AIR head's base and painted end lines, but
+      // only on the side of the column break where the strip is visible.
+      const [first,last]=columnRange(p,L);
+      if(first<=c&&c<=last)edges.push(n.eventIndex);
+    }
+  }
+  for(const id of edges)ids.add(id);
+  return [...ids];
 }
 
 // Preview and selection use the same ordered endpoints, even for a backwards drag.

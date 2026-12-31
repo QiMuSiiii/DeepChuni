@@ -1,6 +1,6 @@
 import {gestures,primitives,sides,sortFingers,airborne,sustained,fields,verified,groundLong,fingerCatch} from '../core/schema.mjs';
 import {airDefaults} from '../core/prefill.mjs';
-import {sameStack} from '../core/ground-stacks.mjs';
+import {sameStack,overlappingLongIndices} from '../core/ground-stacks.mjs';
 import {tailMotion} from '../core/air-tails.mjs';
 import {moveRelay,relayCandidates,takeOver,takeoverNotes} from '../core/relays.mjs';
 import {setHand,reviewNotes} from '../core/note-edits.mjs';
@@ -61,8 +61,19 @@ export function command(s,api,key,shift=false){
     if(ids.length)return api.edit(n=>chooseTechnique(n,key),true,ids);
     return;
   }
+  if(key==='ignoreHoldBody'){
+    const holds=list.filter(n=>n.kind==='hold');
+    const remove=holds.every(n=>n.ignoreHoldBody===true);
+    const ids=holds.filter(n=>!!n.ignoreHoldBody===remove).map(n=>n.eventIndex);
+    if(!ids.length)return;
+    api.pause?.();
+    return api.edit(n=>{
+      if(remove)delete n.ignoreHoldBody;
+      else n.ignoreHoldBody=true;
+    },true,ids);
+  }
   if(key==='t'||key==='wide_palm'){
-    const targets=list.filter(groundLong);
+    const targets=list.filter(n=>groundLong(n)&&!n.ignoreHoldBody);
     if(!targets.length)return;
     const wide=key==='wide_palm';
     const remove=targets.every(n=>wide?n.holdBodyPosture==='wide_palm':!!n.holdBodyPosture);
@@ -81,6 +92,7 @@ export function command(s,api,key,shift=false){
   api.edit(n=>{
     if(key==='reset'){
       for(const k of fields)n[k]=structuredClone(n.solverBaseline[k]??(k==='slideRelays'?[]:null));
+      if(n.kind!=='hold'||n.solverBaseline.ignoreHoldBody!==true)delete n.ignoreHoldBody;
       Object.assign(n,{verified:false,ambiguous:false,source:'solver_prefill',comment:''});delete n.primaryFinger;
     }else if(key==='m'){n.ambiguous=!amb;if(n.ambiguous)n.verified=false}
     else if(key==='g')n.gestureGroupId=group;
@@ -361,6 +373,43 @@ function relayEditor(row,n,notes,api){
     })).title='删除此段';
   });
 }
+// A long body can be under a short head or a different long head. Keep the
+// original canvas hits when moving between the layers in the inspector.
+function layerPicker(el,s,api,list){
+  const notes=s.doc.notes;
+  const ids=new Set([...(s.hitLayers??[]),...overlappingLongIndices(notes,s.selected)]);
+  const layers=[...ids].map(i=>notes[i]).filter(n=>n&&sustained(n));
+  if(!layers.length||layers.length===1&&!list.some(n=>!sustained(n)))return new Set();
+  const pick=indices=>api.select(indices,indices.length>1,s.hitLayers);
+  const box=node('div',el,null,'layer-picker');
+  const header=node('div',box,null,'layer-heading');
+  node('strong',header,'点选图层');
+  const ground=layers.filter(groundLong).map(n=>n.eventIndex);
+  if(ground.length>=2){
+    const all=button(header,'选中叠条（'+ground.length+'）',()=>pick(ground));
+    all.title='只选这里的 HOLD 和 SLIDE，保留原手法，可批量编辑';
+  }
+  const choices=node('div',box,null,'layer-choices');
+  for(const n of layers){
+    const i=n.eventIndex,selected=s.selected.has(i);
+    const line=node('div',choices,null,'layer-entry');
+    const kind=({airhold:'AIR HOLD',airslide:'AIR SLIDE'})[n.kind]??n.kind.toUpperCase();
+    const label='#'+i+' '+kind+' · '+({L:'左手',R:'右手',BOTH:'双手'})[n.hand];
+    const main=button(line,label,()=>pick([i]),selected,'layer-main '+n.hand);
+    main.title=label+' · '+n.fingers.join(' ')+' · '+(n.ms/1000).toFixed(3)+' – '+(n.endMs/1000).toFixed(3)+' s';
+    main.setAttribute?.('aria-pressed',String(selected));
+    node('small',main,'至 '+(n.endMs/1000).toFixed(2)+'s');
+    const toggle=button(line,selected?'−':'+',()=>{
+      const next=new Set(s.selected);
+      if(next.has(i))next.delete(i);else next.add(i);
+      pick([...next]);
+    },false,'layer-toggle');
+    toggle.title=(selected?'移出选区 ':'加入选区 ')+label;
+    toggle.setAttribute?.('aria-label',toggle.title);
+  }
+  return new Set(layers.map(n=>n.eventIndex));
+}
+
 export function inspector(el,s,api){
   const run=(key,shift=false)=>command(s,api,key,shift);
   function render(){
@@ -394,12 +443,14 @@ export function inspector(el,s,api){
     const origin=n.source==='human_edited'?'手改':'预填';
     node('small',r,list.length>1?'已核验 '+list.filter(verified).length+'/'+list.length:
       origin+' · '+(n.ambiguous?'？模糊':verified(n)?'✓ 已核验':'待核验'));
+    const layers=layerPicker(el,s,api,list);
     if(list.length===1){
       const stack=s.doc.notes.filter(o=>sameStack(n,o));
       if(stack.length>1){
         r=row('重叠键');
-        for(const o of stack)button(r,'#'+o.eventIndex+' '+o.kind.toUpperCase()+' · '+o.fingers.join(' '),
-          ()=>api.select([o.eventIndex]),o===n,o.hand);
+        for(const o of stack)if(!layers.has(o.eventIndex))
+          button(r,'#'+o.eventIndex+' '+o.kind.toUpperCase()+' · '+o.fingers.join(' '),
+            ()=>api.select([o.eventIndex],false,s.hitLayers),o===n,o.hand);
         const sync=button(r,'同步重叠键手别',()=>syncStackHand(api,n,stack));
         sync.title='将当前手别应用到同层重叠键，保留各自的指法和后续接力。开启同手时同步关联地键与 AIR';
         sync.disabled=stack.every(o=>o.hand===n.hand);
@@ -433,11 +484,24 @@ export function inspector(el,s,api){
     const pads=list.filter(palmFlickTarget);
     if(pads.length)button(r,gestures.SWEEP_BLADE.palm_flick,()=>run('palm_flick'),pads.every(a=>a.subPrimitive==='palm_flick'))
       .title='同手多押一起张掌横拨，保留手别和 AIR 标注';
-    const holds=list.filter(groundLong);
+    const holds=list.filter(a=>a.kind==='hold');
     if(holds.length){
+      const count=holds.filter(a=>a.ignoreHoldBody).length,all=count===holds.length;
+      const status=all?'已借按':count?'已借按 '+count+'/'+holds.length:'借按';
+      r=row();r.classList.add('hold-borrow');
+      const b=button(r,'忽略 HOLD 动作',()=>run('ignoreHoldBody'),all);
+      b.title=(all?'恢复':'忽略')+'选中的 '+holds.length+' 个 HOLD 动作，保留原手法和判定';
+      b.setAttribute?.('aria-pressed',all?'true':count?'mixed':'false');
+      b.setAttribute?.('aria-describedby','borrowHint');
+      const hint=node('small',r,status+' · 保留判定，复用其他触点'+
+        (holds.some(a=>a.ignoreHoldBody&&a.holdBodyPosture)?'。恢复后转掌生效。':''));
+      hint.id='borrowHint';
+    }
+    const activeHolds=list.filter(a=>groundLong(a)&&!a.ignoreHoldBody);
+    if(activeHolds.length){
       r=row('长条');
-      button(r,'指接转掌 T',()=>run('t'),holds.every(a=>!!a.holdBodyPosture)).title='保留指压或并指接头，按住后按跨度自动铺掌';
-      button(r,'固定宽掌',()=>run('wide_palm'),holds.every(a=>a.holdBodyPosture==='wide_palm'));
+      button(r,'指接转掌 T',()=>run('t'),activeHolds.every(a=>!!a.holdBodyPosture)).title='保留指压或并指接头，按住后按跨度自动铺掌';
+      button(r,'固定宽掌',()=>run('wide_palm'),activeHolds.every(a=>a.holdBodyPosture==='wide_palm'));
     }
     for(const h of ['L','R']){
       r=row(h==='L'?'左指':'右指');r.classList.add('fingers');

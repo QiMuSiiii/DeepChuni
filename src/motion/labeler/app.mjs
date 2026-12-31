@@ -182,7 +182,7 @@ function restore(from,to){
   const a=from.pop(),inverse=snapshot([...a.ids]);to.push(inverse);
   let repaired=0;
   if(a.wrist)s.doc.wristAnchors=a.wrist;
-  else{repaired=restoreNotes(s,a,inverse);s.selected=new Set(a.selected);s.rangeSelected=a.rangeSelected}
+  else{repaired=restoreNotes(s,a,inverse);s.selected=new Set(a.selected);s.rangeSelected=a.rangeSelected;s.hitLayers=[]}
   s.anchor=a.anchor;revision=repaired?++serial:a.revision;rebuild();
 }
 function toggleReview(shortcut=false){
@@ -214,7 +214,8 @@ function edit(...args){
   tx.apply(...args);
   tx.finish();
 }
-function select(ids,rangeSelected=false){
+function select(ids,rangeSelected=false,hitLayers=[]){
+  s.hitLayers=hitLayers;
   s.rangeSelected=rangeSelected;s.selected=new Set(ids);updateReview();s.anchor=null;$('inspector').scrollTop=0;inspect();chart.draw();
   notes.refresh(revision);
 }
@@ -443,7 +444,7 @@ async function openChart(spec){
     const data=await prefill(source,mode,{...view,useHybrid});
     const repaired=labels&&loadLabelDocument(data,labels,view);
     const restored=site&&await site.open(data,source);
-    Object.assign(s,data,{input:source,now:data.doc.notes[0].ms,selected:new Set([0]),rangeSelected:false,anchor:null,issues:[],
+    Object.assign(s,data,{input:source,now:data.doc.notes[0].ms,selected:new Set([0]),hitLayers:[],rangeSelected:false,anchor:null,issues:[],
       index:new Map(data.activeNotes.map((p,i)=>[p.id,i])),mines:data.pc.notes.filter(n=>n.kind==='mine')});
     chart.onChartChanged();
     undo.length=redo.length=0;revision=++serial;
@@ -516,7 +517,7 @@ function activePreset(){
   if(!n)toast('请先选中一个样本音符');
   return copyPreset(n);
 }
-const describe=p=>[p.hand,gestures[p.primitive][p.subPrimitive]+(p.holdBodyPosture?'→掌':''),p.fingers.join('')].join(' · ');
+const describe=p=>p.ignoreHoldBody?'HOLD 借按':[p.hand,gestures[p.primitive][p.subPrimitive]+(p.holdBodyPosture?'→掌':''),p.fingers.join('')].join(' · ');
 function setBrush(p){
   s.brush=p;
   const b=$('brush');

@@ -1,4 +1,15 @@
-import {airborne} from './schema.mjs';
+import {airborne,groundLong} from './schema.mjs';
+
+// The projected click supplies candidates from other times. A selection via
+// the note list or an offset badge still needs the co-located starting heads.
+export function overlappingLongIndices(notes,selected){
+  const seeds=[...selected].map(i=>notes[i]).filter(Boolean);
+  if(!seeds.length||seeds.some(n=>n.ms!==seeds[0].ms))return [];
+  const group=notes.filter(n=>n.ms===seeds[0].ms&&(groundLong(n)||
+    (n.kind==='airhold'||n.kind==='airslide')&&n.endMs>n.ms)&&
+    seeds.some(o=>n.l<=o.r&&n.r>=o.l));
+  return group.map(n=>n.eventIndex);
+}
 
 // Group by chart geometry, never by rounded pixels or proximity in time.
 export const groundKey=p=>airborne(p)||p.kind==='mine'?null:p.ms+'/'+p.l+'/'+p.r;
