@@ -1071,6 +1071,21 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
       use.every(s=>s.c.start===use[0].c.start)&&gap<0;
     const shared=(takeover||sweep||palmHead)&&use.length>1&&gap<=spread&&use.every(s=>s.c.n.contactX==null);
     let center=(l+r)/2+singleOffset;
+    // When two adjacent taps use the same grip, the middle of their
+    // combined width can put every finger on the wider key. Keep a grip
+    // that already covers both, otherwise straddle their common edge.
+    const tapPair=use.length===2&&uniq.length===2&&gap===0&&ids.length>=2&&
+      use.every(({c})=>c.n.kind==='tap'&&c.n.ms===lead.ms&&c.start===use[0].c.start&&
+        c.s.primitive==='PALM_JOIN'&&c.s.hand===h&&c.n.contactX==null&&
+        c.s.row===use[0].c.s.row&&c.ids.length===ids.length);
+    if(tapPair){
+      const covers=x=>use.every(({nl,nr})=>ids.some(i=>{
+        const pad=x+direction*(off[i]-meanOff);
+        return pad>=nl+.08&&pad<=nr-.08;
+      }));
+      const seam=Math.max(use[0].nl,use[1].nl);
+      if(!covers(center)&&covers(seam))center=seam;
+    }
     // The tap stacked on a very short slide must use the same strip
     // as the tail, even when it wins ownership of the merged stroke.
     for(const {c,p} of use)if(c.n.kind==='slide'&&c.n.endMs-c.n.ms<dt&&c.n.contactX==null){
@@ -1100,7 +1115,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
       // A chord is one grip, but each pad belongs to the key under it.
       // Giving every digit the last head forces the far side of the palm
       // to reach across the wrist in the diagnostic pass.
-      const assigned=palmHead&&use.find(s=>s.c.ids.includes(i)&&tx>=s.nl&&tx<s.nr);
+      const assigned=(palmHead||tapPair)&&use.find(s=>s.c.ids.includes(i)&&tx>=s.nl&&tx<s.nr);
       const owner=assigned||(palm&&!flickPlan?use.reduce((a,b)=>
         Math.max(a.nl-tx,tx-a.nr)<=Math.max(b.nl-tx,tx-b.nr)?a:b):null);
       tip.x[k]=clamp(tx,.04,15.96);tip.v[k]=vDepth;tip.note[k]=owner?.c.n??lead;
