@@ -73,7 +73,7 @@ dialog#handcamCover, dialog#handcamSongs {
 .hc-right {padding:12px;background:var(--ds-l1-bg);border:1px solid var(--ds-border-1);border-radius:14px}
 .hc-right [data-hc-song] {display:flex;align-items:center;text-align:left;gap:8px;padding:9px 12px;min-height:64px}
 .hc-right [data-hc-song] span {flex:1}
-.hc-right [data-hc-song] b {white-space:nowrap;color:var(--ds-accent)}
+.hc-right [data-hc-song] b {white-space:nowrap;color:var(--ds-accent-text)}
 .hc-right [data-hc-song] strong,.hc-right [data-hc-song] small,#handcamSongs :is(strong,small) {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .hc-right [data-hc-song] strong {font-size:16px;margin-bottom:3px}
 .hc-work .hc-tabs button {padding-inline:2px}
