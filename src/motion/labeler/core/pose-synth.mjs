@@ -150,7 +150,7 @@ function planFlicks(h,notes,contacts,clusters,restrikes,mines){
     // Otherwise the preceding flick stays planted across the transfer.
     while(j<strokes.length&&!flights.has(strokes[j-1].start)&&!restrikes.has(strokes[j].n.ms)&&
       (strokes[j].n.kind==='flick')===(strokes[j-1].n.kind==='flick')&&
-      (strokes[j].start-strokes[j-1].start)*dt<=flickChainMs)j++;
+      strokes[j].start-strokes[j-1].start<=frame(flickChainMs))j++;
     const chain=strokes.slice(i,j),chained=chain.length>1;
     // A broad, repeated rub uses the labelled fingers as the
     // leading pads. Let the neighbouring fingers ride on the deck too,
@@ -160,10 +160,16 @@ function planFlicks(h,notes,contacts,clusters,restrikes,mines){
       (pad.endMs??pad.ms)>=first.n.ms-85&&pad.l<=first.n.r&&pad.r>=first.n.l;
     const fan=chained&&chain.every(({n,s,chord})=>n.kind==='flick'&&chord.length===1&&
       s.hand===first.s.hand&&s.subPrimitive==='rub_protect'&&n.contactX==null&&
-      n.l===first.n.l&&n.r===first.n.r&&n.r-n.l+1>=(both?14:7)&&!otherGround.has(n.ms)&&
+      n.l===first.n.l&&n.r===first.n.r&&n.l>=0&&n.r<16&&n.r-n.l+1>=(both?14:7)&&!otherGround.has(n.ms)&&
       s.fingers.some(f=>f[0]===h)&&!s.fingers.includes(h+'1'))&&
       !notes.some(clear)&&!mines.some(clear);
     const pivot=fan?null:rubPivot(chain,h);
+    // A visually extra-wide key can hang off the left or right bezel.
+    // Work inside its playable portion, rather than pinning every contact
+    // to the outermost cell when the nominal centre is outside the deck.
+    const edge=chained&&(first.n.l<0||first.n.r>15)&&chain.every(({n,s,chord})=>
+      n.kind==='flick'&&chord.length===1&&n.l===first.n.l&&n.r===first.n.r&&
+      s.hand===h&&s.fingers.length===2&&n.contactX==null&&!otherGround.has(n.ms));
     // Keep a common turning radius through the run. Shortening the time
     // between reversals increases acceleration with the inverse square.
     const period=fan?chain.reduce((min,c,i)=>i?Math.min(min,c.start-chain[i-1].start):min,7):0;
@@ -187,7 +193,10 @@ function planFlicks(h,notes,contacts,clusters,restrikes,mines){
       const amp=chained?Math.min(maxAmp,Math.max(.35,laneStep*frames*.88/travel)):single?2.6:2;
       const stop=next?Math.max(cur.start,next.start-1):cur.start+frames;
       const plan={dir,amp,half,frames,stop,chain:chained,fan,index:c,prev:c?plans.get(chain[c-1].n.noteId):null,cur};
-      if(pivot){
+      if(edge){
+        const l=Math.max(0,cur.n.l),r=Math.min(16,cur.n.r+1);
+        if(r-l>=3)plan.edge={center:(l+r)/2,radius:Math.min((r-l)/2-.45,1.6)};
+      }else if(pivot){
         plan.rock={x:pivot.x-dir*pivot.travel/2,travel:pivot.travel,next:next?.start};
       }
       // Alternating across different keys also travels between their
@@ -728,7 +737,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
     // Width on a lone key is freedom of placement. Reserve a full fan
     // for an explicit five-pad strike or a chord (merged below).
     const relaxed=palm&&n.kind==='tap'&&!ids.includes(0);
-    const strokeShape=plan?.rock?'join':relaxed?'palm':flick&&plan?.chain&&wideFlick(s,r0-l0,ids.length)?'wide_palm':classifyShape(s,r0-l0);
+    const strokeShape=plan?.rock||plan?.edge?'join':relaxed?'palm':flick&&plan?.chain&&wideFlick(s,r0-l0,ids.length)?'wide_palm':classifyShape(s,r0-l0);
     const baseOff=POSTURES[strokeShape].off;
     let meanOff=0;
     if(ids.length){
@@ -784,7 +793,17 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
           }
           const lead=plan?.lead??0;
           const u=clamp((k-start+lead)/((plan?.frames??flickFrames)+lead),0,1);
-          if(plan?.fan){
+          if(plan?.edge){
+            const span=Math.min(8,plan.stop-start+1);
+            const amplitude=Math.min(plan.edge.radius,plan.amp);
+            tx=plan.edge.center+plan.dir*amplitude*(2*cosine((k-start+.5)/span)-1)+direction*(j-.5)*.62;
+          }else if(plan?.fan){
+            // The first new pad starts a FLICK. Centre the four moving
+            // contacts halfway between consecutive integer centroids so
+            // that at least two more pad edges follow on a broad turn.
+            const middle=(l+r)/2;
+            if(s.hand!=='BOTH'&&Number.isInteger(middle)&&plan.amp>=1)tx+=middle<8?.5:-.5;
+            if(s.hand==='BOTH'&&!Number.isInteger(middle))tx+=8-middle;
             // Run through the turn, without stopping for a frame and then
             // abruptly resuming in the opposite direction.
             const span=Math.min(7,plan.stop-start+1);
