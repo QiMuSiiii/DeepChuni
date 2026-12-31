@@ -21,7 +21,7 @@ export const groundLong = n=>sustained(n)&&(n.kind==='hold'||n.kind==='slide');
 export const flickStroke = n=>n.subPrimitive==='flick'||n.subPrimitive==='palm_flick'||
   (n.kind==='flick'&&(n.subPrimitive==='palm'||n.primitive==='LOCKED_RUB'));
 export const fingerCatch = n=>n.primitive==='INDEP_PRESS'||n.subPrimitive==='join';
-export const fields = ['hand','primitive','subPrimitive','fingers','row','contactX','slidePosition','crossIntent','gestureGroupId','slideRelays','airAction','holdBodyPosture','ignoreHoldBody'];
+export const fields = ['hand','primitive','subPrimitive','fingers','row','contactX','slidePosition','crossIntent','gestureGroupId','slideRelays','airAction','holdBodyPosture','ignoreHoldBody','ignoreAirMotion'];
 export const labelKeys = ['noteId','kind','isEx','tick','ms','endTick','endMs','l','r','airDir','parentId','measureIndex'];
 export const segment = n=>({startMs:n.ms,endMs:n.endMs,hand:n.hand,fingers:[...n.fingers],row:n.row,
   primitive:n.primitive,subPrimitive:n.subPrimitive,handoffMode:null});
@@ -40,7 +40,7 @@ export function validRelays(n) {
   const a=n.slideRelays;
   return Array.isArray(a) && (!a.length || (sustained(n) && a[0].hand===n.hand &&
     JSON.stringify(a[0].fingers)===JSON.stringify(n.fingers) && a.at(-1).endMs===n.endMs &&
-    a.every((s,i)=>s.slidePosition==null && !Object.hasOwn(s,'ignoreHoldBody') &&
+    a.every((s,i)=>s.slidePosition==null && !Object.hasOwn(s,'ignoreHoldBody') && !Object.hasOwn(s,'ignoreAirMotion') &&
       Number.isFinite(s.endMs) && s.endMs>s.startMs && s.startMs===(i?a[i-1].endMs:n.ms)
       && (i?['overlap_relay','jump_relay','both_hold'].includes(s.handoffMode):s.handoffMode===null))));
 }
@@ -109,10 +109,12 @@ export function validateLabelDocument(doc,expected){
       (!ref||labelKeys.every(k=>ref[k]===n[k])),'音符几何或索引不匹配 #'+i);
     checkGesture(n,i);checkGesture(n.solverBaseline,i);
     for(const label of [n,n.solverBaseline]){
-      // A whole-HOLD playback override. Keep the authored grip and relays
-      // intact for when the player switches back to an active hold.
+      // Whole-note playback overrides leave the authored motion and relays
+      // intact. A TAP with an AIR gesture is still a ground note.
       check(!Object.hasOwn(label,'ignoreHoldBody')||(n.kind==='hold'&&label.ignoreHoldBody===true),
         '借按仅适用于 HOLD，启用值必须为 true #'+i);
+      check(!Object.hasOwn(label,'ignoreAirMotion')||(airborne(n)&&label.ignoreAirMotion===true),
+        '借挥仅适用于空中音符，启用值必须为 true #'+i);
       check(label.slidePosition==null||(n.kind==='slide'&&label.contactX==null&&range(label.slidePosition,0,1)),
         '条内位置仅限 SLIDE 的 0–1，不能同时指定横向 X #'+i);
       const tail=label.airAction?.tailMotion;
@@ -177,6 +179,7 @@ export function exportJSONL(doc,timeline,{verifiedOnly=false}={}){
       slide_relays:ok?n.slideRelays:[],air_action:ok?n.airAction:null,
       hold_body_posture:ok?n.holdBodyPosture??null:null,
       ...(ok&&n.ignoreHoldBody===true?{ignore_hold_body:true}:{}),
+      ...(ok&&n.ignoreAirMotion===true?{ignore_air_motion:true}:{}),
       ...(!ok?{prefill_hand:n.solverBaseline.hand,prefill_primitive:n.solverBaseline.primitive}:{}),wrist_at_onset});
   }
   for(const [hand_id,hand] of ['L','R'].entries()){
@@ -209,6 +212,8 @@ export function importJSONL(text,base){
         else n.slidePosition=r.slide_position;
         if(Object.hasOwn(r,'ignore_hold_body'))n.ignoreHoldBody=r.ignore_hold_body;
         else delete n.ignoreHoldBody;
+        if(Object.hasOwn(r,'ignore_air_motion'))n.ignoreAirMotion=r.ignore_air_motion;
+        else delete n.ignoreAirMotion;
       }else n.ambiguous=!!r.ambiguous;
     }
   }

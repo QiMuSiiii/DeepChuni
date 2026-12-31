@@ -1859,11 +1859,12 @@ export function createPoseSynth(pc,activeNotes,solver,doc,mode='hybrid',{ignoreP
     if(mode!=='annotations_only')throw Error('Neutral evaluation requires annotations_only');
     doc={...doc,notes:doc.notes.map(n=>({...n,source:'model_prefill',verified:false}))};
   }
-  // A passive HOLD may be covered by any other contact. Exclude only its
-  // motion claim. The original label, chart geometry and judgment ticks stay
-  // intact, including the head and any attached AIR. Keep eventIndex stable.
-  const ignored=mode==='solver_only'?[]:doc.notes.filter(n=>n.kind==='hold'&&n.ignoreHoldBody);
-  if(ignored.length)doc={...doc,notes:doc.notes.filter(n=>n.kind!=='hold'||!n.ignoreHoldBody)};
+  // Borrowed contacts and waves have no motion claim. Keep the original
+  // geometry, event indices and all sensor judgments (including ACTION).
+  // Filter before planning ground releases, merged flights and midair hits.
+  const passive=n=>(n.kind==='hold'&&n.ignoreHoldBody)||(airborne(n)&&n.ignoreAirMotion);
+  const ignored=mode==='solver_only'?[]:doc.notes.filter(passive);
+  if(ignored.length)doc={...doc,notes:doc.notes.filter(n=>!passive(n))};
   const {tails,throughMs}=groundTailFlights(pc,doc.notes);
   // Keep playback duration unchanged. A final TAP can start an UP flight
   // on the very last chart frame, before any beam has been crossed.
@@ -1936,9 +1937,25 @@ export function createPoseSynth(pc,activeNotes,solver,doc,mode='hybrid',{ignoreP
       }
       for(const h of sides(n.hand))markRange(h,start,end);
     }
-    // A passive hold has no targets. Still take over its old solver pads
-    // so the hybrid path cannot bring back the grip we just removed.
+    // Take over the old solver motion even when a passive note has no
+    // targets. The raw solver may have used a different hand or direction.
     for(const n of ignored){
+      if(airborne(n)){
+        const raw=solver.noteFingerMap?.[n.noteId]?.hand;
+        const owners=new Set(raw?sides(raw):[]);
+        let begin=frame(n.ms),land=frame(n.endMs)+24;
+        for(const action of [n,n.solverBaseline]){
+          if(!action)continue;
+          const arc=airWindow({...n,...action});
+          begin=Math.min(begin,arc.begin);
+          land=Math.max(land,arc.land);
+          for(const part of [action,...(action.slideRelays??[])])
+            for(const h of sides(part.hand))owners.add(h);
+        }
+        if(n.airDir?.startsWith('down'))begin=Math.min(begin,frame(n.ms)-24);
+        for(const h of owners)markRange(h,begin,land);
+        continue;
+      }
       const start=frame(n.ms),end=frame(n.endMs)+5;
       for(const h of ['L','R']){
         const base=n.solverBaseline;

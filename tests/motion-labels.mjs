@@ -10,7 +10,8 @@ const DB=localDB(),origin='https://test.invalid';
 const identity={chartKey:'504-3',geometrySha256:'a'.repeat(64)};
 const geometry={...identity,title:'Calamity Fortune',measureStartsMs:[0,2000,4000,6000],notes:[
  [0,1,240.002,'tap',240.002],[2,1,240.002,'air',240.002],[4,2,2050,'slide',3100],
- [5,2,3300,'hold',3900],[7,3,4321,'airhold',5150]
+ [5,2,3300,'hold',3900],[7,3,4321,'airhold',5150],[8,3,5200,'airslide',5600],
+ [9,3,5630,'airaction',5630],[10,3,5800,'crush',5800]
 ]};
 let pulls=0,catalogPulls=0;
 const track={...identity,total:17,labelTotal:geometry.notes.length};
@@ -90,6 +91,12 @@ try{
  ]};
  const headOnly={...hold,ignoreHoldBody:true};
  const third={measure:3,notes:[{...sleeve,noteId:7,subPrimitive:'air_hold',airAction:{motion:'hold',peakCm:14,tailMotion:'lower'}}]};
+ const airStart={hand:'L',primitive:'CLOTH_AIR',subPrimitive:'air_hold',fingers:['L2'],row:'auto'};
+ const sky=[{...third.notes[0],slideRelays:[
+   {...airStart,startMs:4321,endMs:4600,handoffMode:null},
+   {...airStart,hand:'R',fingers:['R2'],startMs:4600,endMs:5150,handoffMode:'overlap_relay'}
+  ]},...[8,9,10].map(noteId=>({...sleeve,noteId}))];
+ const borrowed=sky.map(n=>({...n,ignoreAirMotion:true}));
  const payload=(user,rev,measures)=>({...identity,ownerId:user.id,baseRevision:rev,requestId:randomUUID(),measures});
  const batch=payload(a,0,[first,second]);
  const save=(data=batch,actor=a,headers)=>call(draft,actor,data,headers);
@@ -142,6 +149,15 @@ try{
   await expect(save({...batch,measures:[{measure:2,notes:[note]}]}),400);
  }
  await expect(save({...batch,measures:[{measure:3,notes:[{...third.notes[0],ignoreHoldBody:true}]}]}),400);
+ for(const [measure,n] of [[1,tap],[1,{...tap,kind:'air'}],[2,slide],[2,hold]]){
+  await expect(save({...batch,measures:[{measure,notes:[{...n,ignoreAirMotion:true}]}]}),400);
+ }
+ for(const ignoreAirMotion of [false,null,0,1,'true']){
+  await expect(save({...batch,measures:[{measure:1,notes:[{...sleeve,ignoreAirMotion}]}]}),400);
+ }
+ const invalidSegment=structuredClone(borrowed[0]);
+ invalidSegment.slideRelays[1].ignoreAirMotion=true;
+ await expect(save({...batch,measures:[{measure:3,notes:[invalidSegment]}]}),400);
  const broken=structuredClone(second);
  broken.notes[0].slideRelays[1].startMs=2502;
  await expect(save({...batch,measures:[broken]}),400);
@@ -279,7 +295,23 @@ try{
   if(note===hold)assert.equal(changes[0].before.ignoreHoldBody,true);
   assert.equal((await expect(save(payload(b,revision,measures),b))).noChange,true);
  }
- await expect(save(payload(b,revision,[clear(2)]),b));
+ // A full measure replacement can remove just the flag without losing
+ // the AIR-HOLD tail motion, relay ownership or the other AIR gestures.
+ for(const notes of [borrowed,sky]){
+  const measures=[{measure:3,notes}];
+  assert.equal((await expect(save(payload(b,revision,measures),b))).revision,++revision);
+  const stored=(await own(b)).measures.find(m=>m.measure===3).notes;
+  assert.deepEqual(stored.map(n=>n.kind),['airhold','airslide','airaction','crush']);
+  assert(stored.every(n=>n.ignoreAirMotion===notes[0].ignoreAirMotion));
+  assert.equal(stored[0].airAction.tailMotion,'lower');
+  assert.deepEqual(stored[0].slideRelays,sky[0].slideRelays);
+  const row=(await expect(call(history+'?user='+b.id+'&measure=3',b))).items.find(r=>r.revision===revision);
+  const changes=(await expect(call(history+'/'+row.id,b))).item.changes;
+  assert.deepEqual(changes.map(c=>c.after),stored);
+  if(notes===sky)assert(changes.every(c=>c.before.ignoreAirMotion===true&&!Object.hasOwn(c.after,'ignoreAirMotion')));
+  assert.equal((await expect(save(payload(b,revision,measures),b))).noChange,true);
+ }
+ await expect(save(payload(b,revision,[clear(2),clear(3)]),b));
  const original=await DB.prepare('SELECT * FROM motion_label_edits WHERE user_id=? LIMIT 1').bind(a.id).first();
  await DB.prepare(`WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<180)
   INSERT INTO motion_label_edits
@@ -298,14 +330,14 @@ try{
  const unsure={...third,notes:[{...third.notes[0],source:'human_edited',ambiguous:true}]};
  await expect(save(payload(d,0,[unreviewed,solver,unsure]),d));
  assert.deepEqual(await reviewed(),report(0),'prefills, revoked reviews, ambiguity, comments and anchors do not count');
- const checkedAir={...third,notes:[{...third.notes[0],verified:true,source:'model_prefill'}]};
+ const checkedAir={...third,notes:borrowed.map(n=>({...n,verified:true,source:'model_prefill'}))};
  const paired={...first,notes:[tap,{...sleeve,verified:true,source:'solver_prefill'}]};
  await expect(save(payload(e,0,[paired,checkedAir]),e));
- assert.deepEqual(await reviewed(),report(3),'verified prefill is a review');
+ assert.deepEqual(await reviewed(),report(6),'verified borrowed AIR events still count once each');
  await expect(save(payload(d,1,[first,{...second,notes:[slide,headOnly]}]),d));
- assert.deepEqual(await reviewed(),report(5),'the union counts every verified note ID, including a head-only HOLD, once');
+ assert.deepEqual(await reviewed(),report(8),'the union counts every verified note ID, including a head-only HOLD, once');
  await expect(save(payload(d,2,[solver]),d));
- assert.deepEqual(await reviewed(),report(3),'revoking the slide and removing the HOLD removes completion');
+ assert.deepEqual(await reviewed(),report(6),'revoking the slide and removing the HOLD removes completion');
  await expect(save(payload(e,1,[clear(1),clear(3)]),e));
  assert.deepEqual(await reviewed(),report(1),'clearing a duplicate keeps the other contributor');
 
@@ -349,16 +381,20 @@ try{
  const author=await account('published-editor');
  const privateId='private-id-'+author.id;
  const initial={...first,wristAnchors:{L:[{...anchor,id:privateId,groupId:privateId,comment:'private wrist'}]}};
- const revised={...initial,notes:[{...newTap,source:'human_edited',gestureGroupId:privateId},sleeve],
+ const revised={...initial,notes:[{...newTap,source:'human_edited',gestureGroupId:privateId},{...sleeve,ignoreAirMotion:true}],
   wristAnchors:{L:[{...initial.wristAnchors.L[0],x:7}]}};
  const ribbon={...second,notes:[{...slide,gestureGroupId:privateId,verified:false,source:'model_prefill'},headOnly]};
- await expect(save(payload(author,0,[initial,ribbon,third]),author));
+ await expect(save(payload(author,0,[initial,ribbon,{measure:3,notes:borrowed}]),author));
  await expect(save(payload(author,1,[revised,clear(3)]),author));
  await expect(save(payload(author,2,[clear(1),clear(2)]),author));
  const edits=async user=>(await DB.prepare('SELECT id FROM motion_label_edits WHERE user_id=? ORDER BY revision')
   .bind(user.id).all()).results.map(r=>r.id);
  const sequence=await edits(author),approved=sequence.slice(0,2);
  assert.deepEqual((await own(author)).measures,[]);
+ const released=(await shared(approved.slice(0,1))).measures[2].notes;
+ assert(released.every(n=>n.ignoreAirMotion===true));
+ assert.equal(released[0].airAction.tailMotion,'lower');
+ assert.deepEqual(released[0].slideRelays,sky[0].slideRelays);
  const sharedResult=await shared(approved);
  assert.deepEqual(await shared(approved,e),sharedResult);
  assert.deepEqual(Object.keys(sharedResult),['ok','measures']);
@@ -367,6 +403,7 @@ try{
  assert.equal(one.notes[0].hand,'R');
  assert.equal(one.notes[0].verified,true);
  assert.equal(one.notes[1].airAction.dir,'upleft');
+ assert.equal(one.notes[1].ignoreAirMotion,true);
  assert.equal(two.notes[0].slideRelays[1].hand,'R');
  assert.equal(two.notes[0].source,'model_prefill');
  assert.equal(two.notes[0].verified,false);
