@@ -14,7 +14,7 @@
 <body>
 <header>
   <strong class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#14385b" d="M7 1h18q6 0 6 6v18q0 6-6 6H7q-6 0-6-6V7q0-6 6-6"/><path fill="#52e4d1" d="M5 21 11 8h4L9 21zm6 3 7-16h4l-7 16z"/><path fill="white" d="M17 24 22 13h5l-5 11z"/></svg>DeepChuni</strong>
-  <button id="choose" title="曲库与标注工程">曲库 ▾</button>
+  <button id="choose" title="曲库与标注工程" disabled>曲库 ▾</button>
   <div class="song-meta"><strong id="song">正在读取谱面…</strong><span id="level"></span><span id="origin"></span></div>
   <div class="summary"><span id="count">已核验 —</span><progress id="done" max="1" value="0"></progress></div>
   <div class="tools">
@@ -195,7 +195,7 @@
     <div class="row"><strong>预填模式</strong><select id="mode" aria-label="求解视野"><option value="full">Full</option><option value="lookahead">650ms</option></select>
       <button id="reload" title="重新生成预填，清除工作台上的编辑">重新预填</button></div>
     <div class="row"><strong>预览模式</strong><select id="preview" aria-label="预览模式"><option value="hybrid">混合预览</option><option value="annotations_only">纯标注</option><option value="solver_only">原求解器</option></select></div>
-    <div class="row"><strong>本地文件</strong><button id="quickUpload" title="上传谱面">上传谱面</button><button id="loadAudio">导入音频</button><input hidden type="file" id="audioFile" accept=".mp3,.ogg,.wav,.m4a,.flac,audio/*"></div>
+    <div class="row"><strong>本地文件</strong><button id="quickUpload" title="上传谱面" disabled>上传谱面</button><button id="loadAudio">导入音频</button><input hidden type="file" id="audioFile" accept=".mp3,.ogg,.wav,.m4a,.flac,audio/*"></div>
     <div class="site-media" id="mediaPanel">
       <strong>4401 音乐与舞台</strong>
       <p>选择本机 <code>output/lxns-cache</code> 文件夹，载入舞台、音效和已缓存的音乐。也可选择音乐文件夹，按曲号匹配，如 3.mp3。</p>

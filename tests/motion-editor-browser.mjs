@@ -38,6 +38,13 @@ async function visit(player,shared){
  const frame=page.frameLocator('#motionWorkbench');
  const close=host.locator('.close');
  const section=m=>frame.locator('#sectionStrip button[data-m="'+m+'"]');
+ // Hold the guest's first catalog response until the startup controls are inspected.
+ const firstGuest=!player&&!shared;
+ let locked;
+ if(firstGuest)await page.route(server.url+'/motion/catalog.json',async route=>{
+  locked=await frame.locator('#choose').isDisabled();
+  await route.continue();
+ },{times:1});
  async function open(){
   await tool.tap();
   await frame.locator('#song').filter({hasText:title}).waitFor();
@@ -47,6 +54,10 @@ async function visit(player,shared){
   assert.equal(await host.locator('[role=status]').innerText(),player?'':'登录后可保存');
  }
  await open();
+ if(firstGuest){
+  assert.equal(locked,true,'the catalog cannot reopen during the initial request');
+  await frame.locator('#choose:enabled').waitFor();
+ }
  return {page,host,frame,open,close,section};
 }
 
@@ -80,6 +91,7 @@ async function findChart(frame){
  const match=key=>frame.locator('#results .entry[data-key="'+key+'"]');
  assert.equal(await frame.locator('#sort').inputValue(),'priority');
  await frame.locator('#results .entry').first().waitFor();
+ assert.equal(await frame.locator('#loadError').textContent(),'');
  const first=await frame.locator('#results .entry').first().evaluate(b=>[b.dataset.completion,b.children[4].innerText]);
  assert.equal(first[0],'unfinished');
  assert.match(first[1],/^(?:MAS|EXP|ULT) 1\d/,'an unfinished level 10+ chart comes first');

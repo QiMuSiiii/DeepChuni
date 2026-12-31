@@ -617,5 +617,11 @@ try{
   const library=await catalog.refresh();
   const requested=new URLSearchParams(location.search).get('chart');
   const first=library.find(t=>t.chartKey===requested)??library.find(t=>t.id===3&&t.d===2)??library[0];
+  if(!first)throw Error('曲库暂时为空，请重新打开曲库。');
   await openChart({...first,savedKey:first.savedChartKey});
 }catch(e){report(e)}
+finally{
+  // Opening the picker refreshes the same catalog and supersedes its current
+  // request. Keep both entry points available for retries after a failed boot.
+  $('choose').disabled=$('quickUpload').disabled=false;
+}
