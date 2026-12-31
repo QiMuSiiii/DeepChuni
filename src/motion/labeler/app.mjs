@@ -517,6 +517,7 @@ for(const [keys,desc] of [
   ['小节号 / 双击谱面','定位播放头，拖动金色接力线可跨列换手，按住 Shift 自由拖动'],
   ['单列精修','滚轮移动时间，Ctrl+滚轮调整纵向比例'],['Ctrl+A · Esc','选中可见音符 / 清空选择'],
   ['Q W B X','左手、右手、双手、左右互换'],['J P S R F A','并指、大巴掌、滑扫、搓、独立指压、AIR 或布'],
+  ['I / O · Shift+I / O','左拇指 / 左无名指指压，按住 Shift 换成右手。跳过 FLICK 和空中动作。'],
   ['T','Hold / Slide 指接转掌，按最后一个错位头的时间铺掌，再按取消'],
   ['1–5 · Shift+1–5','拇、食、中、无名、小指，按 Shift 增删'],['U D','切换上排、下排，再按恢复自动'],
   ['G / ⇧G · H','合并或解散动作组，在长条悬停处或播放头切分换手'],
@@ -548,6 +549,7 @@ document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey)action=({c:copy,v:paste,s:()=>save().catch(report),a:()=>select(chart.visible(),true),
     z:()=>shift?restore(redo,undo):restore(undo,redo),y:()=>restore(redo,undo)})[key];
   else if(e.altKey)action=key==='backspace'?()=>run('reset'):null;
+  else if(key==='i'||key==='o')action=()=>{if(!e.repeat)quick.shortcut(key,shift)};
   else if(/^Digit[1-5]$/.test(e.code))action=()=>run(e.code.at(-1));
   else if(/^[qwbxjpsrfaudgm]$/.test(key))action=()=>{if(key!=='t'||!e.repeat)run(key)};
   else action=({

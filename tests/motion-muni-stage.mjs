@@ -98,6 +98,13 @@ try{
  await page.waitForFunction(()=>window.mockMuni.plays>0&&+document.querySelector('#seek').value>12200);
  await play.click();
  assert.equal(await play.getAttribute('aria-pressed'),'false');
+ for(const [keys,h,technique] of [['i','L','thumb'],['Shift+o','R','ring'],['o','L','ring'],['Shift+i','R','thumb']]){
+  await page.keyboard.press(keys);
+  const preset=page.locator('.qa-row [data-quick='+technique+'][data-hand='+h+']');
+  assert.equal(await preset.getAttribute('aria-pressed'),'true',keys);
+  await page.keyboard.press('Control+z');
+ }
+ assert.equal(await page.locator('#judgment').getAttribute('data-engine'),'muni');
 
  // Song 710 exists, but only difficulty 2 is published in our SDK fixture.
  await page.locator('#choose').click();

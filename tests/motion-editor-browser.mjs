@@ -51,11 +51,16 @@ async function checkLayout({page,frame,host},persona){
    assert(await item.evaluate(el=>el.scrollWidth<=el.clientWidth+1),label+' horizontal overflow '+item);
   }
   for(const selector of ['#choose','#save','#lxnsOverlay','#quickActions [data-quick=join][data-hand=L]',
+   '#quickActions [data-quick=thumb][data-hand=L]','#quickActions [data-quick=ring][data-hand=R]',
+   '#quickActions [data-quick=rub][data-hand=R]',
    ...(width<1200?['.touch-sections button:last-child']:[])]){
    const box=await frame.locator(selector).boundingBox();
    assert(box&&box.width>0&&box.height>0&&box.x>=-1&&box.y>=-1&&box.x+box.width<=width+1&&box.y+box.height<=height+1,
     label+' clipped '+selector+' '+JSON.stringify(box));
   }
+  const controls=await frame.locator('.qa-row .qa-preset').evaluateAll(list=>
+   list.filter(b=>b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1).map(b=>b.innerText));
+  assert.deepEqual(controls,[],label+' clipped preset text');
  }
  await page.setViewportSize({width:375,height:812});
  await frame.locator('body.touch-editor').waitFor();
@@ -132,6 +137,12 @@ try{
  await server.DB.prepare('UPDATE users SET active_source_id=? WHERE id=?').bind('motion-source',ownerId).run();
  const guest=await visit(false);
  await checkLayout(guest,'guest');
+ for(const [hand,key] of [['L','thumb'],['R','ring']]){
+  const preset=guest.frame.locator('.qa-row [data-quick='+key+'][data-hand='+hand+']');
+  await preset.tap();
+  assert.equal(await preset.getAttribute('aria-pressed'),'true');
+  await guest.page.keyboard.press('Control+z');
+ }
  await findChart(guest.frame);
  await mark(guest,9,'R');
  await guest.frame.locator('#save').tap();
