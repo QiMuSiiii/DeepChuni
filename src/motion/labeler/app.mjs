@@ -36,14 +36,14 @@ try{
 }catch{}
 const $=id=>document.getElementById(id);
 const s={view,selected:new Set(),now:0,issues:[],anchor:null,playing:false};
-const kit=siteMode?await previewVersion():null;
+const kit=await previewVersion();
 if(kit)s.muni=muniStage(kit,s,{draw,pause,rate:()=>parseFloat($('rate').value)});
-const audio=audioController(s,request,siteMode?{
+const audio=audioController(s,request,siteMode||kit?{
   localMedia:id=>siteMedia?.tracks.get(id),
   loadStudioAudioSync:async()=>siteMedia?.modules.audioSync
 }:{}),catalog=catalogModal(request,openChart),undo=[],redo=[];
 s.audio??=audio;
-const feedback=siteMode?createTapFeedback(s):null;
+const feedback=siteMode||kit?createTapFeedback(s):null;
 function syncFeedback(seek=false){
   if(!feedback)return;
   if(!s.playing||s.muni?.sound||s.cabinetSound&&view.viewMode==='stage3d')return feedback.update({playing:false});
@@ -232,7 +232,7 @@ function play(){
   if(s.now>=s.playbackEndMs)s.now=0;
   if(loop&&(s.now<loop.start||s.now>=loop.end))s.now=loop.start;
   s.playing=true;tick=performance.now();$('play').textContent='暂停';$('play').setAttribute('aria-pressed','true');
-  if(siteMode&&!s.muni?.sound&&!view.muted)s.audio.context()?.resume?.().catch(()=>{});
+  if(feedback&&!s.muni?.sound&&!view.muted)s.audio.context()?.resume?.().catch(()=>{});
   audio.seek(s.now);syncFeedback(true);s.raf=requestAnimationFrame(animate);
 }
 function seek(ms,reveal=true){
@@ -561,9 +561,9 @@ document.addEventListener('keydown',e=>{
   if(action){e.preventDefault();action()}
 });
 document.addEventListener('change',e=>{if(e.target.matches('select,input[type=checkbox],input[type=range]'))e.target.blur()});
-if(siteMode){
+if(feedback){
   window.addEventListener('pagehide',()=>{pause();feedback.update(null)});
-  if(!kit)await setupMedia(()=>{
+  if(siteMode&&!kit)await setupMedia(()=>{
     pause();audio.resetSync();
     if(!s.doc)return;
     audio.load(s.input.weOrigin,s.doc.chart.songId);
