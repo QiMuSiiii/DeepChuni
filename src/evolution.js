@@ -88,6 +88,7 @@ const HOME_TOOL_LIST=[
  {id:'b50-export',homeId:'homeB50Export',shortLabel:'导出成绩分表',label:'导出成绩分表',icon:'',desc:'B50、全曲混合或拟合定数 B50 长图',run:()=>openShareExport('b50')},
  {id:'scores',homeId:'homeScoreList102',shortLabel:'导出定数表',label:'导出定数表',icon:'',desc:'按等级或定数范围导出，可叠加我的成绩',run:()=>openShareExport('table')},
  {id:'qq-bot',homeId:'homeQQBot132',shortLabel:'QQ 绑定',label:'QQ 机器人绑定',icon:'',desc:'关联机器人「大肥鹅」，在 QQ 查询成绩',run:()=>location.assign('/qq-bot?theme='+encodeURIComponent(document.body?.dataset?.artTheme||document.documentElement?.dataset?.artTheme||'xvx'))},
+ {id:'handcam',homeId:'homeHandcam',shortLabel:'手元封面',label:'手元封面',icon:'',desc:'用曲绘、角色和游玩成绩制作视频封面',run:()=>openHandcamCover()},
  {id:'share',homeId:'homeShareProfile',shortLabel:'制作名片',label:'制作名片',icon:'',desc:'用当前档案制作专属名片，自由搭配角色签名',run:()=>openProfileCardMaker()},
  {id:'feedback',homeId:'homeFeedback',shortLabel:'许愿箱',label:'许愿箱',icon:'',desc:'提交功能建议、数据勘误或玩家交流',run:()=>openFeedbackDialog()}
 ];

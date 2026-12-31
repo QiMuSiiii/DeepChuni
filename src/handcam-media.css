@@ -1,0 +1,61 @@
+#handcamFrameDialog {
+ width: min(720px, 100% - 24px);
+ max-width: none;
+ max-height: calc(100dvh - 20px);
+ overflow: auto;
+ color: var(--ds-ink);
+ background: var(--ds-l1-bg);
+}
+.hc-frame-content {
+ display: grid;
+ grid-template-columns: minmax(0, 1fr);
+ gap: 8px;
+}
+.hc-frame-content video {
+ display: block;
+ width: 100%;
+ max-height: clamp(96px, 100dvh - 280px, 52dvh);
+ object-fit: contain;
+ background: var(--ds-l2-bg);
+ border-radius: var(--ds-r-sm);
+}
+#handcamFrameDialog input[type=range] {
+ height: 40px;
+ margin: 0;
+ padding: 0;
+ border: 0;
+ background: transparent;
+ box-shadow: none;
+}
+.hc-frame-times {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 6px;
+}
+.hc-frame-times output {
+ min-width: 0;
+ color: var(--ds-ink);
+ text-align: center;
+ font: 600 13px/1.35 var(--number-font);
+ font-variant-numeric: tabular-nums;
+}
+.hc-frame-content [role=status] {
+ font-size: 13px;
+ color: var(--ds-ink-2);
+ text-align: center;
+}
+.hc-frame-content .btn {
+ width: auto;
+ min-height: 40px;
+ padding: 6px 10px;
+ margin: 0;
+ touch-action: manipulation;
+}
+@media (max-width: 400px) {
+ .hc-frame-times .btn { padding-inline: 6px; font-size: 12px; }
+}
+@media (max-height: 460px) and (min-width: 600px) {
+ .hc-frame-content:has(video) { grid-template-columns: minmax(0, 1fr) minmax(250px, 44%); align-items: center; }
+ .hc-frame-content video { grid-row: 1 / 5; max-height: calc(100dvh - 124px); }
+}

@@ -15,7 +15,7 @@ try {
   await page.goto(server.url);
   await page.waitForFunction(() => typeof current !== 'undefined' && !!current?.demoScope && !queryBusy);
 
-  // 1. Production includes the annual report alongside the other five export tools.
+  // 1. Production includes the handcam cover maker and the annual report in export tools.
   await page.locator('#openToolboxBtn').click();
   await page.locator('#toolboxDialog[open] .toolbox-grid').waitFor();
 
@@ -45,7 +45,7 @@ try {
     };
   });
 
-  assert.equal(initial.items.length, 32, `Expected 32 tools, got ${initial.items.length}`);
+  assert.equal(initial.items.length, 33, `Expected 33 tools, got ${initial.items.length}`);
   assert.equal(initial.items.some(i => i.id === 'annual-report'), true, 'Annual report must be available on production');
   assert.equal(initial.items.some(i => i.id === 'challenges' && i.cat === 'practice'), true, '挑战课题 should be grouped in 抽曲与谱面');
   assert.equal(initial.items.filter(i=>i.id==='motion-labels' && i.cat==='practice' && i.title==='谱面标记').length,1);
@@ -53,15 +53,16 @@ try {
     initial.sections.map(s => s.title),
     ['推分与规划', '抽曲与谱面', '分表与导图', '资料与装扮', '查分与社区']
   );
-  for (const [catId, expected] of [['push', 6], ['practice', 8], ['export', 6], ['archive', 6], ['social', 6]]) {
+  for (const [catId, expected] of [['push', 6], ['practice', 8], ['export', 7], ['archive', 6], ['social', 6]]) {
     const count = initial.items.filter(i => i.cat === catId).length;
     assert.equal(count, expected, `Unexpected tool count for ${catId}: ${count}`);
   }
   assert.ok(initial.items.some(i => i.id === 'b50-export' && i.cat === 'export'), '导出分表 should be in 分表与导图');
   assert.equal(initial.items.find(i => i.id === 'cmd-guide').nav, true, '指令速查 opens another page, so it carries the arrow');
   assert.deepEqual(
-    initial.items.filter(i => i.cat === 'export' && i.id !== 'tierlist').map(i => [i.id, i.title]),
-    [['mixed-b50', '自定义分表'], ['b50-export', '导出成绩分表'], ['scores', '导出定数表'], ['op-report', '导出 OP 图'], ['annual-report', '年度报告']],
+    initial.items.filter(i => i.cat === 'export').map(i => [i.id, i.title]),
+    [['mixed-b50', '自定义分表'], ['b50-export', '导出成绩分表'], ['scores', '导出定数表'], ['op-report', '导出 OP 图'],
+      ['tierlist', '夯？人上人？拉完了……'], ['handcam', '手元封面'], ['annual-report', '年度报告']],
     '分表与导图 lists one entry per image type with unified names'
   );
   assert.ok(!initial.items.some(i => i.id === 'const-table'), 'the separate const-table tool is merged into scores');
@@ -136,11 +137,11 @@ try {
 
   // 2. Category filtering + Esc peels category filter back to 全部 before closing dialog
   await page.locator('#toolboxDialog .toolbox-cat-pill[data-toolbox-cat="export"]').click();
-  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 6);
+  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 7);
   assert.equal(await page.locator('#toolboxDialog .toolbox-section-head').count(), 0);
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => document.getElementById('toolboxDialog')?.open), true, 'First Esc must peel category filter');
-  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 32);
+  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 33);
 
   // 3. `/` focuses search input, keyword/alias search works, empty state resets, and Esc peels search query
   await page.keyboard.press('/');
@@ -153,7 +154,7 @@ try {
   await page.locator('#toolboxSearchInput').fill('nonexistent_keyword_xyz');
   await page.locator('#toolboxDialog .toolbox-empty').waitFor();
   await page.locator('#toolboxResetFilter').click();
-  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 32);
+  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 33);
 
   await page.locator('#toolboxSearchInput').fill('tier');
   assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 1);
@@ -169,8 +170,9 @@ try {
   );
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => document.getElementById('toolboxDialog')?.open), true, 'Esc with active search must clear search first');
-  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 32);
+  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 33);
 
+  assert.equal(await page.locator('.toolbox-slot-select option[value="handcam"]').count(), 3);
   assert.equal(await page.locator('.toolbox-slot-select option[value="annual-report"]').count(), 3);
   await page.locator('#toolboxSearchInput').fill('年报');
   assert.deepEqual(await page.locator('#toolboxDialog .toolbox-item').evaluateAll(els => els.map(e => e.dataset.toolboxId)), ['annual-report']);
@@ -183,7 +185,7 @@ try {
   assert.equal(await page.evaluate(() => DialogStack.top().id), 'toolboxDialog');
   assert.equal(await page.locator('#toolboxSearchInput').inputValue(), '年报');
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => document.getElementById('toolboxSearchInput')?.value === '' && document.querySelectorAll('#toolboxDialog .toolbox-item').length === 32);
+  await page.waitForFunction(() => document.getElementById('toolboxSearchInput')?.value === '' && document.querySelectorAll('#toolboxDialog .toolbox-item').length === 33);
   assert.equal(await page.evaluate(() => DialogStack.top().id), 'toolboxDialog');
 
   // 3b. Verify corresponding tool dialog titles: 补 OP -> 补 OP, 成长记录 -> 成长记录, 夯？人上人？拉完了…… -> keeps 梯度表 inside tool
@@ -266,7 +268,7 @@ try {
   await page.locator('#emptyToolbox').waitFor({ state: 'visible' });
   await page.locator('#emptyToolbox').click();
   await page.locator('#toolboxDialog[open] .toolbox-grid').waitFor();
-  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 32);
+  assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 33);
 
   await motionDialog('player');
   assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join('; ')}`);
