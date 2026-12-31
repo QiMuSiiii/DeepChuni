@@ -128,7 +128,9 @@ function runningSweep(chain,points){
   const pos=k=>travel(a,b,frames,k-start);
   for(let i=0;i<chain.length;i++){
     const {n,s,start}=chain[i];
-    if(n.r-n.l<2||s.fingers.length>2)return null;
+    // Mixed widths have different usable exits. Keep their local
+    // strokes rather than applying the uniform four-lane spacing.
+    if(n.r-n.l!==3||s.fingers.length>2)return null;
     if(i&&(dir>0?chain[i-1].n.r+1!==n.l:chain[i-1].n.l!==n.r+1))return null;
     // Each key must be crossed during its own part of the stroke.
     const u=pos(start),v=pos(start+flickFrames);
@@ -200,7 +202,7 @@ function planFlicks(h,notes,contacts,clusters,restrikes,mines){
     }
     if(!sweepFlick(a)||!sweepFlick(b)||gap>frame(150))return false;
     // A near-four-frame interval can round to three at a sample boundary.
-    if(gap<4&&(frame(b.n.ms-a.n.ms)<4||a.n.r+1!==b.n.l&&b.n.r+1!==a.n.l))return false;
+    if(gap<4&&(frame(b.n.ms-a.n.ms)<4||a.n.r-a.n.l!==3||b.n.r-b.n.l!==3||Math.abs(a.n.l-b.n.l)!==4))return false;
     if(a.s.hand!==b.s.hand||a.s.row!==b.s.row||a.s.fingers.join()!==b.s.fingers.join())return false;
     // Editing groups do not interrupt a physically continuous sweep.
     for(const t of otherGround)if(t>=a.n.ms&&t<=b.n.ms)return false;
