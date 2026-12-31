@@ -2,7 +2,7 @@ import {DEPTH_ORIGIN,heightToWorldY,buildScrollModel,createLxnsStageGeometry,sta
 import {verified,gestures} from '../core/schema.mjs';
 import {spanAt} from '../../runtime/v2/group-planner.mjs';
 import {surface,handInk,line,dot,actionLabel,colors,drawStack,drawAirTail} from './chart-canvas.mjs';
-import {drawLocalStage} from './local-stage.mjs';
+import {drawLocalStage,hands} from './local-stage.mjs';
 import {cabinetController} from './lxns-runtime.mjs';
 
 const aliases={sweep:'stair',rub_protect:'rub',fixed_brace:'spread'};
@@ -204,23 +204,25 @@ export function stage3DCanvas(el,s,view,draw,rate){
   const $=id=>document.querySelector('#'+id);
   // In geometry/interaction tests the supplied canvas is the overlay itself.
   const real=!!$('lxnsOverlay')?.getContext,overlay=real?$('lxnsOverlay'):el;
-  const host=real?cabinetController({canvas:$('official-screen'),deck:$('official-deck'),status:$('lxnsStatus'),
+  const host=real&&!s.muni?cabinetController({canvas:$('official-screen'),deck:$('official-deck'),status:$('lxnsStatus'),
     s,draw,rate,poseAt:(_,ms)=>adaptPoseForLxnsDeck(s.synth.evalPoseAt(ms))}):null;
   let source,scroll;
   function render(hover,drag){
-    const m=host?.render(!!drag)??undefined;
+    const muni=s.muni?.active();
+    const m=muni?s.muni.projection():host?.render(!!drag)??undefined;
     const {c,w,h}=surface(overlay);
     if(!w||!h)return null;
     if(source!==s.pc){source=s.pc;scroll=buildScrollModel(source.timeline)}
     const g=createLxnsStageGeometry(w,h,m);
     const scene=stageScene(g,s.now,hiSpeedToApproachMs(view.hiSpeed),s.activeNotes,s.doc.notes,s.mines,scroll);
-    if(host&&!m)drawLocalStage(c,scene,s,$('official-deck'),host.loading);
+    if(real&&muni)hands($('official-deck'),g,s);
+    else if(real&&!m)drawLocalStage(c,scene,s,$('official-deck'),host?.loading??s.muni?.loading);
     drawMarks(c,scene,s,view.stageMarks!==false,hover,drag);
     return scene;
   }
   return {overlay,render,onChartChanged:()=>host?.onChartChanged(),show(active){
     if(!real)return;
     el.hidden=active;$('lxnsWrap').hidden=!active;
-    if(active)host.retry();else host.silence();
+    if(active)host?.retry();else host?.silence();
   }};
 }

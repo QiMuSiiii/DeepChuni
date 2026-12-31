@@ -137,6 +137,7 @@ export function audioController(s,request,deps={}){
   }
   function setRate(){
     rate=parseFloat($('rate').value);
+    s.muni?.controls();
     audio.preservesPitch=true;
     if('webkitPreservesPitch' in audio)audio.webkitPreservesPitch=true;
     audio.playbackRate=rate;
@@ -158,7 +159,10 @@ export function audioController(s,request,deps={}){
       });
     }
   }
-  const seek=ms=>{blocked=false;if(clock)syncClock(ms,true);else alignFallback(ms,true)};
+  const seek=ms=>{
+    if(s.muni?.active())return s.muni.seek(ms);
+    blocked=false;if(clock)syncClock(ms,true);else alignFallback(ms,true);
+  };
   audio.onloadedmetadata=()=>{
     setRate();
     if(clock){
@@ -199,9 +203,11 @@ export function audioController(s,request,deps={}){
   $('loadAudio').onclick=()=>$('audioFile').click();
   $('audioFile').onchange=e=>{
     const file=e.target.files[0];if(!file)return;
+    if(s.muni?.active()){e.target.value='';return s.muni.setLocalAudio(file)}
     clear();blob=URL.createObjectURL(file);use(blob,'local',file.name);e.target.value='';
   };
   function controls(){
+    s.muni?.controls();
     $('volume').value=view.volume;
     $('audioOffset').value=view.audioOffsetMs;
     if(clock){
@@ -232,7 +238,8 @@ export function audioController(s,request,deps={}){
   s.audio={sfxAnchor,clock:()=>clock,context,sourceUrl:()=>sourceUrl};
   return {load,seek,sfxAnchor,resetSync(){
     clear();clock=null;s.audioClock=null;audioSync=null;void ensureClock();
-  },pause(){clock?.pause?.();pauseHtmlAudio()},step(elapsedMs){
+  },pause(){s.muni?.pause();clock?.pause?.();pauseHtmlAudio()},step(elapsedMs){
+    if(s.muni?.active())return s.muni.position();
     if(clock){
       if(s.playing&&!clock.isPlaying){
         context()?.resume?.().catch(()=>{});

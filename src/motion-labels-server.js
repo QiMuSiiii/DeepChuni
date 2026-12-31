@@ -319,6 +319,12 @@ const motionLabels = (() => {
   throw new AppError('保存频率过高，请稍后再试',429,'RATE_LIMIT');
  }
  async function player(request,env,url){
+  // Reuse the same public release gate as the chart viewer. This endpoint
+  // exposes no account, key or bucket data, including on unconfigured hosts.
+  if(url.pathname==='/api/motion-labels/preview'){
+   check(request.method==='GET','不支持此操作',405);
+   return json({ok:true,version:await visibleChartKit(env,false)});
+  }
   const db=requireDB(env),isDraft=url.pathname==='/api/motion-labels/draft';
   if(url.pathname==='/api/motion-labels/catalog')return catalog(request,env,db,url.searchParams);
   check(isDraft||url.pathname==='/api/motion-labels/coverage','接口不存在',404,'NOT_FOUND');

@@ -14,6 +14,7 @@ import {dt} from '../air-physics/air-sensor-refined.mjs';
 import {catalogModal} from './ui/catalog-modal.mjs';
 import {audioController} from './ui/audio-controller.mjs';
 import {createTapFeedback} from './ui/tap-feedback.mjs';
+import {muniStage,previewVersion} from './ui/muni-stage.mjs';
 import {setupMedia,siteMedia} from './ui/site-media.mjs';
 import {gestures} from './core/schema.mjs';
 import {chartCanvas,copyPreset,presetStroke} from './ui/chart-canvas.mjs';
@@ -35,6 +36,8 @@ try{
 }catch{}
 const $=id=>document.getElementById(id);
 const s={view,selected:new Set(),now:0,issues:[],anchor:null,playing:false};
+const kit=siteMode?await previewVersion():null;
+if(kit)s.muni=muniStage(kit,s,{draw,pause,rate:()=>parseFloat($('rate').value)});
 const audio=audioController(s,request,siteMode?{
   localMedia:id=>siteMedia?.tracks.get(id),
   loadStudioAudioSync:async()=>siteMedia?.modules.audioSync
@@ -43,7 +46,7 @@ s.audio??=audio;
 const feedback=siteMode?createTapFeedback(s):null;
 function syncFeedback(seek=false){
   if(!feedback)return;
-  if(!s.playing||s.cabinetSound&&view.viewMode==='stage3d')return feedback.update({playing:false});
+  if(!s.playing||s.muni?.sound||s.cabinetSound&&view.viewMode==='stage3d')return feedback.update({playing:false});
   feedback.update({...audio.sfxAnchor(),seconds:s.now/1000,playing:true,seek});
 }
 let clipboard,strokeFrame;
@@ -84,7 +87,12 @@ function draw(){
   if(!s.doc)return;
   inspectFields.updateSegment?.();
   if(s.judgedSynth!==s.synth||s.judgedAnchors!==s.synth.anchorRevision){
-    s.judgment=createJudgment(s.pc,s.synth,s.doc);
+    s.judgment=s.muni?.adjudicate()??createJudgment(s.pc,s.synth,s.doc);
+    $('judgment').dataset.engine=s.muni?.active()?'muni':'builtin';
+    $('judgment').dataset.score=s.judgment.final.score;
+    $('judgeSource').textContent=s.muni?.active()?'MuniPlay':'内置判定';
+    s.playbackEndMs=Math.max(s.doc.chart.durationMs,s.judgment.endMs??0);
+    $('seek').max=s.playbackEndMs;$('duration').textContent='/ '+timecode(s.playbackEndMs);
     s.judgedSynth=s.synth;s.judgedAnchors=s.synth.anchorRevision;
   }
   const live=s.judgment.at(s.now);
@@ -93,7 +101,7 @@ function draw(){
     const text=String(values[i]);
     if(node.textContent!==text)node.textContent=text;
   }
-  $('judgment').title='最高连击 '+live.maxCombo+' · 全谱 '+s.judgment.final.score+' 分';
+  $('judgment').title=(s.muni?.active()?'MuniPlay':'内置模拟')+' · 最高连击 '+live.maxCombo+' · 全谱 '+s.judgment.final.score+' 分';
   chart.draw();if(!view.wristCollapsed)wrist.draw();if(!$('monitor').hidden)hands();
   notes.refresh(revision);
   $('clock').textContent=timecode(s.now);$('seek').value=s.now;
@@ -215,21 +223,21 @@ function animate(t){
   const restart=loop&&s.now>=loop.end;
   if(restart){s.now=loop.start;audio.seek(s.now)}
   syncFeedback(!!restart);
-  draw();if(s.now>=s.doc.chart.durationMs)pause();else s.raf=requestAnimationFrame(animate);
+  draw();if(s.now>=s.playbackEndMs)pause();else s.raf=requestAnimationFrame(animate);
 }
 function play(){
   if(!s.doc)return;
   flushMotion();
   if(s.playing)return pause();
-  if(s.now>=s.doc.chart.durationMs)s.now=0;
+  if(s.now>=s.playbackEndMs)s.now=0;
   if(loop&&(s.now<loop.start||s.now>=loop.end))s.now=loop.start;
   s.playing=true;tick=performance.now();$('play').textContent='暂停';$('play').setAttribute('aria-pressed','true');
-  if(siteMode&&!view.muted)s.audio.context()?.resume?.().catch(()=>{});
+  if(siteMode&&!s.muni?.sound&&!view.muted)s.audio.context()?.resume?.().catch(()=>{});
   audio.seek(s.now);syncFeedback(true);s.raf=requestAnimationFrame(animate);
 }
 function seek(ms,reveal=true){
   if(!s.doc||!Number.isFinite(ms))return;
-  pause();s.now=clamp(ms,0,s.doc.chart.durationMs);
+  pause();s.now=clamp(ms,0,s.playbackEndMs);
   if(loop&&(s.now<loop.start||s.now>loop.end))setLoop(null);
   audio.seek(s.now);if(reveal)chart.revealTime();
   draw();
@@ -408,10 +416,11 @@ async function openChart(spec){
     $('origin').textContent=v4?'V4-R1':onDisk?'已存工程':s.doc.prefill.mode==='lookahead'?'650 ms':'原预填';
     $('origin').title=s.doc.prefill.modelVersion;
     $('choose').textContent='曲库 · '+(c.songId??'TXT')+' ▾';$('choose').title='打开曲库 / 上传 .txt / 导入工程';
-    $('seek').max=c.durationMs;$('duration').textContent='/ '+timecode(c.durationMs);
+    s.playbackEndMs=c.durationMs;
     setBrush(null);
     if(catalog.fullApi||siteMode)audio.load(source.weOrigin??item?.weOrigin,c.songId);
     else audio.load(null,null);
+    void s.muni?.open();
     $('library').close();$('loadError').textContent='';$('inspector').scrollTop=0;
     rebuild();
   }catch(e){$('song').textContent=prev;report(e)}
@@ -552,7 +561,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('change',e=>{if(e.target.matches('select,input[type=checkbox],input[type=range]'))e.target.blur()});
 if(siteMode){
   window.addEventListener('pagehide',()=>{pause();feedback.update(null)});
-  await setupMedia(()=>{
+  if(!kit)await setupMedia(()=>{
     pause();audio.resetSync();
     if(!s.doc)return;
     audio.load(s.input.weOrigin,s.doc.chart.songId);

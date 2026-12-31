@@ -45,6 +45,14 @@ async function expect(p,status=200,code){
 }
 
 try{
+ const preview='/api/motion-labels/preview';
+ assert.deepEqual(await expect(call(preview)),{ok:true,version:null});
+ await expect(call(preview,null,{}),405);
+ const kit={CHART_KIT_VERSION:'test-release',MUNIPLAY_CHART_MASTER_KEY:'00'.repeat(32),SOCIAL_IMAGES:{}};
+ for(const [mode,version] of [['off',null],['admin',null],['all','test-release']]){
+  const response=await app.fetch(new Request(origin+preview),{...env,...kit,CHART_VIEWER:mode},ctx);
+  assert.deepEqual(await response.json(),{ok:true,version});
+ }
  const a=await account('alice'),b=await account('bob');
  const admin=await call('/api/admin/console/login',null,{token:env.ADMIN_TOKEN},{},'POST');
  assert.equal(admin.status,200);
