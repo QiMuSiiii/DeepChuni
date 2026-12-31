@@ -517,7 +517,7 @@ function activePreset(){
   if(!n)toast('请先选中一个样本音符');
   return copyPreset(n);
 }
-const describe=p=>p.ignoreHoldBody?'HOLD 借按':[p.hand,gestures[p.primitive][p.subPrimitive]+(p.holdBodyPosture?'→掌':''),p.fingers.join('')].join(' · ');
+const describe=p=>p.ignoreAirMotion?'AIR 借挥':p.ignoreHoldBody?'HOLD 借按':[p.hand,gestures[p.primitive][p.subPrimitive]+(p.holdBodyPosture?'→掌':''),p.fingers.join('')].join(' · ');
 function setBrush(p){
   s.brush=p;
   const b=$('brush');

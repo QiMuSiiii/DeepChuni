@@ -166,10 +166,11 @@ aside section{box-shadow:none;border:0;border-radius:0}
 #inspector{padding:5px 13px 16px;scrollbar-color:#cbd8e3 transparent}
 #editing #inspector .row{margin:6px 0;gap:4px}
 #editing #inspector .row:first-child{margin-top:0;min-height:25px}
-#editing #inspector .row.hold-borrow{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px}
-#inspector .hold-borrow small{font-size:12px;line-height:1.4;white-space:normal;color:#52657a}
-#inspector .hold-borrow button[aria-pressed=mixed]{border-style:dashed;border-color:#178785;color:#006966}
-#inspector .hold-borrow button[aria-pressed=true]::before{content:'✓ ';font-weight:700}
+#editing #inspector .row:is(.hold-borrow,.air-borrow){display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px}
+#inspector :is(.hold-borrow,.air-borrow) small{font-size:12px;line-height:1.4;white-space:normal;color:#52657a}
+#inspector :is(.hold-borrow,.air-borrow) button[aria-pressed=mixed]{border-style:dashed;border-color:#178785;color:#006966}
+#inspector :is(.hold-borrow,.air-borrow) button[aria-pressed=true]::before{content:'✓ ';font-weight:700}
+#editing #inspector .air-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:4px}
 #inspector .row>small:first-child{min-width:32px;font-size:12px}
 #inspector .fine{background:#f1f6fa}
 #inspector strong.grow{font-size:13px;font-weight:650}

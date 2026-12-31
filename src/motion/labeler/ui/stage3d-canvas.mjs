@@ -1,7 +1,7 @@
 import {DEPTH_ORIGIN,heightToWorldY,buildScrollModel,createLxnsStageGeometry,stageScene,hiSpeedToApproachMs} from '../core/perspective-3d.mjs';
 import {verified,gestures} from '../core/schema.mjs';
 import {spanAt} from '../../runtime/v2/group-planner.mjs';
-import {surface,handInk,line,dot,actionLabel,colors,drawStack,drawAirTail} from './chart-canvas.mjs';
+import {surface,handInk,noteInk,borrowedAirInk,line,dot,actionLabel,colors,drawStack,drawAirTail} from './chart-canvas.mjs';
 import {drawLocalStage,hands} from './local-stage.mjs';
 import {cabinetController} from './lxns-runtime.mjs';
 
@@ -28,7 +28,7 @@ function ribbon(c,q,active,marks){
   for(let i=1;i<points.length;i++){
     const a=points[i-1],b=points[i];
     const part=n.slideRelays.find(r=>r.startMs<=a.ms&&a.ms<r.endMs);
-    const color=!marks?'#fff':n.ignoreHoldBody?'#c3d7ea':handInk(c,part?.hand??n.hand,a.xL,a.xR);
+    const color=!marks?'#fff':n.ignoreAirMotion?borrowedAirInk:n.ignoreHoldBody?'#c3d7ea':handInk(c,part?.hand??n.hand,a.xL,a.xR);
     for(const x of ['xL','xR']){
       if(active&&marks)line(c,a[x],a.y,b[x],b.y,'#fff',4);
       line(c,a[x],a.y,b[x],b.y,color,2.2);
@@ -37,7 +37,7 @@ function ribbon(c,q,active,marks){
 }
 function outline(c,q,active,hovered,marks){
   const {xL,xR,y,top,bottom,scale,n}=q,w=xR-xL;
-  const ok=verified(n),ink=n.ambiguous?'#abc1dc':handInk(c,n.hand,xL,xR);
+  const ok=verified(n),ink=n.ambiguous?'#abc1dc':noteInk(c,n,xL,xR);
   if(marks){
     if(q.layer==='air'&&(active||hovered)){
       c.setLineDash([3,3]);line(c,xL+w/2,y,xL+w/2,q.groundY,'#a0ffff',1.5);
@@ -62,6 +62,7 @@ function outline(c,q,active,hovered,marks){
 const directions={up:'↑',down:'↓',upleft:'↖',upright:'↗',downleft:'↙',downright:'↘'};
 const fingerNames=['','拇','食','中','无','小'];
 export function noteReadout(n,now){
+  if(n.ignoreAirMotion)return {hand:n.hand,type:n.kind.toUpperCase(),side:'红外',action:'借挥',fingers:'沿用已有挥击'};
   if(n.ignoreHoldBody)return {hand:n.hand,type:'HOLD',side:'条身',action:'借按',fingers:'沿用已有触点'};
   // The active relay can be owned by the opposite hand from the head.
   const part=n.slideRelays.find(t=>t.startMs<=now&&now<t.endMs)??n;
@@ -78,7 +79,7 @@ function readout(c,q,scene,s){
   const n=q.n,{hand,type,side,fingers,action}=noteReadout(n,s.now);
   const w=Math.min(145,width*.185),x=hand==='R'?width-w-6:6;
   const tall=w>=102,h=tall?90:76,y=Math.round(height*.58-h/2);
-  const ink=colors[hand];
+  const ink=n.ignoreAirMotion?borrowedAirInk:colors[hand];
   c.save();
   c.beginPath();c.roundRect(x,y,w,h,8);c.fillStyle='rgba(7,18,34,.94)';c.fill();
   c.lineWidth=1;c.strokeStyle=ink;c.stroke();
@@ -128,7 +129,7 @@ export function drawActionTags(c,scene,occupied){
     if(q.stack)continue;
     const span=q.xR-q.xL,large=q.scale>=.56;
     if(q.scale<.29||span<8)continue;
-    const arrow=q.layer==='air'?directions[q.p.airDir]??'↑':q.p.kind==='flick'?'↔':'';
+    const arrow=q.layer==='air'&&!q.n.ignoreAirMotion?directions[q.p.airDir]??'↑':q.p.kind==='flick'?'↔':'';
     const font=large?(width>=740?14:12):11,h=font+6;
     const label=arrow+actionLabel(q.n,large?span-(arrow?10:0):0);
     c.font='bold '+font+'px "Segoe UI","Microsoft YaHei",sans-serif';
@@ -137,7 +138,7 @@ export function drawActionTags(c,scene,occupied){
     const box={x,w,h,y:q.top-h/2-2};
     if(box.y<h/2||box.y+h/2>height||occupied.some(o=>near(box,o))||cuts.some(o=>near(box,o)))continue;
     if(headAreas.some((o,i)=>scene.heads[i]!==q&&near(box,o)))continue;
-    const {y}=box,ink=handInk(c,q.n.hand,x-w/2,x+w/2);
+    const {y}=box,ink=noteInk(c,q.n,x-w/2,x+w/2);
     c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,5);
     c.fillStyle=large?ink:'#0b1b31';c.fill();
     c.lineWidth=1.2;c.strokeStyle=large?'#091524':ink;c.stroke();
@@ -216,7 +217,7 @@ export function stage3DCanvas(el,s,view,draw,rate){
     if(source!==s.pc){source=s.pc;scroll=buildScrollModel(source.timeline)}
     const g=createLxnsStageGeometry(w,h,m);
     const scene=stageScene(g,s.now,hiSpeedToApproachMs(view.hiSpeed),s.activeNotes,s.doc.notes,s.mines,scroll);
-    if(scene.cuts.length)scene.cuts=scene.cuts.filter(q=>!q.n.ignoreHoldBody);
+    if(scene.cuts.length)scene.cuts=scene.cuts.filter(q=>!q.n.ignoreHoldBody&&!q.n.ignoreAirMotion);
     if(real&&muni)hands($('official-deck'),g,s);
     else if(real&&!m)drawLocalStage(c,scene,s,$('official-deck'),host?.loading??s.muni?.loading);
     drawMarks(c,scene,s,view.stageMarks!==false,hover,drag);

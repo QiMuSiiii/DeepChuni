@@ -3,9 +3,12 @@ import {timecode} from './progress-panel.mjs';
 
 const names={tap:'TAP',hold:'HOLD',slide:'SLIDE',air:'AIR',airhold:'A-HLD',airslide:'A-SLD',airaction:'A-ACT',crush:'CRUSH',flick:'FLICK'};
 const hand={L:'左',R:'右',BOTH:'双'};
+const passiveLabel=n=>n.ignoreAirMotion?'借挥':n.ignoreHoldBody?'借按':null;
 const shortAction={press:'指压',palm:'掌击',sweep:'滑扫',beat:'接拍',flick:'腕拨',palm_flick:'掌拨',glide:'随条',rub_protect:'保护搓',rub_sustain:'慢搓',counter:'对切',fixed_brace:'定掌',air_dip:'落弹'};
 export function describeNote(n){
   const kind=n.isEx&&n.kind==='tap'?'EX':names[n.kind]??n.kind;
+  const borrowed=passiveLabel(n);
+  if(borrowed)return {kind,action:borrowed,hand:'—',digits:'',time:timecode(n.ms)};
   const action=gestures[n.primitive]?.[n.subPrimitive]??n.subPrimitive;
   const groups=['L','R'].map(h=>n.fingers.filter(f=>f[0]===h).map(f=>f[1]).join('')).filter(Boolean);
   return {kind,action,hand:hand[n.hand],digits:groups.join('/'),time:timecode(n.ms)};
@@ -53,11 +56,12 @@ export function noteList(s,api){
       b.dataset.id=id;b.style.top=(i*height)+'px';
       b.classList.toggle('playing',n.ms===current);
       b.setAttribute('aria-pressed',s.selected.has(id));
-      b.title='#'+n.noteId+' · '+v.time+' · 第 '+(n.l+1)+'–'+(n.r+1)+' 道 · '+v.hand+'手'+v.action+' '+v.digits;
+      const passive=passiveLabel(n);
+      b.title='#'+n.noteId+' · '+v.time+' · 第 '+(n.l+1)+'–'+(n.r+1)+' 道 · '+(passive??v.hand+'手'+v.action+' '+v.digits);
       const status=node('span','note-state',verified(n)?'✓':n.ambiguous?'?':'');
       status.setAttribute('aria-label',verified(n)?'已核验':n.ambiguous?'待定':'未核验');
       const badge=node('span','note-kind',v.kind);badge.dataset.k=n.isEx?'ex':n.kind;
-      b.append(node('time','',v.time.slice(0,-1)),badge,node('b',n.hand,v.hand),node('span','event-action',shortAction[n.subPrimitive]??v.action),node('span','digits',v.digits),status);
+      b.append(node('time','',v.time.slice(0,-1)),badge,node('b',passive?'':n.hand,v.hand),node('span','event-action',passive??shortAction[n.subPrimitive]??v.action),node('span','digits',v.digits),status);
       cells.append(b);
     }
     layer.replaceChildren(cells);

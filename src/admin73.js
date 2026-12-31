@@ -411,6 +411,7 @@ async function motionLabelHistory(ticket){
   const gestures={join:'并指拍',palm:'大掌拍',beat:'单掌接拍',sweep:'连续扫',glide:'随条',brush:'折返滑',flick:'整腕 Flick',palm_flick:'大掌 Flick',
    rub_protect:'保护搓',rub_ex:'黄键搓',rub_sustain:'贴板搓',press:'独立指压',counter:'对切',fixed_brace:'定掌',air_wave:'挥击',air_hold:'滞空',cloth:'布配置',air_dip:'短落弹回'};
   const parts=[hands[action.hand]||action.hand,gestures[action.subPrimitive]||action.subPrimitive||action.primitive,action.fingers?.join(' '),
+   action.ignoreAirMotion?'AIR 借挥':'',
    action.ignoreHoldBody?'忽略 HOLD 动作':action.holdBodyPosture?'持条转掌':'',action.row&&action.row!=='auto'?({upper:'上排',lower:'下排',both:'双排'}[action.row]||action.row):'',
    action.slidePosition!=null?'条内位置 '+Math.round(action.slidePosition*10000)/100+'%':
     action.contactX!=null?'横向 X '+action.contactX:action.kind==='slide'?'条内位置自动':'',

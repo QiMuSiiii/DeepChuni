@@ -61,6 +61,24 @@ export function command(s,api,key,shift=false){
     if(ids.length)return api.edit(n=>chooseTechnique(n,key),true,ids);
     return;
   }
+  if(key==='ignoreAirMotion'){
+    const air=list.filter(airborne);
+    const restore=air.every(n=>n.ignoreAirMotion===true);
+    const changed=air.filter(n=>!!n.ignoreAirMotion===restore);
+    if(!changed.length)return;
+    // No hand, relay or parent changes. Bypass passive TAP/AIR alignment
+    // for the edit and its undo, including other notes in a mixed selection.
+    api.pause?.();
+    const before=api.snapshot(changed.map(n=>n.eventIndex));
+    before.reviewOnly=true;
+    for(const n of changed){
+      if(restore)delete n.ignoreAirMotion;
+      else n.ignoreAirMotion=true;
+      api.mark(n);
+    }
+    api.commit(before);
+    return;
+  }
   if(key==='ignoreHoldBody'){
     const holds=list.filter(n=>n.kind==='hold');
     const remove=holds.every(n=>n.ignoreHoldBody===true);
@@ -93,6 +111,7 @@ export function command(s,api,key,shift=false){
     if(key==='reset'){
       for(const k of fields)n[k]=structuredClone(n.solverBaseline[k]??(k==='slideRelays'?[]:null));
       if(n.kind!=='hold'||n.solverBaseline.ignoreHoldBody!==true)delete n.ignoreHoldBody;
+      if(!airborne(n)||n.solverBaseline.ignoreAirMotion!==true)delete n.ignoreAirMotion;
       Object.assign(n,{verified:false,ambiguous:false,source:'solver_prefill',comment:''});delete n.primaryFinger;
     }else if(key==='m'){n.ambiguous=!amb;if(n.ambiguous)n.verified=false}
     else if(key==='g')n.gestureGroupId=group;
@@ -373,14 +392,79 @@ function relayEditor(row,n,notes,api){
     })).title='删除此段';
   });
 }
+// Staggered AIR HOLD fans finish together. Bound each group by the first
+// head, not the previous one, so a chain of nearby heads cannot grow forever.
+export function airGroupIndices(notes,list){
+  const air=list.filter(airborne);
+  const focus=air.length?air:list;
+  if(!focus.length)return [];
+  const first=focus[0];
+  if(first.kind!=='airhold'||!focus.every(n=>n.kind==='airhold')){
+    if(!focus.every(n=>n.ms===first.ms))return [];
+    return notes.filter(n=>airborne(n)&&n.ms===first.ms).map(n=>n.eventIndex);
+  }
+  const group=new Set();
+  let start=-Infinity;
+  for(const n of notes){
+    if(n.kind!=='airhold'||n.endMs!==first.endMs)continue;
+    if(n.ms-start>25+1e-7){
+      if(group.has(first.eventIndex))break;
+      start=n.ms;group.clear();
+    }
+    group.add(n.eventIndex);
+  }
+  return focus.every(n=>group.has(n.eventIndex))?[...group]:[];
+}
+
+function airControls(row,s,api,list,run){
+  const group=airGroupIndices(s.doc.notes,list);
+  const air=list.filter(airborne);
+  if(group.length>1){
+    const r=row();
+    const pick=button(r,'选中同组 AIR（'+group.length+'）',()=>api.select(group,true,s.hitLayers));
+    pick.title=air.length&&air.every(n=>n.kind==='airhold')?
+      '选择同一尾时、起点相差不超过 25 ms 的 AIR HOLD，不选尾部下挥':'仅选择同一时刻开始的空中音符';
+    const taps=group.filter(i=>!sustained(s.doc.notes[i]));
+    if(taps.length){
+      const chips=row();chips.classList.add('air-chips');
+      for(const i of taps){
+        const picked=s.selected.has(i);
+        const b=button(chips,(picked?'−':'+')+' #'+i,()=>{
+          const next=new Set(s.selected);
+          if(picked)next.delete(i);else next.add(i);
+          api.select([...next],next.size>1,s.hitLayers);
+        },picked,s.doc.notes[i].hand);
+        b.title=(picked?'移出选区 ':'加入选区 ')+'#'+i+' '+s.doc.notes[i].kind.toUpperCase();
+        b.setAttribute?.('aria-label',b.title);
+      }
+    }
+  }
+  if(air.length){
+    const count=air.filter(a=>a.ignoreAirMotion).length,all=count===air.length;
+    const r=row();r.classList.add('air-borrow');
+    const b=button(r,'忽略 AIR 动作',()=>run('ignoreAirMotion'),all);
+    b.title=(all?'恢复':'忽略')+'选中的 '+air.length+' 个 AIR 动作，保留原标注和判定';
+    b.setAttribute?.('aria-pressed',all?'true':count?'mixed':'false');
+    b.setAttribute?.('aria-describedby','airBorrowHint');
+    const status=all?'已借挥':count?'已借挥 '+count+'/'+air.length:'借挥';
+    node('small',r,status+' · 保留判定，复用其他挥击').id='airBorrowHint';
+  }
+  return group;
+}
+
 // A long body can be under a short head or a different long head. Keep the
 // original canvas hits when moving between the layers in the inspector.
-function layerPicker(el,s,api,list){
+function layerPicker(el,s,api,list,airGroup){
   const notes=s.doc.notes;
-  const ids=new Set([...(s.hitLayers??[]),...overlappingLongIndices(notes,s.selected)]);
+  const ids=new Set([...airGroup,...(s.hitLayers??[]),...overlappingLongIndices(notes,s.selected)]);
   const layers=[...ids].map(i=>notes[i]).filter(n=>n&&sustained(n));
   if(!layers.length||layers.length===1&&!list.some(n=>!sustained(n)))return new Set();
-  const pick=indices=>api.select(indices,indices.length>1,s.hitLayers);
+  const pick=indices=>{
+    const top=choices.scrollTop,scroll=el.scrollTop;
+    api.select(indices,indices.length>1,s.hitLayers);
+    const next=el.querySelector?.('.layer-choices');
+    if(next){next.scrollTop=top;el.scrollTop=scroll}
+  };
   const box=node('div',el,null,'layer-picker');
   const header=node('div',box,null,'layer-heading');
   node('strong',header,'点选图层');
@@ -398,7 +482,7 @@ function layerPicker(el,s,api,list){
     const main=button(line,label,()=>pick([i]),selected,'layer-main '+n.hand);
     main.title=label+' · '+n.fingers.join(' ')+' · '+(n.ms/1000).toFixed(3)+' – '+(n.endMs/1000).toFixed(3)+' s';
     main.setAttribute?.('aria-pressed',String(selected));
-    node('small',main,'至 '+(n.endMs/1000).toFixed(2)+'s');
+    node('small',main,n.ignoreAirMotion?'借挥':'至 '+(n.endMs/1000).toFixed(2)+'s');
     const toggle=button(line,selected?'−':'+',()=>{
       const next=new Set(s.selected);
       if(next.has(i))next.delete(i);else next.add(i);
@@ -443,7 +527,8 @@ export function inspector(el,s,api){
     const origin=n.source==='human_edited'?'手改':'预填';
     node('small',r,list.length>1?'已核验 '+list.filter(verified).length+'/'+list.length:
       origin+' · '+(n.ambiguous?'？模糊':verified(n)?'✓ 已核验':'待核验'));
-    const layers=layerPicker(el,s,api,list);
+    const airGroup=airControls(row,s,api,list,run);
+    const layers=layerPicker(el,s,api,list,airGroup);
     if(list.length===1){
       const stack=s.doc.notes.filter(o=>sameStack(n,o));
       if(stack.length>1){
@@ -469,7 +554,7 @@ export function inspector(el,s,api){
     for(const [h,k,t] of [['L','q','L 左手 Q'],['R','w','R 右手 W'],['BOTH','b','双手 B']])
       button(r,t,()=>run(k),same('hand')&&n.hand===h,h);
     button(r,'互换 X',()=>run('x'));
-    const tails=list.filter(a=>a.kind==='airhold');
+    const tails=list.filter(a=>a.kind==='airhold'&&!a.ignoreAirMotion);
     if(tails.length){
       r=row('粉尾');
       for(const [v,t] of Object.entries({auto:'自动',lower:'下落 ↓',hold:'保持'}))

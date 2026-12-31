@@ -11,9 +11,10 @@ import {DEFAULT_VIEW_STATE, rememberScroll, saveViewState} from './view-state.mj
 
 import {spanAt} from '../../runtime/v2/group-planner.mjs';
 import {clamp} from '../core/interp.mjs';
-import {sustained,verified,groundLong} from '../core/schema.mjs';
+import {sustained,verified,groundLong,airborne} from '../core/schema.mjs';
 
 export const colors={L:'#53e3ed',R:'#ff9b88',BOTH:'#fff'};
+export const borrowedAirInk='#9bf7c2';
 export function surface(canvas){
   const w=canvas.clientWidth,h=canvas.clientHeight,d=window.devicePixelRatio||1;
   if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
@@ -32,6 +33,7 @@ export function dot(c,x,y,r,color){
 const palette={tap:'#ff7285',ex:'#ffd15b',flick:'#5cdafa',hold:'#ffb447',slide:'#46adff',air:'#85fa93',
   airhold:'#c490ff',airslide:'#b383ff',crush:'#f4a5f2',mine:'#ba394e'};
 export function badge(n){
+  if(n.ignoreAirMotion)return '借挥';
   if(n.ignoreHoldBody)return '借按';
   const h=n.hand==='BOTH'?'双':n.hand;
   if(n.holdBodyPosture)return h+(n.subPrimitive==='join'?'并':'指')+'→'+(n.holdBodyPosture==='wide_palm'?'宽掌':'掌');
@@ -43,7 +45,7 @@ export function badge(n){
 // anatomical (1 = thumb), including on the mirrored hand.
 export function actionLabel(n,width){
   const short=badge(n);
-  if(n.ignoreHoldBody||n.hand==='BOTH'||n.holdBodyPosture||n.kind.startsWith('air')||n.kind==='crush')return short;
+  if(n.ignoreHoldBody||n.hand==='BOTH'||n.holdBodyPosture||airborne(n))return short;
   const digits=n.fingers.map(d=>d[1]).join('');
   if(n.subPrimitive==='press')return width>=40+digits.length*7?n.hand+'指 '+digits:short;
   return digits&&width>=32+digits.length*8+8*(short.length-2)?short+' '+digits:short;
@@ -51,14 +53,14 @@ export function actionLabel(n,width){
 
 export function drawAirTail(c,q,s,single=false){
   const {xL,xR,y,n}=q,selected=s.selected.has(n.eventIndex);
-  const pink='#ff99d4',x=(xL+xR)/2,cy=single?y-15:y;
-  const {hands}=airTailPlan(n,s.doc.notes);
-  const text=hands.length?(hands.length===2?'双':hands[0])+'↓':'';
+  const ink=n.ignoreAirMotion?borrowedAirInk:'#ff99d4',x=(xL+xR)/2,cy=single?y-15:y;
+  const hands=n.ignoreAirMotion?[]:airTailPlan(n,s.doc.notes).hands;
+  const text=n.ignoreAirMotion?'借挥':hands.length?(hands.length===2?'双':hands[0])+'↓':'';
   const w=text?28:14;
-  line(c,xL,y,xR,y,selected?'#fff':pink,selected?3:2);
+  line(c,xL,y,xR,y,selected?'#fff':ink,selected?3:2);
   c.save();c.beginPath();c.roundRect(x-w/2,cy-7,w,14,6);
-  c.fillStyle=text?'#321832':pink;c.fill();c.lineWidth=selected?2:1;
-  c.strokeStyle=selected?'#fff':pink;c.stroke();
+  c.fillStyle=n.ignoreAirMotion?'#10362c':text?'#321832':ink;c.fill();c.lineWidth=selected?2:1;
+  c.strokeStyle=selected?'#fff':ink;c.stroke();
   if(text){
     c.textAlign='center';c.font='bold 11px "Segoe UI","Microsoft YaHei"';
     c.fillStyle='#fff';c.fillText(text,x,cy,w-4);
@@ -78,7 +80,7 @@ export function drawStack(c,stack,selected,left,right,y,height=14){
   c.save();c.textAlign='center';c.font='bold '+Math.min(12,height-2)+'px "Segoe UI","Microsoft YaHei"';
   for(const [j,q] of items.entries()){
     const x=mid+(j-(items.length-1)/2)*(w+gap),l=x-w/2,r=x+w/2,top=y-height/2;
-    const active=selected.has(q.n.eventIndex),ink=handInk(c,q.n.hand,l,r);
+    const active=selected.has(q.n.eventIndex),ink=noteInk(c,q.n,l,r);
     // Stacked arrows often have identical hands and directions. Match the
     // Inspector's event numbers so either badge can be picked directly.
     const type=({tap:'点',hold:'长',slide:'滑',flick:'拨'})[q.p.kind]??'#'+q.n.eventIndex;
@@ -141,6 +143,9 @@ export function handInk(c,hand,x,r){
   ink.addColorStop(0,colors.L);ink.addColorStop(1,colors.R);
   return ink;
 }
+export function noteInk(c,n,x,r){
+  return n.ignoreAirMotion?borrowedAirInk:handInk(c,n.hand,x,r);
+}
 
 function drawHead(c,q,lod,showText){
   const {p,n,x,r,top,bottom,active,color}=q,w=r-x,h=bottom-top;
@@ -150,7 +155,7 @@ function drawHead(c,q,lod,showText){
     for(let a=x-h;a<r;a+=5)line(c,a,bottom,a+h,top,'#f05a70',1.6);
     c.restore();return;
   }
-  const ok=verified(n),ink=handInk(c,n.hand,x,r),mark=ok||n.ambiguous;
+  const ok=verified(n),ink=noteInk(c,n,x,r),mark=ok||n.ambiguous;
   c.beginPath();c.roundRect(x,top,w,h,Math.min(lod+1,w/2));
   c.fillStyle=n.ambiguous?'#54647b':color;
   c.globalAlpha=ok?(lod ? .94 : .92):(lod ? .60 : .52);c.fill();c.globalAlpha=1;
@@ -158,7 +163,7 @@ function drawHead(c,q,lod,showText){
   if(!ok&&!active)c.setLineDash([3,2]);
   c.stroke();c.setLineDash([]);
   line(c,x,bottom-1.1,r,bottom-1.1,ink,2+lod*.5);
-  const air=p.kind.startsWith('air');
+  const air=p.kind.startsWith('air')&&!n.ignoreAirMotion;
   const arrow=air?({up:'↑',down:'↓',upright:'↗',upleft:'↖',downleft:'↙',downright:'↘'}[p.airDir]??'↑'):p.kind==='flick'?'↔':'';
   const showMark=mark&&showText&&(lod===2||w>=26);
   if(lod&&showText&&w>=(lod===2?16:20)){
@@ -225,7 +230,7 @@ function drawBody(c,L,q,cuts){
     }
     c.restore();
   }
-  if(n.ignoreHoldBody)return;
+  if(n.ignoreHoldBody||n.ignoreAirMotion)return;
   for(const [j,part] of n.slideRelays.entries()){
     for(const seg of clipSustainedToColumns(part,L)){
       const points=pathPoints(p,L,seg);
@@ -271,19 +276,25 @@ export function copyPreset(n){
   const {hand,primitive,subPrimitive,fingers,row,contactX,crossIntent,airAction,primaryFinger}=n;
   return structuredClone({hand,primitive,subPrimitive,fingers,row,contactX,crossIntent,airAction,primaryFinger,
     holdBodyPosture:n.holdBodyPosture??null,slidePosition:n.slidePosition??null,
-    ...(n.ignoreHoldBody===true?{ignoreHoldBody:true}:{})});
+    ...(n.ignoreHoldBody===true?{ignoreHoldBody:true}:{}),
+    ...(airborne(n)&&n.ignoreAirMotion===true?{ignoreAirMotion:true}:{})});
 }
 export function presetStroke(s,api,preset){
   const touched=new Set(),tx=noteTransaction(s,api);
   return {
     touch(i){
       if(!preset||i==null||touched.has(i))return false;
+      // A borrowed wave is a motion override, not a pose to paste onto
+      // the FLICK below it or another AIR's stored hand, arc and relays.
+      if(preset.ignoreAirMotion&&!airborne(s.doc.notes[i]))return false;
       touched.add(i);
       tx.apply(n=>{
+        if(preset.ignoreAirMotion){n.ignoreAirMotion=true;return}
         Object.assign(n,structuredClone(preset));
         if(n.kind!=='airhold'&&n.airAction)delete n.airAction.tailMotion;
         if(!groundLong(n)||!preset.holdBodyPosture)delete n.holdBodyPosture;
         if(n.kind!=='hold'||preset.ignoreHoldBody!==true)delete n.ignoreHoldBody;
+        delete n.ignoreAirMotion;
         if(n.kind!=='slide'||preset.slidePosition==null)delete n.slidePosition;
         if(!n.primaryFinger)delete n.primaryFinger;
       },true,[i],{assignHand:true});
@@ -474,7 +485,7 @@ export function chartCanvas(el,s,api){
       let total=0,done=0;
       for(const {p,index,first} of L.columns[i].events){
         const n=s.doc.notes[index],active=n&&s.selected.has(index);
-        const color=palette[p.kind==='tap'&&p.isEx?'ex':p.kind]??palette.tap;
+        const color=n?.ignoreAirMotion?borrowedAirInk:palette[p.kind==='tap'&&p.isEx?'ex':p.kind]??palette.tap;
         if(n&&p.endMs>p.ms&&i===Math.max(first,L.firstCol))bodies.push({p,n,active,color});
         if(first!==i)continue;
         if(n){total++;if(verified(n))done++}
@@ -547,7 +558,7 @@ export function chartCanvas(el,s,api){
       if(p.ms>end||p.endMs<start)continue;
       const n=s.doc.notes[s.index.get(p.id)],mine=p.kind==='mine';
       if(!n&&!mine)continue;
-      const color=palette[p.kind==='tap'&&p.isEx?'ex':p.kind]??palette.tap;
+      const color=n?.ignoreAirMotion?borrowedAirInk:palette[p.kind==='tap'&&p.isEx?'ex':p.kind]??palette.tap;
       const active=n&&s.selected.has(n.eventIndex);
       const y=Y(p.ms),x=X(p.l)+1,r=X(p.r+1)-1;
       const item={n,p,x,r,y,active,mine,color};
@@ -570,7 +581,7 @@ export function chartCanvas(el,s,api){
         if(p.kind==='crush')for(let y=Math.max(0,Y(p.endMs));y<Math.min(h,Y(p.ms));y+=9){
           const [a,b]=spanAt(p,area.T(y));dot(c,X((a+b)/2),y,2,color);
         }
-        if(!n.ignoreHoldBody)for(const [j,seg] of n.slideRelays.entries()){
+        if(!n.ignoreHoldBody&&!n.ignoreAirMotion)for(const [j,seg] of n.slideRelays.entries()){
           const a=seg.startMs,b=seg.endMs;
           line(c,X(spanAt(p,a)[0])+5,Y(a),X(spanAt(p,b)[0])+5,Y(b),colors[seg.hand],3);
           if(!j)continue;
@@ -597,15 +608,14 @@ export function chartCanvas(el,s,api){
         for(let a=x;a<r-7;a+=8)line(c,a,top+13,a+7,top+1,color,3);
         c.restore();continue;
       }
-      let ink=colors[n.hand];
-      if(n.hand==='BOTH'){ink=c.createLinearGradient(x,0,r,0);ink.addColorStop(0,colors.L);ink.addColorStop(1,colors.R)}
+      const ink=noteInk(c,n,x,r);
       const ok=verified(n);
       c.fillStyle=active?'#f1f6ff':n.ambiguous?'#50627a':color+(ok?'ed':'99');
       c.beginPath();c.roundRect(x,top,width,15,3);c.fill();
       c.lineWidth=active?2.5:1.3;c.strokeStyle=active?'#fff':ink;
       if(!ok)c.setLineDash([4,3]);c.stroke();c.setLineDash([]);
       line(c,x+1,top+14,r-1,top+14,ink,3);
-      const arrow=air?({up:'↑',down:'↓',upright:'↗',upleft:'↖',downleft:'↙',downright:'↘'}[p.airDir]??'↑'):p.kind==='flick'?'↔':'';
+      const arrow=air&&!n.ignoreAirMotion?({up:'↑',down:'↓',upright:'↗',upleft:'↖',downleft:'↙',downright:'↘'}[p.airDir]??'↑'):p.kind==='flick'?'↔':'';
       c.fillStyle=active||ok?'#051226':'#fff';c.font='bold 12px "Segoe UI","Microsoft YaHei"';
       const freeWidth=Math.max(9,width-(ok||n.ambiguous?17:8));
       if(!item.stack)c.fillText(arrow+actionLabel(n,freeWidth-(arrow?10:0)),x+4,top+7,freeWidth);
@@ -734,6 +744,7 @@ export function chartCanvas(el,s,api){
       const i=q.n.eventIndex;
       if(q.tail&&e.altKey&&!e.ctrlKey&&!e.shiftKey){
         api.select([i]);
+        if(q.n.ignoreAirMotion)return;
         const lower=airTailPlan(q.n,s.doc.notes).hands.length;
         setTailMotion(api,[q.n],tailMotion(q.n)==='auto'?(lower?'hold':'lower'):'auto');
         return;
