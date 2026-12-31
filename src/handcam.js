@@ -76,7 +76,7 @@ window.openHandcamCover=function(options={}){
     '<div class="hc-row"><div class="hc-seg" data-hc-ratios></div><small data-hc-size></small></div>'+
     '<div class="hc-preview"><div class="hc-stage"><canvas aria-label="手元封面预览"></canvas><span class="hc-outline" hidden></span></div></div>'+
     '<div class="hc-row hc-tools"><label><input type="checkbox" data-hc-spoiler>防剧透</label><button type="button" data-hc-reset>重置</button>'+
-    '<button type="button" data-hc-export disabled>保存 PNG</button></div>'+
+    '<button type="button" data-hc-export disabled>下载 PNG</button></div>'+
     '<div class="hc-row hc-state"><small role="status"></small><button type="button" data-hc-retry hidden>重试</button></div>'+
    '</section>'+
    '<section class="hc-right">'+
