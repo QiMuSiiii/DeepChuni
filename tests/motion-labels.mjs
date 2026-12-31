@@ -81,8 +81,12 @@ try{
  await expect(save({...batch,measures:[{...first,wristAnchors:{L:[{...anchor,ms:2000}]}}]}),400);
  for(const note of [{...tap,noteId:1},{...tap,ms:100},{...tap,fingers:['R1']},{...tap,primitive:'__proto__'},
    {...tap,comment:'x'.repeat(301)},{...tap,ambiguous:true},{...tap,solverBaseline:{}},{...tap,source:'unauthorized'},
+   {...tap,slidePosition:0},
    {...tap,airAction:{motion:'hold',peakCm:20,tailMotion:'lower'}}]){
   await expect(save({...batch,measures:[{measure:1,notes:[note]}]}),400);
+ }
+ for(const patch of [{slidePosition:-.01},{slidePosition:1.01},{slidePosition:'0.5'},{slidePosition:0,contactX:0}]){
+  await expect(save({...batch,measures:[{...second,notes:[{...slide,...patch}]}]}),400);
  }
  const broken=structuredClone(second);
  broken.notes[0].slideRelays[1].startMs=2502;
@@ -165,6 +169,21 @@ try{
  env.ADMIN_USER_ID=b.id;
  assert.equal((await expect(call(history,b))).items.length,6);
  await expect(call(history,b,{}, {},'POST'),405);
+ // The optional fraction survives partial saves, including both edges. A
+ // reset compares equal to an old draft without the field.
+ let revision=2;
+ for(const slidePosition of [0,.375,1,null]){
+  const data=payload(b,revision,[{...second,notes:[{...slide,slidePosition}]}]);
+  const result=await expect(save(data,b));
+  assert.equal(result.revision,++revision);
+  assert.equal((await own(b)).measures[0].notes[0].slidePosition??null,slidePosition);
+  const row=(await expect(call(history+'?user='+b.id+'&measure=2',b))).items.find(r=>r.revision===revision);
+  const [change]=(await expect(call(history+'/'+row.id,b))).item.changes;
+  assert.equal(change.after.slidePosition??null,slidePosition);
+  if(slidePosition===null)assert.equal(change.before.slidePosition,1);
+ }
+ assert.equal((await expect(save(payload(b,revision,[second]),b))).noChange,true);
+ await expect(save(payload(b,revision,[clear(2)]),b));
  const original=await DB.prepare('SELECT * FROM motion_label_edits WHERE user_id=? LIMIT 1').bind(a.id).first();
  await DB.prepare(`WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<180)
   INSERT INTO motion_label_edits

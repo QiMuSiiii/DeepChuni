@@ -3,6 +3,7 @@ import {U_ROOT,ABD_CAP} from '../../runtime/v2/digit-ik.mjs';
 import {dt} from '../../air-physics/air-sensor-refined.mjs';
 import {clamp,mix,cosine} from './interp.mjs';
 import {groundLong} from './schema.mjs';
+import {placedSlide,slideX} from './slide-position.mjs';
 
 // Claims already include relay overlap and are local to a single hand. Plan
 // connected runs once so a future stagger can delay an earlier flattening.
@@ -22,11 +23,12 @@ export function palmHolds(claims,active,dir,tips,shapes,postures){
     if(head)last.catch=k;
     const spans=held.map(c=>{
       const p=active[c.n.eventIndex],[l,r]=spanAt(p,k*dt);
-      return {c,l,r,center:(l+r)/2+(c.n.contactX==null?0:c.n.contactX-mid(p))};
+      return {c,l,r,center:placedSlide(c.n)?slideX(c.n,l,r,.18*(c.ids.length-1)):
+        (l+r)/2+(c.n.contactX==null?0:c.n.contactX-mid(p))};
     });
     const l=Math.min(...spans.map(s=>s.l)),r=Math.max(...spans.map(s=>s.r));
     const wide=r-l>4||held.some(c=>c.n.holdBodyPosture==='wide_palm');
-    frames[k]={l,r,wide,spans,center:(l+r)/2};
+    frames[k]={l,r,wide,spans,center:spans.length===1&&placedSlide(spans[0].c.n)?spans[0].center:(l+r)/2};
   }
   for(const [index,run] of clusters.entries()){
     const {start,end}=run;

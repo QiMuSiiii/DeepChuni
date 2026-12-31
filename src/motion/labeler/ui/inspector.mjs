@@ -130,6 +130,59 @@ function input(parent,title,value,fn,lo,hi,step=.01){
   };
   return el;
 }
+// Relative to each ribbon's width, including all of its relay intervals.
+// Do not mix a relative grip with the legacy chart-lane offset at the head.
+function slidePositionPicker(el,slides,api){
+  const first=slides[0],position=first.slidePosition??null;
+  const mixed=slides.some(n=>(n.slidePosition??null)!==position||n.contactX!==first.contactX);
+  const group=node('div',el,null,'slide-position');
+  const heading=node('div',group,null,'slide-position-heading');
+  node('strong',heading,'SLIDE 持条位置');
+  node('small',heading,slides.length===1?'整条生效':slides.length+' 条滑条');
+  const output=node('output',heading);
+  const track=node('div',group,null,'slide-position-track');
+  node('span',track,'左沿');
+  const slider=node('input',track);
+  slider.type='range';slider.min='0';slider.max='1';slider.step='0.01';
+  slider.value=String(mixed ? 0.5 : position??0.5);
+  slider.title='相对滑条左沿，随条宽变化';
+  slider.setAttribute?.('aria-label','SLIDE 持条位置');
+  node('span',track,'右沿');
+  const presets=node('div',group,null,'slide-presets');
+  function commit(value){
+    const ids=slides.filter(n=>n.contactX!=null||(n.slidePosition??null)!==value||!verified(n))
+      .map(n=>n.eventIndex);
+    if(!ids.length)return;
+    api.edit(n=>{
+      n.contactX=null;
+      if(value==null)delete n.slidePosition;
+      else n.slidePosition=value;
+    },true,ids);
+  }
+  const choices=[['自动',null],['偏左',.25],['居中',.5],['偏右',.75]].map(([title,value])=>{
+    const b=button(presets,title,()=>commit(value));
+    b.title=value==null?'清除条内位置和绝对落点':'距左沿 '+value*100+'%';
+    return {b,value};
+  });
+  function show(value,label){
+    output.textContent=label??(value==null?'自动':'左起 '+Math.round(value*100)+'%');
+    slider.setAttribute?.('aria-valuetext',output.textContent);
+    for(const c of choices){
+      const active=!label&&c.value===value;
+      c.b.classList.toggle('active',active);
+      c.b.setAttribute?.('aria-pressed',String(active));
+    }
+  }
+  show(position,mixed?'多种位置':first.contactX!=null?'起点 X '+Number(first.contactX.toFixed(2)):null);
+  // Dragging updates the readout without remounting the slider. Commit on
+  // release to preserve one history entry and one motion rebuild per gesture.
+  slider.oninput=()=>show(Number(slider.value));
+  slider.onchange=()=>{
+    const keyboard=slider.matches?.(':focus-visible');
+    commit(Number(slider.value));
+    if(keyboard)el.querySelector('.slide-position input')?.focus({preventScroll:true});
+  };
+}
 function relayLabel({note,hand,tail}){
   const type=tail?'粉尾':({tap:'拍',hold:'长',slide:'滑',flick:'拨'})[note.kind]??'AIR';
   return (note.kind==='flick'?'↔':'')+(hand==='BOTH'?'双':hand)+type;
@@ -284,6 +337,8 @@ export function inspector(el,s,api){
         sync.disabled=stack.every(o=>o.hand===n.hand);
       }
     }
+    const slides=list.filter(a=>a.kind==='slide');
+    if(slides.length)slidePositionPicker(el,slides,api);
     const relay=list.length===1&&n.slideRelays.length>0;
     if(relay){
       render.updateSegment=relayFingerPicker(el,s,n,api);
@@ -331,8 +386,12 @@ export function inspector(el,s,api){
     r=row('触板');
     for(const [k,t] of Object.entries({auto:'自动',upper:'上排 U',lower:'下排 D',both:'双排'}))
       button(r,t,()=>api.edit(a=>{a.row=k;a.slideRelays.forEach(q=>q.row=k)}),same('row')&&n.row===k);
-    r=row('落点');input(r,'横向 X',same('contactX')?n.contactX:'',v=>api.edit(a=>a.contactX=v),0,16);
-    node('small',r,'留空自动 · 0–16');
+    r=row(slides.length?'绝对 X':'落点');
+    input(r,'横向 X',same('contactX')?n.contactX:'',v=>api.edit(a=>{
+      a.contactX=v;
+      if(a.kind==='slide')delete a.slidePosition;
+    }),0,16);
+    node('small',r,slides.length?'0–16 · 覆盖条内位置':'留空自动 · 0–16');
     r=row('出张');
     for(const [k,t] of Object.entries({auto:'自动',none:'正常',L_over_R:'左压右',R_over_L:'右压左'}))
       button(r,t,()=>api.edit(a=>a.crossIntent=k),same('crossIntent')&&n.crossIntent===k);

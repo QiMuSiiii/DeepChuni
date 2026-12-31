@@ -105,9 +105,15 @@ export function noteTransaction(s,api){
     apply(fn,auto=true,ids=[...s.selected],{assignHand=false}={}){
       const changes=new Map();
       for(const i of ids){
-        const n=notes[i],old=n.hand;
+        const n=notes[i],old=n.hand,oldX=n.contactX;
         record(i);
         if(fn(n)===false)continue;
+        // A slide follows either a fraction of its current width or an
+        // absolute contact offset. The field just edited takes precedence.
+        if(n.slidePosition!=null){
+          if(n.kind!=='slide'||(n.contactX!=null&&n.contactX!==oldX))delete n.slidePosition;
+          else n.contactX=null;
+        }
         if(auto)api.mark(n);
         syncFirst(n);
         const group=links?.get(i);

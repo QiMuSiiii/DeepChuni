@@ -3,6 +3,7 @@ import {limits} from '../../runtime/v2/motion-limits.mjs';
 import {ABD_CAP,U_ROOT} from '../../runtime/v2/digit-ik.mjs';
 import {spanAt,mid} from '../../runtime/v2/group-planner.mjs';
 import {validRelays,sides,airborne,flickStroke} from './schema.mjs';
+import {placedSlide,slideX} from './slide-position.mjs';
 
 // A solved track never changes. Cache only on-deck digits; the remaining fingers
 // cannot hit a mine or a finger on the other hand.
@@ -32,6 +33,10 @@ function gap([l,r],[a,b]){
 // Manual contacts follow the slide. Otherwise the whole key is available.
 function contactRange(n,p,ms){
   const [l,r]=spanAt(p,ms);
+  if(placedSlide(n)){
+    const x=slideX(n,l,r);
+    return [x,x];
+  }
   if(n.contactX==null)return [l,r];
   const x=n.contactX+(l+r)/2-mid(p);
   return [x,x];

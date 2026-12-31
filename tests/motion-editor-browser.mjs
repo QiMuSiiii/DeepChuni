@@ -157,6 +157,28 @@ try{
  await close.tap();
  await host.waitFor({state:'detached'});
  assert.equal(writes.length,2);
+ // The opening slide of 3-2 occupies measure two. Edit through the
+ // compact touch panel, then verify that reopening reads the stored ratio.
+ await open();
+ async function selectSlide(){
+  await section(2).tap();
+  await frame.getByText('精调',{exact:true}).tap();
+  return frame.getByRole('slider',{name:'SLIDE 持条位置'});
+ }
+ const slider=await selectSlide();
+ await frame.locator('.slide-presets button').filter({hasText:'偏右'}).tap();
+ assert.equal(await slider.inputValue(),'0.75');
+ await saved(page,frame.locator('#save'));
+ assert.equal(writes.at(-1).measures[0].notes[0].slidePosition,.75);
+ await close.tap();
+ await host.waitFor({state:'detached'});
+ await open();
+ assert.equal(await (await selectSlide()).inputValue(),'0.75');
+ await frame.locator('.slide-presets button').filter({hasText:'自动'}).tap();
+ await saved(page,frame.locator('#save'));
+ assert.equal(writes.at(-1).measures[0].notes[0].slidePosition??null,null);
+ await close.tap();
+ await host.waitFor({state:'detached'});
  await page.close();
  const publicView=await visit(false);
  for(const m of [9,10])assert.equal(await publicView.section(m).getAttribute('data-state'),'shared');
