@@ -22,7 +22,7 @@ function finger(n,f,multiple){
   delete n.primaryFinger;
 }
 export function chooseTechnique(n,key){
-  const sub=({j:'join',p:'palm',s:n.kind==='flick'?'flick':sustained(n)?'glide':'sweep',
+  const sub=({j:'join',p:'palm',s:sustained(n)?'glide':'sweep',
     r:n.isEx?'rub_ex':'rub_protect',f:'press',a:airborne(n)?n.kind==='air'?'air_wave':'air_hold':'cloth'})[key]??key;
   n.primitive=primitives.find(k=>Object.hasOwn(gestures[k],sub));n.subPrimitive=sub;
   if(!fingerCatch(n))delete n.holdBodyPosture;

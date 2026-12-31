@@ -6,7 +6,7 @@ import {chooseTechnique} from './inspector.mjs';
 const actions=[
   ['join','并指','食指和中指一起拍，遇到 FLICK 改为整腕拨'],
   ['palm','掌击','一掌覆盖，遇到 FLICK 改为掌拨'],
-  ['swipe','滑扫','并指划过所选短键，沿 SLIDE 跟条'],
+  ['swipe','滑扫','并指贴板扫过短键和 FLICK，沿长条移动'],
   ['thumb','拇指','用拇指独立按下，不处理 FLICK'],
   ['press','食指','用食指独立按下，不处理 FLICK'],
   ['ring','无名指','用无名指独立按下，不处理 FLICK'],
@@ -19,12 +19,13 @@ function technique(n,action){
   if(n.kind==='flick'){
     if(action==='rub')return 'rub_protect';
     if(action==='palm')return 'palm_flick';
-    if(action==='swipe'||action==='join')return 'flick';
+    if(action==='swipe')return 'sweep';
+    if(action==='join')return 'flick';
     return null;
   }
   if(!['tap','hold','slide'].includes(n.kind))return null;
   if(pressDigit[action])return 'press';
-  if(action==='swipe')return n.kind==='tap'?'sweep':n.kind==='slide'?'glide':null;
+  if(action==='swipe')return n.kind==='tap'?'sweep':'glide';
   if(action==='rub')return n.kind==='tap'?(n.isEx?'rub_ex':'rub_protect'):'rub_sustain';
   return action;
 }
@@ -77,7 +78,7 @@ export function applyQuick(s,api,hand,action){
       const p={hand,sub};
       if(n.kind==='tap'&&(action==='swipe'||action==='rub')){
         // Do not join disconnected phrases across long gaps in the selection.
-        const maxGap=action==='swipe'?85:180;
+        const maxGap=180;
         const contiguous=previous&&n.ms-previous.ms<=maxGap&&
           s.doc.notes.slice(previous.i+1,n.eventIndex).every(q=>q.kind==='air');
         p.group=contiguous?previous.group:'g_'+crypto.randomUUID();
