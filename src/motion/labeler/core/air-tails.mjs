@@ -8,7 +8,10 @@ export function tailMotion(n){
   if(a?.tailMotion==='hold')return 'hold';
   return a?.motion==='lower'||a?.tailMotion==='lower'?'lower':'auto';
 }
-export const headDown=n=>n?.kind!=='airhold'&&n?.airAction?.motion==='lower';
+// A gesture or quick edit may change the pose, but must not reverse
+// the direction of an attached arrow. A held AIR has a separate tail.
+export const headDown=n=>n?.kind==='air'&&n.airDir&&n.parentId!=null?
+  n.airDir.startsWith('down'):n?.kind!=='airhold'&&n?.airAction?.motion==='lower';
 
 // A DOWN on a ground tail normally starts its round trip before the arrow.
 // Reserve the head strike and one JC contact for the last surviving tick
@@ -61,7 +64,7 @@ export function groundTailFlights(pc,labels){
         if(strikes[h].has(a.ms)){
           plan.restrikes.add(a.ms);
           plan.lastContact.set(p.noteId,grip.last);
-          plan.earliest.set(p.noteId,Math.round(a.ms/dt));
+          plan.earliest.set(p.noteId,headDown(a)?grip.earliest:Math.round(a.ms/dt));
         }else if(sides(a.slideRelays[0]?.hand??a.hand).includes(h))plan.earliest.set(p.noteId,grip.earliest);
       }
     }

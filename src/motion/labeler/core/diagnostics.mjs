@@ -35,7 +35,10 @@ function gap([l,r],[a,b]){
 function contactRange(n,p,ms,track){
   const entry=track?.entries?.get(Math.round(ms/dt));
   if(entry?.notes.some(c=>c.n.noteId===n.noteId))return [entry.center,entry.center];
-  const [l,r]=spanAt(p,ms);
+  // A sub-frame connector's only contact belongs to its head, even
+  // when the unscored end is outside the deck at the rounded sample.
+  const head=n.kind==='slide'&&n.endMs-n.ms<dt&&Math.round(ms/dt)===Math.round(n.ms/dt);
+  const [l,r]=spanAt(p,head?n.ms:ms);
   if(placedSlide(n)){
     const x=slideX(n,l,r);
     return [x,x];
@@ -49,6 +52,7 @@ export const messages={
   HAND_COLLISION:'双手低位挤撞',MINE_HIT:'触板命中地雷',MINE_NEAR:'触点接近地雷，未命中',
   FINGER_SPAN_OVERFLOW:'同手跨度或手指外展超限',
   SINGLE_FINGER_JACK:'独立指连续高速敲击',AIR_FLIGHT_SHORT:'抬手后回落时间不足',
+  AIR_GROUND_BLOCKED:'未触及所连地键，已暂停该次上挥，请检查同手占用',
   SLIDE_RELAY_INVALID:'接力段有空档、重叠或首尾不连续',WRIST_CROSS:'左右腕交叉，请检查出张意图'
 };
 // The limiter's 87 cm/s is a change *per sample*, not a cruising speed.
@@ -101,6 +105,7 @@ export function diagnose(pc,activeNotes,doc,synth){
     const item={id:'issue_'+issues.length,severity,code,ms,endMs,hand,noteIds,message:messages[code]};
     recent.set(key,item);issues.push(item);
   }
+  for(const a of synth.blockedAir??[])add('AIR_GROUND_BLOCKED',a.ms,a.hand,[a.parentId,a.noteId]);
   function solverSpan(state,k,ms,size){
     const {xs,ids,h}=state;
     for(let i=0;i<size;i++)for(let j=0;j<i;j++){
@@ -151,6 +156,7 @@ export function diagnose(pc,activeNotes,doc,synth){
         const k=Math.round(n.ms/dt);
         if(!(synth.masks?.[h]?.[k]??synth.mask[k])&&synth.solver.tracks?.[h]&&!synth.sample(h,n.ms,k).anchored)continue;
         const track=synth.tracks[h];
+        if(track?.released?.get(n.noteId)===q.noteId&&!synth.sample(h,n.ms,k).anchored)continue;
         if(gap(contactRange(q,activeNotes[q.eventIndex],n.ms,track),contactRange(n,activeNotes[n.eventIndex],n.ms,track))>maxSpan)
           add('FINGER_SPAN_OVERFLOW',n.ms,h,[q.noteId,n.noteId]);
       }
