@@ -1,16 +1,15 @@
-import {prefill,loadLabelDocument} from './core/prefill.mjs';
+import {loadLabelDocument} from './core/prefill.mjs';
 import {noteList,loopFor} from './ui/note-list.mjs';
 import {quickActions} from './ui/quick-actions.mjs';
 import {workbench} from './ui/workbench.mjs';
 import {mobileWorkbench} from './ui/mobile.mjs';
-import {siteMode,siteRequest,siteWorkspace,sharedNote} from './ui/site.mjs';
+import {siteMode,siteRequest,siteWorkspace,sharedNote,warmPacket} from './ui/site.mjs';
 import {validateLabelDocument,statistics,sections,verified,sustained,splitRelay,splitSegment} from './core/schema.mjs';
 import {clamp} from './core/interp.mjs';
 import {nearestRelay,relayCandidates} from './core/relays.mjs';
-import {createPoseSynth} from './core/pose-synth.mjs';
-import {createJudgment} from './core/judgment.mjs';
+import {prepareMotion,warmMotion} from './ui/motion-session.mjs';
+import {summarize} from './core/judgment.mjs';
 import {judgmentSteps,neighbors} from './core/judgment-steps.mjs';
-import {diagnose} from './core/diagnostics.mjs';
 import {dt} from '../air-physics/air-sensor-refined.mjs';
 import {catalogModal} from './ui/catalog-modal.mjs';
 import {audioController} from './ui/audio-controller.mjs';
@@ -38,12 +37,20 @@ try{
 }catch{}
 const $=id=>document.getElementById(id);
 const s={view,selected:new Set(),now:0,issues:[],anchor:null,playing:false};
-const kit=await previewVersion();
-if(kit)s.muni=muniStage(kit,s,{draw,pause,rate:()=>parseFloat($('rate').value)});
+const requested=new URLSearchParams(location.search).get('chart');
+const catalog=catalogModal(request,openChart);
+const firstLibrary=catalog.refresh().catch(error=>({error}));
+warmPacket(requested||'3-2');
+const kitTask=previewVersion(),workerUrl=new URL('./motion-worker.mjs',import.meta.url);
+warmMotion(workerUrl);
+const kit=siteMode?null:await kitTask;
+s.kitPending=siteMode;
+const attachKit=version=>muniStage(version,s,{draw,pause,refreshReplay,rate:()=>parseFloat($('rate').value)});
+if(kit)s.muni=attachKit(kit);
 const audio=audioController(s,request,siteMode||kit?{
   localMedia:id=>siteMedia?.tracks.get(id),
   loadStudioAudioSync:async()=>siteMedia?.modules.audioSync
-}:{}),catalog=catalogModal(request,openChart),undo=[],redo=[];
+}:{}),undo=[],redo=[];
 s.audio??=audio;
 const feedback=siteMode||kit?createTapFeedback(s):null;
 function syncFeedback(seek=false){
@@ -88,23 +95,13 @@ const site=siteWorkspace(s,api,{save,isDirty:()=>revision!==saved,toast:msg=>rep
 function inspect(){inspectFields();quick.render()}
 const judgmentFields=[...document.querySelectorAll('#judgment b')];
 function draw(){
-  if(!s.doc)return;
+  if(!s.doc||!s.synth)return;
   inspectFields.updateSegment?.();
-  if(s.judgedSynth!==s.synth||s.judgedAnchors!==s.synth.anchorRevision){
-    s.judgment=s.muni?.adjudicate()??createJudgment(s.pc,s.synth,s.doc);
-    s.judgeSteps=judgmentSteps(s.judgment.events);
-    $('judgment').dataset.engine=s.muni?.active()?'muni':'builtin';
-    $('judgment').dataset.score=s.judgment.final.score;
-    $('judgeSource').textContent=s.muni?.active()?'MuniPlay':'内置判定';
-    s.playbackEndMs=Math.max(s.doc.chart.durationMs,s.judgment.endMs??0);
-    $('seek').max=s.playbackEndMs;$('duration').textContent='/ '+timecode(s.playbackEndMs);
-    s.judgedSynth=s.synth;s.judgedAnchors=s.synth.anchorRevision;
-  }
   const live=s.judgment.at(s.now);
   if(!$('monitor').hidden){
     const {prev,next,index}=neighbors(s.judgeSteps,s.now);
-    $('prevJudgment').disabled=!prev;
-    $('nextJudgment').disabled=!next;
+    $('prevJudgment').disabled=poseNeeded||replayNeeded||!prev;
+    $('nextJudgment').disabled=poseNeeded||replayNeeded||!next;
     const rank=index+' / '+s.judgeSteps.length;
     if($('judgeRank').textContent!==rank)$('judgeRank').textContent=rank;
   }
@@ -143,32 +140,95 @@ function state(){
   site?.notify(revision!==saved);
   $('save').textContent=revision!==saved||!onDisk?' 保存':'✓ 已保存';
 }
-function scan(){
-  flushMotion();
+// Coalesce rapid strokes and drop superseded results, never edits. The
+// worker retains one solver and one pose for this chart. Score-only changes
+// (the SDK becoming ready) reuse the solved pose.
+let epoch=0,poseNeeded=false,running=null,diagnostic=null;
+function progress(text){
+  $('stageStart').lastElementChild.textContent=text;
+}
+function refreshReplay(){
+  if(!s.doc)return;
+  if(running||pendingMotion||poseNeeded){replayNeeded=true;return}
+  schedule(false,false);
+}
+let replayNeeded=false;
+function schedule(pose,lazy){
+  epoch++;poseNeeded||=pose;replayNeeded=true;
+  clearTimeout(pendingMotion);clearTimeout(timer);timer=null;
+  document.body.classList.add('motion-updating');
+  $('prevJudgment').disabled=$('nextJudgment').disabled=true;
+  pendingMotion=setTimeout(flushMotion,lazy?45:0);
+}
+function updateJudgment(result){
+  s.judgment=result;
+  s.judgeSteps=judgmentSteps(result.events);
+  const muni=s.muni?.active();
+  $('judgment').dataset.engine=muni?'muni':'builtin';
+  $('judgment').dataset.score=result.final.score;
+  $('judgeSource').textContent=muni?'MuniPlay':'内置判定';
+  s.playbackEndMs=Math.max(s.doc.chart.durationMs,result.endMs??0);
+  $('seek').max=s.playbackEndMs;$('duration').textContent='/ '+timecode(s.playbackEndMs);
+}
+async function computeMotion(){
+  const {motion,doc}=s;
+  while(motion===s.motion&&replayNeeded){
+    const token=epoch,valid=()=>token===epoch&&motion===s.motion;
+    if(poseNeeded){
+      const pose=await motion.pose(site?.playback(doc)??doc,$('preview').value);
+      if(!valid())continue;
+      poseNeeded=false;s.synth=pose;
+      $('stageStart').hidden=true;
+      if(s.muni&&!s.muni.active())$('lxnsWrap').dataset.renderer='builtin';
+      draw();
+    }
+    replayNeeded=false;
+    const result=await s.muni?.adjudicate(valid);
+    if(!valid()||replayNeeded)continue;
+    const judgment=result??await motion.judge();
+    if(!valid()||replayNeeded)continue;
+    updateJudgment(judgment);
+    document.body.classList.remove('motion-updating');
+    draw();
+    clearTimeout(timer);
+    timer=setTimeout(()=>scan().catch(report),300);
+  }
+}
+async function flushMotion(){
+  clearTimeout(pendingMotion);pendingMotion=0;
+  if(!running&&replayNeeded){
+    const task=computeMotion();
+    running=task;
+    try{await task}
+    catch(e){
+      if(task===running){
+        document.body.classList.remove('motion-updating');
+        replayNeeded=false;progress('手元计算失败，请重新打开谱面');report(e);
+      }
+    }finally{
+      if(task===running){running=null;if(replayNeeded)void flushMotion()}
+    }
+  }else if(running)await running.catch(()=>{});
+}
+async function scan(){
+  if(diagnostic?.token===epoch&&diagnostic.done)return;
+  const token=epoch;
   clearTimeout(timer);timer=null;
-  s.issues=diagnose(s.pc,s.activeNotes,s.doc,s.synth);
-  s.doc.stats=statistics(s.doc,s.issues);panel.render();draw();
+  await flushMotion();
+  if(token!==epoch||poseNeeded)return;
+  clearTimeout(timer);timer=null;
+  if(diagnostic?.token!==token)diagnostic={token,task:s.motion.inspect()};
+  const issues=await diagnostic.task;
+  if(token!==epoch)return;
+  diagnostic.done=true;s.issues=issues;
+  s.doc.stats=statistics(s.doc,s.issues);panel.render();
 }
 function rebuild(lazy=false){
-  clearTimeout(pendingMotion);pendingMotion=0;clearTimeout(timer);timer=null;
   s.doc.stats=statistics(s.doc,s.issues);s.doc.sections=sections(s.pc,s.doc.notes);
   state();inspect();panel.render();
-  if(lazy&&!s.playing){
-    document.body.classList.add('motion-updating');
-    pendingMotion=setTimeout(flushMotion,130);
-    notes.refresh(revision);updateReview();chart.draw();
-  }else computeMotion();
-}
-function computeMotion(){
-  s.synth=createPoseSynth(s.pc,s.activeNotes,s.timeline,site?.playback(s.doc)??s.doc,$('preview').value);
-  document.body.classList.remove('motion-updating');
-  timer=setTimeout(scan,360);
-  draw();
-}
-function flushMotion(){
-  if(!pendingMotion)return;
-  clearTimeout(pendingMotion);pendingMotion=0;
-  computeMotion();
+  schedule(true,lazy&&!s.playing);
+  notes.refresh(revision);updateReview();
+  if(s.synth)chart.draw();
 }
 function snapshot(ids=[...s.selected]){
   return {ids,revision,selected:[...s.selected],rangeSelected:s.rangeSelected,notes:ids.map(i=>structuredClone(s.doc.notes[i])),wrist:ids.length?null:structuredClone(s.doc.wristAnchors),anchor:s.anchor};
@@ -240,7 +300,9 @@ function split(ms,keepHand=false){
   const cut=keepHand?splitSegment:splitRelay;
   edit(n=>cut(n,cuts.get(n.eventIndex)),true,[...cuts.keys()]);
 }
+let playToken=0,waitingPlay=false;
 function pause(){
+  playToken++;waitingPlay=false;
   s.playing=false;cancelAnimationFrame(s.raf);audio.pause();$('play').textContent='播放';
   syncFeedback();
   $('play').setAttribute('aria-pressed','false');
@@ -266,10 +328,15 @@ function animate(t){
   syncFeedback(!!restart);
   draw();if(s.now>=s.playbackEndMs)pause();else s.raf=requestAnimationFrame(animate);
 }
-function play(){
+async function play(){
   if(!s.doc)return;
-  flushMotion();
-  if(s.playing)return pause();
+  if(s.playing||waitingPlay)return pause();
+  const ticket=++playToken;
+  waitingPlay=true;$('play').textContent='取消';
+  await flushMotion();
+  if(ticket!==playToken)return;
+  waitingPlay=false;
+  if(!s.synth)return pause();
   if(s.now>=s.playbackEndMs)s.now=0;
   if(loop&&(s.now<loop.start||s.now>=loop.end))s.now=loop.start;
   s.playing=true;tick=performance.now();$('play').textContent='暂停';$('play').setAttribute('aria-pressed','true');
@@ -287,10 +354,10 @@ function gotoIssue(i){
   if(!i)return;
   seek(i.ms);select(i.noteIds.map(id=>s.index.get(id)).filter(Number.isInteger));
 }
-function step(type,back=false){
+async function step(type,back=false){
   if(!s.doc)return;
   if(type==='issue'){
-    if(pendingMotion||timer)scan();
+    if(running||pendingMotion||timer||diagnostic?.token!==epoch)await scan();
     const items=s.issues.filter(i=>i.severity!=='info');
     if(!items.length)return toast('没有符合条件的错误或警告');
     return gotoIssue(back?items.findLast(i=>i.ms<s.now-.01)??items.at(-1):items.find(i=>i.ms>s.now+.01)??items[0]);
@@ -317,9 +384,9 @@ function acceptNext(){
 bind('acceptNext',acceptNext);
 bind('play',play);bind('minus',()=>seek(s.now-dt));bind('plus',()=>seek(s.now+dt));
 bind('back',()=>step('group',true));bind('next',()=>step('group'));
-for(const dir of ['prev','next'])bind(dir+'Judgment',()=>{
+for(const dir of ['prev','next'])bind(dir+'Judgment',async()=>{
   if(!s.doc)return;
-  flushMotion();
+  await flushMotion();
   const target=neighbors(s.judgeSteps,s.now)[dir];
   if(!target)return;
   seek(target.ms);
@@ -327,7 +394,14 @@ for(const dir of ['prev','next'])bind(dir+'Judgment',()=>{
 });
 bind('unverified',()=>step('note'));bind('issue',()=>step('issue'));
 bind('go',()=>seek(+$('jump').value));$('jump').onkeydown=e=>{if(e.key==='Enter'){seek(+e.target.value);e.target.blur()}};
-$('seek').oninput=e=>seek(+e.target.value);$('seek').onchange=e=>e.target.blur();
+// Coalesce input bursts from touch/pointer scrubbing into one SDK seek per frame.
+let scrub;
+$('seek').oninput=e=>{
+  const ms=+e.target.value;
+  cancelAnimationFrame(scrub);
+  scrub=requestAnimationFrame(()=>{scrub=null;seek(ms)});
+};
+$('seek').onchange=e=>e.target.blur();
 $('preview').onchange=()=>{
   if(!s.doc)return;
   if(site){
@@ -389,7 +463,7 @@ function download(text,name,type){
 async function save(){
   if(!s.doc)return;
   if(busy)throw Error('正在载入谱面，请稍后保存。');
-  if(pendingMotion||timer)scan();
+  if(!site){const token=epoch;await scan();if(token!==epoch)throw Error('标记已有变化，请再次保存')}
   s.doc.updatedAt=new Date().toISOString();
   validateLabelDocument(s.doc,s.parsed);
   const rev=revision,doc=s.doc;
@@ -404,7 +478,7 @@ $('export').onchange=async e=>{
   try{
     const key=s.doc.chart.chartKey;
     if(type==='json'){
-      if(pendingMotion||timer)scan();
+      await scan();
       s.doc.updatedAt=new Date().toISOString();
       validateLabelDocument(s.doc,s.parsed);
       download(JSON.stringify(s.doc,null,2),key+'.label.json','application/json');return;
@@ -424,13 +498,16 @@ $('export').onchange=async e=>{
 async function choose(){
   pause();$('loadError').textContent='';$('library').showModal();
   try{
-    await catalog.refresh();$('query').focus();
+    $('query').focus();await catalog.refresh();
   }catch(e){report(e)}
 }
+let opening=0;
 async function openChart(spec){
-  if(busy)return;
+  if(busy&&s.doc)return;
   if(site?!(await site.confirmExit()):revision!==saved&&!confirm('当前修改尚未保存，确定放弃并切换谱面？'))return;
-  busy=true;pause();flushMotion();$('loadError').textContent='正在解析谱面并生成动作…';
+  const ticket=++opening;
+  busy=true;pause();cancelAnimationFrame(scrub);$('loadError').textContent='正在解析谱面并生成动作…';
+  let candidate;
   const prev=$('song').textContent;$('song').textContent='正在载入 / 预填…';
   try{
     let doc=spec.doc,source=spec.input,mode=$('mode').value;
@@ -448,18 +525,32 @@ async function openChart(spec){
     }
     const id=doc?.chart.songId??spec.id,d=doc?.chart.diff??spec.d;
     const item=catalog.find(id,d);
+    const plan=site?.prepare(item??source);
+    s.muni?.prepare(id,d);
+    progress('加载谱面与手法…');
     if(!source){
       const remote=spec.catalogSource==='studio'||(!doc&&spec.jsonl&&item?.catalogSource==='studio');
       source=await request('/api/chart/'+(remote?'studio':'catalog')+'/'+id+'/'+d);
     }
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    if(ticket!==opening)return;
+    progress('正在生成双手动作…');
     const labels=spec.jsonl||doc;
     const useHybrid=!labels&&!(spec.reset&&onDisk);
-    const data=await prefill(source,mode,{...view,useHybrid});
+    const data=await prepareMotion(workerUrl,source,mode,{tapAirSameHand:view.tapAirSameHand,useHybrid});
+    candidate=data.motion;
+    if(ticket!==opening){candidate.stop();return}
     const repaired=labels&&loadLabelDocument(data,labels,view);
-    const restored=site&&await site.open(data,source);
-    Object.assign(s,data,{input:source,now:data.doc.notes[0].ms,selected:new Set([0]),hitLayers:[],rangeSelected:false,anchor:null,issues:[],
+    const restored=site&&await site.open(data,source,plan,()=>ticket===opening);
+    if(ticket!==opening){candidate.stop();return}
+    epoch++;running=diagnostic=null;s.motion?.stop();candidate=null;
+    Object.assign(s,data,{input:source,synth:null,judgment:summarize([]),judgeSteps:[],now:data.doc.notes[0].ms,selected:new Set([0]),hitLayers:[],rangeSelected:false,anchor:null,issues:[],
       index:new Map(data.activeNotes.map((p,i)=>[p.id,i])),mines:data.pc.notes.filter(n=>n.kind==='mine')});
+    $('stageStart').hidden=false;
+    $('judgment').dataset.engine='loading';delete $('judgment').dataset.score;
+    $('lxnsWrap').dataset.renderer='loading';
+    $('seek').max=s.doc.chart.durationMs;$('seek').value=s.now;
+    $('clock').textContent=timecode(s.now);$('duration').textContent='/ '+timecode(s.doc.chart.durationMs);
+    progress('正在合成手元…');
     chart.onChartChanged();
     undo.length=redo.length=0;revision=++serial;
     onDisk=!!(restored||spec.restore||spec.savedKey);
@@ -481,10 +572,13 @@ async function openChart(spec){
     if(catalog.fullApi||siteMode)audio.load(source.weOrigin??item?.weOrigin,c.songId);
     else audio.load(null,null);
     void s.muni?.open();
-    $('library').close();$('loadError').textContent='';$('inspector').scrollTop=0;
+    if(!spec.initial)$('library').close();
+    $('loadError').textContent='';$('inspector').scrollTop=0;
     rebuild();
-  }catch(e){$('song').textContent=prev;report(e)}
-  finally{busy=false}
+  }catch(e){
+    candidate?.stop();
+    if(ticket===opening){$('song').textContent=prev;progress('打开失败，请从曲库重试');report(e)}
+  }finally{if(ticket===opening)busy=false}
 }
 $('choose').onclick=choose;
 $('quickUpload').onclick=()=>{choose();$('rawDiff').value=String(s.doc?.chart.diff??3);$('upload').click()};
@@ -624,20 +718,33 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('change',e=>{if(e.target.matches('select,input[type=checkbox],input[type=range]'))e.target.blur()});
 if(feedback){
   window.addEventListener('pagehide',()=>{pause();feedback.update(null)});
-  if(siteMode&&!kit)await setupMedia(()=>{
-    pause();audio.resetSync();
-    if(!s.doc)return;
-    audio.load(s.input.weOrigin,s.doc.chart.songId);
-    chart.onChartChanged();draw();
-  });
+  // A slow preview server must not delay editing, selection or search.
+  if(siteMode)void kitTask.then(async version=>{
+    if(version){
+      s.muni=attachKit(version);
+      if(s.doc)void s.muni.open();
+      else if(!busy){
+        const [id,diff]=(requested||'3-2').split('-').map(Number);
+        if([2,3,4].includes(diff))s.muni.prepare(id,diff);
+      }
+    }else await setupMedia(()=>{
+      pause();audio.resetSync();
+      if(!s.doc)return;
+      audio.load(s.input.weOrigin,s.doc.chart.songId);
+      chart.onChartChanged();draw();
+    });
+    s.kitPending=false;draw();
+  }).catch(report);
 }
 try{
-  const library=await catalog.refresh();
-  const requested=new URLSearchParams(location.search).get('chart');
+  const library=await firstLibrary;
+  if(library.error)throw library.error;
   const first=library.find(t=>t.chartKey===requested)??library.find(t=>t.id===3&&t.d===2)??library[0];
   if(!first)throw Error('曲库暂时为空，请重新打开曲库。');
-  await openChart({...first,savedKey:first.savedChartKey});
-}catch(e){report(e)}
+  // A user selecting another chart can supersede the default before it finishes.
+  if(siteMode)$('choose').disabled=false;
+  await openChart({...first,savedKey:first.savedChartKey,initial:true});
+}catch(e){progress('读取失败，请从曲库重试');report(e)}
 finally{
   // Opening the picker refreshes the same catalog and supersedes its current
   // request. Keep both entry points available for retries after a failed boot.

@@ -42,36 +42,67 @@ export function loopFor(s,measure){
 export function noteList(s,api){
   const el=document.getElementById('eventRows'),layer=el.firstElementChild,pending=document.getElementById('onlyPending');
   const height=40;
-  let all=[],anchor,only=false,rev=-1,first=-1,last=-1,selection,current=-1,prevTime=-1;
-  function node(tag,name,text){
+  let all=[],anchor,only=false,rev=-1,chart,first=-1,last=-1,selection,current=-1,prevTime=-1;
+  let viewport=0,top=0,focusIndex=-1;
+  function node(tag,name='',text=''){
     const v=document.createElement(tag);v.className=name;v.textContent=text;return v;
   }
-  function render(force=false){
-    const start=Math.max(0,Math.floor(el.scrollTop/height)-4);
-    const end=Math.min(all.length,start+Math.ceil(el.clientHeight/height)+10);
-    if(start===first&&end===last&&!force)return;
-    first=start;last=end;
-    const cells=document.createDocumentFragment();
-    if(!all.length)cells.append(node('span','complete','没有待核验音符'));
-    for(let i=start;i<end;i++){
-      const id=all[i],n=s.doc.notes[id],v=describeNote(n);
-      const b=node('button','event','');b.tabIndex=-1;
-      b.dataset.id=id;b.style.top=(i*height)+'px';
-      b.classList.toggle('playing',n.ms===current);
-      b.setAttribute('aria-pressed',s.selected.has(id));
-      const passive=passiveLabel(n),shared=sharedNote(s,n);
-      b.title='#'+n.noteId+' · '+v.time+' · 第 '+(n.l+1)+'–'+(n.r+1)+' 道 · '+(passive??v.hand+'手'+v.action+' '+v.digits);
-      if(shared)b.title+=' · 共享手法，我未核验';
-      const status=node('span',shared?'note-state shared':'note-state',verified(n)?'✓':n.ambiguous?'?':shared?'●':'');
-      status.setAttribute('aria-label',verified(n)?'已核验':n.ambiguous?'待定':shared?'共享手法，我未核验':'未核验');
-      const badge=node('span','note-kind',v.kind);badge.dataset.k=n.isEx?'ex':n.kind;
-      b.append(node('time','',v.time.slice(0,-1)),badge,node('b',passive?'':n.hand,v.hand),node('span','event-action',passive??shortAction[n.subPrimitive]??v.action),node('span','digits',v.digits),status);
-      cells.append(b);
-    }
-    layer.replaceChildren(cells);
+  function makeRow(){
+    const b=node('button','event');b.tabIndex=-1;
+    b.append(node('time'),node('span','note-kind'),node('b'),node('span','event-action'),
+      node('span','digits'),node('span','note-state'));
+    return b;
   }
-  el.onscroll=()=>render();
-  new ResizeObserver(()=>render()).observe(el);
+  function fill(b,i,n){
+    const v=describeNote(n),passive=passiveLabel(n),shared=sharedNote(s,n),checked=verified(n);
+    const [time,badge,side,action,digits,status]=b.children;
+    b.dataset.id=n.eventIndex;b.style.top=(i*height)+'px';
+    b.title='#'+n.noteId+' · '+v.time+' · 第 '+(n.l+1)+'–'+(n.r+1)+' 道 · '+(passive??v.hand+'手'+v.action+' '+v.digits);
+    if(shared)b.title+=' · 共享手法，我未核验';
+    time.textContent=v.time.slice(0,-1);
+    badge.textContent=v.kind;badge.dataset.k=n.isEx?'ex':n.kind;
+    side.className=passive?'':n.hand;side.textContent=v.hand;
+    action.textContent=passive??shortAction[n.subPrimitive]??v.action;digits.textContent=v.digits;
+    status.classList.toggle('shared',shared);
+    status.textContent=checked?'✓':n.ambiguous?'?':shared?'●':'';
+    status.setAttribute('aria-label',checked?'已核验':n.ambiguous?'待定':shared?'共享手法，我未核验':'未核验');
+  }
+  function render(changed=false,moved=false,playing=false){
+    if(!viewport||!chart)return;
+    const start=Math.min(all.length,Math.max(0,Math.floor(top/height)-4));
+    const end=Math.min(all.length,start+Math.ceil(viewport/height)+10);
+    if(start===first&&end===last&&!changed&&!moved&&!playing)return;
+    if(!all.length){
+      if(last!==0)layer.replaceChildren(node('span','complete','没有待核验音符'));
+      first=last=0;return;
+    }
+    if(last===0)layer.replaceChildren();
+    // Scroll by moving only rows that left the overscan window. Keep the
+    // buttons in reading order, including when backing up from the last row.
+    if(first>=0&&start>first&&start<last)for(let i=first;i<start;i++)layer.append(layer.firstChild);
+    if(start<first&&end>first)for(let i=0;i<first-start;i++)layer.prepend(i<last-end?layer.lastChild:makeRow());
+    first=start;last=end;
+    while(layer.childElementCount>end-start)layer.lastChild.remove();
+    for(let i=start;i<end;i++){
+      const id=all[i],n=chart.notes[id];
+      let b=layer.children[i-start];
+      if(!b){b=makeRow();layer.append(b)}
+      const fresh=changed||b.dataset.id!==String(id);
+      if(fresh)fill(b,i,n);
+      if(fresh||playing)b.classList.toggle('playing',n.ms===current);
+      if(fresh||moved)b.setAttribute('aria-pressed',s.selected.has(id));
+    }
+  }
+  // Neither the clock nor the playhead needs a layout read each frame.
+  el.onscroll=()=>{top=el.scrollTop;render()};
+  new ResizeObserver(([entry])=>{
+    const wasHidden=!viewport;
+    viewport=entry.contentRect.height;
+    if(!viewport)return;
+    top=el.scrollTop;
+    if(wasHidden)reveal(focusIndex);
+    render(wasHidden);
+  }).observe(el);
   el.onclick=e=>{
     const b=e.target.closest('[data-id]');
     if(!b)return;
@@ -82,43 +113,42 @@ export function noteList(s,api){
     api.seek(s.doc.notes[id].ms);
     api.select(result.ids,result.ids.length>1);
   };
-  function reveal(index,center){
-    if(index<0||!el.clientHeight)return;
+  function reveal(index){
+    focusIndex=index;
+    if(!viewport)return;
     const y=index*height;
-    if(center||y<el.scrollTop||y+height>el.scrollTop+el.clientHeight)
-      el.scrollTop=Math.max(0,y-Math.floor(el.clientHeight/height*.34)*height);
+    const target=index>=0&&(y<top||y+height>top+viewport)?
+      y-Math.floor(viewport/height*.34)*height:top;
+    const next=Math.max(0,Math.min(target,height*all.length-viewport));
+    if(next!==top)el.scrollTop=top=next;
   }
-  function refresh(version){
+  function refresh(version,reset=false){
     if(!s.doc)return;
-    const changed=rev!==version;
-    if(changed){
-      rev=version;
-      all=s.doc.notes.filter(n=>!only||(!verified(n)&&!n.ambiguous)).map(n=>n.eventIndex);
+    const switched=chart!==s.doc;
+    const changed=switched||reset||rev!==version,moved=switched||reset||selection!==s.selected;
+    if(!changed&&!moved&&prevTime===s.now)return;
+    if(switched){chart=s.doc;anchor=undefined}
+    if(changed&&(switched||reset||only)){
+      all=chart.notes.filter(n=>!only||(!verified(n)&&!n.ambiguous)).map(n=>n.eventIndex);
       layer.style.height=(height*all.length)+'px';
     }
-    const moved=selection!==s.selected;
+    rev=version;prevTime=s.now;
+    let l=0,r=all.length;
+    while(l<r){const mid=(l+r)>>1;if(chart.notes[all[mid]].ms<s.now-1)l=mid+1;else r=mid}
+    const index=Math.min(l,all.length-1),at=index>=0?chart.notes[all[index]].ms:-1;
+    const playing=current!==at;current=at;
     if(moved){
       selection=s.selected;
       const id=[...selection].at(-1);
       if(!selection.has(anchor)||selection.size===1)anchor=id;
-      reveal(all.indexOf(id),false);
-    }
-    if(prevTime!==s.now||changed||moved){
-      prevTime=s.now;
-      let l=0,r=all.length;
-      while(l<r){const mid=(l+r)>>1;if(s.doc.notes[all[mid]].ms<s.now-1)l=mid+1;else r=mid}
-      const at=all.length?s.doc.notes[all[Math.min(l,all.length-1)]].ms:-1;
-      if(current!==at&&!moved)reveal(Math.min(l,all.length-1),false);
-      if(current!==at&&!moved&&!changed){
-        for(const b of layer.querySelectorAll('button'))b.classList.toggle('playing',s.doc.notes[b.dataset.id].ms===at);
-      }
-      current=at;
-    }
-    render(changed||moved);
+      const selected=only?all.indexOf(id):id??-1;
+      reveal(selected<0&&(reset||switched)?index:selected);
+    }else if(playing||changed&&only)reveal(index);
+    if(changed||moved||playing)render(changed,moved,playing);
   }
   pending.onclick=()=>{
     only=!only;pending.setAttribute('aria-pressed',only);
-    const version=rev;rev=-1;selection=null;refresh(version);
+    refresh(rev,true);
   };
   return {refresh};
 }

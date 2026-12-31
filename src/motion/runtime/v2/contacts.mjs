@@ -922,28 +922,7 @@ export function buildContactTimeline(pc,notes,plan) {
   for(const tr of [tracks.L,tracks.R])shapeFingers(tr,ahead-radius);
   capMotion(tracks,Math.min(4,Math.max(0,preview-9)),info);
   if(typeof plan.inspectGeometry==='function')plan.inspectGeometry({tracks,airs,jobs,info,pressureBook:a.pressureBook});
-  const body=new Float64Array(n);
-  body[0]=8;
-  for(let k=1;k<n;k++)body[k]=body[k-1]+clamp(.015*(clamp((tracks.L.x[k]+tracks.R.x[k])*.5,5.8,10.2)-body[k-1]),-.045,.045);
-  function evalPoseAt(t) {
-    const at=clamp(t*.12,0,n-1),k=Math.floor(at),q=Math.min(k+1,n-1),u=Math.max(0,at-k);
-    const xBody=mix(body[k],body[q],u);
-    const L=evaluateHand(tracks.L,t,k,q,u,xBody),R=evaluateHand(tracks.R,t,k,q,u,xBody);
-    const wristCrossed=L.wrist.x>R.wrist.x;
-    if(wristCrossed){
-      L.isCross=R.isCross=true;
-      L.explicitCross=!!(tracks.L.guide?.[k]||tracks.L.ribbon?.[k]);
-      R.explicitCross=!!(tracks.R.guide?.[k]||tracks.R.ribbon?.[k]);
-    }
-    return {ms:t,xBody,L,R,wristCrossed,irMask:L.irMask|R.irMask};
-  }
-  function evalWristsAt(t){
-    const at=clamp(t*.12,0,n-1),k=Math.floor(at),q=Math.min(k+1,n-1),u=Math.max(0,at-k);
-    const get=a=>u===0?a[k]:mix(a[k],a[q],u);
-    const read=tr=>({wrist:{x:get(tr.x),z:get(tr.z)+.30+.06,deckV:(3.12+1.98)/3+get(tr.rock)}});
-    const L=read(tracks.L),R=read(tracks.R);
-    return {L,R,xBody:mix(body[k],body[q],u),wristCrossed:L.wrist.x>R.wrist.x};
-  }
+  const {evalPoseAt,evalWristsAt}=contactReader(tracks);
   const noteFingerList=pc.notes.map(n=>map[n.id]??={noteId:n.id,role:'VISUAL_ONLY',hand:null,fingers:[],strikes:[],shortBadge:'',badgeText:''});
   return {mode:plan.mode,lookaheadMs:plan.lookaheadMs,modelVersion:plan.modelVersion,
     noteFingerList,noteFingerMap:map,issues:[],airPlans,layerSweeps:[],f44:info,evalPoseAt,evalWristsAt,
@@ -1129,4 +1108,33 @@ function shareDuty19(a,d,preview){
       }
     }
   }
+}
+
+// Bind the exact same continuous FK sampler to solved tracks on either side
+// of the editor worker. The player never needs to re-run the motion planner.
+export function contactReader(tracks){
+  const n=tracks.L.x.length;
+  const body=new Float64Array(n);
+  body[0]=8;
+  for(let k=1;k<n;k++)body[k]=body[k-1]+clamp(.015*(clamp((tracks.L.x[k]+tracks.R.x[k])*.5,5.8,10.2)-body[k-1]),-.045,.045);
+  function evalPoseAt(t) {
+    const at=clamp(t*.12,0,n-1),k=Math.floor(at),q=Math.min(k+1,n-1),u=Math.max(0,at-k);
+    const xBody=mix(body[k],body[q],u);
+    const L=evaluateHand(tracks.L,t,k,q,u,xBody),R=evaluateHand(tracks.R,t,k,q,u,xBody);
+    const wristCrossed=L.wrist.x>R.wrist.x;
+    if(wristCrossed){
+      L.isCross=R.isCross=true;
+      L.explicitCross=!!(tracks.L.guide?.[k]||tracks.L.ribbon?.[k]);
+      R.explicitCross=!!(tracks.R.guide?.[k]||tracks.R.ribbon?.[k]);
+    }
+    return {ms:t,xBody,L,R,wristCrossed,irMask:L.irMask|R.irMask};
+  }
+  function evalWristsAt(t){
+    const at=clamp(t*.12,0,n-1),k=Math.floor(at),q=Math.min(k+1,n-1),u=Math.max(0,at-k);
+    const get=a=>u===0?a[k]:mix(a[k],a[q],u);
+    const read=tr=>({wrist:{x:get(tr.x),z:get(tr.z)+.30+.06,deckV:(3.12+1.98)/3+get(tr.rock)}});
+    const L=read(tracks.L),R=read(tracks.R);
+    return {L,R,xBody:mix(body[k],body[q],u),wristCrossed:L.wrist.x>R.wrist.x};
+  }
+  return {tracks,evalPoseAt,evalWristsAt};
 }

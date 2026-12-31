@@ -20,5 +20,7 @@ async function copy(rel){
 const html=await fs.readFile(path.join(source,'labeler/index.html'),'utf8');
 await copy('LICENSE');
 for(const [,file] of html.matchAll(/(?:src|href)="\/(labeler\/[^"]+\.(?:mjs|css))"/g))await copy(file);
+// The module worker is loaded via new URL(..., import.meta.url), not a static import.
+await copy('labeler/motion-worker.mjs');
 await fs.writeFile(path.join(target,'workbench.txt'),html.replaceAll('"/labeler/','"/motion/labeler/'));
 console.log('Synced files:',seen.size);

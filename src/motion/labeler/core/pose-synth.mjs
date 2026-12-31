@@ -2712,13 +2712,7 @@ function compilePose(pc,activeNotes,solver,doc,mode,{ignoreProvenance=false,prev
       }
     }
   }
-  const tracks={},curves={};
-  let anchorRevision=0;
-  function updateAnchors(){
-    anchorRevision++;
-    for(const h of ['L','R'])curves[h]=wristCurve(original?[]:doc.wristAnchors[h]);
-  }
-  updateAnchors();
+  const tracks={};
   const slideTails=[],relays=new Map(),mines=pc.notes.filter(p=>p.kind==='mine');
   for(const n of doc.notes)if(n.slideRelays.length)relays.set(n,relayContacts(n,doc.notes));
   for(const h of ['L','R']){
@@ -2751,20 +2745,7 @@ function compilePose(pc,activeNotes,solver,doc,mode,{ignoreProvenance=false,prev
   }
   planClearance(tracks,activeNotes,masks,doc.wristAnchors);
   if(original){masks.L.fill(0);masks.R.fill(0)}
-  const index=ms=>clamp(frame(ms),0,count-1);
-  function baseWrist(h,k){
-    const a=tracks[h],u=masks[h][k];
-    let x=a.x[k],zCm=a.z[k],deckV=a.v[k];
-    if(u<1){
-      const t=solver.tracks?.[h];
-      const q=Math.min(k,solverLast);
-      const w=t?null:solver.evalWristsAt(q*dt)[h].wrist;
-      x=mix(t?t.x[q]:w.x,x,u);
-      zCm=mix((t?t.z[q]+.3:w.z-.06)*IR.zScale,zCm,u);
-      deckV=mix(t ? .62+(t.rock?.[q]??0) : w.deckV-1.08,deckV,u);
-    }
-    return {x,zCm,deckV};
-  }
+  const baseWrist=wristSampler(solver,solverLast,tracks,masks);
   const bridges={};
   for(const h of ['L','R'])bridges[h]=retimeBlends(masks[h],k=>baseWrist(h,k));
   // The solver can release a grip one or two samples early. Continue only
@@ -2795,6 +2776,38 @@ function compilePose(pc,activeNotes,solver,doc,mode,{ignoreProvenance=false,prev
   }
   for(const c of slideTails)protectSlideTail(c);
   for(let k=0;k<count;k++)mask[k]=Math.max(masks.L[k],masks.R[k]);
+  return poseReader(solver,doc,{mode,ignoreProvenance,count,mask,masks,tracks,bridges,solverLast});
+}
+function wristSampler(solver,solverLast,tracks,masks){
+  function baseWrist(h,k){
+    const a=tracks[h],u=masks[h][k];
+    let x=a.x[k],zCm=a.z[k],deckV=a.v[k];
+    if(u<1){
+      const t=solver.tracks?.[h];
+      const q=Math.min(k,solverLast);
+      const w=t?null:solver.evalWristsAt(q*dt)[h].wrist;
+      x=mix(t?t.x[q]:w.x,x,u);
+      zCm=mix((t?t.z[q]+.3:w.z-.06)*IR.zScale,zCm,u);
+      deckV=mix(t ? .62+(t.rock?.[q]??0) : w.deckV-1.08,deckV,u);
+    }
+    return {x,zCm,deckV};
+  }
+  return baseWrist;
+}
+
+// Only the solved frame data crosses the worker boundary. Interpolation and
+// anchor dragging stay synchronous, including sub-frame sensor samples.
+export function poseReader(solver,doc,{mode,ignoreProvenance,count,mask,masks,tracks,bridges,solverLast}){
+  const baseWrist=wristSampler(solver,solverLast,tracks,masks);
+  const original=mode==='solver_only',curves={};
+  const solverMs=ms=>clamp(ms,0,solverLast*dt);
+  const index=ms=>clamp(frame(ms),0,count-1);
+  let anchorRevision=0;
+  function updateAnchors(){
+    anchorRevision++;
+    for(const h of ['L','R'])curves[h]=wristCurve(original?[]:doc.wristAnchors[h]);
+  }
+  updateAnchors();
   function sample(h,ms,k=frame(ms)){
     k=clamp(k,0,count-1);
     const base=bridges[h].get(k)??baseWrist(h,k);
@@ -2833,5 +2846,5 @@ function compilePose(pc,activeNotes,solver,doc,mode,{ignoreProvenance=false,prev
   function evalDigit(h,k,i,w){
     return digit(sign(h),i,tracks[h],k,w.x,w.deckV-.62,Math.max(0,w.zCm/IR.zScale-.30));
   }
-  return {mode,ignoreProvenance,count,mask,masks,tracks,solver,evalPoseAt,sample,evalDigit,updateAnchors,get anchorRevision(){return anchorRevision}};
+  return {mode,ignoreProvenance,count,mask,masks,tracks,bridges,solverLast,solver,evalPoseAt,sample,evalDigit,updateAnchors,get anchorRevision(){return anchorRevision}};
 }

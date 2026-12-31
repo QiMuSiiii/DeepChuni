@@ -40,13 +40,18 @@ function catalogCoverage(dialog,rows){
     badge.append(cell('他人已标记 '+others+' 节','coverage-others'));
   }
   async function load(){
-    if(!dialog.open||active)return;
+    if(!dialog.open)return;
     const ids=Array.from(rows.children,b=>ref(b.track)).filter(id=>id&&!cache.has(id)).slice(0,80);
+    // An old search should not block coverage for an unrelated set of rows.
+    if(active){
+      if(ids.some(id=>active.ids.has(id)))return;
+      active.controller.abort();active=null;
+    }
     if(!ids.length)return;
-    const task=active=new AbortController();
+    const task=active={controller:new AbortController(),ids:new Set(ids)};
     try{
       const res=await fetch('/api/motion-labels/catalog?charts='+ids.join(','),{
-        credentials:'same-origin',cache:'no-store',signal:task.signal
+        credentials:'same-origin',cache:'no-store',signal:task.controller.signal
       });
       if(!res.ok)throw Error('标记暂不可用');
       const data=await res.json();
@@ -62,17 +67,16 @@ function catalogCoverage(dialog,rows){
       for(const id of ids)cache.set(id,null);
     }
     active=null;
-    for(const btn of rows.children)paint(btn);
+    for(const btn of rows.children)if(task.ids.has(ref(btn.track)))paint(btn);
     schedule();
   }
   function schedule(){
     clearTimeout(timer);
-    if(dialog.open&&!active)timer=setTimeout(load,65);
+    if(dialog.open)timer=setTimeout(load,65);
   }
   function reset(){
     clearTimeout(timer);
-    active?.abort();active=null;cache.clear();
-    for(const btn of rows.children)paint(btn);
+    active?.controller.abort();active=null;cache.clear();
   }
   dialog.addEventListener('close',reset);
   return {reset,schedule,paint};
@@ -90,14 +94,23 @@ export function catalogModal(request,openChart){
   const spacer=document.createElement('div'),rows=document.createElement('div');
   spacer.append(rows);results.append(spacer);
   const coverage=siteMode?catalogCoverage(dialog,rows):null;
-  let tracks=[],projects=[],filtered=[],level='',first=-1,last=-1,viewport=0,fullApi=false;
-  let selectedKey,opening;
-  dialog.addEventListener('close',()=>{opening?.abort();opening=null;generation++});
+  let tracks=[],projects=[],filtered,level='',first=-1,last=-1,viewport=0,fullApi=false;
+  const queryInput=$('query');
+  let selectedKey,opening,generation=0,search,filterTimer,progressTask,hasProgress=false,composing=false;
+  function cancel(){
+    progressTask?.abort();progressTask=opening=search=null;
+    clearTimeout(filterTimer);generation++;composing=false;
+  }
+  dialog.addEventListener('close',cancel);
   function render(scrollTop){
-    if(opening)return;
+    if(!dialog.open||!filtered)return;
     const a=Math.min(filtered.length,Math.max(0,Math.floor(scrollTop/ROW_H)-OVERSCAN));
     const b=Math.min(filtered.length,Math.ceil((scrollTop+viewport)/ROW_H)+OVERSCAN);
     if(first===a&&last===b)return;
+    // Keep overlapping tracks on their existing buttons. One row of scrolling
+    // now changes just the recycled edge instead of rewriting every cell.
+    if(a>first&&first>=0&&a<last)for(let i=first;i<a;i++)rows.append(rows.firstChild);
+    if(a<first&&b>first)for(let i=first;i>a;i--)rows.prepend(rows.lastChild);
     first=a;last=b;rows.style.transform='translateY('+a*ROW_H+'px)';
     if(!filtered.length){
       rows.replaceChildren(cell('没有符合条件的谱面','empty'));return;
@@ -114,7 +127,7 @@ export function catalogModal(request,openChart){
         btn.onclick=()=>{const item=btn.track;selectedKey=item.chartKey;openChart({...item,savedKey:item.savedChartKey})};
         rows.append(btn);
       }
-      if(btn.track===t){coverage?.paint(btn);continue}
+      if(btn.track===t)continue;
       btn.track=t;btn.dataset.key=t.chartKey;
       const diff=['EXP','MAS','ULT'][t.d-2],source={builtin:'内置',studio:'Studio',raw:'本地'}[t.catalogSource];
       const {state,reviewed,total}=t.progress;
@@ -136,18 +149,29 @@ export function catalogModal(request,openChart){
     }
     coverage?.schedule();
   }
-  let generation=0;
-  async function filter(restore=false){
-    if(opening)return;
-    const ticket=++generation,query=$('query').value;
+  async function filter(restore=false,preserve=false){
+    clearTimeout(filterTimer);
+    if(opening||composing||!dialog.open)return;
+    const ticket=++generation,query=queryInput.value;
     const source=$('source').value,items=source==='saved'?projects:tracks;
-    const ranking=siteMode&&query.trim()?await rankedSearch(query,items).catch(()=>null):null;
+    let ranking=null;
+    if(siteMode&&query.trim()){
+      // The parent ranks the complete catalog. Reuse that result (including
+      // an in-flight one) when only difficulty, sorting or progress changes.
+      if(search?.query!==query||search.items!==items)
+        search={query,items,result:rankedSearch(query,items).catch(()=>null)};
+      ranking=await search.result;
+    }else search=null;
     if(ticket!==generation)return;
+    const top=preserve&&filtered?results.scrollTop:0;
+    const key=restore?selectedKey:top?filtered[Math.floor(top/ROW_H)]?.chartKey:null;
     filtered=filterAndSortCatalog(items,{source,level,diff:+$('difficulty').value,query,ranking,sort:sort.value,completion:completion.value});
     $('catalogCount').textContent='显示 '+count(filtered.length)+' / '+count(items.length);
-    const index=restore&&selectedKey?filtered.findIndex(t=>t.chartKey===selectedKey):-1;
+    const index=key?filtered.findIndex(t=>t.chartKey===key):-1;
+    const next=index<0?top:restore?(index-1)*ROW_H:index*ROW_H+top%ROW_H;
     first=-1;spacer.style.height=filtered.length*ROW_H+'px';
-    results.scrollTop=Math.max(0,(index-1)*ROW_H);render(results.scrollTop);
+    results.scrollTop=Math.max(0,Math.min(next,filtered.length*ROW_H-viewport));
+    render(results.scrollTop);
   }
   for(const value of LEVEL_CHIPS){
     const b=document.createElement('button');b.textContent=value==='<=9+'?'≤9+':value||'全部';
@@ -163,27 +187,30 @@ export function catalogModal(request,openChart){
   new ResizeObserver(([entry])=>{
     viewport=entry.contentRect.height;render(results.scrollTop);
   }).observe(results);
-  $('query').oninput=$('difficulty').onchange=$('source').onchange=sort.onchange=completion.onchange=()=>filter();
-  async function refresh(){
-    opening?.abort();
-    const task=opening=new AbortController(),visible=dialog.open;
-    if(visible){
-      generation++;filtered=[];first=-1;spacer.style.height='auto';
-      rows.style.transform='';rows.replaceChildren(cell('正在读取标记进度…','empty'));
-    }
-    coverage?.reset();
-    const [data,saved,snapshot]=await Promise.all([request('/api/catalog'),request('/api/labels'),visible?progressSnapshot(task):null]);
-    if(opening!==task)return tracks;
-    opening=null;
-    // A local catalog already has an exhaustive list of saved documents.
-    // Older running servers do not expose the aggregate endpoint.
-    const progress=catalogProgress(snapshot??(!siteMode&&data.studioCatalog?{ok:true,items:[]}:null),{local:!siteMode});
+  function input(e){
+    generation++;clearTimeout(filterTimer);
+    composing=!!e.isComposing;
+    if(composing)return;
+    if(!siteMode||!queryInput.value.trim())filter();
+    else filterTimer=setTimeout(()=>filter(),40);
+  }
+  queryInput.oninput=input;
+  queryInput.addEventListener('compositionend',input);
+  $('difficulty').onchange=$('source').onchange=sort.onchange=completion.onchange=()=>filter();
+  function populate(data,saved){
+    // Local /api/labels already contains the same per-project statistics
+    // as /progress. Avoid parsing every saved document a third time.
+    const snapshot=!siteMode&&data.studioCatalog?{ok:true,items:saved.items.filter(p=>p.geometrySha256).map(p=>({
+      chartKey:p.chartKey,geometrySha256:p.geometrySha256,reviewed:p.stats?.verifiedCount,total:p.stats?.totalNotes
+    }))}:null;
+    const progress=catalogProgress(snapshot,{local:!siteMode});
     // The serving process must understand the annotation sources it emits.
     // Never inject a V4 cache into a legacy server from a browser-only overlay.
     if(!siteMode&&data.studioCatalog&&typeof data.hybridEnabled!=='boolean')
       throw Error('标注服务版本过旧，请保留当前编辑页，重启本地标注服务再打开曲库。');
     fullApi=!!data.studioCatalog;
-    tracks=data.tracks.map(t=>({...t,...(!fullApi?{catalogSource:'builtin',savedChartKey:t.saved?t.chartKey:null}:{}),progress:progress(t)}));
+    tracks=data.tracks.map(t=>({...t,...(!fullApi?{catalogSource:'builtin',savedChartKey:t.saved?t.chartKey:null}:{}),
+      searchIndex:t.searchIndex??searchIndex(t),progress:progress(t)}));
     const byId=new Map(tracks.map(t=>[t.chartKey,t]));
     // Keep custom projects and multiple historical saves of the same song accessible.
     projects=saved.items.map(p=>{
@@ -196,7 +223,43 @@ export function catalogModal(request,openChart){
     const ready=tracks.filter(t=>t.hybrid&&!t.saved).length;
     $('catalogBadge').textContent=meta?.available?'全量曲库 '+count(tracks.length)+' 谱 · '+(ready?'V4-R1 预填 '+count(ready):'内置 '+meta.builtinCount):
       '离线回退 · 内置 '+tracks.length+' 谱';
-    if(visible)filter(true);
+  }
+  async function updateProgress(task){
+    const snapshot=await progressSnapshot(task);
+    if(task!==progressTask||!dialog.open)return;
+    const lookup=catalogProgress(snapshot);
+    hasProgress=snapshot?.ok===true&&Array.isArray(snapshot.items);
+    let changed=false;
+    for(const [i,t] of tracks.entries()){
+      const next=lookup(t),prev=t.progress;
+      if(next.state===prev.state&&next.reviewed===prev.reviewed&&next.total===prev.total)continue;
+      tracks[i]={...t,progress:next};changed=true;
+    }
+    if(changed||!filtered)filter(!filtered,true);
+  }
+  async function refresh(){
+    cancel();coverage?.reset();
+    const task=opening=new AbortController(),visible=dialog.open;
+    if(visible){
+      filtered=null;first=-1;spacer.style.height='auto';
+      rows.style.transform='';rows.replaceChildren(cell('正在读取标记进度…','empty'));
+    }
+    // The site packet is immutable during this session. Personal section
+    // counts and global completion are fetched anew on every opening.
+    if(!siteMode||!tracks.length){
+      const [data,saved]=await Promise.all([request('/api/catalog'),request('/api/labels')]);
+      if(opening!==task)return tracks;
+      populate(data,saved);
+    }
+    opening=null;
+    if(visible&&siteMode){
+      progressTask=task;
+      void updateProgress(task);
+      // Give a fast first snapshot a chance to set priority before paint.
+      // Search and filter controls work immediately even on slow connections.
+      if(hasProgress||queryInput.value.trim())filter(true);
+      else filterTimer=setTimeout(()=>filter(true),100);
+    }else if(visible)filter(true);
     return tracks;
   }
   return {refresh,get fullApi(){return fullApi},find:(id,d)=>tracks.find(t=>t.id===id&&t.d===d)};

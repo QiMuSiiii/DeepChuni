@@ -79,7 +79,7 @@ function readout(c,q,scene,s){
   const {width,height}=scene.g;
   if(width<370||height<186)return;
   const n=q.n,{hand,type,side,fingers,action}=noteReadout(n,s.now);
-  const w=Math.min(145,width*.185),x=hand==='R'?width-w-6:6;
+  const w=Math.min(145,width*.185),x=hand==='R'||s.muni?.hudVisible?width-w-6:6;
   const tall=w>=102,h=tall?90:76,y=Math.round(height*.58-h/2);
   const ink=segmentIgnored(n,segmentAt(n,s.now))?borrowedAirInk:colors[hand];
   c.save();
@@ -208,10 +208,10 @@ export function stage3DCanvas(el,s,view,draw,rate){
   const $=id=>document.querySelector('#'+id);
   // In geometry/interaction tests the supplied canvas is the overlay itself.
   const real=!!$('lxnsOverlay')?.getContext,overlay=real?$('lxnsOverlay'):el;
-  const host=real&&!s.muni?cabinetController({canvas:$('official-screen'),deck:$('official-deck'),status:$('lxnsStatus'),
-    s,draw,rate,poseAt:(_,ms)=>adaptPoseForLxnsDeck(s.synth.evalPoseAt(ms))}):null;
-  let source,scroll;
+  let host,source,scroll;
   function render(hover,drag){
+    if(real&&!s.muni&&!s.kitPending&&!host)host=cabinetController({canvas:$('official-screen'),deck:$('official-deck'),status:$('lxnsStatus'),
+    s,draw,rate,poseAt:(_,ms)=>adaptPoseForLxnsDeck(s.synth.evalPoseAt(ms))});
     const muni=s.muni?.active();
     const m=muni?s.muni.projection():host?.render(!!drag)??undefined;
     const {c,w,h}=surface(overlay);

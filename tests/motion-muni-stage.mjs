@@ -2,6 +2,7 @@
 // replay. The fixture consumes it but never requests music, keys or assets.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import preview from '../src/chart-preview.json' with {type:'json'};
 import {previewServer} from './preview-server.mjs';
 
 const charts=`
@@ -96,15 +97,33 @@ async function checkJudgmentNavigation(page,engine){
 const server=await previewServer();
 const browser=await chromium.launch({channel:process.env.CHROMIUM_CHANNEL||(process.platform==='win32'?'chrome':undefined)});
 try{
- const page=await browser.newPage({viewport:{width:1440,height:900},serviceWorkers:'block'});
+ const page=await browser.newPage({viewport:{width:1440,height:900},hasTouch:true,serviceWorkers:'block'});
  const errors=[];
+ let native=false;
+ const root='/chart-kit/'+preview.kit+'/'+preview.sdk+'/';
  page.setDefaultTimeout(15000);
  page.on('pageerror',e=>errors.push(e.message));
  await page.routeWebSocket('**/*',socket=>socket.close());
  await page.route('**/*',route=>{
   const {origin,pathname}=new URL(route.request().url());
   if(origin!==server.url)return route.abort();
-  if(pathname==='/api/motion-labels/preview')return route.fulfill({json:{ok:true,version:'fixture'}});
+  if(pathname==='/api/motion-labels/preview')return route.fulfill({json:{ok:true,version:native?preview.kit:'fixture'}});
+  if(native&&pathname===root+'chart.js')return route.fulfill({contentType:'text/javascript',body:charts+
+    "export function songStage(song,diff){return diff===2?{id:'000004'}:null}"});
+  if(native&&pathname===root+'chunks/engine-hLlUEXjW.js')return route.fulfill({contentType:'text/javascript',
+    body:'const log={};'+player.slice(player.indexOf('class Simulation'),player.indexOf('export class MuniPlayer'))+
+      'export {Simulation as S};Simulation.prototype.exportReplay=function(){return {contacts:this.contacts,worker:true}}'});
+  if(native&&pathname===root+'player.js')return route.fulfill({contentType:'text/javascript',body:player+`
+    MuniPlayer.prototype.setMode=function(mode,replay){log.mode=mode;log.contacts=replay.contacts;log.worker=replay.worker};
+    MuniPlayer.prototype.setStageId=function(id){log.stage=id};
+    MuniPlayer.prototype.setHudSongInfo=function(info){Object.assign(log.song??={},info)};
+    MuniPlayer.prototype.getRenderer=function(){return {setAssetPack(p){if(!p)log.cleared=true}}};
+    export async function previewPack(base,path,stage,hud,signal){
+      log.path=path;log.pending=true;
+      if(!log.loaded)await new Promise(resolve=>window.completePack=resolve);
+      log.loaded=true;
+      return {stageScenes:stage?{[stage]:{}}:{},hudLayout:hud};
+    }`});
   if(pathname==='/chart-kit/fixture/sdk/chart.js')return route.fulfill({contentType:'text/javascript',body:charts});
   if(pathname==='/chart-kit/fixture/sdk/player.js')return route.fulfill({contentType:'text/javascript',body:player});
   if(pathname.startsWith('/chart-kit/')||pathname==='/api/chart-key'||route.request().resourceType()==='media'){
@@ -164,6 +183,49 @@ try{
  await page.waitForFunction(ms=>+document.querySelector('#seek').value>ms+200,before[0]);
  await play.click();
  assert.equal(await page.evaluate(()=>window.mockMuni.plays),before[1],'fallback must release the SDK clock');
+ native=true;
+ let release;
+ const stalled=new Promise(resolve=>{release=resolve});
+ await page.route(server.url+'/api/motion-labels/preview',async route=>{
+  await stalled;return route.fulfill({json:{ok:true,version:preview.kit}});
+ },{times:1});
+ await page.goto(server.url+'/motion/index.html?chart=3-2');
+ await page.locator('#review:enabled').waitFor();
+ await page.locator('#choose:enabled').waitFor();
+ assert.equal(await page.evaluate(()=>!!window.mockMuni),false,'the slow version response cannot gate editing');
+ release();
+ await page.waitForFunction(()=>window.mockMuni?.pending);
+ assert.equal(await page.locator('#judgment').getAttribute('data-engine'),'muni','editing must not wait for graphics');
+ const after=await page.evaluate(()=>window.mockMuni);
+ assert.equal(after.path,preview.assets);
+ assert.equal(after.song.difficultyName,'EXPERT');
+ assert.equal(after.initialHud,false,'never show the placeholder HUD while native assets load');
+ assert.equal(after.mode,'replay');
+ assert(after.contacts>0);
+ assert.equal(after.worker,true,'the pinned simulator must run in the module worker');
+ await page.evaluate(()=>window.completePack());
+ await page.locator('#stageSceneLabel[data-load=ready]').waitFor();
+ assert.equal(await page.evaluate(()=>window.mockMuni.stage),'000004');
+ for(const [width,height] of [[320,568],[375,812],[812,375],[768,1024],[1024,768]]){
+  await page.setViewportSize({width,height});
+  await page.locator('body.touch-editor').waitFor();
+  await page.locator('#settingsButton').click();
+  await page.locator('#stageScene').scrollIntoViewIfNeeded();
+  assert(await page.locator('#settings').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'settings overflow at '+width);
+  await page.locator('#settings [data-close]').click();
+ }
+ await page.setViewportSize({width:1440,height:900});
+ await page.locator('body:not(.touch-editor)').waitFor();
+ assert(await page.locator('#stageHudCanvas').isVisible());
+ await page.locator('#stageScene').uncheck();
+ await page.waitForFunction(()=>window.mockMuni.cleared&&window.mockMuni.stage===null);
+ assert(await page.locator('#stageHudCanvas').isVisible(),'stage can be disabled independently');
+ await page.locator('#stageHud').uncheck();
+ assert(await page.locator('#stageHudCanvas').isHidden());
+ await page.reload();
+ await page.locator('#lxnsWrap[data-renderer=muni]').waitFor();
+ assert.equal(await page.locator('#stageScene').isChecked(),false);
+ assert.equal(await page.locator('#stageHud').isChecked(),false);
  assert.deepEqual(errors,[]);
  console.log('PASS MuniPlay replay, speed, seek, playback and missing-difficulty fallback (mock SDK, no music)');
 }finally{
