@@ -1,7 +1,7 @@
 import {hiSpeedToLookaheadMs} from '../../lookahead/hispeed-physics.mjs';
 import {spanAt} from '../../runtime/v2/group-planner.mjs';
 import {airborne} from './schema.mjs';
-import {stackHeads,nextHead,labelAt} from './ground-stacks.mjs';
+import {stackHeads,labelAt} from './ground-stacks.mjs';
 import {clamp} from './interp.mjs';
 
 export const HISPEED_MIN=4,HISPEED_MAX=14,HISPEED_DEFAULT=8,HISPEED_PRESETS=[6,8,10];
@@ -212,38 +212,73 @@ export function cutAt3D(scene,x,y){
   }
   return hit;
 }
-export function hitTest3D(scene,x,y,after){
-  if(y<0||y>scene.g.height)return;
-  const cut=cutAt3D(scene,x,y);
-  if(cut)return cut;
-  const label=labelAt(scene.heads,x,y);
-  if(label)return label;
-  const tail=labelAt(scene.tails,x,y)??scene.tails.findLast(q=>x>=q.xL-2&&x<=q.xR+2&&Math.abs(y-q.y)<=7);
-  if(tail)return tail;
+const inStage=(scene,x,y)=>x>=0&&x<=scene.g.width&&y>=0&&y<=scene.g.height;
+const eventOf=q=>q.n?.eventIndex??q.i;
+const directHit=(scene,x,y)=>cutAt3D(scene,x,y)??labelAt(scene.heads,x,y)??labelAt(scene.tails,x,y);
+
+// A screen pixel can lie on different chart times on the ground and in
+// the air. Test the actual projected strip, including folds in a changing
+// AIR height or scroll direction, instead of using a single ground time.
+function ribbonHit(body,x,y){
+  const {points}=body;
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],dy=b.y-a.y;
+    if(!dy){
+      if(Math.abs(y-a.y)<=1&&x>=Math.min(a.xL,b.xL)&&x<=Math.max(a.xR,b.xR))
+        return {...body,worldY:a.worldY};
+      continue;
+    }
+    const t=(y-a.y)/dy;
+    if(t<0||t>1)continue;
+    const left=a.xL+(b.xL-a.xL)*t,right=a.xR+(b.xR-a.xR)*t;
+    if(x<left-1||x>right+1)continue;
+    // The cursor time readout unprojects in world space.
+    const u=t*a.w/((1-t)*b.w+t*a.w);
+    return {...body,worldY:a.worldY+(b.worldY-a.worldY)*u};
+  }
+}
+function* layerHits(scene,x,y){
+  for(let i=scene.tails.length-1;i>=0;i--){
+    const q=scene.tails[i];
+    if(x>=q.xL-2&&x<=q.xR+2&&Math.abs(y-q.y)<=7)yield q;
+  }
   for(const layer of ['air','ground']){
-    const head=scene.heads.findLast(q=>q.layer===layer&&x>=q.xL-2&&x<=q.xR+2&&
-      Math.abs(y-q.y)<=Math.max(8,(q.bottom-q.top)/2+3));
-    if(head)return nextHead(head,after);
+    for(let i=scene.heads.length-1;i>=0;i--){
+      const q=scene.heads[i];
+      if(q.layer===layer&&x>=q.xL-2&&x<=q.xR+2&&Math.abs(y-q.y)<=Math.max(8,(q.bottom-q.top)/2+3))yield q;
+    }
   }
   for(const layer of ['air','ground']){
     for(let i=scene.bodies.length-1;i>=0;i--){
       const body=scene.bodies[i];
-      if(layer!==body.layer)continue;
-      const {p,points}=body;
-      let h=body.worldY;
-      if(layer==='air'){
-        const j=points.findIndex(q=>q.y<=y);
-        if(j>0){
-          const a=points[j-1],b=points[j];
-          h=a.worldY+(b.worldY-a.worldY)*(y-a.y)/(b.y-a.y);
-        }
-      }
-      const u=scene.unproject(x,y,h);
-      if(!u?.inHighway||u.ms<=p.ms||u.ms>=p.endMs)continue;
-      const [a,b]=spanAt(p,u.ms);
-      if(u.lane>=a-.2&&u.lane<=b+.2)return {...body,worldY:h};
+      if(body.layer!==layer)continue;
+      const hit=ribbonHit(body,x,y);
+      if(hit)yield hit;
     }
   }
+}
+export function hitLayers3D(scene,x,y){
+  if(!inStage(scene,x,y))return [];
+  const direct=directHit(scene,x,y),ids=new Set();
+  if(direct)ids.add(eventOf(direct));
+  for(const q of layerHits(scene,x,y))ids.add(eventOf(q));
+  return [...ids];
+}
+export function hitTest3D(scene,x,y,after){
+  if(!inStage(scene,x,y))return;
+  const direct=directHit(scene,x,y);
+  if(direct)return direct;
+  const seen=new Set();
+  let first,advance=false;
+  for(const q of layerHits(scene,x,y)){
+    const id=eventOf(q);
+    if(seen.has(id))continue;
+    if(after==null||advance)return q;
+    seen.add(id);
+    first??=q;
+    advance=id===after;
+  }
+  return first;
 }
 export function selectInMarquee3D(scene,{x,y,u,v,keep=[]}){
   const ids=new Set(keep);

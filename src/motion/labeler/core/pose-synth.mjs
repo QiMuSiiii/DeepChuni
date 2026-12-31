@@ -1859,6 +1859,11 @@ export function createPoseSynth(pc,activeNotes,solver,doc,mode='hybrid',{ignoreP
     if(mode!=='annotations_only')throw Error('Neutral evaluation requires annotations_only');
     doc={...doc,notes:doc.notes.map(n=>({...n,source:'model_prefill',verified:false}))};
   }
+  // A passive HOLD may be covered by any other contact. Exclude only its
+  // motion claim. The original label, chart geometry and judgment ticks stay
+  // intact, including the head and any attached AIR. Keep eventIndex stable.
+  const ignored=mode==='solver_only'?[]:doc.notes.filter(n=>n.kind==='hold'&&n.ignoreHoldBody);
+  if(ignored.length)doc={...doc,notes:doc.notes.filter(n=>n.kind!=='hold'||!n.ignoreHoldBody)};
   const {tails,throughMs}=groundTailFlights(pc,doc.notes);
   // Keep playback duration unchanged. A final TAP can start an UP flight
   // on the very last chart frame, before any beam has been crossed.
@@ -1930,6 +1935,21 @@ export function createPoseSynth(pc,activeNotes,solver,doc,mode='hybrid',{ignoreP
         end=Math.max(end,frame(o.endMs)+(odip?flight.up+2+flight.down:24));
       }
       for(const h of sides(n.hand))markRange(h,start,end);
+    }
+    // A passive hold has no targets. Still take over its old solver pads
+    // so the hybrid path cannot bring back the grip we just removed.
+    for(const n of ignored){
+      const start=frame(n.ms),end=frame(n.endMs)+5;
+      for(const h of ['L','R']){
+        const base=n.solverBaseline;
+        const pads=solver.tracks?.[h]?.pads;
+        let owns=sides(n.hand).includes(h)||n.slideRelays.some(r=>sides(r.hand).includes(h))||
+          (base&&(sides(base.hand).includes(h)||base.slideRelays?.some(r=>sides(r.hand).includes(h))));
+        if(!owns&&pads)for(let k=start;k<=end;k++){
+          if(pads.some(p=>p[k]?.j?.n?.id===n.noteId)){owns=true;break}
+        }
+        if(owns)markRange(h,start,end);
+      }
     }
     bridgeEdits(doc.notes,solver,masks,markRange);
     // Keep a raw transfer that already lands on time. If the solver stays

@@ -9,7 +9,8 @@ import {localDB} from '../scripts/local-db.mjs';
 const DB=localDB(),origin='https://test.invalid';
 const identity={chartKey:'504-3',geometrySha256:'a'.repeat(64)};
 const geometry={...identity,title:'Calamity Fortune',measureStartsMs:[0,2000,4000,6000],notes:[
- [0,1,240.002,'tap',240.002],[2,1,240.002,'air',240.002],[4,2,2050,'slide',3100],[7,3,4321,'airhold',5150]
+ [0,1,240.002,'tap',240.002],[2,1,240.002,'air',240.002],[4,2,2050,'slide',3100],
+ [5,2,3300,'hold',3900],[7,3,4321,'airhold',5150]
 ]};
 let pulls=0,catalogPulls=0;
 const track={...identity,total:17,labelTotal:geometry.notes.length};
@@ -83,6 +84,11 @@ try{
    {...start,hand:'R',fingers:['R2','R3'],startMs:2500,endMs:3100.0003,handoffMode:'overlap_relay'}
  ]};
  const second={measure:2,notes:[slide]};
+ const hold={noteId:5,verified:true,...start,holdBodyPosture:'palm',slideRelays:[
+   {...start,startMs:3300,endMs:3600,handoffMode:null},
+   {...start,hand:'R',fingers:['R2','R3'],startMs:3600,endMs:3900,handoffMode:'overlap_relay'}
+ ]};
+ const headOnly={...hold,ignoreHoldBody:true};
  const third={measure:3,notes:[{...sleeve,noteId:7,subPrimitive:'air_hold',airAction:{motion:'hold',peakCm:14,tailMotion:'lower'}}]};
  const payload=(user,rev,measures)=>({...identity,ownerId:user.id,baseRevision:rev,requestId:randomUUID(),measures});
  const batch=payload(a,0,[first,second]);
@@ -90,7 +96,7 @@ try{
  const own=actor=>expect(call(draft+query,actor));
  const progress=()=>expect(call(summary+query));
  const reviewed=(actor=null)=>expect(call(progressPath,actor));
- const report=n=>({ok:true,items:n?[{...identity,reviewed:n,total:4}]:[]});
+ const report=n=>({ok:true,items:n?[{...identity,reviewed:n,total:geometry.notes.length}]:[]});
  assert.deepEqual(await reviewed(),report(0));
  await expect(call(progressPath+'?ownerId='+a.id,a),400);
  await expect(call(progressPath+'?total=1'),400);
@@ -124,13 +130,18 @@ try{
  await expect(save({...batch,measures:[{...first,wristAnchors:{L:[{...anchor,ms:2000}]}}]}),400);
  for(const note of [{...tap,noteId:1},{...tap,ms:100},{...tap,fingers:['R1']},{...tap,primitive:'__proto__'},
    {...tap,comment:'x'.repeat(301)},{...tap,ambiguous:true},{...tap,solverBaseline:{}},{...tap,source:'unauthorized'},
-   {...tap,slidePosition:0},
+   {...tap,slidePosition:0},{...tap,ignoreHoldBody:true},{...sleeve,ignoreHoldBody:true},
    {...tap,airAction:{motion:'hold',peakCm:20,tailMotion:'lower'}}]){
   await expect(save({...batch,measures:[{measure:1,notes:[note]}]}),400);
  }
  for(const patch of [{slidePosition:-.01},{slidePosition:1.01},{slidePosition:'0.5'},{slidePosition:0,contactX:0}]){
   await expect(save({...batch,measures:[{...second,notes:[{...slide,...patch}]}]}),400);
  }
+ for(const note of [{...slide,ignoreHoldBody:true},{...headOnly,kind:'slide'},
+   ...[false,null,0,1,'true'].map(ignoreHoldBody=>({...hold,ignoreHoldBody}))]){
+  await expect(save({...batch,measures:[{measure:2,notes:[note]}]}),400);
+ }
+ await expect(save({...batch,measures:[{measure:3,notes:[{...third.notes[0],ignoreHoldBody:true}]}]}),400);
  const broken=structuredClone(second);
  broken.notes[0].slideRelays[1].startMs=2502;
  await expect(save({...batch,measures:[broken]}),400);
@@ -251,6 +262,23 @@ try{
   if(slidePosition===null)assert.equal(change.before.slidePosition,1);
  }
  assert.equal((await expect(save(payload(b,revision,[second]),b))).noChange,true);
+ // Only the annotation changes. Restoring the body drops the flag from
+ // both the draft and the next history record, with existing relays intact.
+ for(const note of [headOnly,hold]){
+  const measures=[{measure:2,notes:[slide,note]}];
+  assert.equal((await expect(save(payload(b,revision,measures),b))).revision,++revision);
+  const stored=(await own(b)).measures[0].notes[1];
+  assert.equal(stored.kind,'hold');
+  assert.equal(stored.ignoreHoldBody,note.ignoreHoldBody);
+  assert.equal(stored.holdBodyPosture,'palm');
+  assert.deepEqual(stored.slideRelays,hold.slideRelays);
+  const row=(await expect(call(history+'?user='+b.id+'&measure=2',b))).items.find(r=>r.revision===revision);
+  const changes=(await expect(call(history+'/'+row.id,b))).item.changes;
+  assert.equal(changes.length,1);
+  assert.deepEqual(changes[0].after,stored);
+  if(note===hold)assert.equal(changes[0].before.ignoreHoldBody,true);
+  assert.equal((await expect(save(payload(b,revision,measures),b))).noChange,true);
+ }
  await expect(save(payload(b,revision,[clear(2)]),b));
  const original=await DB.prepare('SELECT * FROM motion_label_edits WHERE user_id=? LIMIT 1').bind(a.id).first();
  await DB.prepare(`WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<180)
@@ -274,10 +302,10 @@ try{
  const paired={...first,notes:[tap,{...sleeve,verified:true,source:'solver_prefill'}]};
  await expect(save(payload(e,0,[paired,checkedAir]),e));
  assert.deepEqual(await reviewed(),report(3),'verified prefill is a review');
- await expect(save(payload(d,1,[first,second]),d));
- assert.deepEqual(await reviewed(),report(4),'the cross-user union covers all four sparse note IDs, not 17 combo');
+ await expect(save(payload(d,1,[first,{...second,notes:[slide,headOnly]}]),d));
+ assert.deepEqual(await reviewed(),report(5),'the union counts every verified note ID, including a head-only HOLD, once');
  await expect(save(payload(d,2,[solver]),d));
- assert.deepEqual(await reviewed(),report(3),'revoking a unique review removes completion');
+ assert.deepEqual(await reviewed(),report(3),'revoking the slide and removing the HOLD removes completion');
  await expect(save(payload(e,1,[clear(1),clear(3)]),e));
  assert.deepEqual(await reviewed(),report(1),'clearing a duplicate keeps the other contributor');
 
@@ -323,7 +351,7 @@ try{
  const initial={...first,wristAnchors:{L:[{...anchor,id:privateId,groupId:privateId,comment:'private wrist'}]}};
  const revised={...initial,notes:[{...newTap,source:'human_edited',gestureGroupId:privateId},sleeve],
   wristAnchors:{L:[{...initial.wristAnchors.L[0],x:7}]}};
- const ribbon={...second,notes:[{...slide,gestureGroupId:privateId,verified:false,source:'model_prefill'}]};
+ const ribbon={...second,notes:[{...slide,gestureGroupId:privateId,verified:false,source:'model_prefill'},headOnly]};
  await expect(save(payload(author,0,[initial,ribbon,third]),author));
  await expect(save(payload(author,1,[revised,clear(3)]),author));
  await expect(save(payload(author,2,[clear(1),clear(2)]),author));
@@ -342,6 +370,9 @@ try{
  assert.equal(two.notes[0].slideRelays[1].hand,'R');
  assert.equal(two.notes[0].source,'model_prefill');
  assert.equal(two.notes[0].verified,false);
+ assert.equal(two.notes[1].ignoreHoldBody,true);
+ assert.equal(two.notes[1].holdBodyPosture,'palm');
+ assert.deepEqual(two.notes[1].slideRelays,hold.slideRelays);
  const grip=one.notes[0].gestureGroupId;
  assert(grip&&grip===two.notes[0].gestureGroupId&&grip===one.wristAnchors.L[0].groupId);
  assert.equal(one.wristAnchors.L[0].x,7);

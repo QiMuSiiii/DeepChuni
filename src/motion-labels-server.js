@@ -161,7 +161,7 @@ const motionLabels = (() => {
  }
  function note(n,measure,chart){
   fields(n,['noteId','ms','endMs','kind','hand','primitive','subPrimitive','fingers','verified','ambiguous','row','contactX','crossIntent',
-    'gestureGroupId','slideRelays','airAction','holdBodyPosture','slidePosition','primaryFinger','comment','source']);
+    'gestureGroupId','slideRelays','airAction','holdBodyPosture','ignoreHoldBody','slidePosition','primaryFinger','comment','source']);
   const ref=chart.notes.get(n.noteId);
   check(ref&&ref[1]===measure,'音符不在此小节');
   const [noteId,,ms,kind,endMs]=ref;
@@ -187,6 +187,10 @@ const motionLabels = (() => {
   if(n.holdBodyPosture!=null){
    check(['hold','slide'].includes(kind)&&endMs>ms&&(label.primitive==='INDEP_PRESS'||label.subPrimitive==='join'),'指接转掌标记无效');
    result.holdBodyPosture=pick(n.holdBodyPosture,['palm','wide_palm']);
+  }
+  if(Object.hasOwn(n,'ignoreHoldBody')){
+   check(kind==='hold'&&n.ignoreHoldBody===true,'仅 HOLD 可标记忽略条身，关闭时请移除此字段');
+   result.ignoreHoldBody=true;
   }
   if(n.primaryFinger!=null)result.primaryFinger=pick(n.primaryFinger,label.fingers);
   return result;

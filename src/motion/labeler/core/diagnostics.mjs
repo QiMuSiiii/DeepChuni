@@ -121,6 +121,7 @@ export function diagnose(pc,activeNotes,doc,synth){
   }
   for(const n of doc.notes){
     if(!validRelays(n))add('SLIDE_RELAY_INVALID',n.ms,n.hand,[n.noteId]);
+    if(n.kind==='hold'&&n.ignoreHoldBody&&synth.mode!=='solver_only')continue;
     for(const h of sides(n.hand)){
       if(airborne(n)){
         if((n.airAction?.dir??n.airDir)?.startsWith('up')&&n.subPrimitive!=='air_dip')up[h]=n;

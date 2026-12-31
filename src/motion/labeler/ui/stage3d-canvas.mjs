@@ -28,7 +28,7 @@ function ribbon(c,q,active,marks){
   for(let i=1;i<points.length;i++){
     const a=points[i-1],b=points[i];
     const part=n.slideRelays.find(r=>r.startMs<=a.ms&&a.ms<r.endMs);
-    const color=marks?handInk(c,part?.hand??n.hand,a.xL,a.xR):'#fff';
+    const color=!marks?'#fff':n.ignoreHoldBody?'#c3d7ea':handInk(c,part?.hand??n.hand,a.xL,a.xR);
     for(const x of ['xL','xR']){
       if(active&&marks)line(c,a[x],a.y,b[x],b.y,'#fff',4);
       line(c,a[x],a.y,b[x],b.y,color,2.2);
@@ -62,6 +62,7 @@ function outline(c,q,active,hovered,marks){
 const directions={up:'↑',down:'↓',upleft:'↖',upright:'↗',downleft:'↙',downright:'↘'};
 const fingerNames=['','拇','食','中','无','小'];
 export function noteReadout(n,now){
+  if(n.ignoreHoldBody)return {hand:n.hand,type:'HOLD',side:'条身',action:'借按',fingers:'沿用已有触点'};
   // The active relay can be owned by the opposite hand from the head.
   const part=n.slideRelays.find(t=>t.startMs<=now&&now<t.endMs)??n;
   const side=part.hand==='L'?'左手':part.hand==='R'?'右手':'双手';
@@ -215,6 +216,7 @@ export function stage3DCanvas(el,s,view,draw,rate){
     if(source!==s.pc){source=s.pc;scroll=buildScrollModel(source.timeline)}
     const g=createLxnsStageGeometry(w,h,m);
     const scene=stageScene(g,s.now,hiSpeedToApproachMs(view.hiSpeed),s.activeNotes,s.doc.notes,s.mines,scroll);
+    if(scene.cuts.length)scene.cuts=scene.cuts.filter(q=>!q.n.ignoreHoldBody);
     if(real&&muni)hands($('official-deck'),g,s);
     else if(real&&!m)drawLocalStage(c,scene,s,$('official-deck'),host?.loading??s.muni?.loading);
     drawMarks(c,scene,s,view.stageMarks!==false,hover,drag);
