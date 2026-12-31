@@ -49,6 +49,7 @@
           <input id="hiSpeed" type="range" min="4" max="14" step="0.25" value="8" aria-label="HiSpeed">
           <output id="hiSpeedVal" for="hiSpeed">8.0</output>
           <label id="stageMarksLabel"><input type="checkbox" id="stageMarks" checked>动作标签</label>
+          <label id="stageHudLabel" title="显示曲目、实时判定、分数和连击" hidden><input type="checkbox" id="stageHud" checked>HUD</label>
         </div>
         <select id="measuresPerCol" aria-label="每列小节数">
           <option value="2">2 小节 / 列</option><option value="4" selected>4 小节 / 列</option>
@@ -72,6 +73,7 @@
           <div id="lxnsCabinet" class="cabinet">
             <div class="official-screen-wrap">
               <canvas id="official-screen" width="1920" height="1080" aria-label="落雪查分器 3D 谱面动画"></canvas>
+              <canvas id="stageHudCanvas" width="1920" height="1080" aria-hidden="true" hidden></canvas>
               <canvas id="lxnsOverlay" aria-label="3D 直标交互叠加层"></canvas>
             </div>
             <canvas id="official-deck" width="1920" height="480" aria-label="32 格触控手元与双手"></canvas>

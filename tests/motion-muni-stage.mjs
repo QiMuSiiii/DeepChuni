@@ -43,8 +43,11 @@ class Simulation {
  exportReplay(){return {contacts:this.contacts}}
 }
 export class MuniPlayer {
- constructor(canvas,o){this.options=o.playOptions;log.input=[o.enableKeyboard,o.enableCanvasPointer]}
- setAssetPack(){} setAutoResult(){} setArcadeHudVisible(){} on(){} destroy(){}
+ constructor(canvas,o){
+  this.options=o.playOptions;log.input=[o.enableKeyboard,o.enableCanvasPointer];
+  log.initialHud=o.arcadeHudVisible&&o.hudCanvas?.id==='stageHudCanvas';
+ }
+ setAssetPack(){} setAutoResult(){} setArcadeHudVisible(value){log.hud=value} on(){} destroy(){}
  async load(data,music){this.data=data;log.music=music;log.loads++}
  getSimulationEngine(){return new Simulation(this.data)}
  getBaseChart(){return this.data}
@@ -89,6 +92,17 @@ try{
  assert.deepEqual(log.input,[false,false]);
  assert.equal(log.halfFrame,true,'120 Hz replay must include the half-frame sample');
  assert.equal(log.music,null);assert.equal(log.mode,'replay');assert(log.contacts>0);
+ assert.equal(log.initialHud,true);
+ assert.equal(log.hud,true);
+ assert(await page.locator('#stageHudCanvas').isVisible());
+ await page.locator('#stageHud').uncheck();
+ assert.equal(await page.evaluate(()=>window.mockMuni.hud),false);
+ assert(await page.locator('#stageHudCanvas').isHidden());
+ await page.reload();
+ await page.locator('#lxnsWrap[data-renderer="muni"]').waitFor();
+ assert.equal(await page.evaluate(()=>window.mockMuni.hud),false);
+ await page.locator('#stageHud').check();
+ assert(await page.locator('#stageHudCanvas').isVisible());
  await page.locator('#speed10').click();
  assert.equal(await page.evaluate(()=>window.mockMuni.speed),10);
  await page.locator('#seek').fill('12000');
@@ -112,6 +126,7 @@ try{
  await page.locator('.entry[data-key="710-3"]').click();
  await page.locator('#song').filter({hasText:'Solstånd'}).waitFor();
  await page.locator('#lxnsWrap[data-renderer="builtin"]').waitFor();
+ assert(await page.locator('#stageHudCanvas').isHidden());
  await page.locator('#judgment[data-engine="builtin"]').waitFor({state:'attached'});
  assert.match(await page.locator('#audioStatus').getAttribute('title'),/该难度未发布/);
  assert.equal(await page.evaluate(()=>window.mockMuni.loads),1);

@@ -1,4 +1,5 @@
 import {buildMuniReplay} from '../core/muni-replay.mjs';
+import {saveViewState} from './view-state.mjs';
 
 // DeepChuni publishes a single immutable preview SDK. Never resolve player
 // code from a chart title, an imported module, or an arbitrary remote URL.
@@ -32,6 +33,7 @@ export function muniStage(version,s,{draw,pause,rate}){
   const base='/chart-kit/'+version;
   const el=id=>document.getElementById(id);
   const wrap=el('lxnsWrap'),canvas=el('official-screen'),output=el('audioStatus');
+  const hud=el('stageHudCanvas'),toggle=el('stageHud');
   canvas.setAttribute('aria-label','MuniPlay 谱面预览');
   el('openMedia').textContent='播放设置';
   el('openMedia').title='音量、配乐和偏移';
@@ -39,7 +41,15 @@ export function muniStage(version,s,{draw,pause,rate}){
   el('mediaPanel').hidden=true;
   let player,boot,life,doc,ready=false,speed,offset=0,sound=false,loading=false;
   const active=()=>ready&&s.doc===doc;
+  toggle.checked=s.view.stageHud!==false;
+  toggle.onchange=()=>{
+    s.view.stageHud=toggle.checked;saveViewState(s.view);
+    player?.setArcadeHudVisible(toggle.checked);
+    hud.hidden=!active()||!toggle.checked;
+  };
   function status(text,detail=text){
+    el('stageHudLabel').hidden=!active();
+    hud.hidden=!active()||!toggle.checked;
     output.textContent=text;output.title=detail;
     el('loadAudio').disabled=loading;
     el('loadAudio').title='替换当前配乐';
@@ -54,12 +64,13 @@ export function muniStage(version,s,{draw,pause,rate}){
     const pack=await loadGameAssetPack(assets,{streamWebGL:true});
     const instance=new MuniPlayer(canvas,{
       mode:'play',enableCanvasPointer:false,enableKeyboard:false,autoResult:false,
-      songIntro:false,arcadeHudVisible:false,aspectMode:'locked-16-9',locale:'zh-CN',
+      songIntro:false,hudCanvas:hud,arcadeHudVisible:toggle.checked,hudPlayerProfile:{playerName:'标记回放'},
+      aspectMode:'locked-16-9',locale:'zh-CN',
       playOptions:playOptions(s.view.hiSpeed),fieldInfoMode:'COMBO',fieldWallId:'0001'
     });
     try{
       if(pack)instance.setAssetPack(pack);
-      instance.setArcadeHudVisible(false);
+      instance.setArcadeHudVisible(toggle.checked);
       instance.setAutoResult(false);
       if(pack?.manifest.seManifest){
         try{
@@ -140,8 +151,19 @@ export function muniStage(version,s,{draw,pause,rate}){
       }
       signal.throwIfAborted();
       offset=data.header.waveOffsetMs??0;
+      if(player.setHudSongInfo){
+        const lv=String(chart.lv??'');
+        const level=parseInt(lv,10)||Math.floor(data.header.level??0);
+        player.setHudSongInfo({title:chart.title,artist:chart.artist||data.header.artist||'',
+          level,levelDisplay:lv,levelDecimal:lv.includes('+')?50:0});
+        const jacket=new Image();
+        jacket.onload=()=>{if(life===current&&active())player.setHudSongInfo({jacketImage:jacket})};
+        jacket.src='/jacket/'+chart.songId;
+      }
       loading=false;ready=true;speed=null;
-      status(hasMusic?'站内试听':'仅音效',hasMusic?'MuniPlay · 谱面查看同源配乐':'当前版本没有可用的试听配乐');
+      const local=!location.pathname.startsWith('/motion/');
+      status(hasMusic?(local?'本机配乐':'站内试听'):'仅音效',hasMusic?
+        (local?'MuniPlay · 本机配乐':'MuniPlay · 谱面查看同源配乐'):'当前版本没有可用的试听配乐');
       s.judgedSynth=null;
       draw();
       if(s.playing)play();
