@@ -7,10 +7,14 @@ const actions=[
   ['join','并指','食指和中指一起拍，遇到 FLICK 改为整腕拨'],
   ['palm','掌击','一掌覆盖，遇到 FLICK 改为掌拨'],
   ['swipe','滑扫','并指划过所选短键，沿 SLIDE 跟条'],
+  ['thumb','拇指','用拇指独立按下，不处理 FLICK'],
   ['press','食指','用食指独立按下，不处理 FLICK'],
+  ['ring','无名指','用无名指独立按下，不处理 FLICK'],
   ['rub','搓键','黄键搓、保护搓、连续 Flick 左右搓或长条贴板搓']
 ];
 const sideName={L:'左',R:'右'};
+const pressDigit={thumb:'1',press:'2',ring:'4'};
+const pressKeys={thumb:'I',ring:'O'};
 function technique(n,action){
   if(n.kind==='flick'){
     if(action==='rub')return 'rub_protect';
@@ -19,6 +23,7 @@ function technique(n,action){
     return null;
   }
   if(!['tap','hold','slide'].includes(n.kind))return null;
+  if(pressDigit[action])return 'press';
   if(action==='swipe')return n.kind==='tap'?'sweep':n.kind==='slide'?'glide':null;
   if(action==='rub')return n.kind==='tap'?(n.isEx?'rub_ex':'rub_protect'):'rub_sustain';
   return action;
@@ -99,7 +104,7 @@ export function applyQuick(s,api,hand,action){
     const p=plan.get(n.eventIndex);
     setHand(n,p.hand);
     chooseTechnique(n,p.sub);
-    if(p.sub==='press')n.fingers=[p.hand+'2'];
+    if(p.sub==='press')n.fingers=[p.hand+pressDigit[action]];
     n.gestureGroupId=p.group??null;
   },true,[...plan.keys()],{assignHand:true});
   tx.finish();
@@ -139,7 +144,9 @@ export function quickActions(root,s,api,{toast=()=>{},next=()=>{}}={}){
     const alt=key==='alternate';
     b.dataset.hand=h;
     b.dataset.quick=key;
-    b.title=title;
+    const shortcut=pressKeys[key]&&(h==='L'?'':'Shift+')+pressKeys[key];
+    b.title=shortcut?title+' · '+shortcut:title;
+    if(shortcut)b.setAttribute('aria-keyshortcuts',shortcut);
     b.setAttribute('aria-label',alt?label:sideName[h]+'手'+label);
     b.onclick=()=>{
       const size=s.selected.size;
@@ -148,7 +155,7 @@ export function quickActions(root,s,api,{toast=()=>{},next=()=>{}}={}){
       if(size===1&&advance)next();
       else if(size>1)toast('已改 '+count+' 个地键'+(count<size?' · 其他音符保留原动作':'')+' · Ctrl+Z 撤销');
     };
-    buttons.push({b,key,h,title});
+    buttons.push({b,key,h,title,shortcut});
   }
   for(const h of ['L','R']){
     const row=element(root,'div','qa-row');
@@ -168,10 +175,16 @@ export function quickActions(root,s,api,{toast=()=>{},next=()=>{}}={}){
       if(alt)b.title=issue||title;
       const match=!alt&&!b.disabled&&list.every(n=>n.hand===h&&n.subPrimitive===technique(n,key)&&
         (n.kind!=='flick'||key!=='join')&&
-        (key!=='press'||n.fingers.length===1&&n.fingers[0]===h+'2'));
+        (!pressDigit[key]||n.fingers.length===1&&n.fingers[0]===h+pressDigit[key]));
       b.classList.toggle('qa-match',match);
+      if(!alt)b.setAttribute('aria-pressed',String(match));
     }
   }
   render();
-  return {render,get autoNext(){return advance}};
+  function shortcut(key,shift){
+    const name=(shift?'Shift+':'')+key.toUpperCase();
+    const preset=buttons.find(x=>x.shortcut===name);
+    if(preset&&!preset.b.disabled)preset.b.onclick();
+  }
+  return {render,shortcut,get autoNext(){return advance}};
 }

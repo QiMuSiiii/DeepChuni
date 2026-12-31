@@ -1,0 +1,128 @@
+// Same-origin SDK doubles only. The real editor builds and feeds the 120 Hz
+// replay. The fixture consumes it but never requests music, keys or assets.
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {previewServer} from './preview-server.mjs';
+
+const charts=`
+import {parseChart} from '/motion/labeler/core/prefill.mjs';
+export const keyFrom=()=>()=>{throw Error('Unexpected key request')};
+export async function loadSong(base,id){
+ return {id,charts:[{id:id+'-2',difficulty:2,revisions:[{revision:1}]}]};
+}
+export async function loadChart(_,id){
+ if(id!=='3-2')throw Error('Wrong difficulty');
+ const {chartText}=await (await fetch('/motion/data/3-2.json')).json();
+ const {activeNotes,durationMs}=await parseChart(chartText);
+ const notes=activeNotes.filter(p=>['tap','hold','slide','flick'].includes(p.kind)).map(p=>({
+  kind:p.kind.toUpperCase(),lane:p.l,width:p.r-p.l+1,msec:p.ms
+ }));
+ const judgeTicks=notes.map((p,id)=>({...p,id,noteId:id,category:p.kind,countsInTotal:true}));
+ return {header:{waveOffsetMs:0},notes,judgeTicks,finalMsec:durationMs};
+}`;
+
+const player=`
+const log=window.mockMuni={plays:0,seeks:[],loads:0};
+export async function loadGameAssetPack(){return {manifest:{}}}
+class Simulation {
+ constructor(chart){this.chart=chart;this.index=0;this.contacts=0}
+ getChart(){return this.chart}
+ getSnapshot(){
+  const n=this.index;
+  return {judgedCount:n,totalCount:this.chart.judgeTicks.length,counts:{jhv:0,jcr:n,jus:0,atk:0,mis:0},
+   combo:n,maxCombo:n,score:n,gauge:0};
+ }
+ step(frame,input){
+  if(frame===.5)log.halfFrame=true;
+  if(input.touch.groundMask)this.contacts++;
+  const ticks=this.chart.judgeTicks,judgeEvents=[];
+  while(ticks[this.index]?.msec<=frame*1000/60)
+   judgeEvents.push({tickId:this.index++,frame,grade:3,deltaFrame:0});
+  return {snapshot:this.getSnapshot(),judgeEvents};
+ }
+ exportReplay(){return {contacts:this.contacts}}
+}
+export class MuniPlayer {
+ constructor(canvas,o){this.options=o.playOptions;log.input=[o.enableKeyboard,o.enableCanvasPointer]}
+ setAssetPack(){} setAutoResult(){} setArcadeHudVisible(){} on(){} destroy(){}
+ async load(data,music){this.data=data;log.music=music;log.loads++}
+ getSimulationEngine(){return new Simulation(this.data)}
+ getBaseChart(){return this.data}
+ getPlayOptions(){return this.options}
+ setPresentationOptions(o){Object.assign(this.options,o);log.speed=o.speed}
+ setMode(mode,replay){log.mode=mode;log.contacts=replay.contacts}
+ getRenderer(){return {}}
+ getAudioEngine(){return this}
+ setBgmVolume(){} setMasterSeVolume(){} setMusicOffsetMs(){}
+ getPlaybackRate(){return this.rate??1}
+ setPlaybackRate(rate){this.rate=rate}
+ getState(){return this.playing?'playing':'paused'}
+ seek(ms){this.pos=ms;this.started=performance.now();log.seeks.push(ms)}
+ getMediaMs(){return (this.pos??0)+(this.playing?performance.now()-this.started:0)}
+ async play(){this.started=performance.now();this.playing=true;log.plays++}
+ pause(){this.pos=this.getMediaMs();this.playing=false}
+}`;
+
+const server=await previewServer();
+const browser=await chromium.launch({channel:process.env.CHROMIUM_CHANNEL||(process.platform==='win32'?'chrome':undefined)});
+try{
+ const page=await browser.newPage({viewport:{width:1440,height:900},serviceWorkers:'block'});
+ const errors=[];
+ page.setDefaultTimeout(15000);
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.routeWebSocket('**/*',socket=>socket.close());
+ await page.route('**/*',route=>{
+  const {origin,pathname}=new URL(route.request().url());
+  if(origin!==server.url)return route.abort();
+  if(pathname==='/api/motion-labels/preview')return route.fulfill({json:{ok:true,version:'fixture'}});
+  if(pathname==='/chart-kit/fixture/sdk/chart.js')return route.fulfill({contentType:'text/javascript',body:charts});
+  if(pathname==='/chart-kit/fixture/sdk/player.js')return route.fulfill({contentType:'text/javascript',body:player});
+  if(pathname.startsWith('/chart-kit/')||pathname==='/api/chart-key'||route.request().resourceType()==='media'){
+   errors.push(pathname);return route.abort();
+  }
+  return route.continue();
+ });
+ await page.goto(server.url+'/motion/index.html?chart=3-2');
+ await page.locator('#lxnsWrap[data-renderer="muni"]').waitFor();
+ await page.locator('#judgment[data-engine="muni"]').waitFor({state:'attached'});
+ const log=await page.evaluate(()=>window.mockMuni);
+ assert.deepEqual(log.input,[false,false]);
+ assert.equal(log.halfFrame,true,'120 Hz replay must include the half-frame sample');
+ assert.equal(log.music,null);assert.equal(log.mode,'replay');assert(log.contacts>0);
+ await page.locator('#speed10').click();
+ assert.equal(await page.evaluate(()=>window.mockMuni.speed),10);
+ await page.locator('#seek').fill('12000');
+ await page.waitForFunction(()=>window.mockMuni.seeks.at(-1)===12000);
+ const play=page.locator('#play');
+ await play.click();
+ await page.waitForFunction(()=>window.mockMuni.plays>0&&+document.querySelector('#seek').value>12200);
+ await play.click();
+ assert.equal(await play.getAttribute('aria-pressed'),'false');
+ for(const [keys,h,technique] of [['i','L','thumb'],['Shift+o','R','ring'],['o','L','ring'],['Shift+i','R','thumb']]){
+  await page.keyboard.press(keys);
+  const preset=page.locator('.qa-row [data-quick='+technique+'][data-hand='+h+']');
+  assert.equal(await preset.getAttribute('aria-pressed'),'true',keys);
+  await page.keyboard.press('Control+z');
+ }
+ assert.equal(await page.locator('#judgment').getAttribute('data-engine'),'muni');
+
+ // Song 710 exists, but only difficulty 2 is published in our SDK fixture.
+ await page.locator('#choose').click();
+ await page.locator('#query').fill('Solstånd');
+ await page.locator('.entry[data-key="710-3"]').click();
+ await page.locator('#song').filter({hasText:'Solstånd'}).waitFor();
+ await page.locator('#lxnsWrap[data-renderer="builtin"]').waitFor();
+ await page.locator('#judgment[data-engine="builtin"]').waitFor({state:'attached'});
+ assert.match(await page.locator('#audioStatus').getAttribute('title'),/该难度未发布/);
+ assert.equal(await page.evaluate(()=>window.mockMuni.loads),1);
+ const before=await page.evaluate(()=>[+document.querySelector('#seek').value,window.mockMuni.plays]);
+ await play.click();
+ await page.waitForFunction(ms=>+document.querySelector('#seek').value>ms+200,before[0]);
+ await play.click();
+ assert.equal(await page.evaluate(()=>window.mockMuni.plays),before[1],'fallback must release the SDK clock');
+ assert.deepEqual(errors,[]);
+ console.log('PASS MuniPlay replay, speed, seek, playback and missing-difficulty fallback (mock SDK, no music)');
+}finally{
+ await browser.close();
+ await server.close();
+}

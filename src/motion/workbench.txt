@@ -113,7 +113,7 @@
       <div class="accept"><button id="acceptNext" class="primary">核验并继续 <kbd>Enter</kbd></button><button id="unverified" title="上一个用 Shift+N">下个待核验 <kbd>N</kbd></button></div>
     </div>
     <section id="monitor" class="hands pane" hidden>
-      <div class="bar"><strong>双手回放</strong><span id="cross"></span><span class="grow"></span><small>120 Hz<span>　/　32 ZONES</span></small></div>
+      <div class="bar"><strong>双手回放</strong><span id="cross"></span><span class="grow"></span><small><b id="judgeSource">内置判定</b><span> · 120 Hz</span></small></div>
       <div id="judgment" aria-label="实时手势判定">
         <span>JC <b>0</b></span><span>J <b>0</b></span><span>A <b>0</b></span><span>M <b>0</b></span>
         <span>分 <b>0</b></span><span>连 <b>0</b></span>

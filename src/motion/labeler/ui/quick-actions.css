@@ -45,16 +45,21 @@
 .qa .qa-auto[aria-checked=true]::after {
   background: radial-gradient(circle at 17.5px 50%,white 5px,transparent 5.8px) var(--qa-left);
 }
-.qa .qa-row, .qa .qa-pair {
-  display: grid;
-  grid-template-columns: 22px repeat(5,minmax(0,1fr));
+.qa .qa-row {
+  display: flex;
+  min-width: 0;
   align-items: center;
-  gap: 4px;
+  gap: clamp(2px, 1cqw, 5px);
 }
-.qa .qa-pair {grid-template-columns: repeat(2,minmax(0,1fr))}
+/* Keep matching left and right actions in the same column, even after a
+   splitter drag. The three-character ring-finger label needs extra room. */
+.qa .qa-row .qa-preset {flex: 1 1 0; min-width: 0; padding-inline: 0}
+.qa .qa-row [data-quick=ring] {flex-grow: 1.44}
+.qa .qa-pair {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px}
 .qa [data-hand=L] {--qa-key: var(--qa-left); --qa-fill: var(--qa-left-bg)}
 .qa [data-hand=R] {--qa-key: var(--qa-right); --qa-fill: var(--qa-right-bg)}
 .qa .qa-hand {
+  flex: 0 0 clamp(15px, 5cqw, 22px);
   color: var(--qa-key);
   font-size: 13px;
   text-align: center;
@@ -67,7 +72,7 @@
   line-height: 1;
   font-size: 13px;
   font-weight: 550;
-  height: 28px;
+  height: 30px;
   padding: 0 2px;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -81,5 +86,5 @@
 .qa button:focus-visible {outline: 2px solid var(--qa-text); outline-offset: 1px}
 @media(max-height: 800px) {
   .qa {padding: 6px 9px; gap: 4px}
-  .qa button.qa-preset {height: 25px}
+  .qa button.qa-preset {height: 27px}
 }

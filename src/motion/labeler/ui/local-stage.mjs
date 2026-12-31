@@ -143,7 +143,7 @@ function traces(c,b,s,pose){
   }
 }
 
-function hands(canvas,g,s){
+export function hands(canvas,g,s){
   if(!canvas?.clientWidth||!canvas.clientHeight)return;
   const c=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight;
   if(!c)return;

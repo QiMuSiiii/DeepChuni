@@ -14,6 +14,7 @@ import {dt} from '../air-physics/air-sensor-refined.mjs';
 import {catalogModal} from './ui/catalog-modal.mjs';
 import {audioController} from './ui/audio-controller.mjs';
 import {createTapFeedback} from './ui/tap-feedback.mjs';
+import {muniStage,previewVersion} from './ui/muni-stage.mjs';
 import {setupMedia,siteMedia} from './ui/site-media.mjs';
 import {gestures} from './core/schema.mjs';
 import {chartCanvas,copyPreset,presetStroke} from './ui/chart-canvas.mjs';
@@ -35,6 +36,8 @@ try{
 }catch{}
 const $=id=>document.getElementById(id);
 const s={view,selected:new Set(),now:0,issues:[],anchor:null,playing:false};
+const kit=siteMode?await previewVersion():null;
+if(kit)s.muni=muniStage(kit,s,{draw,pause,rate:()=>parseFloat($('rate').value)});
 const audio=audioController(s,request,siteMode?{
   localMedia:id=>siteMedia?.tracks.get(id),
   loadStudioAudioSync:async()=>siteMedia?.modules.audioSync
@@ -43,7 +46,7 @@ s.audio??=audio;
 const feedback=siteMode?createTapFeedback(s):null;
 function syncFeedback(seek=false){
   if(!feedback)return;
-  if(!s.playing||s.cabinetSound&&view.viewMode==='stage3d')return feedback.update({playing:false});
+  if(!s.playing||s.muni?.sound||s.cabinetSound&&view.viewMode==='stage3d')return feedback.update({playing:false});
   feedback.update({...audio.sfxAnchor(),seconds:s.now/1000,playing:true,seek});
 }
 let clipboard,strokeFrame;
@@ -84,7 +87,12 @@ function draw(){
   if(!s.doc)return;
   inspectFields.updateSegment?.();
   if(s.judgedSynth!==s.synth||s.judgedAnchors!==s.synth.anchorRevision){
-    s.judgment=createJudgment(s.pc,s.synth,s.doc);
+    s.judgment=s.muni?.adjudicate()??createJudgment(s.pc,s.synth,s.doc);
+    $('judgment').dataset.engine=s.muni?.active()?'muni':'builtin';
+    $('judgment').dataset.score=s.judgment.final.score;
+    $('judgeSource').textContent=s.muni?.active()?'MuniPlay':'内置判定';
+    s.playbackEndMs=Math.max(s.doc.chart.durationMs,s.judgment.endMs??0);
+    $('seek').max=s.playbackEndMs;$('duration').textContent='/ '+timecode(s.playbackEndMs);
     s.judgedSynth=s.synth;s.judgedAnchors=s.synth.anchorRevision;
   }
   const live=s.judgment.at(s.now);
@@ -93,7 +101,7 @@ function draw(){
     const text=String(values[i]);
     if(node.textContent!==text)node.textContent=text;
   }
-  $('judgment').title='最高连击 '+live.maxCombo+' · 全谱 '+s.judgment.final.score+' 分';
+  $('judgment').title=(s.muni?.active()?'MuniPlay':'内置模拟')+' · 最高连击 '+live.maxCombo+' · 全谱 '+s.judgment.final.score+' 分';
   chart.draw();if(!view.wristCollapsed)wrist.draw();if(!$('monitor').hidden)hands();
   notes.refresh(revision);
   $('clock').textContent=timecode(s.now);$('seek').value=s.now;
@@ -215,21 +223,21 @@ function animate(t){
   const restart=loop&&s.now>=loop.end;
   if(restart){s.now=loop.start;audio.seek(s.now)}
   syncFeedback(!!restart);
-  draw();if(s.now>=s.doc.chart.durationMs)pause();else s.raf=requestAnimationFrame(animate);
+  draw();if(s.now>=s.playbackEndMs)pause();else s.raf=requestAnimationFrame(animate);
 }
 function play(){
   if(!s.doc)return;
   flushMotion();
   if(s.playing)return pause();
-  if(s.now>=s.doc.chart.durationMs)s.now=0;
+  if(s.now>=s.playbackEndMs)s.now=0;
   if(loop&&(s.now<loop.start||s.now>=loop.end))s.now=loop.start;
   s.playing=true;tick=performance.now();$('play').textContent='暂停';$('play').setAttribute('aria-pressed','true');
-  if(siteMode&&!view.muted)s.audio.context()?.resume?.().catch(()=>{});
+  if(siteMode&&!s.muni?.sound&&!view.muted)s.audio.context()?.resume?.().catch(()=>{});
   audio.seek(s.now);syncFeedback(true);s.raf=requestAnimationFrame(animate);
 }
 function seek(ms,reveal=true){
   if(!s.doc||!Number.isFinite(ms))return;
-  pause();s.now=clamp(ms,0,s.doc.chart.durationMs);
+  pause();s.now=clamp(ms,0,s.playbackEndMs);
   if(loop&&(s.now<loop.start||s.now>loop.end))setLoop(null);
   audio.seek(s.now);if(reveal)chart.revealTime();
   draw();
@@ -408,10 +416,11 @@ async function openChart(spec){
     $('origin').textContent=v4?'V4-R1':onDisk?'已存工程':s.doc.prefill.mode==='lookahead'?'650 ms':'原预填';
     $('origin').title=s.doc.prefill.modelVersion;
     $('choose').textContent='曲库 · '+(c.songId??'TXT')+' ▾';$('choose').title='打开曲库 / 上传 .txt / 导入工程';
-    $('seek').max=c.durationMs;$('duration').textContent='/ '+timecode(c.durationMs);
+    s.playbackEndMs=c.durationMs;
     setBrush(null);
     if(catalog.fullApi||siteMode)audio.load(source.weOrigin??item?.weOrigin,c.songId);
     else audio.load(null,null);
+    void s.muni?.open();
     $('library').close();$('loadError').textContent='';$('inspector').scrollTop=0;
     rebuild();
   }catch(e){$('song').textContent=prev;report(e)}
@@ -508,6 +517,7 @@ for(const [keys,desc] of [
   ['小节号 / 双击谱面','定位播放头，拖动金色接力线可跨列换手，按住 Shift 自由拖动'],
   ['单列精修','滚轮移动时间，Ctrl+滚轮调整纵向比例'],['Ctrl+A · Esc','选中可见音符 / 清空选择'],
   ['Q W B X','左手、右手、双手、左右互换'],['J P S R F A','并指、大巴掌、滑扫、搓、独立指压、AIR 或布'],
+  ['I / O · Shift+I / O','左拇指 / 左无名指指压，按住 Shift 换成右手。跳过 FLICK 和空中动作。'],
   ['T','Hold / Slide 指接转掌，按最后一个错位头的时间铺掌，再按取消'],
   ['1–5 · Shift+1–5','拇、食、中、无名、小指，按 Shift 增删'],['U D','切换上排、下排，再按恢复自动'],
   ['G / ⇧G · H','合并或解散动作组，在长条悬停处或播放头切分换手'],
@@ -539,6 +549,7 @@ document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey)action=({c:copy,v:paste,s:()=>save().catch(report),a:()=>select(chart.visible(),true),
     z:()=>shift?restore(redo,undo):restore(undo,redo),y:()=>restore(redo,undo)})[key];
   else if(e.altKey)action=key==='backspace'?()=>run('reset'):null;
+  else if(key==='i'||key==='o')action=()=>{if(!e.repeat)quick.shortcut(key,shift)};
   else if(/^Digit[1-5]$/.test(e.code))action=()=>run(e.code.at(-1));
   else if(/^[qwbxjpsrfaudgm]$/.test(key))action=()=>{if(key!=='t'||!e.repeat)run(key)};
   else action=({
@@ -552,7 +563,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('change',e=>{if(e.target.matches('select,input[type=checkbox],input[type=range]'))e.target.blur()});
 if(siteMode){
   window.addEventListener('pagehide',()=>{pause();feedback.update(null)});
-  await setupMedia(()=>{
+  if(!kit)await setupMedia(()=>{
     pause();audio.resetSync();
     if(!s.doc)return;
     audio.load(s.input.weOrigin,s.doc.chart.songId);
