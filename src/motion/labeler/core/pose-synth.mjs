@@ -10,6 +10,8 @@ import {groundStacks,sameStack} from './ground-stacks.mjs';
 import {placedSlide,slideX} from './slide-position.mjs';
 import {airTailPlan,groundTailFlights,headDown,tailMotion} from './air-tails.mjs';
 import {relayContacts} from './relays.mjs';
+import {readSensors,spanMask,lanes,adjacent} from './arcade-sensors.mjs';
+import {mineRadiusMs} from './arcade-spec.mjs';
 import {airStrikePlan,shapeAirStrikes} from './air-strikes.mjs';
 
 const floor=.30*IR.zScale;
@@ -59,11 +61,22 @@ const wideFlick=(s,width,digits)=>s.subPrimitive!=='sweep'&&
 // A DOWN delayed by a simultaneous strike also starts on the deck.
 const isTakeoff=c=>c.items.some(item=>item.start===c.begin);
 const airLike=n=>airborne(n)||n.primitive==='CLOTH_AIR';
-function airWindow(n,segment=n,earliest=-Infinity){
-  const peak=n.airAction?.peakCm??IR.peak,{up,down}=flightFrames(peak);
+function airWindow(n,segment=n,earliest=-Infinity,landing=false){
+  let peak=n.airAction?.peakCm??IR.peak;
+  let {up,down}=flightFrames(peak);
   const start=frame(segment.startMs??n.ms),end=frame(segment.endMs);
   const motion=n.subPrimitive==='air_dip'?'dip':n.airAction?.motion??'raise';
   const dip=motion==='dip'||motion==='air_dip',lower=headDown(n);
+  // When a DOWN lands on a new strike, use the available unscored
+  // tail for the arc. A short gap limits the height, never the order
+  // of the landing and strike or the arm's vertical velocity.
+  if(lower&&landing&&start-earliest<up+down){
+    const room=Math.max(0,start-earliest);
+    up=Math.round(room*IR.down/(IR.up+IR.down));down=room-up;
+    peak=Math.min(peak,floor+Math.min(up*IR.up,down*IR.down)*.998/(1.25*HZ));
+    up=Math.max(1,up);down=Math.max(1,down);
+    return {n,peak,up,down,start,end,motion,dip,lower,begin:start-room,tail:start-down,land:start};
+  }
   // A relay's incoming hand must already be airborne at the handoff.
   // Shift the whole DOWN arc when the parent still needs contact. Keep
   // both flight durations intact, even for a one-step HOLD or SLIDE.
@@ -88,13 +101,13 @@ function motionSpans(n){
   if(spans.length===1&&!spans[0].ignoreMotion&&same(n,spans[0]))return {...n,slideRelays:[]};
   return spans.length===n.slideRelays.length?n:{...n,slideRelays:spans};
 }
-function clusterAir(notes,h,contacts,earliest){
+function clusterAir(notes,h,contacts,earliest,restrikes){
   const items=[];
   for(const n of notes){
     if(!airLike(n)||isDip(n))continue;
     const parts=n.slideRelays.length?n.slideRelays:[n];
     for(const part of parts)if(!part.ignoreMotion&&sides(part.hand).includes(h))
-      items.push(airWindow(n,part,earliest.get(n.parentId)));
+      items.push(airWindow(n,part,earliest.get(n.parentId),restrikes.has(n.ms)));
   }
   items.sort((a,b)=>a.begin-b.begin||a.start-b.start);
   // A terminal DOWN timestamps the landing, not the start of the fall.
@@ -156,6 +169,21 @@ function runningSweep(chain,points){
     if(Math.min(u,v)>=n.r+1||Math.max(u,v)<n.l)return null;
   }
   return {path:ms=>pos(frame(ms)),strips:chain};
+}
+// A stair of touching, variable-width strips can be faster than one
+// separate wrist stroke per head. Use a single bounded traverse only
+// if it can cross two cells of every strip in that strip's own window.
+function rapidTraverse(chain){
+  if(chain.length<3)return;
+  const first=chain[0],last=chain.at(-1),dir=Math.sign(mid(last.n)-mid(first.n));
+  const frames=last.start-first.start+flickFrames;
+  const b=mid(last.n),a=b-dir*Math.min(Math.abs(b-mid(first.n)),laneStep*.99*(frames-2));
+  const path=ms=>travel(a,b,frames,clamp(frame(ms)-first.start,0,frames));
+  for(const {n,start} of chain){
+    const x=path(start*dt),y=path((start+flickFrames)*dt);
+    if(Math.min(n.r,Math.floor(Math.max(x,y)))<=Math.max(n.l,Math.floor(Math.min(x,y))))return;
+  }
+  return {path,strips:chain,traverse:true};
 }
 function sweepCurve(chain,h){
   const first=chain[0],points=[];
@@ -236,6 +264,35 @@ function planFlicks(h,notes,contacts,clusters,restrikes,mines,active){
   // A takeoff breaks continuous slider contact even when the next
   // FLICK is close enough to belong to an alternating ground chain.
   const flights=new Set(clusters.filter(isTakeoff).map(c=>c.begin));
+  // Do not join dissimilar short runs blindly. An unplayable traverse,
+  // a mine or any competing stroke keeps the normal per-note planner.
+  const traversals=new Map();
+  for(let i=0;i<strokes.length;){
+    const a=strokes[i],digits=a.s.fingers.join();
+    const eligible=c=>c.chord.length===1&&c.n.kind==='flick'&&c.s.hand===h&&
+      c.s.row===a.s.row&&['sweep','flick'].includes(c.s.subPrimitive)&&
+      c.s.fingers.join()===digits&&c.n.contactX==null&&c.start===frame(c.n.ms)&&
+      c.n.l>=0&&c.n.r<16&&c.n.r>c.n.l&&!otherGround.has(c.n.ms);
+    if(!eligible(a)||a.s.fingers.length>2){i++;continue;}
+    let j=i+1,dir=0,fast=false;
+    for(;j<strokes.length;j++){
+      const prev=strokes[j-1],c=strokes[j],gap=c.start-prev.start;
+      const d=prev.n.r+1===c.n.l?1:c.n.r+1===prev.n.l?-1:0;
+      if(!eligible(c)||!d||(dir&&d!==dir)||gap<3||gap>5||flights.has(prev.start)||restrikes.has(c.n.ms))break;
+      dir=d;fast||=gap===3;
+    }
+    const last=strokes[j-1],stop=last.start+flickFrames;
+    if(fast&&j-i>=3&&last.n.ms-a.n.ms>=dt*6&&
+       (!i||strokes[i-1].start+flickFrames<a.start)&&(!strokes[j]||strokes[j].start>stop)&&
+       !clusters.some(c=>c.begin<=stop&&c.land>a.start&&!(c.begin===last.start&&isTakeoff(c)))&&
+       ![...otherGround].some(t=>frame(t)>=a.start&&frame(t)<=stop)&&
+       !mines.some(m=>m.ms>=a.start*dt-mineRadiusMs-1e-7&&m.ms<=stop*dt+mineRadiusMs+1e-7&&
+         m.l<=Math.max(a.n.r,last.n.r)&&m.r>=Math.min(a.n.l,last.n.l))){
+      const curve=rapidTraverse(strokes.slice(i,j));
+      if(curve)traversals.set(i,curve);
+    }
+    i=j;
+  }
   function connected(a,b){
     const gap=b.start-a.start;
     if((a.ribbon||b.ribbon)&&gap>2*flickFrames)return false;
@@ -255,10 +312,11 @@ function planFlicks(h,notes,contacts,clusters,restrikes,mines,active){
       m.r>=Math.min(a.n.l,b.n.l)&&m.l<=Math.max(a.n.r,b.n.r));
   }
   for(let i=0;i<strokes.length;){
-    let j=i+1;
+    const traverse=traversals.get(i);
+    let j=i+(traverse?.strips.length??1);
     // A tail re-strike also breaks contact *before* the new swipe.
     // Otherwise the preceding flick stays planted across the transfer.
-    while(j<strokes.length&&!flights.has(strokes[j-1].start)&&!restrikes.has(strokes[j].n.ms)&&
+    while(!traverse&&j<strokes.length&&!traversals.has(j)&&!flights.has(strokes[j-1].start)&&!restrikes.has(strokes[j].n.ms)&&
       (strokes[j].n.kind==='flick')===(strokes[j-1].n.kind==='flick')&&
       connected(strokes[j-1],strokes[j]))j++;
     const chain=strokes.slice(i,j),chained=chain.length>1;
@@ -274,7 +332,7 @@ function planFlicks(h,notes,contacts,clusters,restrikes,mines,active){
       s.fingers.some(f=>f[0]===h)&&!s.fingers.includes(h+'1'))&&
       !notes.some(clear)&&!mines.some(clear);
     const pivot=fan?null:rubPivot(chain,h);
-    const sweep=pivot?null:sweepCurve(chain,h);
+    const sweep=traverse??(pivot?null:sweepCurve(chain,h));
     // A visually extra-wide key can hang off the left or right bezel.
     // Work inside its playable portion, rather than pinning every contact
     // to the outermost cell when the nominal centre is outside the deck.
@@ -412,7 +470,8 @@ function planHeldChords(claims,active,dir,tips,shapes){
   // Never reinterpret the pair as a palm at their average position.
   const independent=c=>c.s.primitive==='INDEP_PRESS'||
     (groundLong(c.n)&&c.s.subPrimitive==='join'&&c.ids.length===1);
-  const span=(c,k)=>spanAt(active[c.n.eventIndex],k*dt);
+  const span=(c,k)=>c.n.kind==='slide'&&c.n.endMs-c.n.ms<dt&&k===c.start?
+    [c.n.l,c.n.r+1]:spanAt(active[c.n.eventIndex],k*dt);
   for(let k=0;k<claims.length;k++){
     const list=claims[k];
     if(list.length<2||list.some(c=>c.n.holdBodyPosture))continue;
@@ -729,6 +788,14 @@ function planFlickTakeoffs(clusters,claims,tips,rawFlick,mines,active,shapes){
       arrival.down++;
       arrival.tail--;
     }
+    // A full traverse already brakes at the last strip. Starting a new
+    // acceleration ramp here can leave it short of the final sensor.
+    if(hit.plan.sweep?.traverse){
+      flight.roll=landing?2:1;
+      flight.begin=hit.stop;
+      flight.flick=hit;
+      continue;
+    }
     // Accelerate and brake before takeoff. A constant velocity limited to
     // one frame of acceleration barely moves a single lane over five frames.
     const step=.95*limits.armDxChange/(IR.pitch*HZ);
@@ -825,6 +892,185 @@ function sharedEntries(claims,headOnly,tips,active,air,clusters){
   }
   return entry;
 }
+// A departing SLIDE and an incoming AIR chord can compete for the same
+// finger. Use the near edge of the ribbon for the final body sample,
+// then move the free hand to the chord before starting the rise.
+function approachAirChord(h,claims,tips,active,contacts,notes,shapes,mines){
+  const released=new Map();
+  const takeoffs=new Set(notes.filter(n=>airborne(n)&&!headDown(n)&&!n.slideRelays[0]?.ignoreMotion&&
+    n.hand===h).map(n=>n.parentId));
+  for(let k=12;k<claims.length-5;k++){
+    const row=claims[k];
+    if(row.length!==3)continue;
+    const grip=row.find(c=>c.n.kind==='slide'&&c.stop===k&&c.start<=k-12);
+    if(!grip||grip.n.contactX!=null||placedSlide(grip.n)||grip.n.hand!==h||grip.n.slideRelays.length>1||
+       !grip.ids.length||grip.ids.length>2||grip.s.row!=='auto'||grip.n.holdBodyPosture||
+       grip.n.slideRelays.some(r=>r.ignoreMotion)||frame(grip.n.endMs)!==k)continue;
+    const taps=row.filter(c=>c.n.kind==='tap'&&c.start===k&&c.n.hand===h&&c.ids.length===1&&c.s.row==='auto'&&
+      c.s.subPrimitive==='press'&&c.n.contactX==null&&takeoffs.has(c.n.noteId)).sort((a,b)=>a.n.l-b.n.l);
+    if(taps.length!==2||taps[0].n.r+1!==taps[1].n.l||
+       sign(h)*(taps[1].ids[0]-taps[0].ids[0])<=0||!taps.some(c=>grip.ids.includes(c.ids[0])))continue;
+    const p=active[grip.n.eventIndex],seam=taps[1].n.l,[l,r]=spanAt(p,k*dt);
+    if(r>taps[0].n.l&&l<=taps[1].n.r)continue;
+    if(claims.slice(k-12,k+5).some(list=>list.some(c=>!row.includes(c)))||
+       mines.some(n=>n.ms>=(k-17)*dt&&n.ms<=(k+10)*dt))continue;
+    const release=k-5,landing=k+3;
+    const edge=j=>{
+      const [lo,hi]=spanAt(p,j*dt);
+      return clamp(seam,lo+.38,hi-.38);
+    };
+    if(Math.abs(edge(release)-seam)>laneStep*.99*(landing-release))continue;
+    for(let j=k-12;j<=release;j++){
+      const centre=grip.ids.reduce((s,i)=>s+tips[i].x[j],0)/grip.ids.length;
+      const shift=(edge(j)-centre)*cosine((j-k+12)/7);
+      for(const i of grip.ids)tips[i].x[j]+=shift;
+    }
+    grip.stop=release;
+    for(const c of taps)released.set(c.n.noteId,grip.n.noteId);
+    for(let j=release+1;j<=k+2;j++){
+      claims[j]=[];
+      for(const t of tips)t.note[j]=null;
+      shapes[j]=null;
+    }
+    for(const [i,c] of taps.entries()){
+      const t=tips[c.ids[0]];
+      t.v[landing]=t.v[k];
+      t.x[landing]=seam+(i?1:-1)*.65;
+      t.note[landing]=c.n;
+      contacts.set(c.n,landing);
+      c.start=c.stop=landing;
+      claims[landing].push(c);
+    }
+    shapes[landing]='press';
+  }
+  return released;
+}
+// A shared IR edge can grade several arrows. It cannot replace the
+// assigned hand's ground contact. Reserve that contact inside a merged
+// flight, then let it rise again (including a new hold at a DOWN).
+function orderAirContacts(h,notes,x,z,contacts,markRange,deck){
+  const {claims,tips,air,mines}=deck;
+  const byId=new Map(notes.map(n=>[n.noteId,n]));
+  const windows=new Map(),strikes=[];
+  const reserve=(start,end,arrow)=>{
+    if(!windows.has(start)||end>windows.get(start).end)windows.set(start,{end,arrow});
+  };
+  for(const arrow of notes){
+    if(!['air','airhold','airslide'].includes(arrow.kind)||arrow.slideRelays[0]?.ignoreMotion)continue;
+    const pad=byId.get(arrow.parentId);
+    if(!pad||airborne(pad))continue;
+    const tail=groundLong(pad)&&pad.endMs===arrow.ms;
+    if(tail?pad.slideRelays.at(-1)?.ignoreMotion:pad.slideRelays[0]?.ignoreMotion)continue;
+    const k=tail?frame(arrow.ms):contacts.get(pad)??frame(pad.ms);
+    if(k!==frame(arrow.ms)&&!contacts.has(pad))continue;
+    const list=claims[k];
+    if(!list?.length)continue;
+    // A DOWN on a long tail can have a fresh key at the same instant.
+    // Without one, the scored body has already ended before the arc.
+    if(tail&&headDown(arrow)&&!list.some(c=>c.start===k&&c.n!==pad))continue;
+    if(!list.some(c=>c.n===pad||c.start===k&&c.n.ms===arrow.ms))continue;
+    if(pad.kind==='tap'&&list.some(c=>c.n===pad))strikes.push({pad,k,list});
+    let end=k;
+    for(const c of list)if(c.flick&&c.start===k)end=Math.max(end,Math.min(k+flickFrames,c.stop));
+    reserve(Math.min(k,frame(arrow.ms)),end,arrow);
+    // The wind-up of a DOWN must not consume an earlier ground strike.
+    // If there is too little time to reach the beam, keep the contact
+    // and let the real IR samples determine whether the arrow was hit.
+    if(headDown(arrow)&&sides(arrow.hand).includes(h)){
+      const {up,down}=flightFrames(arrow.airAction?.peakCm??IR.peak);
+      for(let q=Math.max(0,k-up-down);q<k;q++)for(const c of claims[q])
+        if(c.start===q&&!airborne(c.n))reserve(q,c.flick?Math.min(k-1,c.stop):q,arrow);
+    }
+  }
+  // Keep touching through a continuous marked TAP sweep or rub. The
+  // nearby AIR heads share one release after the last connected pad.
+  let prev;
+  const linkFrames=flightFrames(IR.peak).up,links=[];
+  for(let k=0;k<claims.length;k++){
+    if(!claims[k].length)continue;
+    const heads=claims[k].filter(c=>c.start===k);
+    if(!heads.length)continue;
+    const a=prev,b=heads[0];
+    prev=heads.length===1&&b.n.kind==='tap'&&
+      (b.s.subPrimitive==='sweep'||b.s.primitive==='LOCKED_RUB')?b:null;
+    if(!prev||!a||k-a.start>linkFrames||a.s.row!==b.s.row||
+       a.s.hand!==b.s.hand||a.ids.join()!==b.ids.join()||!a.ids.length||
+       !windows.has(k)&&!windows.has(a.start))continue;
+    if(mines.some(m=>m.ms>=a.n.ms-mineRadiusMs&&m.ms<=b.n.ms+mineRadiusMs&&
+      m.r>=Math.min(a.n.l,b.n.l)&&m.l<=Math.max(a.n.r,b.n.r)))continue;
+    if(claims.slice(a.start,k+1).some(list=>list.some(c=>c!==a&&c!==b)))continue;
+    for(let j=a.start;j<k;j++)air[j]=null;
+    const ref=windows.get(k)??windows.get(a.start);
+    reserve(a.start,k,ref.arrow);
+    reserve(k,k,ref.arrow);
+    links.push([a,b]);
+  }
+  // A wide TAP is complete as soon as the sweep crosses into a fresh
+  // cell of the last strip. Avoid waiting there for its centre. Keep the
+  // explicitly placed contacts and repeated (rub) gestures unchanged.
+  connectDeck(deck);
+  for(const [a,b] of links){
+    const end=b.start,last=windows.get(end);
+    if(last.end!==end||last.arrow.parentId!==b.n.noteId||headDown(last.arrow)||
+       b.s.subPrimitive!=='sweep'||a.s.subPrimitive!=='sweep'||b.n.contactX!=null||
+       a.n.contactX!=null||b.n.r-b.n.l<2||!air[end]||z[end]<=floor+.01)continue;
+    const dir=Math.sign(mid(b.n)-mid(a.n));
+    if(!dir)continue;
+    const inside=x=>x>=b.n.l&&x<b.n.r+1;
+    for(let k=Math.max(a.start+1,end-3);k<end;k++){
+      // Check the actual moving fingers. A stationary pad covered by
+      // both notes cannot be reused as a new strike.
+      if(!b.ids.some(i=>{
+        const t=tips[i];
+        if(!t.note[k]||!inside(t.x[k])||dir*(t.x[k]-t.x[k-1])<=0)return false;
+        const cell=Math.floor(t.x[k]);
+        return b.ids.every(j=>Math.floor(tips[j].x[k-1])!==cell);
+      }))continue;
+      windows.get(a.start).end=k;
+      windows.delete(end);
+      break;
+    }
+  }
+  for(const [start,{end,arrow}] of windows){
+    let blocked=false;
+    for(let k=start;k<=end;k++)if(z[k]>floor+.01)blocked=true;
+    if(!blocked)continue;
+    const peak=Math.max(IR.peak,arrow.airAction?.peakCm??0);
+    const {up,down}=flightFrames(peak);
+    for(let k=Math.max(0,start-down);k<=Math.min(z.length-1,end+up);k++){
+      const distance=k<start?(start-k)/down:(k-end)/up;
+      const cap=mix(floor,peak,ease(distance));
+      if(z[k]<=cap)continue;
+      z[k]=cap;
+      const contact=k<start?start:end;
+      if(Number.isFinite(x[k])&&Number.isFinite(x[contact]))
+        x[k]=mix(x[contact],x[k],ease(distance));
+    }
+    if(markRange&&isEdited(arrow))markRange(h,start-down,end+up);
+  }
+  // Move along a held strip to meet an adjacent TAP at the shared
+  // boundary. Never pull a pinned contact or a competing grip along.
+  for(const {pad,k,list} of strikes){
+    const grip=list.find(c=>c.n.kind==='hold'&&c.start<=k-12&&c.stop>k);
+    if(!grip||grip.ids.length!==2||pad.hand!==h||pad.subPrimitive!=='join'||
+       list.some(c=>c.n.contactX!=null||c.n.holdBodyPosture||c.s.subPrimitive!=='join'||
+         c.ids.join()!==grip.ids.join()||c.s.row!==grip.s.row||c!==grip&&
+         (c.start!==k||c.n.l!==pad.l||c.n.r!==pad.r))||
+       claims.slice(k-12,k).some(a=>a.length!==1||a[0]!==grip)||
+       mines.some(m=>m.ms>=(k-17)*dt&&m.ms<=(k+5)*dt))continue;
+    const dir=grip.n.r+1===pad.l?1:pad.r+1===grip.n.l?-1:0;
+    if(!dir)continue;
+    const seam=dir>0?pad.l:pad.r+1;
+    const [a,b]=grip.ids.map(i=>tips[i]),start=(a.x[k-12]+b.x[k-12])/2;
+    if(Math.abs(start-seam)>laneStep*7)continue;
+    for(let j=k-11;j<=k;j++){
+      const centre=mix(start,seam-dir*.22,cosine((j-k+12)/12));
+      a.x[j]=(j===k?seam:centre)-deck.dir*.18;
+      b.x[j]=(j===k?seam:centre)+deck.dir*.18;
+    }
+  }
+  return strikes;
+}
 function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,{earliest,lastContact,restrikes,headOnly},mines){
   const array=()=>new Float32Array(count);
   const x=array().fill(NaN),z=array().fill(floor),v=array().fill(.62);
@@ -836,7 +1082,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
   const exits=new Map();
   const suppressed=new Uint8Array(count);
   const direction=sign(h);
-  const contacts=new Map(),clusters=clusterAir(notes,h,contacts,earliest);
+  const contacts=new Map(),clusters=clusterAir(notes,h,contacts,earliest,restrikes);
   for(const c of clusters)c.restrike=c.items.some(i=>i.start===c.begin&&restrikes.has(i.n.ms));
   const clustered=new Set(clusters.flatMap(c=>c.items.map(i=>i.n)));
   const flickPlans=planFlicks(h,notes,contacts,clusters,restrikes,mines,active);
@@ -924,7 +1170,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
     // Width on a lone key is freedom of placement. Reserve a full fan
     // for an explicit five-pad strike or a chord (merged below).
     const relaxed=palm&&n.kind==='tap'&&!ids.includes(0);
-    const strokeShape=plan?.rock||plan?.edge?'join':relaxed?'palm':flick&&plan?.chain&&wideFlick(s,r0-l0,ids.length)?'wide_palm':classifyShape(s,r0-l0);
+    const strokeShape=plan?.rock||plan?.edge||plan?.sweep?.traverse?'join':relaxed?'palm':flick&&plan?.chain&&wideFlick(s,r0-l0,ids.length)?'wide_palm':classifyShape(s,r0-l0);
     const baseOff=POSTURES[strokeShape].off;
     let meanOff=0;
     if(ids.length){
@@ -1059,6 +1305,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
       v[j]=.62-.12*cosine(Math.min(1,(j-a)/(k-a),(b-j)/(b-end)));
     k=end;
   }
+  const released=approachAirChord(h,claims,tips,active,contacts,notes,frameShape,mines);
   const bends=[],palmFlicks=planPalmFlicks(claims,tips,frameShape,direction);
   planFlickTakeoffs(clusters,claims,tips,rawFlick,mines,active,frameShape);
   // In hybrid mode an unedited palm can still replace a solver stroke.
@@ -1238,7 +1485,11 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
     if(presses&&!overlap)continue;
     if(!overlap&&!held)continue;
     const spans=uniq.map(c=>{
-      const p=active[c.n.eventIndex],[nl,nr]=spanAt(p,k*dt);
+      const p=active[c.n.eventIndex];
+      // A sub-frame connector can already have left the controller
+      // at the rounded sample. Its scored attack still uses the head.
+      const instant=c.n.kind==='slide'&&p.endMs-p.ms<dt&&c.start===k;
+      const [nl,nr]=spanAt(p,instant?p.ms:k*dt);
       return {c,p,nl,nr};
     });
     const allIds=[...new Set(uniq.flatMap(c=>c.ids))].sort((a,b)=>a-b);
@@ -1344,7 +1595,6 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
     }
     for(let i=0;i<5;i++)if(!ids.includes(i)&&uniq.some(c=>c.ids.includes(i)))tips[i].note[k]=null;
   }
-  connectDeck({claims,tips,shapes:frameShape,mask,air,heldWrist,mines,isEdited,dir:direction});
   const refOffAt=(k,i)=>{
     const sh=frameShape[k];
     return !sh||sh==='press'?U_ROOT[i]:POSTURES[sh].off[i];
@@ -1366,6 +1616,8 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
       air[k]=n;
     }
   }
+  const attachedTaps=orderAirContacts(h,notes,x,z,contacts,markRange,
+    {claims,tips,shapes:frameShape,mask,air,heldWrist,mines,isEdited,dir:direction});
   const retimedSlides=new Set();
   let prevGround=NaN,catchUp=0;
   for(let k=0;k<count;k++){
@@ -1402,6 +1654,21 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
       if(heldWrist[k]==null&&Math.abs(shift)>1e-4)for(let i=0;i<5;i++)
         if(tips[i].note[k]&&!placedSlide(tips[i].note[k]))tips[i].x[k]=clamp(tips[i].x[k]+shift,.04,15.96);
     }else{prevGround=NaN;catchUp=0}
+  }
+  for(const {pad,k,list} of attachedTaps){
+    // Re-strike an already occupied pad on the free sensor row. The
+    // hand stays planted, and the user can still pin a specific row.
+    if(pad.row==='auto'&&k>0&&z[k-1]<=floor+.01&&
+       list.some(c=>groundLong(c.n)&&c.start<k&&c.s.row==='auto')&&
+       list.every(c=>c.s.row==='auto'&&!c.flick)){
+      const fingers=tips.filter(t=>t.note[k]&&t.x[k]>=pad.l&&t.x[k]<pad.r+1);
+      const used=(t,lower)=>tips.some(p=>p.note[k-1]&&Math.floor(p.x[k-1])===Math.floor(t.x[k])&&
+        (p.v[k-1]>=.5)===lower);
+      if(fingers.length&&fingers.every(t=>used(t,t.v[k]>=.5))){
+        const free=fingers.find(t=>!used(t,t.v[k]<.5));
+        if(free)free.v[k]=free.v[k]<.5?.68:.36;
+      }
+    }
   }
   sweepExits(exits,claims,tips,x,z);
   const phrases=planPressPhrases(h,{claims,x,air,tips,sharedTaps,suppressed,mask,markRange});
@@ -1689,7 +1956,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
       extension[k]={begin,reach:reach/IR.zScale,pressure:1-u};
     }
   }
-  return {x,z,v,tips,air,retimedSlides,bends,holds,entries,palmFlicks,flat,off,rowV,press,extension,shape:frameShape,pressStarts:phrases.starts,pressEnds:phrases.ends};
+  return {x,z,v,tips,air,released,retimedSlides,bends,holds,entries,palmFlicks,flat,off,rowV,press,extension,shape:frameShape,pressStarts:phrases.starts,pressEnds:phrases.ends};
 }
 
 // Two flattened grips on converging ribbons can have overlapping thumbs
@@ -2267,7 +2534,42 @@ function retimeBlends(mask,at){
   return bridge;
 }
 
-export function createPoseSynth(pc,activeNotes,solver,doc,mode='hybrid',{ignoreProvenance=false,previewProposals=false}={}){
+// Resolve conflicts using only the planned finger motion. A hand that
+// never reached its linked key cannot start that key's independent UP.
+// Rebuild once without the blocked launch, retaining the chart, judgment
+// stream, other AIRs and any subsequent relay. Never edit the saved label.
+export function createPoseSynth(pc,activeNotes,solver,doc,mode='hybrid',options={}){
+  const synth=compilePose(pc,activeNotes,solver,doc,mode,options);
+  if(mode==='solver_only')return synth;
+  const byId=new Map(doc.notes.map(n=>[n.noteId,n])),blocked=new Set();
+  for(const a of doc.notes){
+    if(!['air','airhold','airslide'].includes(a.kind)||headDown(a)||a.ignoreAirMotion||
+       a.slideRelays[0]?.ignoreMotion||a.hand==='BOTH'||isDip(a))continue;
+    const p=byId.get(a.parentId),h=a.hand,q=frame(a.ms);
+    if(!p||!['tap','flick'].includes(p.kind)||p.hand!==h||p.ms!==a.ms||
+       synth.masks[h][q]!==1||synth.sample(h,a.ms,q).anchored)continue;
+    // Check the assigned hand, independently of the shared IR and score.
+    // Row changes are valid fresh taps but cannot complete a lateral swipe.
+    const strip=spanMask(p.l,p.r+1),flick=p.kind==='flick';
+    let prior=0,touched=false,slid=false;
+    for(let j=Math.max(0,q-flickFrames);j<=Math.min(synth.count-1,q+flickFrames);j++){
+      const pads=readSensors(synth.evalPoseAt(j*dt))[h].padMask;
+      if(j>=q-4&&pads&strip)touched=true;
+      const current=lanes(pads);
+      if(current&~prior&adjacent(prior)&(strip|adjacent(strip)))slid=true;
+      if(touched&&(!flick||slid))break;
+      prior=current;
+    }
+    if(!touched||flick&&!slid)blocked.add(a);
+  }
+  if(!blocked.size)return synth;
+  const notes=doc.notes.map(a=>!blocked.has(a)?a:a.slideRelays.length>1?
+    {...a,slideRelays:a.slideRelays.map((s,i)=>i?s:{...s,ignoreMotion:true})}:{...a,ignoreAirMotion:true});
+  const next=compilePose(pc,activeNotes,solver,{...doc,notes},mode,options);
+  next.blockedAir=[...blocked];
+  return next;
+}
+function compilePose(pc,activeNotes,solver,doc,mode,{ignoreProvenance=false,previewProposals=false}){
   if(previewProposals){
     if(mode!=='hybrid'||doc.notes.some(n=>n.verified||n.source.startsWith('human_')))
       throw Error('Model preview requires a fresh, unlabeled chart');
