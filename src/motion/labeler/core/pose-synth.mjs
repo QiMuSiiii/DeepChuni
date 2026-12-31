@@ -595,14 +595,57 @@ function planPalmFlicks(claims,tips,shapes,dir){
   }
   return palms;
 }
+// A very fast staircase can still have several active FLICK contacts at
+// takeoff. Use one stroke through the strips instead of launching from
+// their average. Leave the individual judgment rows and labels untouched.
+function sameSlideGrip(prev,hit){
+  return prev?.n.kind==='slide'&&prev.n.contactX==null&&!placedSlide(prev.n)&&
+    !prev.n.holdBodyPosture&&prev.ids.join()===hit.ids.join()&&
+    prev.s.hand===hit.s.hand&&prev.s.row===hit.s.row&&prev.s.subPrimitive==='join';
+}
+function takeoffSweep(claims,flight,arrival,rawFlick,mines){
+  const hits=claims[flight.begin];
+  if(!hits||hits.length<2)return;
+  const first=hits[0],last=hits.at(-1),{start}=first;
+  const dx=mid(last.n)-mid(first.n);
+  const exit=mid(last.n)+Math.sign(dx)*Math.min(.4,(last.n.r-last.n.l)*.4);
+  // Include room to accelerate and brake even if two heads quantize to
+  // one sample. Keep the available AIR ascent and any following hit free.
+  const stop=Math.max(last.stop+1,start+2+Math.ceil(Math.abs(exit-mid(first.n))/laneStep));
+  if(last.start!==flight.begin||stop<=flight.begin||stop>=flight.tail||
+     (arrival&&arrival.land>start))return;
+  if(!dx||stop-flight.begin>8||!first.ids.length)return;
+  for(const [i,c] of hits.entries()){
+    if(!c.flick||c.n.kind!=='flick'||c.s.subPrimitive!=='sweep'||c.s.hand==='BOTH'||
+       c.s.hand!==first.s.hand||c.s.row!==first.s.row||c.ids.join()!==first.ids.join()||
+       c.n.contactX!=null||c.n.l<0||c.n.r>15||c.plan?.chain||rawFlick(c.n,c.start))return;
+    if(i){
+      const prev=hits[i-1];
+      if(c.n.ms<=prev.n.ms||dx*(mid(c.n)-mid(prev.n))<=0||
+         Math.max(c.n.l,prev.n.l)>Math.min(c.n.r,prev.n.r)+1)return;
+    }
+  }
+  for(let k=start;k<=stop;k++)for(const c of claims[k]){
+    if(hits.includes(c))continue;
+    // A strictly earlier SLIDE tail can round onto the same sample.
+    if(k===start&&c.stop===start&&c.n.endMs<first.n.ms&&sameSlideGrip(c,first))continue;
+    return;
+  }
+  if(mines.some(m=>m.ms>=start*dt&&m.ms<=stop*dt&&
+      m.l<=Math.max(first.n.r,last.n.r)&&m.r>=Math.min(first.n.l,last.n.l)))return;
+  const grip={...first,stop,plan:{...first.plan,frames:stop-start},sweepHits:hits,exit};
+  for(let k=start;k<=stop;k++)claims[k]=[grip];
+  return grip;
+}
 // A coalesced palm stroke owns all its pads through release. This applies
 // to AIR and AIR-HOLD alike, including a new segment at a prior landing.
 // Skip arcs already in flight when the swipe starts.
-function planFlickTakeoffs(clusters,claims,tips,rawFlick){
+function planFlickTakeoffs(clusters,claims,tips,rawFlick,mines,active,shapes){
   for(const [i,flight] of clusters.entries()){
-    const start=flight.begin;
     if(!isTakeoff(flight))continue;
-    const hit=claims[start]?.find(c=>c.flick&&c.start===start);
+    const sweep=takeoffSweep(claims,flight,clusters[i-1],rawFlick,mines);
+    const start=sweep?.start??flight.begin;
+    const hit=sweep??claims[start]?.find(c=>c.flick&&c.start===start);
     if(!hit||hit.stop-start!==hit.plan?.frames||rawFlick(hit.n,start))continue;
     if(claims.slice(start,hit.stop+1).some(list=>list.length!==1||list[0]!==hit))continue;
     const arrival=clusters[i-1],landing=arrival?.land===start;
@@ -615,13 +658,39 @@ function planFlickTakeoffs(clusters,claims,tips,rawFlick){
     // Accelerate and brake before takeoff. A constant velocity limited to
     // one frame of acceleration barely moves a single lane over five frames.
     const step=.95*limits.armDxChange/(IR.pitch*HZ);
-    const frames=hit.stop-start;
+    // Accelerate along the last few samples of a preceding ribbon when
+    // the very same fingers own it. Never cross its edge before release.
+    let from=start;
+    const prev=claims[start-1]?.[0];
+    if(sweep&&sameSlideGrip(prev,hit)&&prev.stop<=start&&
+       prev.start<=start-3&&claims.slice(start-3,start).every(list=>list.length===1&&list[0]===prev))
+      from=start-3;
+    const frames=hit.stop-from;
     const speed=Array.from({length:frames},(_,j)=>Math.min(laneStep,step*Math.min(j+1,frames-j)));
     const reach=speed.reduce((a,b)=>a+b,0);
+    const mean=sweep?hit.ids.reduce((sum,id)=>sum+tips[id].x[start],0)/hit.ids.length:0;
     for(const id of hit.ids){
       const path=tips[id].x;
-      const scale=clamp((path[hit.stop]-path[start])/reach,-1,1);
-      for(let k=start+1;k<=hit.stop;k++)path[k]=path[k-1]+scale*speed[k-start-1];
+      const target=sweep?sweep.exit+path[start]-mean:path[hit.stop];
+      if(sweep&&from===start){
+        path[start]=mid(hit.n)+path[start]-mean;
+        tips[id].note[start]=hit.n;
+      }
+      const scale=clamp((target-path[from])/reach,-1,1);
+      for(let k=from+1;k<=hit.stop;k++){
+        path[k]=path[k-1]+scale*speed[k-from-1];
+        if(k<start){
+          const [l,r]=spanAt(active[prev.n.eventIndex],k*dt);
+          path[k]=clamp(path[k],l+.04,r-.04);
+          continue;
+        }
+        if(sweep){
+          shapes[k]='join';
+          tips[id].v[k]=tips[id].v[start];
+          const owner=sweep.sweepHits.find(c=>c.n.l<=path[k]&&path[k]<c.n.r+1);
+          tips[id].note[k]=owner?.n??tips[id].note[k-1];
+        }
+      }
     }
     flight.roll=landing?2:1;
     flight.begin=hit.stop;
@@ -914,7 +983,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
     k=end;
   }
   const palmFlicks=planPalmFlicks(claims,tips,frameShape,direction);
-  planFlickTakeoffs(clusters,claims,tips,rawFlick);
+  planFlickTakeoffs(clusters,claims,tips,rawFlick,mines,active,frameShape);
   // In hybrid mode an unedited palm can still replace a solver stroke.
   // Own the ascent too, so the blend cannot lift the pads prematurely.
   if(markRange)for(let k=0;k<count;k++){
@@ -1077,9 +1146,15 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
     const anyPalm=uniq.some(c=>c.s.subPrimitive==='palm');
     const fullL=Math.min(...spans.map(s=>s.nl)),fullR=Math.max(...spans.map(s=>s.nr));
     const fullShape=anyPalm?(fullR-fullL>4?'wide_palm':'palm'):'join';
-    const fullOff=POSTURES[fullShape].off;
-    const spread=allIds.length>1?Math.max(...allIds.map(i=>fullOff[i]))-Math.min(...allIds.map(i=>fullOff[i])):0;
     const gap=Math.max(...spans.map(s=>s.nl))-Math.min(...spans.map(s=>s.nr));
+    // Open the four selected fingers before dropping an outer pad of a
+    // wide palm chord. Bound each joint by its existing lateral reach.
+    let fullOff=POSTURES[fullShape].off;
+    const stretch=gap>fullOff[4]-fullOff[1]+.5&&allIds.join()==='1,2,3,4'&&
+      uniq.every(c=>c.n.kind==='tap'&&c.s.subPrimitive==='palm'&&c.s.hand===h&&
+        c.n.ms===uniq[0].n.ms&&c.n.contactX==null&&c.ids.length===4);
+    if(stretch)fullOff=fullOff.map((x,i)=>clamp(x*1.16,U_ROOT[i]-ABD_CAP[i]+.04,U_ROOT[i]+ABD_CAP[i]-.04));
+    const spread=allIds.length>1?Math.max(...allIds.map(i=>fullOff[i]))-Math.min(...allIds.map(i=>fullOff[i])):0;
     let use=spans;
     if(gap>spread+.5){
       const primary=[...spans].sort((a,b)=>{
@@ -1100,7 +1175,7 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
     }
     const palm=useClaims.some(c=>c.s.subPrimitive==='palm');
     const shape=useClaims.length===1?classifyShape(useClaims[0].s,r-l):palm?(r-l>4?'wide_palm':'palm'):'join';
-    const off=POSTURES[shape].off;
+    const off=stretch&&use===spans?fullOff:POSTURES[shape].off;
     let meanOff=0;
     for(const i of ids)meanOff+=off[i];
     meanOff/=ids.length;
@@ -1251,7 +1326,9 @@ function targets(h,count,notes,active,mask,markRange,slideTails,relays,rawFlick,
   // the next landing still approaches the intended lane.
   for(const c of clusters)if(c.flick||c.restrike){
     const {begin,land,flick}=c;
-    if(flick){
+    // A connected sweep ends at the AIR lane itself. Compensating its
+    // entire travel would pull the wrist back to the inner strip.
+    if(flick&&!flick.sweepHits){
       const dx=x[begin]-x[flick.start];
       for(let k=begin+1;k<=land&&z[k]>floor+.01;k++)
         x[k]-=dx*cosine((k-begin)/(c.up+2));
