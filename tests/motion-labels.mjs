@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
-import {runInNewContext} from 'node:vm';
 import app from '../deploy/cloudflare/app.mjs';
 import {adminConsole} from '../deploy/cloudflare/admin-console.mjs';
 import {localDB} from '../scripts/local-db.mjs';
@@ -131,6 +129,7 @@ try{
  await expect(save(batch,a,{'Content-Type':'text/plain'}),415);
  await expect(save({...batch,comment:'广'.repeat(90000)}),413);
  await expect(save({...batch,userId:b.id}),400);
+ for(const saveId of [null,1,'not-a-uuid'])await expect(save({...batch,saveId}),400);
  await expect(save({...batch,geometrySha256:'b'.repeat(64)}),409,'CHART_CHANGED');
  await expect(save({...batch,chartKey:'../../5'}),400);
  await expect(save({...batch,chartKey:'505-3'}),404);
@@ -221,6 +220,7 @@ try{
  await expect(call(history),401);
  await expect(call(history,b),403);
  const list=await expect(call(history+'?user=alice&chartKey=504-3&measure=1&limit=1',admin));
+ assert.equal(list.total,2);
  assert.equal(list.items[0].revision,2);
  assert.equal(list.items[0].username,'alice');
  assert.equal(list.items[0].noteCount,2);
@@ -229,6 +229,7 @@ try{
  assert(!JSON.stringify(list).includes('private annotation'));
  assert(list.nextCursor);
  const older=await expect(call(history+'?user='+a.id+'&cursor='+encodeURIComponent(list.nextCursor),admin));
+ assert.equal(older.total,2,'a cursor does not change the total');
  assert.deepEqual(older.items.map(i=>i.revision),[1]);
  const id=list.items[0].id;
  await expect(call(history+'/'+id,b),403);
@@ -243,6 +244,8 @@ try{
  await expect(call(history+'?cursor=oops',admin),400);
  await expect(call(history+'?from=5&to=2',admin),400);
  await expect(call(history+'?limit=100000',admin),400);
+ await expect(call(history+'?limit=51',admin),400);
+ await expect(call(history+'?limit=0',admin),400);
  const clear=(measure)=>({measure,notes:[]});
  const race=await Promise.all([save(payload(a,2,[third])),save(payload(a,2,[clear(2)]))]);
  assert.deepEqual(race.map(x=>x.status).sort(),[200,409]);
@@ -393,39 +396,40 @@ try{
  assert.deepEqual(await reviewed(),report(0),'refreshing geometry cannot carry over earlier progress');
  env.ASSETS=assets;
 
- // Inject a test-only publication into the real handler, without a runtime
- // configuration hook or any dependency on real approved chart/edit IDs.
- const source=readFileSync(new URL('../src/motion-labels-server.js',import.meta.url),'utf8');
- const published={};
- const handler=runInNewContext(source.slice(0,source.indexOf('export function motionLabelsAdminAPI'))
-   .replace(/const publishedMotionEdits\s*=\s*\{[^;]*\};/,'const publishedMotionEdits=published;')+'\nmotionLabelsAPI',
-   {Request,URL,published,requireDB:env=>env.DB,json:value=>Response.json(value),
-    AppError:class extends Error{constructor(message,status,code){super(message);this.status=status;this.code=code;}}});
- async function shared(ids,actor=null,suffix=query){
-  published[identity.chartKey]=ids;
-  const url=new URL(sharedPath+suffix,origin);
-  const res=await handler(new Request(url,{headers:actor?{Cookie:actor.cookie}:{}}),env,url);
-  return res.json();
- }
- const author=await account('published-editor');
+ // Shared playback comes from the real API. Remove the intentionally
+ // malformed historical fixtures used only to exercise progress above.
+ await DB.prepare('DELETE FROM users WHERE id=?').bind(legacy.id).run();
+ await expect(save(payload(d,4,[clear(2),clear(3)]),d));
+ const shared=(actor=null,suffix=query)=>expect(call(sharedPath+suffix,actor));
+ const emptyShared={ok:true,measures:[]};
+ assert.deepEqual(await shared(),emptyShared,'cleared drafts never reappear from history');
+
+ // Save an actual draft for the same song on an older version. It must
+ // remain private to that version even if its note IDs are identical.
+ const oldAuthor=await account('older-chart');
+ geometry.geometrySha256=oldHash;
+ try{
+  await expect(save({...payload(oldAuthor,0,[first]),geometrySha256:oldHash},oldAuthor));
+ }finally{geometry.geometrySha256=identity.geometrySha256}
+ assert.deepEqual(await shared(),emptyShared);
+ assert.deepEqual(await shared(null,query.replace(identity.geometrySha256,oldHash)),emptyShared);
+
+ const author=await account('published-editor'),peer=await account('second-editor');
  const privateId='private-id-'+author.id;
  const initial={...first,wristAnchors:{L:[{...anchor,id:privateId,groupId:privateId,comment:'private wrist'}]}};
  const revised={...initial,notes:[{...newTap,source:'human_edited',gestureGroupId:privateId},{...sleeve,ignoreAirMotion:true}],
   wristAnchors:{L:[{...initial.wristAnchors.L[0],x:7}]}};
  const ribbon={...second,notes:[{...segmented(slide,true),gestureGroupId:privateId,verified:false,source:'model_prefill'},headOnly]};
  await expect(save(payload(author,0,[initial,ribbon,{measure:3,notes:borrowed}]),author));
- await expect(save(payload(author,1,[revised,clear(3)]),author));
- await expect(save(payload(author,2,[clear(1),clear(2)]),author));
- const edits=async user=>(await DB.prepare('SELECT id FROM motion_label_edits WHERE user_id=? ORDER BY revision')
-  .bind(user.id).all()).results.map(r=>r.id);
- const sequence=await edits(author),approved=sequence.slice(0,2);
- assert.deepEqual((await own(author)).measures,[]);
- const released=(await shared(approved.slice(0,1))).measures[2].notes;
+ const released=(await shared()).measures[2].notes;
  assert(released.every(n=>n.ignoreAirMotion===true));
  assert.equal(released[0].airAction.tailMotion,'lower');
  assert.deepEqual(released[0].slideRelays,sky[0].slideRelays);
- const sharedResult=await shared(approved);
- assert.deepEqual(await shared(approved,e),sharedResult);
+ await expect(save(payload(author,1,[revised,clear(3)]),author));
+ const sharedResult=await shared();
+ assert.deepEqual(await shared(peer),sharedResult);
+ assert.deepEqual(await shared(author),sharedResult);
+ assert.deepEqual((await own(peer)).measures,[],'viewing shared annotations never creates a personal draft');
  assert.deepEqual(Object.keys(sharedResult),['ok','measures']);
  assert.deepEqual(sharedResult.measures.map(m=>m.measure),[1,2]);
  const [one,two]=sharedResult.measures;
@@ -454,21 +458,140 @@ try{
  assert(grip&&grip===two.notes[0].gestureGroupId&&grip===one.wristAnchors.L[0].groupId);
  assert.equal(one.wristAnchors.L[0].x,7);
  assert(one.wristAnchors.L[0].id);
- const text=JSON.stringify(sharedResult);
- for(const secret of ['comment','private','published-editor',author.id,author.cookie,'ownerId','userId','revision',...sequence])
+ // Different accounts may use the same local group/anchor names. Only a
+ // genuine change to this note or wrist position can replace the winner.
+ const competing={measure:1,notes:[{...tap,gestureGroupId:privateId}],
+  wristAnchors:{L:[{...initial.wristAnchors.L[0],x:9}],R:[{...anchor,id:'private-right',x:12}]}};
+ const secondSave={...payload(peer,0,[competing]),saveId:randomUUID()};
+ await expect(save(secondSave,peer));
+ const merged=await shared();
+ const [mixed,unchanged]=merged.measures;
+ assert.deepEqual(mixed.notes.map(n=>[n.noteId,n.hand]),[[0,'L'],[2,'L']]);
+ assert.equal(mixed.notes[1].ignoreAirMotion,true,'a peer editing one note preserves the other user’s AIR');
+ assert.notEqual(mixed.notes[0].gestureGroupId,unchanged.notes[0].gestureGroupId);
+ assert.equal(mixed.notes[0].gestureGroupId,mixed.wristAnchors.L[0].groupId);
+ assert.deepEqual(mixed.wristAnchors.L.map(p=>p.x),[9]);
+ assert.deepEqual(mixed.wristAnchors.R.map(p=>p.x),[12]);
+ assert.deepEqual(await shared(author),merged);
+ assert.equal((await own(author)).measures[0].notes[0].hand,'R');
+ assert.equal((await own(peer)).measures[0].notes[0].comment,tap.comment);
+ const text=JSON.stringify([sharedResult,merged]);
+ const edits=(await DB.prepare('SELECT id,request_id FROM motion_label_edits WHERE user_id IN (?,?)')
+  .bind(author.id,peer.id).all()).results;
+ for(const secret of ['comment','private','published-editor','second-editor',author.id,peer.id,author.cookie,peer.cookie,
+   'ownerId','userId','revision','changes_json','username','displayName','saveId',secondSave.saveId,...edits.flatMap(r=>[r.id,r.request_id])])
   assert(!text.includes(secret),'unexpected private field or identifier');
- const foreign=await edits(e);
- for(const invalid of [[],[approved[1]],approved.slice().reverse(),[approved[0],randomUUID()],
-  [approved[0],approved[0]],[approved[0],foreign[1]],[approved[0],sequence[2]],sequence]){
-  await assert.rejects(shared(invalid),{status:503,code:'PUBLICATION_UNAVAILABLE'});
+
+ const commented={...revised,notes:[{...revised.notes[0],comment:'private update'},revised.notes[1]],
+   wristAnchors:{L:[{...revised.wristAnchors.L[0],comment:'private wrist update'}]}};
+ await expect(save(payload(author,2,[commented]),author));
+ assert.deepEqual(await shared(),merged,'comments do not promote an older stroke or anchor');
+ const neighbor={...commented,notes:[commented.notes[0],{...sleeve,airAction:{...sleeve.airAction,targetX:3}}]};
+ await expect(save(payload(author,3,[neighbor]),author));
+ const updated=(await shared()).measures[0];
+ assert.equal(updated.notes[0].hand,'L','an unrelated change cannot reclaim another note in this measure');
+ assert.equal(updated.notes[1].airAction.targetX,3);
+ assert.deepEqual(updated.wristAnchors.L.map(p=>p.x),[9]);
+ const retaken={...neighbor,notes:[{...neighbor.notes[0],fingers:['R4']},neighbor.notes[1]],
+  wristAnchors:{L:[{...neighbor.wristAnchors.L[0],x:6}]}};
+ await expect(save(payload(author,4,[retaken]),author));
+ assert.equal((await expect(save(secondSave,peer))).replayed,true);
+ const latest=(await shared(peer)).measures[0];
+ assert.deepEqual(latest.notes[0].fingers,['R4'],'replaying a request cannot displace a real edit');
+ assert.deepEqual(latest.wristAnchors.L.map(p=>p.x),[6]);
+ await expect(save(payload(author,5,[clear(1),clear(2)]),author));
+ assert.deepEqual((await own(author)).measures,[]);
+ const authored=(await expect(call(history+'?user='+author.id,admin))).items;
+ assert.deepEqual(authored.map(r=>[r.revision,r.batchStart]),
+  [[6,false],[5,false],[4,false],[3,true],[2,false],[1,true]],
+  'a different player interrupts consecutive edits even if the user filter hides them');
+ const fallback=await shared();
+ assert.deepEqual(fallback.measures.map(m=>m.measure),[1]);
+ assert.deepEqual(fallback.measures[0].notes.map(n=>n.hand),['L']);
+ assert.deepEqual(fallback.measures[0].wristAnchors.L.map(p=>p.x),[9]);
+ await expect(save(payload(peer,1,[clear(1)]),peer));
+ assert.deepEqual(await shared(),emptyShared,'no contributor remains after both withdraw');
+
+ // The default admin page shows 50 actual saves. The remaining records
+ // stay reachable with the same filtered total and no duplicate IDs.
+ const pager=await account('history-pages'),saveId=randomUUID();
+ for(let i=0;i<53;i++){
+  const pageData=payload(pager,i,[{measure:2,notes:[{...slide,slidePosition:i/100}]}]);
+  if(i===2||i===3)pageData.saveId=saveId;
+  assert.equal((await expect(save(pageData,pager))).revision,i+1);
+  if(i===3)await expect(save({...pageData,saveId:randomUUID()},pager),409,'REQUEST_CONFLICT');
  }
- await assert.rejects(shared(approved,null,query.replace(identity.geometrySha256,oldHash)),{status:409,code:'CHART_CHANGED'});
- const change=await DB.prepare('SELECT changes_json FROM motion_label_edits WHERE id=?').bind(approved[0]).first();
- const tampered=JSON.parse(change.changes_json);
- tampered.changes.find(v=>v.noteId===4).after.slideRelays[1].internal='private value';
- await DB.prepare('UPDATE motion_label_edits SET changes_json=? WHERE id=?').bind(JSON.stringify(tampered),approved[0]).run();
- await assert.rejects(shared(approved),{status:503,code:'PUBLICATION_UNAVAILABLE'});
- console.log('Motion drafts, progress, frozen publications, admin history, validation, idempotency and concurrency passed.');
+ const filter=history+'?user='+pager.id+'&chartKey=504-3&measure=2';
+ const pageOne=await expect(call(filter,admin));
+ assert.equal(pageOne.total,53);
+ assert.equal(pageOne.items.length,50);
+ assert(pageOne.nextCursor);
+ const pageTwo=await expect(call(filter+'&limit=50&cursor='+encodeURIComponent(pageOne.nextCursor),admin));
+ assert.equal(pageTwo.total,53);
+ assert.equal(pageTwo.items.length,3);
+ assert.equal(pageTwo.nextCursor,null);
+ const items=[...pageOne.items,...pageTwo.items];
+ assert.equal(new Set(items.map(i=>i.id)).size,53);
+ assert.deepEqual(items.map(i=>i.revision).sort((a,b)=>a-b),Array.from({length:53},(_,i)=>i+1));
+ for(const row of items){
+  assert.equal(row.batchStart,row.revision===1,'only the earliest save begins this uninterrupted batch');
+  assert.equal(row.saveId,[3,4].includes(row.revision)?saveId:row.id);
+ }
+ // A split save spans the page boundary and has a single click ID in
+ // both the listing and the stored change records.
+ for(const row of [pageOne.items.at(-1),pageTwo.items[0]]){
+  assert.equal(row.saveId,saveId);
+  assert.equal((await expect(call(history+'/'+row.id,admin))).item.saveId,saveId);
+ }
+ assert.equal((await expect(call(history+'?user='+pager.id+'&measure=3',admin))).total,0);
+
+ // An explicit repeat click is logged without rewriting current sections.
+ // The same request retried across a network error still has only one row.
+ const savedMotion=await shared(),receipt={...payload(pager,53,[]),saveId:randomUUID()};
+ assert.equal((await expect(save(receipt,pager))).noChange,true);
+ assert.equal((await expect(save(receipt,pager))).replayed,true);
+ assert.deepEqual(await shared(),savedMotion);
+ const log=await expect(call(history+'?user='+pager.id,admin));
+ assert.equal(log.total,54);
+ assert.deepEqual(log.items[0].measures,[]);
+ assert.equal(log.items[0].saveId,receipt.saveId);
+ assert.equal(log.items[0].batchStart,false);
+ assert.equal((await expect(call(filter,admin))).total,53);
+
+ // Stored stale data must not bypass the nested allowlist on a public read.
+ const saved=(await own(pager)).measures[0];
+ saved.notes[0].slideRelays[1].internal='private value';
+ const tampered=JSON.stringify(saved);
+ await DB.prepare('UPDATE motion_label_sections SET payload_json=?,payload_bytes=? WHERE user_id=?')
+  .bind(tampered,Buffer.byteLength(tampered),pager.id).run();
+ assert.deepEqual(await shared(),emptyShared,'invalid relay must not be published');
+
+ // Switch away and back. The other chart is hidden by the filter but
+ // must still end the batch. Pin the two gap boundaries in the test DB.
+ const switcher=await account('chart-changes');
+ await expect(save(payload(switcher,0,[first]),switcher));
+ env.ASSETS={fetch:async req=>new URL(req.url).pathname==='/motion/data/'+otherKey+'.json'?
+  Response.json({...geometry,chartKey:otherKey}):assets.fetch(req)};
+ try{
+  await expect(save({...payload(switcher,0,[first]),chartKey:otherKey},switcher));
+ }finally{env.ASSETS=assets}
+ for(let i=1;i<=3;i++){
+  await expect(save(payload(switcher,i,[{measure:1,notes:[i%2?newTap:tap]}]),switcher));
+ }
+ const startTime=Date.now()-600010;
+ for(const [key,rev,delta] of [[identity.chartKey,1,0],[otherKey,1,1],[identity.chartKey,2,2],
+   [identity.chartKey,3,300002],[identity.chartKey,4,600003]]){
+  await DB.prepare('UPDATE motion_label_edits SET created_at=? WHERE user_id=? AND chart_key=? AND revision=?')
+   .bind(startTime+delta,switcher.id,key,rev).run();
+ }
+ const chartFilter=history+'?user='+switcher.id+'&chartKey='+identity.chartKey;
+ const switched=await expect(call(chartFilter,admin));
+ assert.equal(switched.total,4);
+ assert.deepEqual(switched.items.map(r=>[r.revision,r.batchStart]),[[4,true],[3,false],[2,true],[1,true]],
+  'a gap of exactly five minutes is continuous but five minutes plus one millisecond starts a new batch');
+ const unfiltered=(await expect(call(history+'?user='+switcher.id,admin))).items;
+ assert.equal(unfiltered.find(r=>r.chartKey===otherKey).batchStart,true);
+ console.log('Motion drafts, progress, anonymous shared edits, admin pagination, validation, idempotency and concurrency passed.');
 }finally{
  DB.close();
 }

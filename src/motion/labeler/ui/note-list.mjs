@@ -1,5 +1,6 @@
 import {gestures,verified,airborne} from '../core/schema.mjs';
 import {timecode} from './progress-panel.mjs';
+import {sharedNote} from './site.mjs';
 
 const names={tap:'TAP',hold:'HOLD',slide:'SLIDE',air:'AIR',airhold:'A-HLD',airslide:'A-SLD',airaction:'A-ACT',crush:'CRUSH',flick:'FLICK'};
 const hand={L:'左',R:'右',BOTH:'双'};
@@ -58,10 +59,11 @@ export function noteList(s,api){
       b.dataset.id=id;b.style.top=(i*height)+'px';
       b.classList.toggle('playing',n.ms===current);
       b.setAttribute('aria-pressed',s.selected.has(id));
-      const passive=passiveLabel(n);
+      const passive=passiveLabel(n),shared=sharedNote(s,n);
       b.title='#'+n.noteId+' · '+v.time+' · 第 '+(n.l+1)+'–'+(n.r+1)+' 道 · '+(passive??v.hand+'手'+v.action+' '+v.digits);
-      const status=node('span','note-state',verified(n)?'✓':n.ambiguous?'?':'');
-      status.setAttribute('aria-label',verified(n)?'已核验':n.ambiguous?'待定':'未核验');
+      if(shared)b.title+=' · 共享手法，我未核验';
+      const status=node('span',shared?'note-state shared':'note-state',verified(n)?'✓':n.ambiguous?'?':shared?'●':'');
+      status.setAttribute('aria-label',verified(n)?'已核验':n.ambiguous?'待定':shared?'共享手法，我未核验':'未核验');
       const badge=node('span','note-kind',v.kind);badge.dataset.k=n.isEx?'ex':n.kind;
       b.append(node('time','',v.time.slice(0,-1)),badge,node('b',passive?'':n.hand,v.hand),node('span','event-action',passive??shortAction[n.subPrimitive]??v.action),node('span','digits',v.digits),status);
       cells.append(b);

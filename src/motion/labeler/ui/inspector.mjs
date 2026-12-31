@@ -5,6 +5,7 @@ import {sameStack,overlappingLongIndices} from '../core/ground-stacks.mjs';
 import {tailMotion} from '../core/air-tails.mjs';
 import {moveRelay,relayCandidates,takeOver,takeoverNotes} from '../core/relays.mjs';
 import {setHand,reviewNotes} from '../core/note-edits.mjs';
+import {sharedNote} from './site.mjs';
 export {setHand,syncFirst} from '../core/note-edits.mjs';
 
 export function flip(n){
@@ -547,9 +548,10 @@ export function inspector(el,s,api){
       n.kind.toUpperCase()+'  #'+n.eventIndex+'  ·  '+n.ms.toFixed(1)+' ms  ·  M'+(n.measureIndex+1),'grow');
     title.title=title.textContent;
     if(!n){node('small',el,'单击选中，Ctrl 加减选，Shift 连选，拖动空白处框选。按 N 定位下个未核验音符。');return}
-    const origin=n.source==='human_edited'?'手改':'预填';
+    const shared=sharedNote(s,n);
+    const origin=shared?'共享手法':n.source==='human_edited'?'手改':'预填';
     node('small',r,list.length>1?'已核验 '+list.filter(verified).length+'/'+list.length:
-      origin+' · '+(n.ambiguous?'？模糊':verified(n)?'✓ 已核验':'待核验'));
+      origin+' · '+(n.ambiguous?'？模糊':verified(n)?'✓ 已核验':shared?'我未核验':'待核验'));
     const airGroup=airControls(row,s,api,list,run);
     const layers=layerPicker(el,s,api,list,airGroup);
     if(list.length===1){
@@ -663,7 +665,7 @@ export function inspector(el,s,api){
     r=row();button(r,list.every(verified)?'取消核验 V':'核验 V',()=>run('v'),list.every(verified));
     button(r,'? 模糊跳过 M',()=>run('m'),list.every(a=>a.ambiguous));button(r,'重置为预填',()=>run('reset'));
     r=row();input(r,'备注',same('comment')?n.comment:'',v=>api.edit(a=>a.comment=v));
-    const b=n.solverBaseline;node('small',r,(n.source==='model_prefill'?'V4-R1 预填 · 原求解器 ':'原求解器 ')+b.hand+' · '+gestures[b.primitive][b.subPrimitive]+' · '+b.fingers.join(' '));
+    const b=n.solverBaseline;node('small',r,(shared?'共享手法 · ':n.source==='model_prefill'?'V4-R1 预填 · ':'')+'原求解器 '+b.hand+' · '+gestures[b.primitive][b.subPrimitive]+' · '+b.fingers.join(' '));
     el.scrollTop=scroll;
   }
   return render;

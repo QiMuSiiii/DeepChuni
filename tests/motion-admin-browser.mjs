@@ -8,6 +8,7 @@ const browser=await chromium.launch({channel:'chrome',headless:true});
 const base='http://127.0.0.1:4192';
 const listing={id:'06e285e5-25f0-4392-aa7d-802a3f84b450',userId:'446e7606-baf3-4250-819d-11d1277bedd6',
  username:'<img src=x>',displayName:'小企鹅',chartTitle:'Calamity Fortune',chartKey:'504-3',
+ geometrySha256:'a'.repeat(64),batchStart:true,
  measures:[5,6,7,11],revision:3,createdAt:1770437800000,noteCount:2,anchorCount:1};
 const record={...listing,
  changes:[{measure:5,noteId:0,ms:12900,kind:'tap',before:{hand:'L',subPrimitive:'press',fingers:['L3']},
@@ -19,6 +20,28 @@ const record={...listing,
 };
 const assets=new Map([['/admin',['html','text/html']],['/admin/assets/app.js',['js','text/javascript']],['/admin/assets/style.css',['css','text/css']]]);
 const log=[],errors=[];
+const id=i=>'06e285e5-25f0-4392-aa7d-'+String(i).padStart(12,'0');
+const history=count=>Array.from({length:count},(_,i)=>({...listing,id:i?id(count-i):listing.id,
+ revision:count-i,createdAt:listing.createdAt-i*60000}));
+const regular=history(104),large=history(237);
+// Four saves cross the cursor boundary. Two revisions later in the list
+// share one save ID because they came from one batched upload.
+for(const rows of [regular,large]){
+ for(const i of [48,49,50,60])rows[i].batchStart=false;
+ rows[50].createdAt=rows[49].createdAt;
+ rows[60].saveId=rows[61].saveId=id(800);
+}
+const boundaries=history(8);
+for(const r of boundaries)r.batchStart=false;
+boundaries[0].userId=id(700);
+boundaries[1].chartKey='504-2';
+boundaries[2].geometrySha256='b'.repeat(64);
+boundaries[3].revision+=1;
+boundaries[4].batchStart=true;
+boundaries[6].createdAt=boundaries[5].createdAt-300001;
+boundaries[7].createdAt=boundaries[6].createdAt-300000;
+const cursor=r=>r.createdAt+':'+r.id;
+let failPage=true;
 try{
  const page=await browser.newPage();
  page.setDefaultTimeout(6000);
@@ -36,15 +59,49 @@ try{
   if(path==='/api/admin/console/motion-labels'){
    const p=url.searchParams;
    log.push(p);
-   if(p.get('user')==='空')return respond({items:[],nextCursor:null});
-   return respond(p.has('cursor')?{items:[{...listing,revision:2}],nextCursor:null}:{items:[listing],nextCursor:'1770437800000:'+listing.id});
+   const user=p.get('user');
+   if(user==='过期')return route.fulfill({status:401,json:{error:'登录失效'}});
+   if(user==='重试'&&p.has('cursor')&&failPage){
+    failPage=false;return route.fulfill({status:500,json:{error:'分页暂不可用'}});
+   }
+   const rows=user==='空'?[]:user==='边界'?boundaries:user==='多页'?large:regular;
+   const from=p.has('cursor')?rows.findIndex(r=>cursor(r)===p.get('cursor'))+1:0;
+   if(p.has('cursor')&&!from)return route.fulfill({status:400,json:{error:'无效游标'}});
+   const end=from+Number(p.get('limit'));
+   const items=rows.slice(from,end);
+   if(user==='小企鹅'&&from)items.unshift(rows[from-1]); // defensive duplicate
+   return respond({items,total:rows.length,nextCursor:end<rows.length?cursor(rows[end-1]):null});
   }
-  if(path==='/api/admin/console/motion-labels/'+listing.id)return respond({item:record});
+  if(path.startsWith('/api/admin/console/motion-labels/')){
+   const r=regular.find(x=>x.id===path.split('/').at(-1));
+   if(r)return respond({item:{...record,...r}});
+  }
   return route.fulfill({status:404});
  });
  await page.goto(base+'/admin#motion-labels');
- const row=page.locator('.motion-record'),dialog=page.locator('#motionHistoryDetails');
- await row.waitFor();
+ const row=page.locator('.motion-save').first(),dialog=page.locator('#motionHistoryDetails');
+ const progress=page.locator('.motion-feedback'),groups=page.locator('.motion-group');
+ const loaded=(shown,total)=>progress.filter({hasText:shown+' / '+total+' 条修订'}).waitFor();
+ await loaded(104,104);
+ assert.match(await progress.innerText(),/103 次保存/);
+ assert.deepEqual(log.map(p=>p.get('cursor')),[null,cursor(regular[49]),cursor(regular[99])]);
+ assert.equal(await groups.count(),2);
+ const four=groups.first();
+ assert.match(await four.innerText(),/共保存 4 次/);
+ assert.match(await groups.last().innerText(),/共保存 1 次 · 2 条修订/);
+ await four.click();
+ assert.equal(await four.getAttribute('aria-expanded'),'true');
+ const saves=four.locator('..').locator('.motion-save');
+ assert.equal(await saves.count(),4);
+ for(const [i,r] of regular.slice(48,52).entries()){
+  const saved=saves.nth(i);
+  assert.match(await saved.innerText(),new RegExp('修订 '+r.revision));
+  await saved.click();
+  await dialog.getByText(r.id,{exact:false}).waitFor();
+  await page.keyboard.press('Escape');
+ }
+ await four.click();
+ assert.equal(await saves.first().isVisible(),false);
  assert.equal(await page.locator('[data-view="motion-labels"]').getAttribute('aria-current'),'page');
  assert.match(await row.innerText(),/5–7、11/);
  assert.equal(await row.locator('img').count(),0);
@@ -52,20 +109,23 @@ try{
  await form.locator('[name="user"]').fill('小企鹅');
  await form.locator('[name="measure"]').fill('5');
  await form.locator('[name="chartKey"]').fill('504-3');
+ await form.locator('[name="from"]').fill('2026-01-01T00:00');
+ await form.locator('[name="to"]').fill('2026-12-31T23:59');
  await Promise.all([page.waitForResponse(r=>r.url().includes('measure=5')),form.locator('[type="submit"]').click()]);
- const q=log.at(-1);
- assert.deepEqual([q.get('user'),q.get('chartKey'),q.get('measure')],['小企鹅','504-3','5']);
- await page.locator('.motion-paging button').last().click();
- await page.locator('.motion-record',{hasText:'修订 2'}).waitFor();
- assert.equal(log.at(-1).get('cursor'),'1770437800000:'+listing.id);
- await page.locator('.motion-paging button').first().click();
- await page.locator('.motion-record',{hasText:'修订 3'}).waitFor();
+ await loaded(104,104);
+ assert.equal(log.length,6);
+ for(const q of log.slice(3)){
+  assert.deepEqual([q.get('user'),q.get('chartKey'),q.get('measure'),q.get('limit')],['小企鹅','504-3','5','50']);
+  assert.ok(+q.get('from')>0&&+q.get('to')>+q.get('from'));
+ }
+ assert.deepEqual(log.slice(3).map(p=>p.get('cursor')),[null,cursor(regular[49]),cursor(regular[99])]);
+ assert.equal(await page.locator('.motion-revisions > div').count(),100);
  const overflow=el=>el.scrollWidth-el.clientWidth;
  for(const [width,height] of [[320,568],[375,812],[812,375],[768,1024],[1024,768],[1440,900]]){
   const key=width+'x'+height;
   await page.setViewportSize({width,height});
-  for(const sel of ['html','.motion-history','.motion-filters','.motion-record'])
-   assert((await page.locator(sel).evaluate(overflow))<=1,key+' overflow '+sel);
+  for(const sel of ['html','.motion-history','.motion-filters','.motion-record','.motion-group'])
+   assert((await page.locator(sel).evaluateAll(els=>Math.max(...els.map(el=>el.scrollWidth-el.clientWidth))))<=1,key+' overflow '+sel);
   await row.click();
   await dialog.locator('.motion-pair').first().waitFor();
   assert.equal(await dialog.locator('script, img').count(),0);
@@ -80,12 +140,51 @@ try{
   await page.keyboard.press('Escape');
   await dialog.waitFor({state:'hidden'});
  }
- await form.locator('[name="user"]').fill('空');
- await form.locator('[type="submit"]').click();
+ async function query(user){
+  await form.locator('[name="user"]').fill(user);
+  await form.locator('[type="submit"]').click();
+ }
+ await query('边界');
+ await loaded(8,8);
+ assert.equal(await groups.count(),1,'only the last two saves exactly five minutes apart can merge');
+ assert.match(await groups.first().innerText(),/修订 1–2/);
+ assert.equal(await page.locator('.motion-save').count(),6);
+ await query('重试');
+ await page.getByText('分页暂不可用',{exact:false}).waitFor();
+ assert.equal(await page.locator('.motion-save').count(),48);
+ await page.getByRole('button',{name:'重试',exact:true}).click();
+ await loaded(100,104);
+ assert.equal(log.at(-1).get('cursor'),cursor(regular[49]));
+ await page.setViewportSize({width:320,height:568});
+ await query('多页');
+ await loaded(50,237);
+ const pager=page.locator('.motion-paging');
+ assert((await pager.evaluate(overflow))<=1,'mobile paging overflow');
+ assert((await page.locator('.motion-history').evaluate(overflow))<=1,'mobile load-all overflow');
+ await groups.first().click();
+ await pager.scrollIntoViewIfNeeded();
+ await loaded(100,237);
+ assert.equal(await groups.first().getAttribute('aria-expanded'),'true');
+ assert.equal(await saves.count(),4,'expanded group is extended across the cursor');
+ await page.getByRole('button',{name:'加载全部',exact:true}).click();
+ await loaded(237,237);
+ assert.deepEqual(log.filter(p=>p.get('user')==='多页').map(p=>p.get('cursor')),
+  [null,...[49,99,149,199].map(i=>cursor(large[i]))]);
+ assert.equal(await pager.isVisible(),false);
+ await groups.last().click();
+ const everyRow=page.locator('.motion-save');
+ assert.equal(await everyRow.count(),237);
+ const revisions=await everyRow.evaluateAll(rows=>rows.map(el=>Number(el.textContent.match(/修订 (\d+)/)[1])));
+ assert.deepEqual(revisions,large.map(r=>r.revision),'all saves stay accessible in newest-first order');
+ await query('空');
  await page.getByText('没有符合条件的标记记录。').waitFor();
  await form.locator('[type="reset"]').click();
- await row.waitFor();
+ await loaded(104,104);
  assert(!log.at(-1).has('user'));
+ assert(!log.at(-1).has('measure'));
+ await query('过期');
+ await page.locator('#loginPanel').waitFor();
+ assert.equal(await page.locator('.motion-history').count(),0);
  assert.deepEqual(errors,[]);
- console.log('PASS motion revision list, filters, cursor, escaped diff and anchor history in six viewports');
+ console.log('PASS motion revision history, grouped saves, all pages, filters, retry, session expiry and escaped diffs in six viewports');
 }finally{await browser.close()}

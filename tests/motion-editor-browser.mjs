@@ -10,19 +10,11 @@ const viewports=[[320,568],[375,812],[812,375],[768,1024],[1024,768],[1440,900]]
 const ownerId=randomUUID(),token=randomBytes(32).toString('hex');
 const errors=[],writes=[];
 const title='B.B.K.K.B.K.K.';
-async function visit(player,shared){
+async function visit(player,returnVisit=false){
  const page=await browser.newPage({viewport:{width:375,height:812},hasTouch:true,serviceWorkers:'block'});
  page.setDefaultTimeout(10000);
  if(player)await page.context().addCookies([{url:server.url,name:'chuni_session',value:player.token}]);
  await page.route('**/*',route=>new URL(route.request().url()).origin===server.url?route.continue():route.abort());
- // Only explicitly published immutable edits may be served in production.
- // Here the reference is made from the first test account's actual saves.
- if(shared)await page.route(u=>u.origin===server.url&&u.pathname==='/api/motion-labels/shared',route=>{
-  const params=new URL(route.request().url()).searchParams;
-  const measures=shared.filter(w=>w.chartKey===params.get('chartKey')&&w.geometrySha256===params.get('geometrySha256'))
-   .flatMap(w=>w.measures);
-  return route.fulfill({json:{ok:true,measures}});
- });
  page.on('pageerror',e=>errors.push(e.message));
  page.on('response',res=>{
   const path=new URL(res.url()).pathname;
@@ -39,7 +31,7 @@ async function visit(player,shared){
  const close=host.locator('.close');
  const section=m=>frame.locator('#sectionStrip button[data-m="'+m+'"]');
  // Hold the guest's first catalog response until the startup controls are inspected.
- const firstGuest=!player&&!shared;
+ const firstGuest=!player&&!returnVisit;
  let locked;
  if(firstGuest)await page.route(server.url+'/motion/catalog.json',async route=>{
   locked=await frame.locator('#choose').isDisabled();
@@ -195,9 +187,9 @@ async function register(id,session,suffix){
  return {id,token:session};
 }
 
-async function reviewPublished(shared){
+async function reviewPublished(){
  const reviewer=await register(randomUUID(),randomBytes(32).toString('hex'),2);
- const work=await visit(reviewer,shared);
+ const work=await visit(reviewer);
  const {frame,host,section,page}=work;
  const before=writes.length;
  await frame.locator('#sharedTotal').filter({hasText:'已发布手法'}).waitFor();
@@ -342,20 +334,37 @@ try{
  await open();
  assert.equal(await (await selectSlide()).inputValue(),'0.75');
  await frame.locator('.slide-presets button').filter({hasText:'自动'}).tap();
- const lastSave=await saved(page,frame.locator('#save'));
- assert.equal(writes.at(-1).measures[0].notes[0].slidePosition??null,null);
+ // A burst of four explicit clicks must produce four serialized saves
+ // with a single motion change. No duplicate contribution is created.
+ const beforeBurst=writes.length;
+ const finalResponse=page.waitForResponse(async r=>new URL(r.url()).pathname==='/api/motion-labels/draft'&&
+   r.request().method()==='PUT'&&r.ok()&&(await r.json()).revision===7);
+ await frame.locator('#save').evaluate(button=>{for(let i=0;i<4;i++)button.click()});
+ const lastSave=await (await finalResponse).json();
+ const burst=writes.slice(beforeBurst);
+ assert.equal(burst.length,4);
+ assert.equal(new Set(burst.map(r=>r.saveId)).size,4);
+ assert.deepEqual(burst.map(r=>r.baseRevision),[3,4,5,6]);
+ assert.deepEqual(burst.map(r=>r.measures.length),[1,0,0,0]);
+ assert.equal(burst[0].measures[0].notes[0].slidePosition??null,null);
+ await frame.locator('#toast').filter({hasText:'手法无变化'}).waitFor();
  await close.tap();
  await host.waitFor({state:'detached'});
  await page.close();
- const published=writes.slice(0,2);
- const publicView=await visit(false,published);
+ const publicView=await visit(false,true);
  await publicView.frame.locator('#sharedTotal').filter({hasText:'已发布手法'}).waitFor();
  await checkPicker(publicView,0,lastSave.measures.length);
  for(const m of [9,10])assert.equal(await publicView.section(m).getAttribute('data-state'),'shared');
  await publicView.section(9).tap();
+ assert(await publicView.frame.locator('.qa-match[data-quick=join][data-hand=L]').isVisible());
  assert.equal(await publicView.frame.locator('.touch-sections button:last-child').innerText(),'核验本节');
  await publicView.page.close();
- await reviewPublished(published);
+ await reviewPublished();
+ const later=await visit(false,true);
+ await later.section(9).tap();
+ assert(await later.frame.locator('.qa-match[data-quick=join][data-hand=R]').isVisible(),
+   'a new visitor receives the second contributor’s edits through the live API');
+ await later.page.close();
  assert.deepEqual(errors,[]);
  console.log('PASS motion toolbox, title/alias lookup, six touch layouts, guest privacy, reference ownership, range review, completion filters and reload');
 }finally{

@@ -10,6 +10,10 @@ const takeFields=(n,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(n,k)&
 const labels=[...fields,'verified','source','ambiguous','comment','primaryFinger'];
 const anchors=['id','ms','x','zCm','deckV','interp','groupId','verified','comment'];
 const chosen=n=>n.verified||n.ambiguous||n.source==='human_edited'||n.source==='human_confirmed'||n.comment;
+// Reference provenance is kept outside the editable document. It survives
+// undo without leaking into the viewer's export, review count or draft.
+export const sharedNote=(s,n)=>!!s.sharedNotes?.has(n.noteId)&&n.source==='model_prefill'&&!chosen(n);
+const privacy='保存的手法会匿名共享，备注不公开。';
 const empty=measure=>({measure,notes:[],wristAnchors:{L:[],R:[]}});
 const packed=obj=>JSON.stringify(obj);
 
@@ -58,7 +62,7 @@ export function restoreDraft(doc,parts,parsed,{tapAirSameHand=true,protectedNote
   return acceptedPrefills;
 }
 
-// A publication is playback context, never a draft owned by the viewer.
+// Shared actions are playback context, never a draft owned by the viewer.
 // Validate on a copy so a stale reference cannot partially replace the local
 // prefill. A saved personal row takes precedence even when not yet verified.
 export function publishedReference(doc,parts,own,parsed){
@@ -77,7 +81,8 @@ export function publishedReference(doc,parts,own,parsed){
       if(personal.has(p.noteId))continue;
       const n=takeFields(p,['noteId','kind',...labels]);
       n.comment='';
-      n.slideRelays=n.slideRelays.map(r=>takeFields(r,
+      if(!n.fingers?.includes(n.primaryFinger))delete n.primaryFinger;
+      n.slideRelays=(n.slideRelays??[]).map(r=>takeFields(r,
         ['startMs','endMs','hand','primitive','subPrimitive','fingers','row','handoffMode','ignoreMotion']));
       if(n.airAction)n.airAction=takeFields(n.airAction,['motion','dir','peakCm','targetX','tailMotion']);
       row.notes.push(n);
@@ -103,11 +108,18 @@ export function publishedReference(doc,parts,own,parsed){
 // Hybrid synthesis uses provenance to decide between authored strokes and
 // solver contacts. Preserve that decision without counting anyone else's
 // confirmations in the editor, exported labels or the viewer's saved draft.
-export function playbackDocument(doc,originals){
-  if(!originals?.size)return doc;
+export function playbackDocument(doc,originals,acceptedPrefills){
+  if(!originals?.size&&!acceptedPrefills?.size)return doc;
   return {...doc,notes:doc.notes.map(n=>{
-    const reference=originals.get(n.noteId);
-    return reference&&!chosen(n)&&n.source==='model_prefill'?{...n,...reference}:n;
+    const ref=originals?.get(n.noteId);
+    const shared=ref&&!chosen(n)&&n.source==='model_prefill';
+    const row=shared?{...n,...ref}:n;
+    // Some catalog packets no longer ship the model used by the author.
+    // Activate the saved proposal (including relay choices) only on the
+    // playback copy. Accepted solver strokes still use solver contacts.
+    if((shared||acceptedPrefills?.has(n.noteId))&&row.source==='model_prefill'&&
+       doc.prefill.modelVersion!=='v4_r1_hybrid')return {...row,verified:true};
+    return row;
   })};
 }
 
@@ -168,7 +180,7 @@ export async function rankedSearch(query,tracks){
   return new Map((await parent.deepChuniMotionSearch(query,tracks)).map((key,i)=>[key,i]));
 }
 
-export function siteWorkspace(s,api,{save,isDirty,toast}){
+export function siteWorkspace(s,api,{save,isDirty,toast,retry}){
   if(!siteMode)return null;
   document.body.classList.add('site-edit');
   for(const el of document.querySelectorAll('#results ~ *,#source,#quickUpload,#reload,#mode'))
@@ -178,8 +190,10 @@ export function siteWorkspace(s,api,{save,isDirty,toast}){
   $('library').querySelector('strong').textContent='选择谱面';
   const progress=$('sharedProgress'),strip=$('sectionStrip');
   progress.hidden=false;
+  const retryButton=$('sharedRetry');
+  if(retryButton)retryButton.onclick=()=>retry?.();
   const dialog=$('leavePrompt');
-  let current,active=-1,previous,dirty=false,loading=false;
+  let current,active=-1,previous,dirty=false,saveQueue=null;
   const update=()=>{
     if(!current)return;
     const mine=current.baseline;
@@ -190,37 +204,56 @@ export function siteWorkspace(s,api,{save,isDirty,toast}){
       el.title='第 '+m+' 小节 · '+({mine:'我已保存',shared:'其他玩家已标',none:'还没有标记'})[state];
       el.setAttribute('aria-label',el.title);
     }
+    const solver=$('preview').value==='solver_only';
+    const origin=solver?'仅原求解器':current.origin;
     $('sharedTotal').textContent='已标 '+current.coverage.size+'/'+strip.children.length+
-      (current.origin?' · '+current.origin:'');
-    $('sharedTotal').title=current.detail;
-    $('save').title=current.ownerId?'保存改动的小节，后台会记录账号及具体修改。':'登录后可保存。游客可导出本地工程。';
+      (origin?' · '+origin:'');
+    $('sharedTotal').title=solver?'当前仅显示原求解器，切换到混合预览可查看标记。':current.detail;
+    $('origin').textContent=solver||current.failed?origin:
+      current.origin?(mine.size?'个人 + 共享':'共享手法'):mine.size?'个人标记':current.prefill;
+    $('origin').title=$('sharedTotal').title||'优先使用个人标记，其次为共享手法，剩余音符使用预填。';
+    if(retryButton){
+      retryButton.hidden=!current.failed;
+      $('sharedTotal').hidden=current.failed;
+    }
+    $('save').title=current.ownerId?privacy+'管理员可查看账号与修改记录。':'登录后可保存。游客可导出本地工程。';
   };
   async function open(ctx,source){
+    if(saveQueue)throw Error('请等待当前保存完成');
     const c=ctx.doc.chart;
+    const load=()=>json(url('shared',c),{signal:AbortSignal.timeout(12000)});
     const [coverage,own,shared]=await Promise.all([
       json(url('coverage',c)),json(url('draft',c)).catch(e=>{if(e.status===401)return null;throw e}),
-      json(url('shared',c),{signal:AbortSignal.timeout(8000)}).catch(()=>null)
+      load().catch(()=>null)
     ]);
     const mine=own?.measures??[];
     let reference,origin='',detail='';
-    try{
-      reference=publishedReference(ctx.doc,shared?.measures,mine,ctx.parsed);
-      if(reference.originals.size||reference.sharedAnchors.size){
-        origin='已发布手法';
-        detail='已载入 '+reference.originals.size+' 个参考动作。优先使用自己的草稿，参考动作不计入你的核验。';
-      }
-    }catch{
+    // Retry one failed or invalid response. Keep the user's draft even
+    // if a shared row cannot be applied to this revision of the chart.
+    for(let i=0;i<2&&!reference;i++){
+      try{
+        const data=i?await load():shared;
+        reference=publishedReference(ctx.doc,data?.measures,mine,ctx.parsed);
+      }catch{/* The fallback below is displayed until the next successful load. */}
+    }
+    const failed=!reference;
+    if(failed){
       reference=publishedReference(ctx.doc,[],mine,ctx.parsed);
-      origin='参考未载入';detail='已发布手法暂不可用，已使用原预填和你的草稿。';
+      origin='共享未载入';detail='共享手法未载入，当前使用个人标记和预填。点击「重新载入」重试。';
       toast?.(detail);
+    }else if(reference.originals.size||reference.sharedAnchors.size){
+      origin='已发布手法';
+      detail='已载入 '+reference.originals.size+' 个共享动作，优先使用个人标记。共享动作不计入我的核验。';
     }
     const {doc,originals,sharedAnchors}=reference;
     const acceptedPrefills=restoreDraft(doc,mine,ctx.parsed,{...s.view,protectedNotes:originals});
     ctx.doc=doc;
+    ctx.sharedNotes=originals;
     // Link protection includes the public rows. Persistence never does.
     ctx.acceptedPrefills=originals.size?new Set([...acceptedPrefills,...originals.keys()]):acceptedPrefills;
     current={chart:c,starts:source.measureStartsMs,coverage:new Set(coverage.measures),
-      ownerId:own?.ownerId,revision:own?.revision??0,acceptedPrefills,originals,sharedAnchors,origin,detail,
+      prefill:doc.prefill.modelVersion==='v4_r1_hybrid'?'V4-R1':'原预填',
+      ownerId:own?.ownerId,revision:own?.revision??0,acceptedPrefills,originals,sharedAnchors,origin,detail,failed,
       baseline:partition(doc,source.measureStartsMs,{acceptedPrefills,sharedAnchors})};
     active=-1;
     strip.replaceChildren(...ctx.pc.measures.map((part,i)=>{
@@ -232,6 +265,7 @@ export function siteWorkspace(s,api,{save,isDirty,toast}){
       };
       return b;
     }));
+    if($('preview').value==='solver_only')$('preview').value='hybrid';
     update();
     return current.revision>0;
   }
@@ -255,6 +289,7 @@ export function siteWorkspace(s,api,{save,isDirty,toast}){
       strip.scrollLeft=Math.max(0,el.offsetLeft-strip.clientWidth*.3);
   }
   function notify(value){
+    value=value||!!saveQueue;
     if(previous===value)return;
     previous=dirty=value;post('motion-dirty',{dirty});
   }
@@ -263,47 +298,67 @@ export function siteWorkspace(s,api,{save,isDirty,toast}){
     let shared=0;
     for(const m of measures)if(current.coverage.has(m)&&!current.baseline.has(m))shared++;
     return (shared?'其中 '+shared+' 个小节已有他人标记。':'')+
-      '保存时只更新自己的草稿，不会覆盖他人的标记。';
+      privacy+'只更新个人草稿，不覆盖他人的草稿。';
   }
-  async function persist(doc){
-    if(!current?.ownerId)throw Error('请先登录 DeepChuni。游客可用导出保存本地工程。');
-    if(loading)throw Error('正在保存，请稍候');
-    const ref=current,{chartKey,geometrySha256}=doc.chart;
+  async function write(ref,doc,explicit){
+    if(ref!==current)throw Error('谱面已经切换，请重新打开后保存。');
+    const {chartKey,geometrySha256}=ref.chart;
     const next=partition(doc,ref.starts,ref);
     const modified=changes(ref.baseline,next);
     const groups=batches(modified);
-    loading=true;
-    try{
-      for(const measures of groups){
-        const requestId=crypto.randomUUID();
-        const payload={chartKey,geometrySha256,ownerId:ref.ownerId,baseRevision:ref.revision,requestId,measures};
-        const request=()=>json('/api/motion-labels/draft',{method:'PUT',headers:{'Content-Type':'application/json'},body:packed(payload)});
-        const data=await request().catch(e=>{if(e.status)throw e;return request()});
-        ref.revision=data.revision;
-        for(const section of measures)for(const note of section.notes){
-          // A batch confirmation keeps the original imported prefill eligible
-          // for undo after saving. An authored replacement still supersedes it.
-          if(chosen(note)&&note.source!=='human_confirmed'&&ref.acceptedPrefills.delete(note.noteId))
-            s.acceptedPrefills?.delete(note.noteId);
-        }
-        for(const {measure:m} of measures)if(next.has(m))ref.baseline.set(m,next.get(m));else ref.baseline.delete(m);
-        ref.coverage=new Set(data.measures);
-        update();
+    if(!groups.length){
+      if(!explicit||!ref.revision)return {message:'没有新的标记',saved:!!ref.revision};
+      groups.push([]); // Explicit save of an existing project, no new contribution.
+    }
+    const saveId=crypto.randomUUID();
+    for(const measures of groups){
+      const requestId=crypto.randomUUID();
+      const payload={chartKey,geometrySha256,ownerId:ref.ownerId,baseRevision:ref.revision,saveId,requestId,measures};
+      const request=()=>json('/api/motion-labels/draft',{method:'PUT',headers:{'Content-Type':'application/json'},body:packed(payload)});
+      // A reply may be lost after the transaction committed. Retry the same
+      // request ID once for transport failures only, never a server refusal.
+      const data=await request().catch(e=>{if(e.status||e.name==='AbortError')throw e;return request()});
+      ref.revision=data.revision;
+      for(const section of measures)for(const note of section.notes){
+        // A batch confirmation keeps the original imported prefill eligible
+        // for undo after saving. An authored replacement still supersedes it.
+        if(chosen(note)&&note.source!=='human_confirmed'&&ref.acceptedPrefills.delete(note.noteId))
+          s.acceptedPrefills?.delete(note.noteId);
       }
-      return {message:modified.length?'已保存 '+modified.length+' 个小节':'没有新的标记'};
-    }finally{loading=false}
+      for(const {measure:m} of measures)if(next.has(m))ref.baseline.set(m,next.get(m));else ref.baseline.delete(m);
+      if(Array.isArray(data.measures))ref.coverage=new Set(data.measures);
+      update();
+    }
+    return {message:modified.length?'已保存 '+modified.length+' 个小节':'已保存，手法无变化'};
+  }
+  async function persist(doc,{explicit=false}={}){
+    if(!current?.ownerId)throw Error('请先登录 DeepChuni。游客可用导出保存本地工程。');
+    // Freeze each click now, but compare against the preceding successful
+    // revision only when it is our turn. A failed write cancels its followers.
+    const ref=current;
+    const snapshot=saveQueue?structuredClone({notes:doc.notes,wristAnchors:doc.wristAnchors}):doc;
+    const task=saveQueue?saveQueue.then(()=>write(ref,snapshot,explicit)):write(ref,snapshot,explicit);
+    saveQueue=task;
+    notify(true); // The parent may close a clean editor without asking first.
+    try{return await task}
+    finally{
+      if(saveQueue===task){
+        saveQueue=null;
+        notify(!!isDirty?.());
+      }
+    }
   }
   async function confirmExit(){
-    if(loading){toast('请等待当前保存完成');return false}
+    if(saveQueue){toast('请等待当前保存完成');return false}
     if(!isDirty())return true;
     if(dialog.open)return false;
-    $('leaveMsg').textContent=current?.ownerId?'仅上传你改过的小节。所有人可见已标小节，管理员可查看具体修改。':'游客未登录，可先取消退出并将工程导出到本机。';
+    $('leaveMsg').textContent=current?.ownerId?'仅上传你改过的小节。'+privacy+'管理员可查看账号与修改记录。':'游客未登录，可先取消退出并将工程导出到本机。';
     $('saveExit').disabled=!current?.ownerId;
     dialog.returnValue='cancel';dialog.showModal();
     const choice=await new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue),{once:true}));
     if(choice==='discard')return true;
     if(choice!=='save')return false;
-    try{await save();return !isDirty()}catch(e){toast(e.message);return false}
+    try{await save();return !saveQueue&&!isDirty()}catch(e){toast(e.message);return false}
   }
   window.addEventListener('message',async event=>{
     if(event.source!==parent||event.origin!==location.origin||event.data?.type!=='motion-exit')return;
@@ -315,7 +370,8 @@ export function siteWorkspace(s,api,{save,isDirty,toast}){
     }
   },true);
   post('motion-ready');
-  return {open,position,persist,notify,confirmExit,reviewNotice,
-    playback:doc=>playbackDocument(doc,current?.originals),
+  return {open,position,persist,notify,confirmExit,reviewNotice,update,
+    get saving(){return !!saveQueue},
+    playback:doc=>playbackDocument(doc,current?.originals,current?.acceptedPrefills),
     get origin(){return current?.origin},get detail(){return current?.detail}};
 }
