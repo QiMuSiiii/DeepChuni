@@ -1,0 +1,17 @@
+{
+  "kit": "d5fabac-20261231-dev-0eb2eb46",
+  "sdk": "sdk/preview-01e1c70ec2c2c673",
+  "assets": "arcade-5a5d60d68c8fd54b",
+  "modules": {
+    "sdk/preview-01e1c70ec2c2c673/chart.js": "f22455ddfbeffc28ff038231cf22c7d360441147c386a2d731c809323540356c",
+    "sdk/preview-01e1c70ec2c2c673/chunks/arbiter-Dab_KZYv.js": "9b3b09ab76c1f11dd1051480dfe45061d1609c075d91866ffd6d59c1564d6416",
+    "sdk/preview-01e1c70ec2c2c673/chunks/chart-diff-l4sWlA5l.js": "2ee178a70364029aab3ecffadf30c6a46e3eeb0b9909337afacafb7574c07fda",
+    "sdk/preview-01e1c70ec2c2c673/chunks/engine-hLlUEXjW.js": "18498aa6c42dbf68ddd4f7a72249c1bea0ce92694896a8faf8ceacd507e858d8",
+    "sdk/preview-01e1c70ec2c2c673/chunks/note-model-batcher-DakegzcB.js": "be6778a2959cf14ef973b6a9f7aeb9af023fc40655c2bb070237d7d427066450",
+    "sdk/preview-01e1c70ec2c2c673/chunks/slide-engine-OBZI2fhC.js": "375467362a19422df6ba488e68fccc23eb10ccc30d5a953f5786cf1638dc5576",
+    "sdk/preview-01e1c70ec2c2c673/chunks/view-CN2iOU0f.js": "71b076592efdb2f6586f198b274b35b46c130a51bf79cfc312e3cad3a27541ae",
+    "sdk/preview-01e1c70ec2c2c673/overview.js": "6fbbbd8b9e7060f8b882a1b5478e883488a9508f15134f36e4955909b0b960b4",
+    "sdk/preview-01e1c70ec2c2c673/player.js": "0d1da8f6b06e8bc328e464d8303629fde457a39289229bf91bea0e1aed3e90c7",
+    "sdk/preview-01e1c70ec2c2c673/viewer.js": "497a74d8133c4ef7af029030653d54b7acb78d0b913436bbb399002281487d04"
+  }
+}

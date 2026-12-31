@@ -1,5 +1,6 @@
 // Only immutable kit directories are published. The manifest itself stays private.
 const chartReleaseVersion='d5fabac-20261231-dev-0eb2eb46';
+const chartPreviewRelease=/*@chart-preview*/{};
 const chartReleaseModules={
  "sdk/chart.js": "5909f4d1bb459a673f1536f774812fccc62c97c34bc2a3d82f95c77d2a16f67f",
  "sdk/chunks/arbiter-Dab_KZYv.js": "9b3b09ab76c1f11dd1051480dfe45061d1609c075d91866ffd6d59c1564d6416",
@@ -73,11 +74,17 @@ async function chartKitRequest(request,env,ctx,path){
  const prefix='/chart-kit/'+version+'/';
  if(!path.startsWith(prefix))return fail(404);
  const file=path.slice(prefix.length);
- const digest=version===chartReleaseVersion&&Object.hasOwn(chartReleaseModules,file)?chartReleaseModules[file]:null;
- if(!digest&&/^sdk\/(?:(?:viewer|chart|overview|player)|chunks\/[\w-]+)\.js$/.test(file)){
+ const preview=chartPreviewRelease;
+ const digest=version===preview.kit&&Object.hasOwn(preview.modules,file)?preview.modules[file]:
+  version===chartReleaseVersion&&Object.hasOwn(chartReleaseModules,file)?chartReleaseModules[file]:null;
+ if(!digest&&(/^sdk\/(?:(?:viewer|chart|overview|player)|chunks\/[\w-]+)\.js$/.test(file)||
+    (version===preview.kit.split('-')[0]+'-local'&&Object.hasOwn(preview.modules,file)))){
   return env.ASSETS?env.ASSETS.fetch(request):fail(404);
  }
- if(!digest&&!/^(?:catalog\.json|songs\/\d{4}\.json|charts\/[a-f0-9]{64}\.mck|assets\/(?:[\w-]+\/)*[\w-]+\.(?:audio\.json|json|webp|webp\.bin|bin))$/.test(file))return fail(404);
+ const extra='assets/'+preview.assets+'/';
+ const visual=file.startsWith(extra)&&/^(?:manifest\.json|hud\/[\w-]+\.(?:png|json)|stages\/0000(?:0\d|1[0-2])\/(?:scene\/)?[\w-]+\.(?:png|json|mesh\.json))$/.test(file.slice(extra.length));
+ if(file.startsWith('assets/arcade-')&&!visual)return fail(404);
+ if(!digest&&!visual&&!/^(?:catalog\.json|songs\/\d{4}\.json|charts\/[a-f0-9]{64}\.mck|assets\/(?:[\w-]+\/)*[\w-]+\.(?:audio\.json|json|webp|webp\.bin|bin))$/.test(file))return fail(404);
  const url=new URL(request.url);
  url.search='';
  const cache=globalThis.caches?.default;
@@ -91,7 +98,8 @@ async function chartKitRequest(request,env,ctx,path){
   const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',body)),v=>v.toString(16).padStart(2,'0')).join('');
   if(actual!==digest)return fail(502);
  }
- const type=digest?'text/javascript; charset=utf-8':file.endsWith('.webp')?'image/webp':file.endsWith('.json')&&!file.endsWith('.audio.json')?'application/json':'application/octet-stream';
+ const type=digest?'text/javascript; charset=utf-8':file.endsWith('.png')?'image/png':file.endsWith('.webp')?'image/webp':
+  file.endsWith('.json')&&!/\.(?:audio|mesh)\.json$/.test(file)?'application/json':'application/octet-stream';
  const result=new Response(body,{headers:{...security,'Content-Type':type,'Cache-Control':'public, max-age=31536000, immutable'}});
  if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(url.href,result.clone()).catch(()=>{}));
  return result;

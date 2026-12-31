@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { signRenderRequest } from '../services/render-node/auth.mjs';
 import worker from '../worker/index.js';
 
@@ -78,3 +79,23 @@ const untrusted=await fetchPath(pinned,{},{
 });
 assert.equal(untrusted.status,502);
 assert.equal(untrusted.headers.get('cache-control'),'no-store');
+
+const preview=JSON.parse(await readFile(new URL('../src/chart-preview.json',import.meta.url),'utf8'));
+const visual=base+'assets/'+preview.assets+'/';
+for(const [file,type] of [['hud/layout.json','application/json'],['hud/playing_00.png','image/png'],
+ ['stages/000000/scene.mesh.json','application/octet-stream'],['stages/000012/scene/small_0.png','image/png']]){
+ const res=await fetchPath(visual+file);
+ assert.equal(res.status,200,file);
+ assert.equal(res.headers.get('content-type'),type,file);
+}
+const before=reads.length;
+for(const file of ['stages/000013/scene.json','stages/000013/scene.mesh.json','stages/000100/backdrop.png','catalog/chara.png','hud/other.js']){
+ assert.equal((await fetchPath(visual+file)).status,404,file);
+}
+assert.equal(reads.length,before);
+for(const file of Object.keys(preview.modules)){
+ const res=await fetchPath('/chart-kit/'+preview.kit+'/'+file,{},{
+  ...env,CHART_KIT_VERSION:undefined,SOCIAL_IMAGES:{get:async()=>new Response('unexpected preview module')}
+ });
+ assert.equal(res.status,502,file);
+}
