@@ -3,7 +3,6 @@ import { randomBytes } from 'node:crypto';
 import { chromium } from 'playwright';
 import { previewServer } from './preview-server.mjs';
 import preview from '../src/chart-preview.json' with {type:'json'};
-import { chartViewerRelease } from '../src/chart-kit-assets.mjs';
 
 const server=await previewServer({overrides:{
  CHART_KIT_VERSION:'fixture',MUNIPLAY_CHART_MASTER_KEY:randomBytes(32).toString('hex'),CHART_VIEWER:'all'
@@ -62,37 +61,38 @@ try{
  await page.evaluate(()=>DeepChuniArcade151.openChartViewer());
  await page.waitForFunction(()=>window.picker);
 
- // Real viewer and overview, synthetic one-tap chart. No key, music or R2 data needed.
- const {folder}=await chartViewerRelease();
- const base=server.url+'/chart-kit/'+preview.kit+'/'+folder;
+ // Exercise the packaged viewer and its actual parser, with an in-memory publication.
+ // Synthetic SUS #BPM01:120, #00008:01, #00112:14 packed by MuniPlay c6f96f7
+ // as 0063_03 revision 2 with a test-only zero key. No production charts or audio.
+ const sample=Buffer.from('TUNLRQJwt1zrnQZDXrea7yIJUlkPEMBVx72QvFMqmnM7hL0PF3atisMuHZk9TqJizy/T7MOrJelSnm/HCsuCmq4Lopp/rASIbijqSbdyWWtGiAaMIj3RgPk0THRHyHSgUnbr5fuMsFyxt9utTrAqvwvL+68ByHq79fpcN7m7BDer4s5KwafUFzm1fbpHijjukZxRkg==','base64');
+ const revisions=['1','2'].map(revision=>({revision,version:'MATE',date:'2026-01-01'}));
+ const song={id:'0063',title:'Sample',artist:'Sample',music:null,charts:[0,1,2,3,4].map(difficulty=>({
+  id:'0063_0'+difficulty,difficulty,level:'12',designer:'Sample',revisions
+ }))};
+ const prefix='chart-kit/'+preview.kit+'/';
  server.env.CHART_KIT_VERSION=preview.kit;
- await page.route(base+'/sdk/chart.js',route=>route.fulfill({contentType:'text/javascript',body:`
-  export * from './chart.js?original';
-  export async function loadSong(){
-   const revisions=['1','2'].map(revision=>({revision,version:'MATE',date:'2026-01-01'}));
-   return {id:'0063',title:'Sample',artist:'Sample',music:null,charts:[0,1,2,3,4].map(difficulty=>({
-    id:'0063_0'+difficulty,difficulty,level:'12',designer:'Sample',revisions
-   }))};
+ server.env.MUNIPLAY_CHART_MASTER_KEY='00'.repeat(32);
+ server.env.SOCIAL_IMAGES={
+  head:async key=>key===prefix+'VERSION.json'?{size:1}:null,
+  async get(key){
+   if(key===prefix+'assets/manifest.json')return Response.json({atlases:{picture:{metadata:'atlases/picture-notes.json'}},ribbons:{metadata:'atlases/ribbons.json'}});
+   if(key===prefix+'songs/0063.json')return Response.json(song);
+   if(key===prefix+'charts/manifest.json')return Response.json([{id:'0063_03',revision:'2'}]);
+   if(key===prefix+'charts/6ee9c319d0866ae664b4b20cf179b2b53fcc5ac7765544f417f98d524867d73b.mck')return new Response(sample);
+   return null;
   }
-  export async function loadChart(){
-   const tap={id:0,bar:1,tick:0,resTick:384,msec:2000,lane:2,width:4,timelineId:0};
-   return {
-    header:{format:'sus',difficulty:3,bpmDef:[120,120,120,120],metDef:[4,4],resolution:384,clkDef:384},
-    bpmTable:[{bar:0,tick:0,resTick:0,bpm:120,msec:0}],meters:[{bar:0,tick:0,denom:4,num:4,barTicks:384}],
-    soflanIntervals:[],soflanTimelines:{},dcmIntervals:[],slideAreas:[],clicks:[],
-    barLines:[0,1,2,3].map(bar=>({bar,tick:0,msec:bar*2000,isMajor:true,timelineId:0})),
-    notes:[{...tap,tag:'TAP',kind:'TAP',noteType:0,endBar:1,endTick:0,endResTick:384,endMsec:2000,endLane:2,endWidth:4}],
-    judgeTicks:[{...tap,noteId:0,category:'TAP',judgeGroup:'TAP',frame:120,countsInTotal:true,gaugeWeight:100}],
-    judgeCounts:{tap:1,hld:0,sld:0,air:0,flk:0,mne:0,all:1},firstMsec:2000,finalMsec:2000,firstRes:384,finalRes:384
-   };
-  }
- `}));
- await page.evaluate(version=>{
-  session79.chartKit=version;
-  DeepChuniArcade151.openChartViewer({songId:63,diff:3});
- },preview.kit);
+ };
+ const errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ page.on('response',r=>{const path=new URL(r.url()).pathname;if(!r.ok()&&(path.startsWith('/chart-kit/')||path==='/api/chart-key'))errors.push([path,r.status()]);});
+ await page.reload({waitUntil:'networkidle'});
+ await page.waitForFunction(version=>session79.chartKit===version&&current?.demoScope&&!queryBusy,preview.kit);
+ await page.evaluate(()=>DeepChuniArcade151.openChartViewer({songId:63,diff:3}));
  const viewer=page.locator('.kit-stage .viewer[data-ready]');
- await viewer.waitFor();
+ await viewer.waitFor().catch(async error=>{
+  console.error('Viewer load:',errors,await page.locator('#chartViewerBody152').innerText());
+  throw error;
+ });
  for(const [width,height] of [[320,568],[375,812],[812,375],[768,1024],[1024,768],[1440,900]]){
   await page.setViewportSize({width,height});
   const layout=await viewer.locator('.overview-viewport').evaluate(async viewport=>{
