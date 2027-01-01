@@ -109,11 +109,15 @@ export function publishedReference(doc,parts,own,parsed){
 // solver contacts. Preserve that decision without counting anyone else's
 // confirmations in the editor, exported labels or the viewer's saved draft.
 export function playbackDocument(doc,originals,acceptedPrefills){
-  if(!originals?.size&&!acceptedPrefills?.size)return doc;
+  const reviewedSolver=n=>n.source==='solver_prefill'&&n.verified;
+  if(!originals?.size&&!acceptedPrefills?.size&&!doc.notes.some(reviewedSolver))return doc;
   return {...doc,notes:doc.notes.map(n=>{
     const ref=originals?.get(n.noteId);
     const shared=ref&&!chosen(n)&&n.source==='model_prefill';
     const row=shared?{...n,...ref}:n;
+    // Reviewing an unchanged solver stroke records progress only. Hybrid
+    // synthesis would otherwise interpret the checkmark as a new gesture.
+    if(reviewedSolver(row))return {...row,verified:false};
     // Some catalog packets no longer ship the model used by the author.
     // Activate the saved proposal (including relay choices) only on the
     // playback copy. Accepted solver strokes still use solver contacts.

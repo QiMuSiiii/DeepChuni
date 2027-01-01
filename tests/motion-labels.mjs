@@ -13,6 +13,20 @@ const geometry={...identity,title:'Calamity Fortune',measureStartsMs:[0,2000,400
  [5,2,3300,'hold',3900],[7,3,4321,'airhold',5150],[8,3,5200,'airslide',5600],
  [9,3,5630,'airaction',5630],[10,3,5800,'crush',5800]
 ]};
+// Acknowledging a solver stroke must not replace it with a new motion.
+{
+ const baseline={noteId:1,hand:'L',fingers:['L2'],source:'solver_prefill',verified:true};
+ const authored={...baseline,noteId:2,source:'human_edited'};
+ const model={...baseline,noteId:3,source:'model_prefill'};
+ const doc={notes:[baseline,authored,model],prefill:{modelVersion:'v4_r1_hybrid'}};
+ const before=structuredClone(doc);
+ const personal=playbackDocument(doc);
+ const shared=playbackDocument({...doc,notes:[{...baseline,source:'model_prefill',verified:false},authored,model]},
+    new Map([[1,{source:'solver_prefill',verified:true}]]));
+ assert.deepEqual(personal.notes,[{...baseline,verified:false},authored,model]);
+ assert.deepEqual(shared.notes,personal.notes);
+ assert.deepEqual(doc,before);
+}
 let pulls=0,catalogPulls=0;
 const track={...identity,total:17,labelTotal:geometry.notes.length};
 const env={DB,ADMIN_TOKEN:randomBytes(32).toString('hex'),ASSETS:{
