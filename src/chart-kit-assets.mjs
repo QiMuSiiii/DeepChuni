@@ -34,7 +34,7 @@ export async function writeViewerFiles(dir,files){
 }
 
 // Only c6f96f7: keep the upstream distribution intact and pin the adapted bytes below.
-function adaptLayout(files){
+function adaptViewer(files){
  const view=[...files.keys()].find(name=>name.startsWith('sdk/chunks/view-'));
  // Measuring the viewport *after* the toolbar changes makes it oscillate around 500px.
  const height='this.height||this.element.clientHeight';
@@ -46,13 +46,27 @@ function adaptLayout(files){
  const compact='.viewer[data-compact]:not([data-short]) .picks{';
  const narrow='.viewer[data-narrow] .transport{';
  assert(viewer.includes(compact)&&viewer.includes(narrow));
- files.set('sdk/viewer.js',Buffer.from(viewer.replace(compact,compact+'flex-basis:100%;')
+ // Mirror the SDK openPreview fix until the next kit sync. The HUD draws a decoded image.
+ const hud='s.setHudSongInfo({title:g.title';
+ const ready='this.playerChart=a,this.say("preview"';
+ assert(viewer.includes(hud)&&viewer.includes(ready));
+ files.set('sdk/viewer.js',Buffer.from(viewer
+  .replace(hud,'const jacketUrl=this.options.jacketUrl?.(g)??null;s.setHudSongInfo({jacketUrl,jacketImage:null,title:g.title')
+  .replace(ready,`this.playerChart=a;
+   if(jacketUrl){
+    const image=new Image();
+    image.crossOrigin="anonymous";
+    image.onload=()=>{if(!this.destroyed&&this.playerChart===a)s.setHudSongInfo({jacketImage:image})};
+    image.src=jacketUrl;
+   }
+   this.say("preview"`)
+  .replace(compact,compact+'flex-basis:100%;')
   .replace(narrow,'.viewer[data-narrow] .seek{min-width:0}'+narrow)));
 }
 
 export async function chartViewerRelease(publicDir){
  const {commit,files}=await readViewerFiles(vendorDir);
- if(commit==='c6f96f7')adaptLayout(files);
+ if(commit==='c6f96f7')adaptViewer(files);
  const pinned=Object.fromEntries([...files].map(([name,bytes])=>[name,sha(bytes)]));
  const folder='viewer-'+sha(JSON.stringify(pinned)).slice(0,16);
  if(publicDir)await writeViewerFiles(path.join(publicDir,'chart-kit',folder),files);
