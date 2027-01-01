@@ -293,11 +293,10 @@
     .boot-identity > div { min-width: 0; }
   }
   @keyframes bootPulse { 50% { opacity: .54; } }
-  @keyframes homeReveal { from { opacity: 0; } }
   @media (prefers-reduced-motion: no-preference) {
     body.app-loading:not(.lowmotion) #appLoading i { animation: bootPulse 1.8s ease-in-out infinite; }
-    body:not(.app-loading):not(.lowmotion) #profilePage:not([hidden]),
-    body:not(.lowmotion) :is(#avatar, #partnerArt).art-ready { animation: homeReveal .15s ease-out; }
+    body:not(.lowmotion) :is(#avatar, #partnerArt) { transition: opacity .15s ease-out; }
+    body:not(.lowmotion) :is(#avatar, #partnerArt):not([src]) { opacity: 0; }
   }
 
   .dt223-scroll-rail {

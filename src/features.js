@@ -324,9 +324,6 @@ async function init(){
  document.body.classList.add('app-loading');
  const loading=$('#appLoading'),sidebar=$('#sidebar');
  sidebar.inert=true;
- for(const image of [$('#avatar'),$('#partnerArt')]){
-  if(!image.hasAttribute('src'))image.addEventListener('load',()=>image.classList.add('art-ready'),{once:true});
- }
  $('#profilePage').hidden=true;
  const hint=setTimeout(()=>{loading.dataset.message=loading.getAttribute('aria-label');},2000);
  const finishLoading=()=>{

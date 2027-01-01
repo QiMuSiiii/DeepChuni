@@ -2633,6 +2633,15 @@ body.boot-failed nav.tabs{
   color:var(--ds-accent-text);
   white-space:nowrap;
 }
+@keyframes dcHomeReveal238{
+  from{opacity:0;transform:translateY(4px);}
+  to{opacity:1;transform:none;}
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:root body:not(.app-loading):not(.lowmotion) #profilePage:not([hidden]){
+    animation:dcHomeReveal238 .16s ease-out both;
+  }
+}
 /* v238: Compact Zero-Jank Profile Editor (#profileEditor) */
 html:root body dialog#profileEditor{
   width:min(560px,calc(100vw - 16px))!important;
