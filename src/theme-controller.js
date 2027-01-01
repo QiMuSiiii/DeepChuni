@@ -42,7 +42,9 @@ function syncThemeCookie181(theme){
 function applyVisualTheme(){
  if(typeof document==='undefined'||!document.body)return;
  if(document.documentElement?.dataset?.uiStyle==='clean'){updateThemeNavigation();return;}
- const preference=readArtThemePreference(),theme=resolvedArtTheme(preference),name=artThemeDisplayName(theme);
+ const preference=readArtThemePreference();
+ const bootTheme=preference==='auto'&&document.body.classList.contains('app-loading')&&document.documentElement.dataset.artTheme;
+ const theme=bootTheme||resolvedArtTheme(preference),name=artThemeDisplayName(theme);
  if(document.body.dataset.artTheme!==theme)document.body.dataset.artTheme=theme;
  if(document.documentElement&&document.documentElement.dataset.artTheme!==theme)document.documentElement.dataset.artTheme=theme;
  if(document.body.dataset.artPreference!==preference)document.body.dataset.artPreference=preference;
