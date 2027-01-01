@@ -113,6 +113,11 @@ try{
  await page.keyboard.press('Escape');
  assert.equal(await viewer.locator('.sheet').isVisible(),false);
  assert(await viewer.isVisible());
+ await viewer.locator('button[data-view="preview"]').click();
+ const player=viewer.locator('muni-player');
+ await player.waitFor();
+ await page.waitForFunction(element=>element.player?.getHudSongInfo().jacketImage?.width>0,await player.elementHandle());
+ assert.equal(await player.evaluate(element=>element.player.getHudSongInfo().jacketUrl),'/jacket/63');
 }finally{
  await browser.close();
  await server.close();
