@@ -3,7 +3,8 @@ import {createHash} from 'node:crypto';
 export function jacketAssets90(directory){
  return {async fetch(request){
   const name=new URL(typeof request==='string'?request:request.url).pathname;
-  if(/^\/motion\/(?:[\w-]+\/)*[\w-]+\.(?:txt|css|mjs|json)$/.test(name)){
+  if(/^\/motion\/(?:[\w-]+\/)*[\w-]+\.(?:txt|css|mjs|json)$/.test(name)||
+     /^\/chart-kit\/viewer-[a-f0-9]{16}\/(?:sdk|assets\/atlases)\/(?:[\w-]+\/)*[\w-]+\.(?:js|json|webp|webp\.json)$/.test(name)){
    const base=directory.href.includes('/src/assets/')?'../../../deploy/cloudflare/public/':'../';
    try{return new Response(await readFile(new URL(base+name.slice(1),directory)))}
    catch{return new Response('Not found',{status:404})}
