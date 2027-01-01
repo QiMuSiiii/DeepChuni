@@ -5,6 +5,7 @@ import {spanAt,mid} from '../../runtime/v2/group-planner.mjs';
 import {validRelays,sides,airborne,flickStroke,segmentAt,segmentIgnored} from './schema.mjs';
 import {placedSlide,slideX} from './slide-position.mjs';
 import {mineDiagnostics} from './mine-diagnostics.mjs';
+import {readSensors,spanMask} from './arcade-sensors.mjs';
 
 // A solved track never changes. Cache only on-deck digits; the remaining fingers
 // cannot hit a mine or a finger on the other hand.
@@ -51,6 +52,7 @@ export const messages={
   OVERSPEED_X:'腕部横移过快',OVERSPEED_ARM:'合速度或抬落速度超限',RAPID_REV:'手腕急加减速或高速折返',
   HAND_COLLISION:'双手低位挤撞',MINE_HIT:'触板命中地雷',MINE_NEAR:'触点接近地雷，未命中',
   FINGER_SPAN_OVERFLOW:'同手跨度或手指外展超限',
+  SLIDE_GRIP_ADJUSTED:'条内位置无法兼顾，已按实际触点合并握持',
   SINGLE_FINGER_JACK:'独立指连续高速敲击',AIR_FLIGHT_SHORT:'抬手后回落时间不足',
   AIR_GROUND_BLOCKED:'未触及所连地键，已暂停该次上挥，请检查同手占用',
   SLIDE_RELAY_INVALID:'接力段有空档、重叠或首尾不连续',WRIST_CROSS:'左右腕交叉，请检查出张意图'
@@ -94,6 +96,9 @@ function wristMonitor(h,add){
 export function diagnose(pc,activeNotes,doc,synth){
   const issues=[],recent=new Map(),jack=new Map(),up={},held={L:[],R:[]};
   const byId=new Map(activeNotes.map(p=>[p.id,p]));
+  const lastGround=new Map();
+  for(const j of pc.judgments??[])if(j.kind==='slide'||j.kind==='hold')
+    lastGround.set(j.noteId,Math.max(j.ms,lastGround.get(j.noteId)??0));
   const cooldown=flightTime(1,IR.beams[0].z,1,IR).total;
   function add(code,ms,hand=null,noteIds=[],severity='error',endMs=ms){
     const key=code+hand+severity,prev=recent.get(key);
@@ -104,8 +109,69 @@ export function diagnose(pc,activeNotes,doc,synth){
     }
     const item={id:'issue_'+issues.length,severity,code,ms,endMs,hand,noteIds,message:messages[code]};
     recent.set(key,item);issues.push(item);
+    return item;
   }
   for(const a of synth.blockedAir??[])add('AIR_GROUND_BLOCKED',a.ms,a.hand,[a.parentId,a.noteId]);
+  // Inspect actual contacts only on suspected violations. A grip center
+  // or a passing lane is not a separate target for every supporting digit.
+  const samples=new Map();
+  function sample(k){
+    if(!samples.has(k)){
+      if(samples.size>=32)samples.clear();
+      const pose=synth.evalPoseAt(k*dt);
+      samples.set(k,{pose,pads:readSensors(pose)});
+    }
+    return samples.get(k);
+  }
+  function touches(h,k,n,digit){
+    const {pose,pads}=sample(k);
+    const [l,r]=n.kind==='slide'&&n.endMs-n.ms>=dt?spanAt(byId.get(n.noteId),k*dt):[n.l,n.r+1];
+    if(!(pads[h].padMask&spanMask(l,r)))return false;
+    if(digit==null)return true;
+    const f=pose[h].fingers[digit];
+    return onDeck(f)&&Math.floor(f.tip.x)>=Math.floor(l)&&Math.floor(f.tip.x)<Math.ceil(r);
+  }
+  function overextended(h,k,n,i,w){
+    if(n.contactX!=null||w.anchored)return true;
+    const f=sample(k).pose[h].fingers[i];
+    if(Math.abs(f.tip.x-f.mcp.x)>ABD_CAP[i]+.35)return true;
+    const grip=segmentAt(n,k*dt)??n;
+    const digit=grip.subPrimitive==='press'&&grip.fingers.includes(h+(i+1))?i:null;
+    if(touches(h,k,n,digit))return false;
+    // During a continuous traversal the clamped physical finger may lead
+    // or trail the ribbon. Require actual same-hand contact nearby, without
+    // a lift in between. A stationary unreachable key still fails.
+    const radius=Math.round((n.kind==='slide'||n.kind==='flick'?50:100/3)/dt);
+    for(const dir of [-1,1]){
+      for(let j=1;j<=radius;j++){
+        const q=k+dir*j;
+        if(q<0||q>=synth.count)break;
+        const fingers=sample(q).pose[h].fingers;
+        if(!(digit==null?fingers.some(onDeck):onDeck(fingers[digit])))break;
+        if(touches(h,q,n,digit))return false;
+      }
+    }
+    return true;
+  }
+  function spanConflict(h,k,ms,a,b){
+    if(a.contactX==null&&b.contactX==null&&!synth.sample(h,ms,k).anchored){
+      // A finished ribbon may fan out after its last sampled contact.
+      // Its last covered pad and the new strike need not be simultaneous.
+      const last=lastGround.get(a.noteId);
+      if(a.kind==='slide'&&a.ms<b.ms&&Math.abs(a.endMs-b.ms)<1e-5&&last<a.endMs&&
+         touches(h,Math.round(last/dt),a)&&touches(h,k,b))return;
+      if((placedSlide(a)||placedSlide(b))&&touches(h,k,a)&&touches(h,k,b)&&
+         gap(spanAt(byId.get(a.noteId),ms),spanAt(byId.get(b.noteId),ms))<=maxSpan){
+        const info=add('SLIDE_GRIP_ADJUSTED',ms,h,[a.noteId,b.noteId],'info');
+        if(info){
+          const xs=sample(k).pose[h].fingers.filter(onDeck).map(f=>f.tip.x);
+          if(xs.length)info.message+=' · 触点中心 X '+((Math.min(...xs)+Math.max(...xs))/2).toFixed(2);
+        }
+        return;
+      }
+    }
+    add('FINGER_SPAN_OVERFLOW',ms,h,[a.noteId,b.noteId]);
+  }
   function solverSpan(state,k,ms,size){
     const {xs,ids,h}=state;
     for(let i=0;i<size;i++)for(let j=0;j<i;j++){
@@ -158,7 +224,7 @@ export function diagnose(pc,activeNotes,doc,synth){
         const track=synth.tracks[h];
         if(track?.released?.get(n.noteId)===q.noteId&&!synth.sample(h,n.ms,k).anchored)continue;
         if(gap(contactRange(q,activeNotes[q.eventIndex],n.ms,track),contactRange(n,activeNotes[n.eventIndex],n.ms,track))>maxSpan)
-          add('FINGER_SPAN_OVERFLOW',n.ms,h,[q.noteId,n.noteId]);
+          spanConflict(h,k,n.ms,q,n);
       }
       held[h].push(n);
       for(const seg of n.slideRelays)for(const other of sides(seg.hand)){
@@ -170,7 +236,11 @@ export function diagnose(pc,activeNotes,doc,synth){
       let run=jack.get(f);
       if(!run||n.ms-run.at(-1).ms>94||n.ms===run.at(-1).ms)run=[];
       run.push(n);jack.set(f,run);
-      if(run.length===4)add('SINGLE_FINGER_JACK',run[0].ms,f[0],run.map(q=>q.noteId),'warn',n.ms);
+      if(run.length===4){
+        const item=add('SINGLE_FINGER_JACK',run[0].ms,f[0],run.map(q=>q.noteId),'warn',n.ms);
+        const name=['拇指','食指','中指','无名指','小指'][Number(f[1])-1];
+        if(item)item.message=name+'连续四击，平均间隔 '+((n.ms-run[0].ms)/3).toFixed(1)+' ms';
+      }
     }
   }
   for(const issue of mineDiagnostics(pc,synth)){
@@ -196,7 +266,7 @@ export function diagnose(pc,activeNotes,doc,synth){
       const {h,prev,xs,vs,ids}=state,w=synth.sample(h,ms,k),t=synth.tracks[h];
       if(prev)state.motion(k,w,prev);
       state.prev=w;
-      let size=0,min=Infinity,max=-Infinity,leftId,rightId;
+      let size=0,min=Infinity,max=-Infinity,leftNote,rightNote;
       const weight=synth.masks?.[h]?.[k]??synth.mask[k];
       const mixed=weight>0&&weight<1&&!w.anchored;
       const raw=!weight&&!w.anchored?synth.solver.tracks?.[h]:null;
@@ -239,11 +309,11 @@ export function diagnose(pc,activeNotes,doc,synth){
         const moving=supporting||t.palmFlicks[k]||k<Math.round(n.ms/dt)||(flickStroke(n)&&k>Math.round(n.ms/dt));
         const [l,r]=moving?[tip.x[k],tip.x[k]]:contactRange(n,activeNotes[n.eventIndex],ms,t);
         if(!supporting){
-          if(r<min){min=r;leftId=n.noteId}
-          if(l>max){max=l;rightId=n.noteId}
+          if(r<min){min=r;leftNote=n}
+          if(l>max){max=l;rightNote=n}
         }
         const reach=n.contactX==null?Math.max(l-root,root-r):Math.abs(tip.x[k]-root);
-        if(reach>ABD_CAP[i]+.35)add('FINGER_SPAN_OVERFLOW',ms,h,[n.noteId]);
+        if(reach>ABD_CAP[i]+.35&&overextended(h,k,n,i,w))add('FINGER_SPAN_OVERFLOW',ms,h,[n.noteId]);
         if(w.zCm<1.1&&(!supporting||t.press[i][k]>=.45)){
           state.digits[size]=i;
           xs[size]=Math.max(root-ABD_CAP[i],Math.min(root+ABD_CAP[i],tip.x[k]));
@@ -252,7 +322,7 @@ export function diagnose(pc,activeNotes,doc,synth){
       }
       if(max-min>maxSpan){
         if(raw||mixed)solverSpan(state,k,ms,size);
-        else if(leftId!==rightId)add('FINGER_SPAN_OVERFLOW',ms,h,[leftId,rightId]);
+        else if(leftNote!==rightNote)spanConflict(h,k,ms,leftNote,rightNote);
       }
       state.size=size;state.exact=!!raw||mixed;
     }
@@ -273,6 +343,41 @@ export function diagnose(pc,activeNotes,doc,synth){
       if(Math.abs(l.xs[i]-r.xs[j])<.35&&Math.abs(l.vs[i]-r.vs[j])<.25)collision=true;
     if(collision)add('HAND_COLLISION',ms,null,[...l.ids.slice(0,l.size),...r.ids.slice(0,r.size)].filter(Number.isInteger));
   }
+  // Wrist speed belongs to the hand that moved. A simultaneous arrow on
+  // the opposite hand may be much closer in score time than the slide head.
+  const intervals={L:[],R:[]};
+  for(const n of doc.notes)for(const seg of n.slideRelays.length?n.slideRelays:[n]){
+    if(synth.mode!=='solver_only'&&segmentIgnored(n,seg))continue;
+    for(const side of sides(seg.hand))
+      intervals[side].push({id:n.noteId,start:seg.startMs??n.ms,end:seg.endMs??n.endMs});
+  }
+  function wristOwner(h,ms){
+    if(!activeNotes.length)return;
+    const k=Math.round(ms/dt),track=synth.tracks[h],mask=synth.masks?.[h]?.[k]??synth.mask[k];
+    if(mask===1){
+      const air=track.air?.[k];
+      if(air&&synth.sample(h,ms,k).zCm>1.1)return air.noteId;
+      const tip=track.tips.find((t,i)=>t.note[k]&&track.press[i][k]);
+      if(tip)return tip.note[k].noteId;
+      if(air)return air.noteId;
+    }else{
+      const fingers=sample(k).pose[h].fingers;
+      const active=fingers.find(f=>Number.isInteger(f.noteId)&&onDeck(f))??
+        fingers.find(f=>Number.isInteger(f.noteId));
+      if(active)return active.noteId;
+    }
+    let best,distance=Infinity;
+    for(const p of intervals[h]){
+      const d=Math.max(0,p.start-ms,ms-p.end);
+      if(d<distance){best=p.id;distance=d}
+    }
+    return best;
+  }
+  const wristIssue=issue=>issue.code==='RAPID_REV'||issue.code==='OVERSPEED_X'||issue.code==='OVERSPEED_ARM';
+  for(const issue of issues)if(wristIssue(issue)){
+    const id=wristOwner(issue.hand,issue.ms);
+    if(id!=null)issue.noteIds.push(id);
+  }
   // Velocities refer to the interval ending at each sample. Backdate only
   // after coalescing, so one legal interval still separates two violations.
   for(const issue of issues)if(issue.code==='OVERSPEED_X'||issue.code==='OVERSPEED_ARM')
@@ -281,6 +386,7 @@ export function diagnose(pc,activeNotes,doc,synth){
   let i=0;
   for(const issue of issues){
     while(i+1<activeNotes.length&&activeNotes[i+1].ms<=issue.ms)i++;
+    if(wristIssue(issue))continue;
     if((!issue.noteIds.length||issue.code.startsWith('MINE_')&&issue.noteIds.length===1)&&activeNotes.length){
       const a=activeNotes[i],b=activeNotes[i+1];
       issue.noteIds.push(b&&b.ms-issue.ms<issue.ms-a.ms?b.id:a.id);
