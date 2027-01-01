@@ -2170,13 +2170,15 @@ function contactRuns(t,mask,anchors){
       runs.push(run);
     }
     at[k]=run;run.end=k;
-    if(mask[k]!==1||t.holds[k])run.blocked=true;
+    if(mask[k]!==1)run.blocked=true;
+    if(t.holds[k])run.palm=true;
     if(t.tips[0].note[k])run.thumb=true;
     for(const p of t.tips){
       const n=p.note[k];
       if(!n)continue;
       if(n.primitive==='LOCKED_RUB'||n.primitive==='SWEEP_BLADE'&&n.kind!=='flick'||
-         n.hand==='BOTH'||n.contactX!=null||n.holdBodyPosture||placedSlide(n))run.blocked=true;
+         n.contactX!=null)run.blocked=true;
+      if(placedSlide(n)||n.hand==='BOTH'||n.subPrimitive==='palm')run.splayed=true;
       const row=n.slideRelays?.find(s=>frame(s.startMs)<=k&&k<=frame(s.endMs))?.row??n.row;
       if(row==='both')run.blocked=true;
       if(row==='upper'||row==='lower'){
@@ -2200,6 +2202,7 @@ function splitRows({L,R},masks,anchors){
   for(let k=0;k<L.x.length;k++){
     const a=left.at[k],b=right.at[k];
     if(!a||!b||a.blocked||b.blocked||a.side&&b.side)continue;
+    if((a.palm||b.palm)&&!a.splayed&&!b.splayed)continue;
     const l=a.locked||a.side,r=b.locked||b.side;
     if(l&&r&&l===r)continue;
     if(Math.abs(L.x[k]-R.x[k])>=1.55&&!L.tips.some(p=>p.note[k]&&R.tips.some(q=>
@@ -2210,16 +2213,19 @@ function splitRows({L,R},masks,anchors){
   }
   for(const [t,{runs}] of [[L,left],[R,right]]){
     const depth=new Float32Array(t.x.length);
-    for(const {start,end,before,after,side} of runs){
+    t.splitRow=new Int8Array(t.x.length);
+    for(const {start,end,before,after,side,thumb} of runs){
       if(!side)continue;
       for(let j=Math.max(0,start-before);j<=Math.min(depth.length-1,end+after);j++){
         const u=cosine(1-Math.max((start-j)/before,(j-end)/after));
-        depth[j]+=side*.28*u;
+        // A lowered thumb extends farther back than the other fingers.
+        depth[j]+=(side>0&&thumb ? .20 : side*.315)*u;
         if(j<start||j>end)continue;
+        t.splitRow[j]=side;
         const rock=t.v[j]+depth[j]-.62;
         for(const p of t.tips)if(p.note[j]){
           const v=p.v[j]+rock;
-          p.v[j]=(side<0?clamp(v,.12,.32):clamp(v,.68,.88))-rock;
+          p.v[j]=(side<0?clamp(v,.12,.32):clamp(v,.76,.87))-rock;
         }
       }
     }
@@ -2250,7 +2256,7 @@ function prepareBends(t,d,active){
     }
   }
 }
-function planClearance(tracks,active,masks,anchors){
+function planClearance(tracks,active){
   const {L,R}=tracks,n=L.x.length;
   separateGrips(tracks,active);
   prepareBends(L,-1,active);
@@ -2272,7 +2278,7 @@ function planClearance(tracks,active,masks,anchors){
       t.z[j]=Math.max(t.z[j],floor+height*cosine(u));
     }
   }
-  splitRows(tracks,masks,anchors);
+
   for(const h of ['L','R'])fitTravel(tracks[h],sign(h),active);
 }
 
@@ -2402,6 +2408,7 @@ function rigid(h,b,t,k,xBody){
     isAir,airDir:air?.airAction?.dir??null,control:flattened?'palm':current?.subPrimitive??null,activeSummaryCn:name,
     isMultiFingerActive:fingers.filter(f=>f.pressed).length>1,fingers};
   Object.assign(hand,sampleHand(hand,IR));
+  if(t.splitRow?.[k]&&!b.anchored)hand.splitRow=t.splitRow[k];
   if(swipe)Object.assign(hand,{posture:'wide_palm',swipe:true,control:'palm_flick'});
   if(hold){
     hand.palmBlend=hold.blend;
@@ -2743,7 +2750,7 @@ function compilePose(pc,activeNotes,solver,doc,mode,{ignoreProvenance=false,prev
     // Finish its release in rigid IK instead of blending back to raw idle.
     if(markRange&&masks[h][frame(noteEnd)]===1)masks[h].fill(1,frame(noteEnd));
   }
-  planClearance(tracks,activeNotes,masks,doc.wristAnchors);
+  planClearance(tracks,activeNotes);
   if(original){masks.L.fill(0);masks.R.fill(0)}
   const baseWrist=wristSampler(solver,solverLast,tracks,masks);
   const bridges={};
@@ -2775,6 +2782,11 @@ function compilePose(pc,activeNotes,solver,doc,mode,{ignoreProvenance=false,prev
     }
   }
   for(const c of slideTails)protectSlideTail(c);
+  if(!original){
+    for(const h of ['L','R'])easeWrist(tracks[h],sign(h),masks[h],k=>baseWrist(h,k),bridges[h]);
+    // Approach timing can bring wrists closer than in the initial plan.
+    splitRows(tracks,masks,doc.wristAnchors);
+  }
   for(let k=0;k<count;k++)mask[k]=Math.max(masks.L[k],masks.R[k]);
   return poseReader(solver,doc,{mode,ignoreProvenance,count,mask,masks,tracks,bridges,solverLast});
 }
@@ -2793,6 +2805,120 @@ function wristSampler(solver,solverLast,tracks,masks){
     return {x,zCm,deckV};
   }
   return baseWrist;
+}
+
+// Smooth the *final* wrist path, including the crossfade between solver and
+// authored motion. Adjust only within a short window of a sharp corner.
+// Keep planted attacks on their sensor. A moving stroke can flex around
+// a sensor boundary, except during a tightly timed bend.
+function easeWrist(t,dir,mask,at,bridge){
+  const n=mask.length,unit=IR.pitch*HZ;
+  const limit=.88*limits.armDxChange/unit,cruise=238/unit;
+  const path=new Float64Array(n),step=new Float64Array(n),hot=[];
+  let prev,last=0,fast=0,lastFast=-Infinity;
+  for(let k=0;k<n;k++){
+    const w=bridge.get(k)??at(k);
+    path[k]=w.x;
+    if(k){
+      const dy=(w.deckV-prev.deckV)*IR.depth*HZ,dz=(w.zCm-prev.zCm)*HZ;
+      step[k]=.975*Math.min(limits.x,Math.sqrt(Math.max(0,limits.arm**2-dy*dy-dz*dz)))/unit;
+      const dx=w.x-prev.x;
+      if((mask[k]||mask[k-1]||mask[k-2])&&(Math.abs(dx)>step[k]||Math.abs(dx-last)>limit))hot.push(k);
+      if(k>=3){
+        const mean=(path[k]-path[k-3])/3;
+        if(Math.abs(mean)>cruise){
+          if(mean*fast<0&&k-lastFast<=10){
+            for(let j=lastFast-2;j<=k;j++)step[j]=Math.min(step[j],cruise*.99);
+            hot.push(k);
+          }
+          fast=mean;lastFast=k;
+        }
+      }
+      last=dx;
+    }
+    prev=w;
+  }
+  if(!hot.length)return;
+  const lo=new Float64Array(n),hi=new Float64Array(n);
+  for(let i=0;i<hot.length;i++){
+    const a=Math.max(0,hot[i]-12);
+    while(i+1<hot.length&&hot[i+1]<=hot[i]+24)i++;
+    const b=Math.min(n-1,hot[i]+12);
+    for(let k=a;k<=b;k++){
+      const x=path[k];
+      lo[k]=x-1.5;hi[k]=x+1.5;
+      if(!mask[k]||k===a||k===b){lo[k]=hi[k]=x;continue}
+      if(mask[k]!==1)continue;
+      for(let j=0;j<5;j++){
+        const p=t.tips[j],note=p.note[k];
+        if(!note||!t.press[j][k])continue;
+        const base=dir*U_ROOT[j],cap=ABD_CAP[j];
+        const tip=clamp(p.x[k],x+base-cap,x+base+cap);
+        const lane=Math.floor(tip),fixed=note.contactX!=null;
+        const slack=t.bends[k]||t.bends[k+1]?0:
+          groundLong(note)?(frame(note.ms)===k?0:.55):note.primitive==='SWEEP_BLADE' ? .62 : 0;
+        lo[k]=Math.max(lo[k],Math.min(x,(fixed?tip:lane+.02-slack)-base-cap));
+        hi[k]=Math.min(hi[k],Math.max(x,(fixed?tip:lane+.98+slack)-base+cap));
+      }
+    }
+    // Project excessive velocity and acceleration onto the available
+    // travel on both sides of each corner. Leave infeasible claims visible.
+    for(let pass=0;pass<220;pass++){
+      let error=0;
+      for(let u=a;u<b;u++){
+        const k=pass%2?b-u+a:u+1,j=k-1;
+        const v=path[k]-path[j];
+        if(Math.abs(v)>step[k]&&(lo[j]!==hi[j]||lo[k]!==hi[k])){
+          const d=v-clamp(v,-step[k],step[k]);
+          const left=d>0?path[j]<hi[j]:path[j]>lo[j],right=d>0?path[k]>lo[k]:path[k]<hi[k];
+          const shift=d/(left&&right?2:1);
+          path[j]=clamp(path[j]+shift,lo[j],hi[j]);
+          path[k]=clamp(path[k]-shift,lo[k],hi[k]);
+          error=Math.max(error,Math.abs(d));
+        }
+        if(k===b)continue;
+        const acc=path[j]+path[k+1]-2*path[k];
+        if(Math.abs(acc)<=limit)continue;
+        const freedom=acc>0?(path[j]>lo[j])+4*(path[k]<hi[k])+(path[k+1]>lo[k+1]):
+          (path[j]<hi[j])+4*(path[k]>lo[k])+(path[k+1]<hi[k+1]);
+        if(!freedom)continue;
+        const d=(acc-clamp(acc,-limit,limit))/freedom;
+        path[j]=clamp(path[j]-d,lo[j],hi[j]);
+        path[k]=clamp(path[k]+2*d,lo[k],hi[k]);
+        path[k+1]=clamp(path[k+1]-d,lo[k+1],hi[k+1]);
+        error=Math.max(error,Math.abs(d));
+      }
+      if(pass<90&&pass%15===0){
+        let v=0,last=-Infinity;
+        for(let k=a+3;k<=b;k++){
+          const q=(path[k]-path[k-3])/3;
+          if(Math.abs(q)<=cruise)continue;
+          if(q*v<0&&k-last<=10){
+            for(let j=last-2;j<=k;j++)step[j]=Math.min(step[j],cruise*.98);
+            error=1;
+          }
+          last=k;v=q;
+        }
+      }
+      if(error<1e-5)break;
+    }
+    for(let k=a+1;k<b;k++){
+      if(!mask[k])continue;
+      if(mask[k]===1&&!bridge.has(k)){
+        if(t.x[k]===path[k])continue;
+        t.x[k]=path[k];
+        for(let j=0;j<5;j++){
+          const p=t.tips[j];
+          if(!p.note[k]||p.note[k].contactX!=null)continue;
+          const root=t.x[k]+dir*U_ROOT[j];
+          p.x[k]=clamp(p.x[k],root-ABD_CAP[j],root+ABD_CAP[j]);
+        }
+      }else{
+        const w=bridge.get(k)??at(k);
+        if(path[k]!==w.x)bridge.set(k,{...w,x:path[k]});
+      }
+    }
+  }
 }
 
 // Only the solved frame data crosses the worker boundary. Interpolation and

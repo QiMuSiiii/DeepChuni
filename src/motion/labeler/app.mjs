@@ -3,7 +3,7 @@ import {noteList,loopFor} from './ui/note-list.mjs';
 import {quickActions} from './ui/quick-actions.mjs';
 import {workbench} from './ui/workbench.mjs';
 import {mobileWorkbench} from './ui/mobile.mjs';
-import {siteMode,siteRequest,siteWorkspace,sharedNote,warmPacket} from './ui/site.mjs';
+import {siteMode,siteRequest,siteWorkspace,sharedNote,warmPacket,playbackDocument} from './ui/site.mjs';
 import {validateLabelDocument,statistics,sections,verified,sustained,splitRelay,splitSegment} from './core/schema.mjs';
 import {clamp} from './core/interp.mjs';
 import {nearestRelay,relayCandidates} from './core/relays.mjs';
@@ -175,7 +175,7 @@ async function computeMotion(){
   while(motion===s.motion&&replayNeeded){
     const token=epoch,valid=()=>token===epoch&&motion===s.motion;
     if(poseNeeded){
-      const pose=await motion.pose(site?.playback(doc)??doc,$('preview').value);
+      const pose=await motion.pose(site?.playback(doc)??playbackDocument(doc),$('preview').value);
       if(!valid())continue;
       poseNeeded=false;s.synth=pose;
       $('stageStart').hidden=true;

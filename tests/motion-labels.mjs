@@ -3,6 +3,9 @@ import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import app from '../deploy/cloudflare/app.mjs';
 import {adminConsole} from '../deploy/cloudflare/admin-console.mjs';
 import {localDB} from '../scripts/local-db.mjs';
+import {createPoseSynth} from '../src/motion/labeler/core/pose-synth.mjs';
+import {readSensors} from '../src/motion/labeler/core/arcade-sensors.mjs';
+import {propose} from '../src/motion/labeler/core/hybrid.mjs';
 import {prefill} from '../src/motion/labeler/core/prefill.mjs';
 import {publishedReference,playbackDocument,restoreDraft,partition} from '../src/motion/labeler/ui/site.mjs';
 
@@ -26,6 +29,20 @@ const geometry={...identity,title:'Calamity Fortune',measureStartsMs:[0,2000,400
  assert.deepEqual(personal.notes,[{...baseline,verified:false},authored,model]);
  assert.deepEqual(shared.notes,personal.notes);
  assert.deepEqual(doc,before);
+}
+// Decode only fresh proposals. A held digit cannot cover a second remote
+// key by itself, but saved motion takes precedence over the proposal.
+{
+ const m=await prefill({chartText:'bpm 0 150\nbeat 0 4/4\nhold 96..576 0-2\ntap 288 6-7'});
+ const {doc}=propose(m.doc,m.parsed,m.doc.notes.map(()=>['L','press','4',false]));
+ assert.deepEqual(doc.notes[0].slideRelays.map(a=>a.hand),['L','R']);
+ doc.notes.forEach(n=>{n.verified=true;n.source='human_edited'});
+ const parts=[...partition(doc,[0,1600,3200]).values()];
+ const viewer=publishedReference(m.doc,parts,[],m.parsed);
+ const watch=d=>readSensors(createPoseSynth(m.pc,m.activeNotes,m.timeline,d).evalPoseAt(doc.notes[1].ms));
+ const author=watch(doc);
+ assert.ok(author.L.padMask&&author.R.padMask);
+ assert.deepEqual(watch(playbackDocument(viewer.doc,viewer.originals)),author);
 }
 let pulls=0,catalogPulls=0;
 const track={...identity,total:17,labelTotal:geometry.notes.length};

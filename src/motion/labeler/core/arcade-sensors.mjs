@@ -21,7 +21,12 @@ function pads(hand){
   // A flattened palm covers both rows. Solver poses may only expose the
   // outer on-deck digits of the palm instead of an explicit contact span.
   const palm=hand?.palmSpan??(hand?.control==='palm'&&count>=3?[min-.3,max+.3]:null);
-  if(palm)mask|=spanMask(...palm);
+  if(palm){
+    // Only fill the assigned row for a grip explicitly separated in depth.
+    // Retain actual finger bits on either row, even if a digit strays.
+    const rows=hand.splitRow===-1?0x55555555:hand.splitRow===1?0xaaaaaaaa:0xffffffff;
+    mask|=spanMask(...palm)&rows;
+  }
   return mask>>>0;
 }
 
