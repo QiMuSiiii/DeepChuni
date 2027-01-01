@@ -142,6 +142,10 @@ function ensureChunk198(name){
 
 window.ensureCss198=ensureCss198;
 window.ensureThemeCss198=ensureThemeCss198;
+// The theme controller runs before this loader. A first visit may have local settings but no SSR stylesheet.
+if(document.body?.classList.contains('app-loading')&&!document.documentElement.dataset.uiStyle){
+ ensureThemeCss198(document.body.dataset.artTheme);
+}
 window.ensureChunk198=ensureChunk198;
 window.isChunkLoaded198=name=>loadedChunks198.has(name);
 
@@ -633,7 +637,6 @@ function organizeDetailDialog223(box,r){
  const cover=document.createElement('button');
  cover.type='button';
  cover.id='detailHandcamCover';
- cover.className='btn';
  cover.textContent='制作封面';
  cover.onclick=async()=>{
   cover.disabled=true;
@@ -646,7 +649,7 @@ function organizeDetailDialog223(box,r){
  };
  for(const btn of [actionsRow?.querySelector('#detailViewChartBtn151'),todoBtn,cover,editBtn,actionsRow?.querySelector('#detailToCalcBtn'),actionsRow?.querySelector('#detailToLbBtn107')]){
   if(!btn)continue;
-  btn.classList.remove('small');
+  btn.classList.remove('btn','small');
   if(btn===todoBtn)btn.classList.remove('gold');
   btn.removeAttribute('style');
   footer.append(btn);

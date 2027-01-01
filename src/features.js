@@ -190,13 +190,20 @@ function syncTargets(){
  const pinned=cloudSources.find(s=>s.id===quickSyncSourceId&&isSyncableSource(s));
  if(!siteUser||pinned)return {pinned:!!pinned,sources:pinned?[pinned]:[]};
  const {view}=personalChoice(),own=view==='all'?null:serverGroups(cloudSources)[view]||[];
- return {pinned:false,sources:cloudSources.filter(s=>isSyncableSource(s)&&(!own||own.includes(s.id)))};
+ const targets=own?cloudSources.filter(s=>own.includes(s.id)):cloudSources;
+ const direct=targets.some(s=>s.mode!=='prod-snapshot'&&(s.provider==='direct'||s.meta?.provider==='DeepChuni 直连'));
+ return {pinned:false,sources:targets.filter(isSyncableSource),direct};
 }
 // The one button for it, on the home page and in the header.
 function syncAction(){
- const {sources,pinned}=syncTargets(),direct=current?.provider==='direct'||current?.meta?.provider==='DeepChuni 直连';
- if(direct&&!sources.length)return {label:'同步成绩',title:'生成微信同步链接',run:()=>openDirectSyncGuide237()};
- if(sources.length)return {label:'同步成绩',title:'更新 '+sources.map(sourceName226).join('、'),pinned:pinned?sources[0]:null,run:()=>syncSources(sources.map(s=>s.id))};
+ const {sources,pinned,direct}=syncTargets();
+ if(direct||sources.length){
+  const title=[sources.length?'更新 '+sources.map(sourceName226).join('、'):'',direct?'生成微信同步链接':''].filter(Boolean).join('，');
+  return {label:'同步成绩',title,pinned:pinned?sources[0]:null,run:()=>{
+   if(direct)openDirectSyncGuide237();
+   if(sources.length)return syncSources(sources.map(s=>s.id));
+  }};
+ }
  if(current?.sourceId&&['CSV 导入','JSON 导入'].includes(current.meta?.provider))return {label:'重新导入',title:'重新选择成绩文件',run:()=>show('bindDialog')};
  return {label:siteUser?'绑定数据源':'登录后绑定',title:'',run:()=>show('bindDialog')};
 }
@@ -315,16 +322,39 @@ async function init(){
  if(globalThis.location?.pathname==='/qq-bot/render')return;
  document.body.classList.remove('boot-failed');
  document.body.classList.add('app-loading');
+ const loading=$('#appLoading'),sidebar=$('#sidebar');
+ sidebar.inert=true;
+ for(const image of [$('#avatar'),$('#partnerArt')]){
+  if(!image.hasAttribute('src'))image.addEventListener('load',()=>image.classList.add('art-ready'),{once:true});
+ }
+ $('#profilePage').hidden=true;
+ const hint=setTimeout(()=>{loading.dataset.message=loading.getAttribute('aria-label');},2000);
+ const finishLoading=()=>{
+  clearTimeout(hint);
+  delete loading.dataset.message;
+  document.body.classList.remove('app-loading');
+  sidebar.inert=false;
+ };
  try{
   await Promise.resolve();
   const useSingleCnBoot=libraryRegion==='cn'&&Number(constantVersion)===24527&&typeof fetchQueryCatalog==='function';
   const preloadQuery=typeof fetchQueryCatalog==='function'?fetchQueryCatalog(libraryRegion,constantVersion).catch(err=>{if(useSingleCnBoot)throw err;return null;}):Promise.resolve(null);
   const fastCatTask=useSingleCnBoot?Promise.resolve(null):api('/api/catalog?fast=1');
-  const [data,,trophiesRes,qData]=await Promise.all([fastCatTask,refreshSession(),api('/api/profile-trophies',{cache:'no-cache'}).catch(()=>null),preloadQuery]);
+  // A slow trophy catalogue must not hold the player's scores behind the skeleton.
+  api('/api/profile-trophies',{cache:'no-cache'}).then(result=>{
+   if(!result?.trophies)return;
+   trophyData=result.trophies;
+   if(!current||document.body.classList.contains('app-loading'))return;
+   if(tab==='profile'&&!current.empty&&!isTheoreticalDemo(current))renderHome();
+   if(tab==='versions'&&versionSubTab120==='trophies')renderVersionPage();
+  }).catch(()=>{});
+  const [data,,qData]=await Promise.all([fastCatTask,refreshSession(),preloadQuery]);
   const cnBaseFromQuery=useSingleCnBoot&&qData?{...qData,meta:{...qData.meta,version:Number(qData.meta?.availabilityVersion||24000),requestedVersion:Number(qData.meta?.availabilityVersion||24000)}}:null;
-  catalog=useSingleCnBoot?cnBaseFromQuery:data;if(cnBaseFromQuery&&typeof baseCatalog!=='undefined')baseCatalog=cnBaseFromQuery;if(trophiesRes?.trophies)trophyData=trophiesRes.trophies;if(qData?.songs){queryCatalog=qData;queryBusy=false;queryError='';activeQueryKey=libraryRegion+':'+constantVersion;}
+  catalog=useSingleCnBoot?cnBaseFromQuery:data;if(cnBaseFromQuery&&typeof baseCatalog!=='undefined')baseCatalog=cnBaseFromQuery;if(qData?.songs){queryCatalog=qData;queryBusy=false;queryError='';activeQueryKey=libraryRegion+':'+constantVersion;}
   makeCharts();setupFilters();if(tab==='all')tab='profile';/* 'all' until a tab is tapped */calculator();if(!document.body.dataset.controlsReady){installFeatureControls();document.body.dataset.controlsReady='1';}
-  const callbackSource=['fish','lxns','prod-snapshot'].includes(new URL(location.href).searchParams.get('linked'))?new URL(location.href).searchParams.get('source'):null;await selectSessionPlayer(callbackSource?'cloud-'+callbackSource:localStorage.getItem('chuni-active'),!!callbackSource);void keepLocalChoices().catch(()=>{});document.body.classList.remove('app-loading','boot-failed');
+  const callbackSource=['fish','lxns','prod-snapshot'].includes(new URL(location.href).searchParams.get('linked'))?new URL(location.href).searchParams.get('source'):null;await selectSessionPlayer(callbackSource?'cloud-'+callbackSource:localStorage.getItem('chuni-active'),!!callbackSource);void keepLocalChoices().catch(()=>{});
+  finishLoading();
+  applyVisualTheme();
   const qqExport=new URL(location.href).searchParams,qqKind=qqExport.get('qqExport'),qqLevel=qqExport.get('level');
   if(['constants','scores'].includes(qqKind)&&/^\d{1,2}\+?$/.test(qqLevel||'')){
    if(qqKind==='scores'&&(!siteUser||current?.empty))toast('登录并选择已同步的档案后，即可导出分数表。');
@@ -333,12 +363,12 @@ async function init(){
    }).catch(()=>toast('暂时无法打开导出，请从工具箱进入。'));
   }
   const loadLiveAliases222=(bust=false)=>api(bust?('/api/aliases?fast=1&_='+Date.now()):'/api/aliases?fast=1').then(d=>{aliasIndex.clear();for(const a of d.aliases||[]){const sid=Number(a.id||a.song_id),incoming=a.aliases||a.alias||[];if(!Number.isFinite(sid)||!incoming.length)continue;aliasIndex.set(sid,[...new Set(incoming)]);}if(d.creatorOverrides){if(typeof window!=='undefined')window.__dcPendingCreatorOverrides222=d.creatorOverrides;if(typeof applyCreatorAliasOverrides222==='function')applyCreatorAliasOverrides222(d.creatorOverrides);}aliasVersion173++;searchIndex.clear();if(typeof songDirCache152!=='undefined')songDirCache152={key:'',list:null};if(typeof todoSongCatalogCache166!=='undefined')todoSongCatalogCache166=null;if(typeof scheduleSearchWarm104==='function')scheduleSearchWarm104(true);if(bust&&typeof window.DeepChuni107?.isComboActive==='function'&&window.DeepChuni107.isComboActive())render();else if($('#searchInput')?.value?.trim())render();}).catch(()=>{});
-  loadLiveAliases222(false);
+  requestAnimationFrame(()=>setTimeout(()=>loadLiveAliases222(false),0));
   if(typeof window!=='undefined'&&!window.__dcAliasSyncWired222){window.__dcAliasSyncWired222=true;window.addEventListener('storage',e=>{if(e?.key==='dc-alias-rev222')loadLiveAliases222(true);});}
   await resumeLXNSRegistration84();const url=new URL(location.href);if(url.searchParams.has('authPending'))toast('账号授权正在完成，请稍后刷新查看成绩');if(url.searchParams.has('authError'))toast(url.searchParams.get('authError'));if(url.searchParams.get('dev_handoff')==='cancelled')toast('已取消正式站账号授权');if(url.searchParams.get('lxnsWriteReady')==='1'){try{localStorage.setItem('chuni-direct-sync-lxns',JSON.stringify(true));}catch{}toast('已获得落雪写入权限，并自动开启「直连同步写回落雪」');}else if(!(typeof resumeLXNSLogin93==='function'&&resumeLXNSLogin93(url))&&url.searchParams.has('linked'))toast(url.searchParams.get('linked')==='qq'?'QQ 身份已绑定':url.searchParams.get('linked')==='fish'?'水鱼数据源已绑定':url.searchParams.get('linked')==='prod-snapshot'?'已通过正式站授权登录测试站':'落雪数据源已绑定');if(url.searchParams.has('linked')||url.searchParams.has('authError')||url.searchParams.has('authPending')||url.searchParams.has('lxnsWriteReady')||url.searchParams.has('dev_handoff'))history.replaceState(null,'','/'+location.hash);
  }catch(e){
   const msg=friendlyErrorMessage(e,'暂时无法核实账号或读取曲库');
-  document.body.classList.remove('app-loading');
+  finishLoading();
   document.body.classList.add('boot-failed');
   if($('#playerName'))$('#playerName').textContent='暂无法读取';
   if($('#playerCode'))$('#playerCode').textContent='连接失败，请点击重试';

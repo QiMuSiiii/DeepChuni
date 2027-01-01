@@ -77,6 +77,16 @@ async function earlier(){
  await page.route('**/api/sources/'+p.fish+'/sync',r=>r.fulfill({status:502,json:{error:'水鱼暂时无法访问'}}));up.set('lxns:server_old',list(0,20,1009500));
  const before=await p.figures();await page.locator('#homeSync').click();await page.waitForFunction(()=>!syncBusy&&/水鱼/.test(syncMessage));
  assert.deepEqual([...new Set(synced)].sort(),[p.lxns,p.fish].sort());await page.waitForFunction(()=>rows.some(r=>r.score===1009500));assert.notDeepEqual(await p.figures(),before);
+ assert.equal(await page.locator('#bindDialog').isVisible(),false);
+ // A direct binding needs a WeChat link even when another source supplies the displayed scores.
+ await DB.prepare(`INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,synced_at,bound_at,source_tag,sample_eligible,summary_meta)
+  SELECT 'mixed-direct',user_id,'direct','direct-cloud226','999999999999','',payload,'{}',synced_at-1,bound_at+1,source_tag,0,summary_meta FROM sources WHERE id=?`).bind(p.lxns).run();
+ await p.open();synced.length=0;
+ await page.locator('#homeSync').click();
+ await page.locator('#bindDialog[open] #directGenCloudBtn226').waitFor({state:'visible'});
+ await page.waitForFunction(()=>!syncBusy);
+ assert.deepEqual([...new Set(synced)].sort(),[p.lxns,p.fish].sort());
+ assert.ok(await page.locator('#directGenCloudBtn226').isVisible(),'the link generator stays open after sync');
  await p.tidy();await p.ctx.close();
 }
 await run('server-view-browser: one profile per server, older choices kept until changed, and every channel synced',[fresh,earlier]);
