@@ -66,16 +66,23 @@ async function chartKitRequest(request,env,ctx,path){
    }
   });
  }
- if(/^\/chart-kit\/music\/\d{4}\.mp3$/.test(path)){
+ const music=/^\/chart-kit\/music\/(\d{4})\.(mp3|audio\.json)$/.exec(path);
+ if(music){
   if(!['GET','HEAD'].includes(request.method))return fail(405);
-  return chartMusicResponse(request,bucket,path.slice(1),fail);
+  return chartMusicResponse(request,bucket,'chart-kit/music/'+music[1]+'.mp3',music[2]==='mp3'?'audio/mpeg':'application/json',fail);
  }
  if(request.method!=='GET')return fail(405);
  const prefix='/chart-kit/'+version+'/';
  if(!path.startsWith(prefix))return fail(404);
- const file=path.slice(prefix.length);
  const preview=chartPreviewRelease;
- const digest=version===preview.kit&&Object.hasOwn(preview.modules,file)?preview.modules[file]:
+ // A new base URL keeps the atlas metadata and SDK together even in a warm browser.
+ // Song data, sealed charts, sounds and optional stages still use their original R2 keys.
+ const viewerPrefix=prefix+preview.viewer.folder+'/';
+ const viewer=path.startsWith(viewerPrefix)&&(version===preview.kit||version===preview.viewer.commit+'-local');
+ const file=path.slice(viewer?viewerPrefix.length:prefix.length);
+ const bundled=viewer&&Object.hasOwn(preview.pinned,file);
+ if(viewer&&!bundled&&(file.startsWith('sdk/')||file.startsWith('assets/atlases/')))return fail(404);
+ const digest=bundled?preview.pinned[file]:version===preview.kit&&Object.hasOwn(preview.modules,file)?preview.modules[file]:
   version===chartReleaseVersion&&Object.hasOwn(chartReleaseModules,file)?chartReleaseModules[file]:null;
  if(!digest&&(/^sdk\/(?:(?:viewer|chart|overview|player)|chunks\/[\w-]+)\.js$/.test(file)||
     (version===preview.kit.split('-')[0]+'-local'&&Object.hasOwn(preview.modules,file)))){
@@ -84,31 +91,32 @@ async function chartKitRequest(request,env,ctx,path){
  const extra='assets/'+preview.assets+'/';
  const visual=file.startsWith(extra)&&/^(?:manifest\.json|hud\/[\w-]+\.(?:png|json)|stages\/0000(?:0\d|1[0-2])\/(?:scene\/)?[\w-]+\.(?:png|json|mesh\.json))$/.test(file.slice(extra.length));
  if(file.startsWith('assets/arcade-')&&!visual)return fail(404);
- if(!digest&&!visual&&!/^(?:catalog\.json|songs\/\d{4}\.json|charts\/[a-f0-9]{64}\.mck|assets\/(?:[\w-]+\/)*[\w-]+\.(?:audio\.json|json|webp|webp\.bin|bin))$/.test(file))return fail(404);
+ if(!digest&&!visual&&!/^(?:catalog\.json|songs\/\d{4}\.json|charts\/[a-f0-9]{64}\.mck|assets\/(?:[\w-]+\/)*[\w-]+\.(?:audio\.json|webp\.json|json|webp|webp\.bin|bin))$/.test(file))return fail(404);
  const url=new URL(request.url);
  url.search='';
  const cache=globalThis.caches?.default;
  const hit=await cache?.match(url.href).catch(()=>null);
  if(hit)return hit;
- const object=await bucket.get(path.slice(1));
- if(!object)return fail(404);
+ const object=bundled?await env.ASSETS?.fetch(new Request(new URL('/chart-kit/'+preview.viewer.folder+'/'+file,url))):
+  await bucket.get(prefix.slice(1)+file);
+ if(!object||(bundled&&!object.ok))return fail(404);
  let body=object.body;
  if(digest){
   body=await object.arrayBuffer();
   const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',body)),v=>v.toString(16).padStart(2,'0')).join('');
   if(actual!==digest)return fail(502);
  }
- const type=digest?'text/javascript; charset=utf-8':file.endsWith('.png')?'image/png':file.endsWith('.webp')?'image/webp':
-  file.endsWith('.json')&&!/\.(?:audio|mesh)\.json$/.test(file)?'application/json':'application/octet-stream';
+ const type=digest&&file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.png')?'image/png':file.endsWith('.webp')?'image/webp':
+  file.endsWith('.json')&&!file.endsWith('.mesh.json')?'application/json':'application/octet-stream';
  const result=new Response(body,{headers:{...security,'Content-Type':type,'Cache-Control':'public, max-age=31536000, immutable'}});
  if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(url.href,result.clone()).catch(()=>{}));
  return result;
 }
-async function chartMusicResponse(request,bucket,key,fail){
+async function chartMusicResponse(request,bucket,key,contentType,fail){
  const meta=await bucket.head(key);
  if(!meta?.size)return fail(404);
  const {size,httpEtag}=meta;
- const headers={...security,'Content-Type':'audio/mpeg','Accept-Ranges':'bytes','Cache-Control':'private, max-age=3600'};
+ const headers={...security,'Content-Type':contentType,'Accept-Ranges':'bytes','Cache-Control':'private, max-age=3600, no-transform'};
  if(httpEtag)headers.ETag=httpEtag;
  const condition=request.headers.get('If-Range');
  const match=request.method==='GET'&&(!condition||condition===httpEtag)&&/^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range')||'');

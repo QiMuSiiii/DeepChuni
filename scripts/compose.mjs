@@ -1,17 +1,20 @@
 import {mkdir,readFile,writeFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {chartViewerRelease} from '../src/chart-kit-assets.mjs';
 import {dropCommentLines,fittedTableSource} from '../src/client-compaction.mjs';
 const root=new URL('../',import.meta.url);
 const readSrcFile=name=>readFile(new URL('src/'+name,root),'utf8').then(s=>s.replace(/\r\n/g,'\n'));
 // src/domain.js carries the catalog release schedule from src/releases.json (single data source).
 const releasesJson=JSON.stringify(JSON.parse(await readSrcFile('releases.json')));
 const RELEASES_MARKER='/*@releases.json*/{releases:[]}';
+const {pinned,...viewer}=await chartViewerRelease();
 const readSrc=async name=>{
  const text=await readSrcFile(name);
  if(name==='chart-kit-viewer.js'||name==='chart-kit-server.js'){
   const {modules,...preview}=JSON.parse(await readSrcFile('chart-preview.json'));
+  const config=name==='chart-kit-server.js'?{...preview,modules,viewer,pinned}:{...preview,viewer};
   return text.replace('/*@chart-we-map*/{}',JSON.stringify(JSON.parse(await readSrcFile('chart-we-map.json'))))
-   .replace('/*@chart-preview*/{}',JSON.stringify(name==='chart-kit-server.js'?{...preview,modules}:preview));
+   .replace('/*@chart-preview*/{}',JSON.stringify(config));
  }
  if(name!=='domain.js')return text;
  if(!text.includes(RELEASES_MARKER))throw new Error('src/domain.js is missing the releases.json marker');
