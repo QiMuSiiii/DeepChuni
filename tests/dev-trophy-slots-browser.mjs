@@ -210,7 +210,13 @@ try{
  assert.equal(shineOn.started,true,'Prism shine starts when motion is ON');
  assert.equal(shineOn.shining,'1','Prism canvas marks active shine');
 
- await page.locator('#motionBtn').click();
+ const toggleMotion=async()=>{
+  await page.locator('#appearanceBtn').click();
+  await page.locator('#appearanceDialog[open] #motionBtn').click();
+  await page.locator('#appearanceDialog .close').click();
+  await page.locator('#appearanceDialog[open]').waitFor({state:'hidden'});
+ };
+ await toggleMotion();
  await page.waitForTimeout(80);
  const shineLow=await page.evaluate(()=>{
   const cv=document.querySelector('#profilePage .dc-site-trophy.is-prism canvas.dc-st-prism-canvas');
@@ -220,7 +226,7 @@ try{
  assert.equal(shineLow.hasLow,true,'motionBtn toggles body.lowmotion');
  assert.equal(shineLow.started,false,'Prism shine blocked under body.lowmotion');
  assert.equal(shineLow.shining,'0','in-flight Prism shine stopped under body.lowmotion');
- await page.locator('#motionBtn').click();
+ await toggleMotion();
 
  await page.emulateMedia({reducedMotion:'reduce'});
  const shineReduce=await page.evaluate(()=>{

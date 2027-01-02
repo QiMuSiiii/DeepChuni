@@ -896,16 +896,7 @@ function renderHome(){if(!current)return;if(current.loadFailed){const {label,tit
  const homeAvInner=`<span class="avatar-clip138"><img class="avatar-head138" src="${esc(devEq?.avatar?.assetUrl||avatarHeadURL(pref))}" alt="玩家头像"></span>`;
  const homeAvMarkup=devEq?.avatar_frame&&window.renderAvatarFrameHtml?window.renderAvatarFrameHtml(homeAvInner,devEq.avatar_frame,{size:'lg'}):homeAvInner;
  const homeBadgeMarkup=devEq?.profile_badge&&window.renderProfileBadgeHtml?window.renderProfileBadgeHtml(devEq.profile_badge):'';
- const devTeamInfo=!demo&&!isPreview197&&!theoretical&&typeof isDevSite==='function'&&isDevSite()?session79?.devTeam:null;
- const homeTeamPlateMarkup=devTeamInfo?(()=>{
-  const emId=/^(?:rainbow|gold|silver|purple|red|yellow|green|normal)$/.test(String(devTeamInfo.emblem?.id||''))?devTeamInfo.emblem.id:'normal';
-  const accent=/^#[0-9a-f]{6}$/i.test(String(devTeamInfo.themeColor||''))?devTeamInfo.themeColor:'#0ea5e9';
-  const rankBadge=devTeamInfo.rank?`<span class="htp-rank">#${Number(devTeamInfo.rank)}</span>`:'';
-  const ckBadge=devTeamInfo.checkedInToday
-   ?'<span class="htp-ck is-done" title="今日已完成小队打卡">已打卡</span>'
-   :'<span class="htp-ck is-todo" title="点击前往小队打卡">打卡</span>';
-  return `<button type="button" class="home-team-plate is-emblem-${emId}" id="homeTeamPlate" style="--tm-accent:${accent}" aria-label="进入所属小队 ${esc(devTeamInfo.name)}" title="所属 Team · ${esc(devTeamInfo.name)}（${esc(devTeamInfo.emblem?.label||'灰')}徽章 · 点击进入 Team 主页）"><span class="htp-emblem" aria-hidden="true"><svg viewBox="0 0 20 20" width="14" height="14" fill="none"><path d="M10 1.8 17.2 5.2v5.1c0 4.2-3 7.2-7.2 8.2-4.2-1-7.2-4-7.2-8.2V5.2L10 1.8Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 5.4 13.4 9.8 10 14.2 6.6 9.8 10 5.4Z" fill="currentColor"/></svg></span><span class="htp-tag">${esc(devTeamInfo.tag)}</span><strong class="htp-name">${esc(devTeamInfo.name)}</strong><span class="htp-right">${rankBadge}${ckBadge}<span class="htp-arrow" aria-hidden="true">→</span></span></button>`;
- })():'';
+ const homeTeamPlateMarkup=(!demo&&!isPreview197&&!theoretical&&window.teamPlateMarkup?.())||'';
  const homePenguinMarkup297=(siteUser&&!demo&&!isPreview197&&!theoretical&&pref.showHomePenguin!==false&&typeof window!=='undefined'&&typeof window.buildPenguinStageHtml244==='function')
   ?`<section class="home-penguin-card297" id="homeVirtualAvatar297" aria-label="我的企鹅"><div class="home-penguin-head297"><h3>我的企鹅</h3><span class="home-penguin-jump-hint297">企鹅装扮 →</span></div><button type="button" class="home-penguin-stage-btn297" id="homePenguinJumpBtn297" aria-label="点击前往收藏品进度 - 我的角色 - 我的企鹅"><div class="home-penguin-stage-shell297"><div class="pg244-stage home-penguin-stage297">${typeof window.buildHomePenguinStageHtml244==='function'?window.buildHomePenguinStageHtml244():window.buildPenguinStageHtml244()}</div></div></button></section>`
   :'';

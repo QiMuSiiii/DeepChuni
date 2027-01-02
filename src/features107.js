@@ -1887,27 +1887,9 @@ async function fetchChallengeLeaderboard107(forceNetwork=false){
 
 async function fetchAndRenderLeaderboard107(forceNetwork=false){
  if(!$('#leaderboardPage')||tab!=='leaderboard')return;
- const devSiteOn=typeof isDevSite==='function'&&isDevSite();
  if(lbState107.type==='team'){
-  if(!devSiteOn){lbState107.type='op';}
-  else{
-   lbState107.controller?.abort();
-   lbState107.controller=null;
-   lbState107.pendingKey='';
-   lbState107.loading=false;
-   lbState107.error='';
-   paintLeaderboardDOM107();
-   if(typeof window.ensureTeamsChunk==='function'){
-    window.ensureTeamsChunk().then(()=>{
-     const host=$('#lbTeamHost');
-     if(host&&tab==='leaderboard'&&lbState107.type==='team')window.DeepChuniTeams?.mountLeaderboardView(host);
-    }).catch(()=>{
-     const host=$('#lbTeamHost');
-     if(host&&tab==='leaderboard'&&lbState107.type==='team')host.innerHTML='<div class="lb-empty107">Team 排行榜模块加载失败，请刷新重试</div>';
-    });
-   }
-   return;
-  }
+  if(isDevSite()&&window.showTeamLeaderboard)return window.showTeamLeaderboard();
+  lbState107.type='op';
  }
  if(lbState107.type==='challenge'){
   return fetchChallengeLeaderboard107(forceNetwork);
@@ -2288,10 +2270,10 @@ function paintLeaderboardDOM107(){
   <select id="lbOpSort276" class="lb-op-sort276" aria-label="OP 榜排序" tabindex="-1"><option value="op"${!isPctSort?' selected':''}>总 OP</option><option value="pct"${isPctSort?' selected':''}>OP%</option></select>
  </div>`:'';
 
- const devSiteOn=typeof isDevSite==='function'&&isDevSite();
+ const devSiteOn=isDevSite()&&window.teamRankTab;
  let bodyHTML='';
  if(t==='team'&&devSiteOn){
-  bodyHTML='<div id="lbTeamHost"><div class="lb-loading107">正在读取 Team 活跃度排行榜…</div></div>';
+  bodyHTML=teamRankLoading;
  }else if(t==='challenge'){
   const cd=lbState107.challengeData&&selectedCh&&lbState107.challengeData.challengeId===selectedCh.id?lbState107.challengeData:null;
   const entries=cd?.entries||[];
@@ -2336,7 +2318,7 @@ function paintLeaderboardDOM107(){
      <button type="button" class="btn ${t==='rating'?'gold':''}" data-lb-type="rating" role="tab" aria-label="Rating 排行榜" aria-selected="${t==='rating'}">Rating</button>
      <button type="button" class="btn ${t==='song'?'gold':''}" data-lb-type="song" role="tab" aria-label="单曲排行榜" aria-selected="${t==='song'}">单曲</button>
      <button type="button" class="btn ${t==='character'?'gold':''}" data-lb-type="character" role="tab" aria-label="角色等级排行榜" aria-selected="${t==='character'}">角色等级</button>
-     ${devSiteOn?`<button type="button" class="btn ${t==='team'?'gold':''}" data-lb-type="team" role="tab" aria-label="Team 活跃度排行榜" aria-selected="${t==='team'}">Team 排行</button>`:''}
+     ${devSiteOn?teamRankTab(t):''}
     </div>
    </div>
    ${session79?.devSite&&t!=='challenge'&&t!=='team'?`<button type="button" class="btn small" id="devBoardScope">${lbState107.localOnly?'查看正式站公开榜':'查看测试站本地榜'}</button><p class="note">${d?.mirrorSource==='prod-public'?'正式站公示 · 我的排名仅按测试站计算':lbState107.loading?'读取中…':'测试站本地榜'}</p>`:''}
