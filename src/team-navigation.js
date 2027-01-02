@@ -5,7 +5,7 @@ globalThis.teamRankTab=t=>`<button type="button" class="btn ${t==='team'?'gold':
 globalThis.teamRankLoading='<div id="lbTeamHost"><div class="lb-loading107">正在读取 Team 活跃度排行榜…</div></div>';
 globalThis.openTeamPage=async(subTab='my',{skipGoto=false}={})=>{if(!isDevSite?.())return;if(!skipGoto&&typeof goto==='function'&&tab!=='team')goto('team');await globalThis.ensureTeamsChunk();let h=document.getElementById('teamPage');if(!h){const act=document.getElementById('activityPage');if(act?.parentNode){h=document.createElement('section');h.id='teamPage';h.className='feature-page team-page';act.after(h);}}if(h)h.hidden=false;return h&&globalThis.DeepChuniTeams?.mountHubView(h,{initialTab:subTab,standalone:true});};
 
-globalThis.showTeamLeaderboard=()=>{
+globalThis.showTeamLeaderboard=(lbState107,paintLeaderboardDOM107)=>{
  lbState107.controller?.abort();
  lbState107.controller=null;
  lbState107.pendingKey='';
@@ -98,4 +98,4 @@ globalThis.teamPlateMarkup=()=>{
 syncTeamNavigation();
 if(tab==='profile')renderHome();
 if(tab==='team')openTeamPage('my',{skipGoto:true});
-if(tab==='leaderboard')paintLeaderboardDOM107();
+window.dispatchEvent(new Event('team-ready'));

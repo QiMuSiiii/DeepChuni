@@ -1888,7 +1888,7 @@ async function fetchChallengeLeaderboard107(forceNetwork=false){
 async function fetchAndRenderLeaderboard107(forceNetwork=false){
  if(!$('#leaderboardPage')||tab!=='leaderboard')return;
  if(lbState107.type==='team'){
-  if(isDevSite()&&window.showTeamLeaderboard)return window.showTeamLeaderboard();
+  if(isDevSite()&&window.showTeamLeaderboard)return window.showTeamLeaderboard(lbState107,paintLeaderboardDOM107);
   lbState107.type='op';
  }
  if(lbState107.type==='challenge'){
@@ -3286,6 +3286,7 @@ window.selectMyCharacterByAvatarId139=async function(avId){
 };
 
 window.renderLeaderboardPage107=renderLeaderboardPage107;
+window.addEventListener('team-ready',()=>{if(tab==='leaderboard')paintLeaderboardDOM107();},{once:true});
 window.openSongLeaderboard107=openSongLeaderboard107;
 window.alignFullBodyCharacter140=alignFullBodyCharacter140;
 

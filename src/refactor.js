@@ -896,7 +896,7 @@ function renderHome(){if(!current)return;if(current.loadFailed){const {label,tit
  const homeAvInner=`<span class="avatar-clip138"><img class="avatar-head138" src="${esc(devEq?.avatar?.assetUrl||avatarHeadURL(pref))}" alt="玩家头像"></span>`;
  const homeAvMarkup=devEq?.avatar_frame&&window.renderAvatarFrameHtml?window.renderAvatarFrameHtml(homeAvInner,devEq.avatar_frame,{size:'lg'}):homeAvInner;
  const homeBadgeMarkup=devEq?.profile_badge&&window.renderProfileBadgeHtml?window.renderProfileBadgeHtml(devEq.profile_badge):'';
- const homeTeamPlateMarkup=(!demo&&!isPreview197&&!theoretical&&window.teamPlateMarkup?.())||'';
+ const homeTeamPlateMarkup=(!demo&&!isPreview197&&!theoretical&&globalThis.teamPlateMarkup?.())||'';
  const homePenguinMarkup297=(siteUser&&!demo&&!isPreview197&&!theoretical&&pref.showHomePenguin!==false&&typeof window!=='undefined'&&typeof window.buildPenguinStageHtml244==='function')
   ?`<section class="home-penguin-card297" id="homeVirtualAvatar297" aria-label="我的企鹅"><div class="home-penguin-head297"><h3>我的企鹅</h3><span class="home-penguin-jump-hint297">企鹅装扮 →</span></div><button type="button" class="home-penguin-stage-btn297" id="homePenguinJumpBtn297" aria-label="点击前往收藏品进度 - 我的角色 - 我的企鹅"><div class="home-penguin-stage-shell297"><div class="pg244-stage home-penguin-stage297">${typeof window.buildHomePenguinStageHtml244==='function'?window.buildHomePenguinStageHtml244():window.buildPenguinStageHtml244()}</div></div></button></section>`
   :'';
