@@ -118,7 +118,7 @@ async function importAccount(snapshot,expected,db) {
   }
   for (const src of snapshot.sources) {
     const {originalProvider:provider,snapshotKey:key,syncedAt,payload,trophies}=src;
-    if (!['lxns','fish','direct','rinnet','shironet','json','csv'].includes(provider) || !/^snap-[a-f0-9]{32}$/.test(key) || !Array.isArray(payload?.scores) || !Array.isArray(trophies)) throw Error('format');
+    if (!['lxns','fish','direct','rinnet','shironet','munet','json','csv'].includes(provider) || !/^snap-[a-f0-9]{32}$/.test(key) || !Array.isArray(payload?.scores) || !Array.isArray(trophies)) throw Error('format');
     const old=existing.find(s=>s.provider===provider && s.friend_code===key);
     if (old && old.mode!=='prod-snapshot') throw Error('source collision');
     const id=old?.fingerprint ? old.id : crypto.randomUUID();

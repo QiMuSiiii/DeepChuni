@@ -79,19 +79,70 @@ const adminVault = (() => {
   dlg.showModal();
   return dlg;
  }
- function filters(root,items,render) {
+ const seriesMap=series=>Object.fromEntries(series.map(s=>[s.id,s.name]));
+ function seriesGroups(rows,itemOf=i=>i){
+  const groups=new Map();
+  for(const row of rows){
+   const item=itemOf(row),id=item.seriesId||'';
+   if(!groups.has(id))groups.set(id,{id,name:item.seriesName||'未分系列',rows:[]});
+   groups.get(id).rows.push(row);
+  }
+  return [...groups.values()].sort((a,b)=>Number(!a.id)-Number(!b.id));
+ }
+ function grouped(rows,render,header,itemOf){
+  const groups=seriesGroups(rows,itemOf);
+  return groups.map(group=>(group.id||groups.length>1?header(esc(group.name),group.rows.length):'')+
+   group.rows.map(render).join('')).join('');
+ }
+ function seriesManager(series,changed){
+  const dlg=dialog('管理系列',`<form class="vault-series-manager">
+   ${select('系列','id',{'':'＋ 新建系列',...seriesMap(series)})}
+   ${field('系列名称','name','','required maxlength="32" placeholder="输入系列名称"')}
+   ${errorBox}<div class="action-strip"><button type="submit" class="primary">创建系列</button>
+   <button type="button" class="danger" data-delete-series hidden>删除系列</button></div></form>`);
+  const form=dlg.querySelector('form'),id=form.elements.namedItem('id'),name=form.elements.namedItem('name');
+  const del=form.querySelector('[data-delete-series]');
+  id.onchange=()=>{
+   name.value=series.find(s=>s.id===id.value)?.name||'';
+   del.hidden=!id.value;
+   form.querySelector('[type=submit]').textContent=id.value?'保存名称':'创建系列';
+  };
+  bindSave(form,async()=>{
+   const edit=id.value;
+   const result=await api(path('collectibles/series',edit),edit?'PUT':'POST',{name:name.value});
+   if(edit)Object.assign(series.find(s=>s.id===edit),result.series);
+   else series.unshift(result.series);
+   changed(edit?'系列已改名':'已创建「'+result.series.name+'」',edit?null:result.series.id);
+   dlg.close();
+  });
+  del.onclick=()=>{
+   const row=series.find(s=>s.id===id.value);
+   if(!row)return;
+   confirmAction('删除系列','仅删除系列，所属藏品移至「未分系列」，不会下架或删除藏品。',row.name,async()=>{
+    await api(path('collectibles/series',row.id),'DELETE');
+    series.splice(series.indexOf(row),1);
+    changed('系列已删除');
+    dlg.close();
+   });
+  };
+  name.focus();
+ }
+ function filters(root,items,render,series) {
   const bar = root.querySelector('.vault-filters');
   bar.innerHTML = select('分类','type',{'':'全部分类',...types}) + select('来源','source',{'':'全部来源',...tags}) +
-   field('搜索','query','','type="search" placeholder="名称 / 说明 / ID"');
+   (series?select('系列','series',{'':'全部系列',none:'未分系列',...seriesMap(series)}):'')+
+   field('搜索','query','','type="search" placeholder="名称、系列、ID" title="搜索名称、说明、系列或 ID"');
   const draw = () => {
-   const {type,source,query} = bar.elements;
+   const {type,source,query,series} = bar.elements;
    const q = query.value.trim().toLowerCase();
    render(items.filter(i=>(!type.value || type.value===i.type) && (!source.value || source.value===i.sourceTag)
-    && [i.name,i.description,i.id].some(s=>String(s||'').toLowerCase().includes(q))));
+    && (!series?.value||series.value===(i.seriesId||'none'))
+    && [i.name,i.description,i.id,i.seriesName].some(s=>String(s||'').toLowerCase().includes(q))));
   };
   bar.addEventListener('submit',e=>e.preventDefault());
   bar.addEventListener('input',draw);
   draw();
+  return draw;
  }
  async function picker({selectedIds=[],onConfirm}) {
   if(!state.adminSession?.activityEconomy)return;
@@ -100,13 +151,13 @@ const adminVault = (() => {
    <button type="button" class="primary" disabled>确定</button>`);
   const list = dlg.querySelector('.vault-options'), ok = dlg.querySelector('.primary');
   try {
-   const {items=[]} = await api(base+'collectibles','GET',null,{fresh:true});
+   const {items=[],series} = await api(base+'collectibles','GET',null,{fresh:true});
    if(!dlg.open)return;
    const update = () => { ok.textContent = '确定选择（'+chosen.size+'）'; };
    filters(dlg,items.filter(i=>i.status!=='archived'||chosen.has(i.id)),rows=>{
-    list.innerHTML = rows.map(i=>`<label class="vault-check"><input type="checkbox" value="${esc(i.id)}" ${chosen.has(i.id)?'checked':''}>${caption(i)}</label>`).join('') || '没有匹配的收藏品';
+    list.innerHTML = grouped(rows,i=>`<label class="vault-check"><input type="checkbox" value="${esc(i.id)}" ${chosen.has(i.id)?'checked':''}>${caption(i)}</label>`,seriesHeading) || '没有匹配的收藏品';
     hydrateTrophies(list);
-   });
+   },series);
    list.addEventListener('change',({target})=>{
     if(target.checked)chosen.add(target.value);
     else chosen.delete(target.value);
@@ -199,13 +250,15 @@ const adminVault = (() => {
   }
  }
 
- function editor(root,item,currency,reload) {
+ function editor(root,item,currency,reload,series) {
   const host=root.querySelector('.vault-edit');
+  host.dataset.editing=item.id||'';
   const resolvedTone=(xmasToneRe.test(item.plateTone||'')||shopToneRe.test(item.plateTone||''))?item.plateTone:(xmasToneRe.test(item.id||'')||shopToneRe.test(item.id||''))?item.id:item.plateTone;
   host.innerHTML=`<h3>${item.id?'编辑':'新建'}收藏品</h3><form class="vault-fields">
    ${select('分类','type',types,item.type)}${field('名称','name',item.name,'required maxlength="64"')}
    <label class="vault-wide">说明<textarea name="description" maxlength="600" rows="2">${esc(item.description)}</textarea></label>
    ${select('稀有度','rarity',rarities,item.rarity)}${select('来源','sourceTag',tags,item.sourceTag)}
+   ${series?`<div class="vault-wide">${select('系列','seriesId',{...(!item.id?{auto:'自动识别'}:{}),'':'未分系列',...seriesMap(series)},item.seriesId||(!item.id?'auto':''))}</div>`:''}
    ${field('重复返还（'+currency+'）','duplicateRefund',item.duplicateRefund??0,number)}${select('动效','fxPreset',effects,item.fxPreset)}
    ${select('称号样式','mode',{text:'文字底板',image:'上传贴图'},item.assetId?'image':'text')}
    ${plateToneSelect(resolvedTone)}
@@ -222,6 +275,7 @@ const adminVault = (() => {
    return {
     type:f.type.value,name:f.namedItem('name').value.trim(),description:f.description.value.trim(),
     rarity:f.rarity.value,sourceTag:f.sourceTag.value,duplicateRefund:Number(f.duplicateRefund.value),
+    ...(f.seriesId&&f.seriesId.value!=='auto'?{seriesId:f.seriesId.value||null}:{}),
     fxPreset:f.fxPreset.value,plateTone:plate()?f.plateTone.value:null,assetId:plate()?null:asset.assetId||null
    };
   }
@@ -260,7 +314,7 @@ const adminVault = (() => {
   });
   form.addEventListener('input',draw);
   form.addEventListener('change',e=>{if(e.target!==f.asset)draw();});
-  form.querySelector('button[type="button"]').addEventListener('click',()=>editor(root,{},currency,reload));
+  form.querySelector('button[type="button"]').addEventListener('click',()=>editor(root,{},currency,reload,series));
   draw();
   bindSave(form,async()=>{
    const payload=draft();
@@ -325,7 +379,7 @@ const adminVault = (() => {
    await reload();
   });
  }
- function batchImportDialog(pack,existingItems,reload) {
+ function batchImportDialog(pack,existingItems,reload,series) {
   const rawList=Array.isArray(pack)?pack:Array.isArray(pack?.items)?pack.items:null;
   if(!rawList||!rawList.length){status('导入包内没有收藏品数据',true);return;}
   const packName=String(pack?.packName||'收藏品导入包');
@@ -351,6 +405,7 @@ const adminVault = (() => {
   const dlg=dialog('批量导入藏品包（仅入库，不上架商店）',`<div class="vault-batch">
    <p><b>${esc(packName)}</b> · 共 ${rawList.length} 件（称号 ${counts.site_trophy} · 头像 ${counts.avatar} · 头像框 ${counts.avatar_frame} · 徽章 ${counts.profile_badge}${counts.other?' · 其他 '+counts.other:''}）</p>
    <p class="vault-batch-note">待入库 <b>${pending.length}</b> 件，库内已有自动跳过 <b>${skipped.length}</b> 件${invalid.length?'，无效 '+invalid.length+' 件':''}。全部仅写入收藏品库（启用状态），<b>不会自动上架商店货架</b>。</p>
+   ${series?select('导入系列','importSeries',{auto:'自动识别','':'未分系列',...seriesMap(series)},'auto'):''}
    <progress max="${Math.max(1,pending.length)}" value="0" hidden></progress>
    <p class="vault-batch-status" role="status">${pending.length?'点击下方按钮开始上传贴图并批量入库。':'所有条目均已存在于收藏品库，无需重复导入。'}</p>
    <ul class="vault-batch-errors" hidden></ul>
@@ -362,6 +417,7 @@ const adminVault = (() => {
   const bar=dlg.querySelector('progress'),msg=dlg.querySelector('.vault-batch-status'),errUl=dlg.querySelector('.vault-batch-errors');
   const startBtn=dlg.querySelector('[data-batch-start]'),retryBtn=dlg.querySelector('[data-batch-retry]');
   let failedQueue=[];
+  const importSeries=dlg.querySelector('[name="importSeries"]');
   async function importOne(raw){
    let assetId=raw.assetId||null;
    if(raw.dataUrl&&raw.type!=='site_trophy'){
@@ -371,6 +427,7 @@ const adminVault = (() => {
    }
    const payload={
     type:raw.type,
+    ...(importSeries&&importSeries.value!=='auto'?{seriesId:importSeries.value||null}:{}),
     name:String(raw.name||'').trim().slice(0,64),
     description:String(raw.description||'').trim().slice(0,600),
     rarity:rarities[raw.rarity]?raw.rarity:'common',
@@ -384,6 +441,7 @@ const adminVault = (() => {
    await api(base+'collectibles','POST',payload);
   }
   async function runQueue(queue){
+   if(importSeries)importSeries.disabled=true;
    startBtn.disabled=true;retryBtn.hidden=true;bar.hidden=false;bar.max=Math.max(1,queue.length);bar.value=0;
    errUl.innerHTML='';errUl.hidden=true;
    let done=0,ok=0;
@@ -416,14 +474,93 @@ const adminVault = (() => {
   startBtn.addEventListener('click',()=>runQueue(pending));
   retryBtn.addEventListener('click',()=>runQueue(failedQueue));
  }
+ function seriesHeading(name,count){
+  return `<h4 class="vault-series-title">${name} <span>${count} 件</span></h4>`;
+ }
+ function setupSeriesControls(root,items,series,draw){
+  const panel=root.querySelector('.vault-series-bar'),grid=root.querySelector('.vault-grid');
+  const chosen=new Set();
+  const toggle=root.querySelector('[data-series-batch]');
+  const target=panel.querySelector('select'),save=panel.querySelector('[data-apply]');
+  const update=()=>{
+   save.textContent='归类（'+chosen.size+'）';
+   save.disabled=!chosen.size||!target.value;
+  };
+  function rebuild(msg,created){
+   const filter=root.querySelector('.vault-filters [name="series"]');
+   const lookup=new Map(series.map(s=>[s.id,s.name]));
+   for(const item of items){
+    if(!lookup.has(item.seriesId))item.seriesId=null;
+    item.seriesName=lookup.get(item.seriesId)||null;
+   }
+   const oldFilter=filter.value,oldTarget=target.value;
+   const opts={'':'未分系列',...seriesMap(series)};
+   filter.innerHTML=options({'':'全部系列',none:'未分系列',...seriesMap(series)},oldFilter);
+   target.innerHTML=options({'':'选择目标系列',none:'未分系列',...seriesMap(series)},created||oldTarget);
+   const editorHost=root.querySelector('.vault-edit'),editorSeries=editorHost.querySelector('[name="seriesId"]');
+   const editing=editorHost.dataset.editing;
+   const value=editing&&!lookup.has(editorSeries.value)?'':editorSeries.value;
+   editorSeries.innerHTML=options(editing?opts:{auto:'自动识别',...opts},value);
+   update();draw();status(msg);
+  }
+  root.querySelector('[data-series-manage]').onclick=()=>seriesManager(series,rebuild);
+  toggle.onclick=()=>{
+   panel.hidden=!panel.hidden;
+   toggle.textContent=panel.hidden?'批量归类':'取消归类';
+   chosen.clear();target.value='';update();draw();
+  };
+  grid.addEventListener('change',e=>{
+   if(!e.target.matches('[data-choose]'))return;
+   const id=e.target.closest('[data-item]').dataset.item;
+   if(e.target.checked)chosen.add(id);else chosen.delete(id);
+   update();
+  });
+  panel.querySelector('[data-all]').onclick=()=>{
+   for(const box of grid.querySelectorAll('[data-choose]')){
+    box.checked=true;chosen.add(box.closest('[data-item]').dataset.item);
+   }
+   update();
+  };
+  panel.querySelector('[data-clear]').onclick=()=>{
+   chosen.clear();grid.querySelectorAll('[data-choose]').forEach(el=>el.checked=false);update();
+  };
+  target.onchange=update;
+  save.onclick=async()=>{
+   const itemIds=[...chosen],seriesId=target.value==='none'?null:target.value;
+   if(!itemIds.length||!target.value||panel.inert)return;
+   panel.inert=grid.inert=toggle.disabled=true;
+   try{
+    const res=await api(base+'collectibles/series/assign','PUT',{itemIds,seriesId});
+    if(!root.isConnected)return;
+    if(res.count!==itemIds.length)throw Error('部分藏品已变更，请刷新核对');
+    const host=root.querySelector('.vault-edit'),editSeries=host.querySelector('[name="seriesId"]');
+    for(const item of items)if(chosen.has(item.id)){
+     if(item.id===host.dataset.editing&&editSeries.value===(item.seriesId||''))editSeries.value=seriesId||'';
+     item.seriesId=seriesId;
+    }
+    chosen.clear();target.value='';
+    rebuild('已归类 '+res.count+' 件藏品');
+   }catch(err){status(err.message,true);}
+   finally{panel.inert=grid.inert=toggle.disabled=false;}
+  };
+  update();
+  return item=>panel.hidden?'':`<label class="vault-check"><input type="checkbox" data-choose ${chosen.has(item.id)?'checked':''}>选择</label>`;
+ }
  function vaultPage(root,data,reload,listings) {
-  const {items=[]}=data,currency=coinName(data);
+  const {items=[],series}=data,currency=coinName(data);
   root.innerHTML=`<div class="vault-layout"><section class="panel vault-edit"></section>
    <section class="panel vault-preview"><h3>三尺度实时巡检</h3>
     <div class="vault-controls">${select('背景','theme',themes)}<label class="vault-check"><input type="checkbox">动效关</label></div>
     <div class="vault-scenes" data-theme="xvx"></div>
    </section></div>
-   <section class="panel"><div class="vault-head-row"><h3>收藏品库（${items.length}）</h3><div class="action-strip"><button type="button" class="primary" data-batch-import>批量导入藏品包 (JSON)</button><input type="file" accept=".json,application/json" data-batch-file hidden></div></div><form class="vault-filters"></form><div class="vault-grid"></div></section>`;
+   <section class="panel"><div class="vault-head-row"><h3>收藏品库（${items.length}）</h3><div class="action-strip">
+    ${series?'<button data-series-manage>管理系列</button><button data-series-batch>批量归类</button>':''}
+    <button type="button" class="primary" data-batch-import aria-label="批量导入藏品包 (JSON)">批量导入<span>藏品包 (JSON)</span></button><input type="file" accept=".json,application/json" data-batch-file hidden></div></div>
+    <form class="vault-filters"></form>
+    ${series?`<div class="vault-series-bar" hidden><button data-all>全选当前</button><button data-clear>清空</button>
+     <select aria-label="目标系列">${options({'':'选择目标系列',none:'未分系列',...seriesMap(series)})}</select>
+     <button class="primary" data-apply>归类</button></div>`:''}
+    <div class="vault-grid"></div></section>`;
   const scenes=root.querySelector('.vault-scenes');
   root.querySelector('[name="theme"]').addEventListener('change',e=>scenes.dataset.theme=e.target.value);
   root.querySelector('[type="checkbox"]').addEventListener('change',e=>scenes.classList.toggle('lowmotion',e.target.checked));
@@ -434,10 +571,10 @@ const adminVault = (() => {
    if(!file)return;
    try{
     const pack=JSON.parse(await file.text());
-    batchImportDialog(pack,items,reload);
+    batchImportDialog(pack,items,reload,series);
    }catch(err){status('导入包 JSON 解析失败：'+err.message,true);}
   });
-  editor(root,{},currency,reload);
+  editor(root,{},currency,reload,series);
   const grid=root.querySelector('.vault-grid');
   // A source tag isn't a listing. Multiple time slots may reference the same collectible.
   const shelf=new Map();
@@ -466,19 +603,20 @@ const adminVault = (() => {
    if(btn)setListingButton(btn,Date.now());
    status(msg);
   }
-  filters(root,items,rows=>{
-   grid.innerHTML=rows.map(i=>`<article data-item="${esc(i.id)}">${caption(i)}
+  const choose=series?setupSeriesControls(root,items,series,()=>draw()):()=>'';
+  const draw=filters(root,items,rows=>{
+   grid.innerHTML=grouped(rows,i=>`<article data-item="${esc(i.id)}">${choose(i)}${caption(i)}
     <div class="action-strip"><button data-edit>编辑</button><button data-list="${esc(i.id)}" ${i.status==='archived'?'disabled':''}>一键上架商店</button>
-    <button class="danger" data-remove>归档 / 删除</button></div></article>`).join('')||'暂无匹配的收藏品';
+    <button class="danger" data-remove>归档 / 删除</button></div></article>`,seriesHeading)||'暂无匹配的收藏品';
    const now=Date.now();
    grid.querySelectorAll('[data-list]:enabled').forEach(btn=>setListingButton(btn,now));
    hydrateTrophies(grid);
-  });
+  },series);
   grid.addEventListener('click',e=>{
    const item=items.find(i=>i.id===e.target.closest('[data-item]')?.dataset.item);
    if(!item)return;
    if(e.target.matches('[data-edit]')){
-    editor(root,item,currency,reload);
+    editor(root,item,currency,reload,series);
     root.querySelector('.vault-edit').scrollIntoView({block:'start'});
    }
    if(e.target.matches('[data-list]:enabled')){
@@ -491,14 +629,23 @@ const adminVault = (() => {
  function shopPage(root,data,items,reload) {
   const currency=coinName(data),rows=data.listings||[];
   const lookup=r=>items.find(i=>i.id===r.itemId)||r.item||{name:r.itemId};
-  root.innerHTML=`<section class="panel"><button class="primary" data-add>＋ 添加商品</button>`+
-   (rows.length?table(['商品','售价 · '+currency,'库存','已售','上架时段','状态','操作'],rows.map(r=>`
+  const groups=seriesGroups(rows,lookup);
+  const picker=groups.some(g=>g.id)?select('系列','shelfSeries',{'':'全部系列',...Object.fromEntries(groups.map(g=>[g.id||'none',g.name]))}):'';
+  root.innerHTML=`<section class="panel"><div class="vault-head-row"><button class="primary" data-add>＋ 添加商品</button>${picker}</div><div data-shelf></div></section>`;
+  const draw=()=>{
+   const id=root.querySelector('[name="shelfSeries"]')?.value;
+   const filtered=rows.filter(r=>!id||(lookup(r).seriesId||'none')===id);
+   root.querySelector('[data-shelf]').innerHTML=filtered.length?table(['商品','售价 · '+currency,'库存','已售','上架时段','状态','操作'],[grouped(filtered,r=>`
    <tr data-listing="${esc(r.id)}"><td>${caption(lookup(r))}</td><td>${esc(r.price)}</td>
     <td>${r.stock==null||r.stock<0?'不限':esc(r.stock)}</td><td>${esc(r.soldCount??0)}</td>
     <td>${r.startsAt?esc(date(r.startsAt)):'即刻'}<small>至 ${r.endsAt?esc(date(r.endsAt)):'长期'}</small></td>
     <td><button data-toggle aria-pressed="${!!r.active}">${r.active?'已启用 · 下架':'已停用 · 上架'}</button></td>
-    <td><button data-edit>编辑</button> <button class="danger" data-remove>删除</button></td></tr>`),'商店货架'):'<p class="empty">货架暂无商品</p>')+'</section>';
-  hydrateTrophies(root);
+    <td><button data-edit>编辑</button> <button class="danger" data-remove>删除</button></td></tr>`,
+    (name,n)=>`<tr><th colspan="7">${name} · ${n} 件</th></tr>`,lookup)],'商店货架'):'<p class="empty">货架暂无商品</p>';
+   hydrateTrophies(root);
+  };
+  root.querySelector('[name="shelfSeries"]')?.addEventListener('change',draw);
+  draw();
   root.querySelector('[data-add]').addEventListener('click',()=>listingDialog(items,{},currency,reload));
   root.addEventListener('click',async e=>{
    const btn=e.target.closest('button');

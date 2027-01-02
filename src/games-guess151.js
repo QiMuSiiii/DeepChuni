@@ -594,7 +594,7 @@ function hlEntriesFor169(track,difficulty='normal'){
     constant:cVal,
     notes:nVal,
     bpm:s.bpm,
-    version:di===4&&dObj.version?dObj.version:s.version,
+    version:s.version,
     versionName:s.versionName
    };
    const v=tr.val(entry);

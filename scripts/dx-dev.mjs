@@ -73,7 +73,22 @@ if(process.env.DX_CHART_KIT){
     return new Response(await fsp.readFile(file),{headers:{'Content-Type':'text/javascript','Cache-Control':'no-store'}});
   }};
   const get=env.SOCIAL_IMAGES.get.bind(env.SOCIAL_IMAGES);
+  const head=env.SOCIAL_IMAGES.head.bind(env.SOCIAL_IMAGES);
+  const audio=key=>process.env.DX_CHART_MUSIC&&/^chart-kit\/music\/\d{4}\.mp3$/.test(key)
+    ?path.join(process.env.DX_CHART_MUSIC,path.basename(key)):null;
+  env.SOCIAL_IMAGES.head=async key=>{
+    const file=audio(key);
+    if(!file)return head(key);
+    const stat=await fsp.stat(file).catch(()=>null);
+    return stat?.isFile()?{size:stat.size}:null;
+  };
   env.SOCIAL_IMAGES.get=async (key,...args)=>{
+    const track=audio(key);
+    if(track){
+      const {range}=args[0]||{};
+      const stream=fs.createReadStream(track,range?{start:range.offset,end:range.offset+range.length-1}:{});
+      return {body:stream};
+    }
     if(!key.startsWith(prefix))return get(key,...args);
     const file=path.resolve(kit,key.slice(prefix.length));
     if(!file.startsWith(kit+path.sep))return null;

@@ -55,7 +55,7 @@ function parseIdScoreCSV({headers,table}){
  const diffMap={basic:0,bas:0,advanced:1,adv:1,expert:2,exp:2,master:3,mas:3,ultima:4,ult:4,worldsend:5,we:5,绿:0,黄:1,红:2,紫:3,黑:4};
  const lamps={fc:'fullcombo',fullcombo:'fullcombo',aj:'alljustice',alljustice:'alljustice',ajc:'alljusticecritical',alljusticecritical:'alljusticecritical'};
  const chains={fc:'fullchain',fullchain:'fullchain',fh:'fullchain2',fullchain2:'fullchain2',fullchainrainbow:'fullchainrainbow'};
- const records=new Map();let skipped=0,merged=0;
+ const records=new Map(),typed=headers.indexOf('manual');let skipped=0,merged=0;
  for(const {line:rowNum,cells:r} of table){
   if(r.length<=Math.max(id,diff,score))throw Error('第 '+rowNum+' 行缺少曲目ID、难度或分数');
   const raw=(r[score]||'').trim();
@@ -67,6 +67,7 @@ function parseIdScoreCSV({headers,table}){
   if(mark&&!Object.hasOwn(lamps,mark))throw Error('第 '+rowNum+' 行 FC/AJ 标记无法识别');
   if(ch&&!Object.hasOwn(chains,ch))throw Error('第 '+rowNum+' 行 FULL CHAIN 标记无法识别');
   const item={id:Number(sid),level_index:d,score:Number(value),full_combo:Number(value)===1010000?'alljusticecritical':lamps[mark]||null,full_chain:chains[ch]||null};
+  if(typed>=0&&(r[typed]||'').trim()==='1')item.entered=true;
   const name=(r[title]||'').trim().slice(0,160);
   if(name)item.song_name=name;
   if(d===5){
@@ -338,6 +339,7 @@ async function importScoreCSV(file,text,encoding='utf-8'){
   region=deletedCount>0?'jp_all':hasNonCn?'jp':(typeof libraryRegion==='string'&&['jp','jp_all'].includes(libraryRegion)?libraryRegion:'cn');
  }else{
   parsed=parseIdScoreCSV(table);
+  parsed.history=playHistoryFromCSV(table);
   if(typeof fetchQueryCatalog==='function'){
    const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
    const cnCat=await fetchQueryCatalog('cn',24500).catch(()=>baseCatalog||catalog);
@@ -356,7 +358,7 @@ async function importScoreCSV(file,text,encoding='utf-8'){
  }
  if(siteUser?.id!==ownerId)throw Error('账号已切换，请重新选择文件');
  const displayName=chunilib?chunilibNameFromFilename152(file.name):file.name.replace(/\.csv$/i,'').slice(0,64);
- if(typeof reviewFileImport==='function')return reviewFileImport({format,name:displayName,scores:parsed.scores,merged:parsed.merged,skipped:parsed.skipped,unmatched:parsed.unmatched||[],deletedCount,region,fileName:file.name});
+ if(typeof reviewFileImport==='function')return reviewFileImport({format,name:displayName,scores:parsed.scores,merged:parsed.merged,skipped:parsed.skipped,unmatched:parsed.unmatched||[],deletedCount,region,fileName:file.name,history:parsed.history});
  const data=await api('/api/import/csv',{method:'POST',body:JSON.stringify({name:displayName.slice(0,32),scores:parsed.scores})});
  await refreshSession();
  if(siteUser?.id!==ownerId)return;

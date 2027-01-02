@@ -241,7 +241,6 @@ main {
   min-width: 0;
   max-height: calc(100vh - 96px);
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 
 nav,
@@ -396,6 +395,93 @@ h3 { margin: 0 0 12px; font-size: 14.5px; font-weight: 600; color: var(--ad-ink)
 }
 .panel-head h3 {
   margin: 0;
+}
+
+/* Read-only motion revisions */
+.motion-history .motion-filters {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) 120px 78px repeat(2, minmax(195px, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+}
+.motion-filters label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+}
+.motion-filters input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  margin: 0;
+}
+.motion-filters > div, .motion-paging {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.motion-filters button, .motion-paging button { height: 34px; }
+.motion-paging { justify-content: flex-end; margin-top: 12px; }
+.motion-paging span { margin-right: auto; color: var(--ad-ink-2); }
+.motion-history .motion-feedback { margin: 16px 0 8px; }
+.motion-record, .motion-byline {
+  display: grid;
+  align-items: center;
+  gap: 8px 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  width: 100%;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+.motion-history .motion-record {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(145px, 1fr);
+  height: auto;
+  padding: 12px 4px;
+  border: 0;
+  border-top: 1px solid var(--ad-border-soft);
+  border-radius: 0;
+  box-shadow: none;
+  font-weight: 400;
+}
+.motion-history .motion-record:hover { background: var(--ad-surface-2); }
+.motion-history .motion-record span, .motion-diff { min-width: 0; overflow-wrap: anywhere; }
+.motion-history small { display: block; margin: 0; }
+.motion-record > span:last-child small, .motion-diff summary { color: var(--ad-accent); }
+.motion-diff ol { list-style: none; padding: 0; margin: 0; }
+.motion-diff li { padding: 12px 0; border-top: 1px solid var(--ad-border-soft); }
+.motion-point { font-size: 12px; color: var(--ad-ink-2); }
+.motion-diff .motion-pair {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px 16px;
+  margin: 8px 0;
+  line-height: 1.55;
+}
+.motion-pair > div + div { color: var(--ad-ink); font-weight: 600; }
+.motion-diff summary { cursor: pointer; font-size: 12px; }
+.motion-diff pre { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+@media (max-width: 1330px) {
+  .motion-history .motion-filters { grid-template-columns: repeat(2,minmax(0,1fr)) minmax(130px,.6fr); }
+}
+@media (max-width: 1020px) {
+  .motion-history .motion-record, .motion-byline { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 720px) {
+  .motion-history .motion-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .motion-filters label:nth-child(4), .motion-filters label:nth-child(5) { grid-column: 1 / -1; }
+  .motion-filters > div { grid-row: 3; grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+  .motion-history .motion-filters { grid-template-columns: minmax(0,1fr) 84px; }
+  .motion-filters label:first-child { grid-column: 1 / -1; }
+  .motion-filters > div { grid-row: auto; }
+  .motion-history .motion-record, .motion-byline, .motion-diff .motion-pair { grid-template-columns: minmax(0,1fr); }
+  .motion-record > span:last-child { display: flex; justify-content: space-between; gap: 4px; }
 }
 
 .login-card {
@@ -2500,4 +2586,8 @@ footer { text-align: center; color: var(--ad-muted); font-size: 12px; padding: 1
 }
 .ui-switch-row :is(b, small) {
   display: block;
+}
+
+@media (forced-colors: none) {
+  :root { scrollbar-color: var(--ad-accent) var(--ad-accent-soft); }
 }

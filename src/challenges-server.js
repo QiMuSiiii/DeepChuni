@@ -302,7 +302,7 @@ function parseChallengeRow(row){
 }
 
 function parseRecentTimestampMs(rec){
- const raw=rec?.play_time??rec?.playTime??rec?.user_play_date??rec?.userPlayDate??null;
+ const raw=rec?.play_time??rec?.playTime??rec?.user_play_date??rec?.userPlayDate??(Number.isFinite(Number(rec?.played_at_ms))&&Number(rec?.played_at_ms)>0?Number(rec.played_at_ms):null);
  if(raw==null||raw==='')return null;
  if(typeof raw==='number'&&Number.isFinite(raw))return raw>1e12?raw:raw*1000;
  const s=String(raw).trim();
@@ -321,7 +321,8 @@ function challengePlay(r){
  const raw=String(r.full_combo??r.fullCombo??r.lamp??'').toLowerCase();
  const lamp=score===1010000?'alljusticecritical':Object.hasOwn(CHALLENGE_LAMP_RANK,raw)?raw:'';
  const playTime=r.play_time??r.playTime??r.user_play_date??r.userPlayDate??null;
- return {id,difficulty,score,lamp,playTime,playMs:parseRecentTimestampMs(r),undated:playTime==null||String(playTime).trim()===''};
+ const playMs=parseRecentTimestampMs(r);
+ return {id,difficulty,score,lamp,playTime,playMs,undated:playMs==null&&(playTime==null||String(playTime).trim()==='')};
 }
 
 // One pool entry may satisfy only one play. Reassign duplicate charts when their individual rules differ.
@@ -354,11 +355,26 @@ function matchChallengePool(songs,win,strictOrder){
 function evaluateChallengeRecents(challenge,recents,{undatedReadAt=null}={}){
  const songs=challenge?.songs||[],tiers=challenge?.tiers||[],k=challenge?.pickCount||songs.length;
  const plays=Array.isArray(recents)?Array.from(recents,challengePlay):[];
+ // When startsAt is set, pre-guard so plays before startsAt (or undated plays without
+ // a post-start read timestamp) can never enter a matching consecutive window.
+ if(challenge?.startsAt!=null){
+  for(let idx=0;idx<plays.length;idx++){
+   const p=plays[idx];
+   if(p.invalid)continue;
+   if(p.playMs!=null&&p.playMs<challenge.startsAt){
+    plays[idx]={...p,preStart:true};
+   }else if(p.playMs==null&&(undatedReadAt==null||!p.undated||undatedReadAt<challenge.startsAt)){
+    plays[idx]={...p,preStartUndated:true};
+   }
+  }
+ }
  const bestByTier=new Map();
  let bestWindowTotal=null,bestWindowRuns=[],breakReason='';
  for(let i=0;Number.isInteger(k)&&k>0&&k<=songs.length&&i+k<=plays.length;i++){
   const win=plays.slice(i,i+k);
   if(win.some(p=>p.invalid)){breakReason||='游玩记录不完整';continue;}
+  if(win.some(p=>p.preStart)){breakReason||='游玩时间不在课题时段内';continue;}
+  if(win.some(p=>p.preStartUndated)){breakReason='缺少游玩时间戳，请上传截图人工审核';continue;}
   if(!matchChallengePool(songs,win,challenge.strictOrder)){breakReason||='曲目、难度、顺序或单曲条件不符';continue;}
   if((challenge.startsAt!=null||challenge.endsAt!=null)&&win.some(p=>p.playMs==null)){
    // Private-server GetUserRecentRatingApi has no play time. Such plays count only when
@@ -584,21 +600,135 @@ async function reconcileChallengesAfterSync(user,recents,sourceId,env,opts={}){
    payload=JSON.parse(source.payload);
   }
   if(!trustedChallengeSource(source,payload))return [];
-  recents=challengeEvidence(source.provider,payload);
+  const evidence=challengeEvidence(source.provider,payload);
   const undatedReadAt=['rinnet','shironet','munet'].includes(source.provider)?challengeUndatedReadAt(payload):null;
-  if(!recents.length)return achieved;
   await ensureChallengesSchema(env);
   const now=Date.now();
   const rows=await env.DB.prepare(`SELECT * FROM dev_challenges WHERE status='active'
    AND (starts_at IS NULL OR starts_at<=?) AND (ends_at IS NULL OR ends_at>?) ORDER BY sort_order,created_at DESC`).bind(now,now).all();
   for(const row of rows.results){
-   const ch=parseChallengeRow(row),result=evaluateChallengeRecents(ch,recents,{undatedReadAt});
+   const ch=parseChallengeRow(row);
+   const chRecents=ch.startsAt!=null
+    ?await buildPostStartChallengeRecents(env,source,sourceId,ch,evidence,undatedReadAt)
+    :evidence;
+   if(!chRecents.length)continue;
+   const result=evaluateChallengeRecents(ch,chRecents,{undatedReadAt});
    if(result.matched)achieved.push(...await grantChallengeTiers(env,ch,user.id,result.qualifiedTiers,{sourceId}));
   }
  }catch(err){
   console.warn('challenges.reconcile_failed',String(err?.message||err));
  }
  return achieved;
+}
+
+function chronologicalChallengeEvidence(provider,evidence){
+ if(!Array.isArray(evidence)||!evidence.length)return [];
+ if(provider==='lxns')return evidence;
+ if(['rinnet','shironet','munet'].includes(provider))return evidence.slice().reverse();
+ const dated=[];
+ for(let i=0;i<evidence.length;i++){
+  const p=challengePlay(evidence[i]);
+  if(!p.invalid&&p.playMs!=null)dated.push({i,ms:p.playMs,track:Number(evidence[i]?.track)||0});
+ }
+ if(dated.length>=2){
+  const first=dated[0],last=dated[dated.length-1];
+  if(first.ms>last.ms)return evidence.slice().reverse();
+  if(first.ms<last.ms)return evidence;
+  if(first.track&&last.track&&first.track!==last.track){
+   return first.track>last.track?evidence.slice().reverse():evidence;
+  }
+ }
+ return provider==='direct'?evidence.slice().reverse():evidence;
+}
+
+// Reads ONLY plays at or after ch.startsAt (never pre-start plays!) from source_playlogs
+// and splices chronologically with the post-start portion of payload evidence without duplicates.
+async function buildPostStartChallengeRecents(env,source,sourceId,ch,evidence,undatedReadAt){
+ const archived=typeof readChallengePlaylogsAfterStart==='function'
+  ?await readChallengePlaylogsAfterStart(env,sourceId,ch.startsAt,ch.endsAt)
+  :[];
+ const chronoEv=chronologicalChallengeEvidence(source.provider,evidence);
+ const isPrivUndated=['rinnet','shironet','munet'].includes(source.provider)
+  &&!chronoEv.some(rec=>{const p=challengePlay(rec);return !p.invalid&&p.playMs!=null;});
+
+ if(isPrivUndated){
+  if(archived.length){
+   const hasBarrier=chronoEv.some(rec=>challengePlay(rec).invalid);
+   if(!hasBarrier)return archived;
+   // Preserve any barrier inside the post-start suffix of chronoEv while excluding pre-start items.
+   const fp=r=>{const p=challengePlay(r);return p.invalid?'':`${p.id}:${p.difficulty}:${p.score}`;};
+   let archIdx=archived.length-1,startIdx=chronoEv.length,matched=0;
+   for(let i=chronoEv.length-1;i>=0&&archIdx>=0;i--){
+    const p=challengePlay(chronoEv[i]);
+    if(p.invalid)continue;
+    if(fp(chronoEv[i])===fp(archived[archIdx])){
+     startIdx=i;
+     archIdx--;
+     matched++;
+    }else break;
+   }
+   return matched>0?[...archived.slice(0,archived.length-matched),...chronoEv.slice(startIdx)]:archived;
+  }
+  // No post-start rows in source_playlogs: if this source already has archived rows, all plays were pre-start.
+  const hasAnyArchived=await env.DB.prepare('SELECT 1 AS ok FROM source_playlogs WHERE source_id=? LIMIT 1').bind(String(sourceId)).first().catch(()=>null);
+  if(hasAnyArchived)return [];
+  if(undatedReadAt!=null&&undatedReadAt>=ch.startsAt&&(ch.endsAt==null||undatedReadAt<ch.endsAt))return chronoEv;
+  return [];
+ }
+
+ const postEv=[];
+ let earliestEvMs=null;
+ for(const rec of chronoEv){
+  const p=challengePlay(rec);
+  if(p.invalid){
+   if(postEv.length>0||archived.length>0)postEv.push(rec);
+   continue;
+  }
+  if(p.playMs!=null){
+   if(p.playMs<ch.startsAt){
+    if(postEv.length>0&&postEv.every(x=>challengePlay(x).invalid))postEv.length=0;
+    continue;
+   }
+   if(ch.endsAt!=null&&p.playMs>=ch.endsAt)continue;
+   if(earliestEvMs===null||p.playMs<earliestEvMs)earliestEvMs=p.playMs;
+   postEv.push(rec);
+  }else if(p.undated){
+   if(undatedReadAt!=null&&undatedReadAt>=ch.startsAt&&(ch.endsAt==null||undatedReadAt<ch.endsAt)){
+    postEv.push(rec);
+   }
+  }
+ }
+
+ const hasValidPostEv=postEv.some(rec=>!challengePlay(rec).invalid);
+ if(!hasValidPostEv)return archived;
+ if(!archived.length||earliestEvMs===null)return postEv;
+
+ const strictlyOlder=[],sameMinuteArch=[];
+ for(const item of archived){
+  const ms=Number(item.played_at_ms)||0;
+  if(ms<earliestEvMs)strictlyOlder.push(item);
+  else if(ms===earliestEvMs)sameMinuteArch.push(item);
+ }
+ let extraSameMinute=[];
+ if(sameMinuteArch.length){
+  const evCounts=new Map();
+  for(const rec of postEv){
+   const p=challengePlay(rec);
+   if(p.invalid||p.playMs!==earliestEvMs)continue;
+   const k=`${p.id}:${p.difficulty}:${p.score}`;
+   evCounts.set(k,(evCounts.get(k)||0)+1);
+  }
+  const keptRev=[];
+  for(let i=sameMinuteArch.length-1;i>=0;i--){
+   const it=sameMinuteArch[i];
+   const k=`${it.id}:${it.level_index}:${it.score}`;
+   const cnt=evCounts.get(k)||0;
+   if(cnt>0)evCounts.set(k,cnt-1);
+   else keptRev.push(it);
+  }
+  extraSameMinute=keptRev.reverse();
+ }
+ return [...strictlyOlder,...extraSameMinute,...postEv];
 }
 
 async function checkAllUserSourcesForChallenges(user,env){
@@ -614,7 +744,7 @@ async function checkAllUserSourcesForChallenges(user,env){
   const recents=Array.isArray(payload?.recents)?payload.recents:[];
   scannedSources++;
   totalRecents+=recents.length;
-  if(recents.length)completedChallenges.push(...await reconcileChallengesAfterSync(user,recents,src.id,env,{source:src,payload}));
+  completedChallenges.push(...await reconcileChallengesAfterSync(user,recents,src.id,env,{source:src,payload}));
  }
  return {completedChallenges,scannedSources,totalRecents};
 }

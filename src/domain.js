@@ -38,6 +38,16 @@ const CONSTANT_VERSIONS=[
  {version:23026,title:'中二节奏2026',label:'中二节奏2026',code:'CN2026',launched:'2025-09-16',baseVersion:23000,aliases:['中二节奏2026','2026','cn2026']},
  {version:24527,title:'中二节奏2027',label:'中二节奏2027',code:'CN2027',launched:'2026-09-10',baseVersion:24500,aliases:['中二节奏2027','2027','cn2027']}
 ];
+// The game version a private server names, as 2.27.00: the newest known one up to it. Private servers update on days of their own.
+function gameVersionOf(rom){
+ const m=/^(\d{1,2})\.(\d\d)(?:\.|$)/.exec(typeof rom==='string'?rom:''),n=m?m[1]*10000+m[2]*100:0;
+ return CONSTANT_VERSIONS.findLast(v=>!v.baseVersion&&v.version<=n&&n-v.version<500)?.version||0;
+}
+// When each version was first seen, oldest first, out of [time, version] pairs in any order.
+function risingVersions(seen){
+ let last=0;
+ return seen.toSorted((a,b)=>a[0]-b[0]||a[1]-b[1]).filter(([,version])=>version>last&&(last=version));
+}
 const RESERVED_GAME_VERSIONS=[];
 const GAME_VERSION_BY_NUMBER=new Map(CONSTANT_VERSIONS.map(v=>[v.version,v]));
 function gameVersionInfo(version){return GAME_VERSION_BY_NUMBER.get(Number(version))||null;}
@@ -52,6 +62,16 @@ function findGameVersionByAlias(text){
 // table (confirmed by the site owner); International runs CHUNITHM Mate (2026-10-22) and JP
 // runs Mate (PLUS), both using the relaxed MATE table. Release timing: CN 07:00 UTC+8,
 // International 07:00 JST; JP data cannot track the official rollout and applies on import.
+// ── Where a score comes from: one short name for each source, the same everywhere ──
+const SERVER_NAMES={cn:'国服',intl:'国际服',jp:'日服',rinnet:'RinNET',munet:'MuNET',shironet:'ShiroNet'};
+// What a view that is a file by itself is called: the player's name in it says nothing between the names of servers.
+const fileViewName=(name,files)=>files>1&&name?'文件 · '+name:'文件';
+const SOURCE_NAMES={lxns:'落雪',fish:'水鱼',direct:'直连',rinnet:'RinNET',munet:'MuNET',shironet:'ShiroNet'};
+// A file keeps the name of where it was exported and is marked as a file. `file`: an import, whatever its provider says.
+function sourceMark({provider,server,file}={}){
+ const fromFile=file===true||['csv','json','chusan'].includes(provider),known=SOURCE_NAMES[provider]||(fromFile?SERVER_NAMES[server]:'');
+ return {name:known||(fromFile?'文件':'数据源'),file:fromFile&&!!known,title:fromFile?(known?`来自导入的 ${known} 文件`:'来自导入的文件'):`数据来源：${known||'未知'}`};
+}
 const REGION_PROFILES={
  cn:{base:'cn',label:'国服',defaultVersion:24527,possessionRules:'pre-mate',release:{time:'07:00:00',offset:'+08:00'}},
  intl:{base:'intl',label:'国际服',defaultVersion:25000,possessionRules:'mate',release:{time:'07:00:00',offset:'+09:00'}},
@@ -71,6 +91,23 @@ const GRADE_TABLE=[
  {id:'bbb',min:800000,label:'BBB'},{id:'bb',min:700000,label:'BB'},{id:'b',min:600000,label:'B'},
  {id:'c',min:500000,label:'C'},{id:'d',min:0,label:'D'}
 ];
+const GAME_SERVERS=['cn','intl','jp','rinnet','munet','shironet'];
+function sourceServer(s){
+ const provider=s?.provider||s?.mode;
+ if(['rinnet','munet','shironet'].includes(provider))return provider;
+ if(['lxns','fish'].includes(provider))return 'cn';
+ const obj=value=>{try{return typeof value==='string'?JSON.parse(value):value;}catch{return null;}};
+ if(provider==='direct'){
+  const catalog=String(s.jsonCatalog||s.meta?.jsonCatalog||obj(s.summary_meta)?.jsonCatalog||'');
+  return catalog.startsWith('jp')?'jp':catalog.startsWith('intl')?'intl':'cn';
+ }
+ if(provider==='csv'||provider==='json'){
+  const server=s.server||obj(s.preferences)?._server;
+  return GAME_SERVERS.includes(server)?server:null;
+ }
+ return null;
+}
+
 // FULL CHAIN tiers (no effect on Rating / OP). Identifiers follow LXNS and the CHUNITHM-NET icon
 // names (LXNS FullChainType: fullchain = 铂, fullchain2 = 金). 虹 rainbow exists only on JP Mate PLUS
 // (2026-12-10; own AJ while an equal/higher-difficulty partner also AJs), not on CN or International.
@@ -471,10 +508,27 @@ function regionDisplayLabel164(region){
 const VALID_LIBRARY_REGIONS=['cn','cn_all','jp','jp_all','intl','intl_all'];
 function normalizeSavedLibraryRegion(raw){const s=raw==null?'':String(raw).trim().toLowerCase();return VALID_LIBRARY_REGIONS.includes(s)?s:null;}
 function normalizeSavedConstantVersion(raw){const n=raw==null||raw===''?NaN:Number(raw);return Number.isInteger(n)&&CONSTANT_VERSIONS.some(v=>v.version===n)?n:null;}
-function defaultCatalogForSourceProvider(provider,meta=null,includeDeleted=false){
+// The region a file that belongs to no server was read with. Empty for everything else, and when the file does not say.
+function fileRegion(source){
+ const region=String(source?.jsonCatalog||'').replace('_all','');
+ return ['csv','json'].includes(source?.provider)&&!source.server&&['cn','intl','jp'].includes(region)?region:'';
+}
+// server: where the player said a file is from. One that belongs to no server counts by the region it was read with, and
+// as the Japanese version when it does not say.
+function defaultCatalogForSourceProvider(provider,meta=null,includeDeleted=false,server=''){
  const p=String(provider||'').trim().toLowerCase(),r=String(meta?.jsonCatalog||meta?.meta?.jsonCatalog||meta?.meta?.region||'').trim().toLowerCase();
- const base=p==='lxns'||p==='fish'||!p||p==='demo'?'cn':p==='direct'?(r==='jp'||r==='jp_all'?'jp':r==='intl'||r==='intl_all'?'intl':'cn'):'jp';
+ const base=p==='lxns'||p==='fish'||!p||p==='demo'?'cn':p==='direct'?(r==='jp'||r==='jp_all'?'jp':r==='intl'||r==='intl_all'?'intl':'cn'):['cn','intl'].includes(server)?server:!server&&fileRegion({provider:p,jsonCatalog:r})||'jp';
  return {libraryRegion:composeLibraryRegion164(base,Boolean(includeDeleted||r.endsWith('_all'))),constantVersion:defaultConstantVersion(base)};
+}
+// What the data of a source says its server runs, from the payload or its summary: a file by its plays, a card by the account.
+const gameVersionIn=data=>data?.gameVersion||data?.meta?.gameVersion||gameVersionOf(data?.meta?.romVersion)||0;
+// For a card whose summary is from before it said so. Used in a query that names the sources `s`.
+const GAME_VERSION_SQL=`CASE WHEN s.provider IN ('rinnet','munet','shironet') AND json_extract(s.summary_meta,'$.gameVersion') IS NULL THEN json_extract(s.payload,'$.meta.romVersion') END AS rom`;
+const gameVersionOfRow=(row,data)=>gameVersionIn(data)||gameVersionOf(row.rom)||0;
+// What a private server runs, by the newest version any of its sources has seen. Null when none of them tells.
+function privateServerVersion(source,sources){
+ if(!['rinnet','munet','shironet'].includes(source?.server))return null;
+ return Math.max(0,...[source,...sources||[]].filter(s=>s.server===source.server).map(s=>s.gameVersion||0))||null;
 }
 function genreDisplayLabel108(rawOrKey,region){
  const k=normalizeGenreKey108(rawOrKey);

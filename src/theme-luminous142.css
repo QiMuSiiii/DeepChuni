@@ -287,7 +287,7 @@ html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .tabs .tab.
 }
 
 /* Segmented Controls, Subtabs & Active Mode Buttons */
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.record-segments, .v105-subtabs, .community-tabs, .source79-tabs, .lb-tabs107) {
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.record-segments, .v105-subtabs, .community-tabs, .lb-tabs107) {
   background: linear-gradient(135deg, rgba(247, 252, 255, 0.88), rgba(255, 245, 252, 0.88)) !important;
   border-color: rgba(236, 72, 153, 0.30) !important;
   box-shadow: 0 4px 14px -4px rgba(23, 22, 51, 0.08) !important;

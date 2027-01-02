@@ -61,7 +61,10 @@ function buildRinnetSongMap(jpCat=null){
 function buildRinnetTrophyMap305(){
  const trophyCat=typeof ownedTrophyCatalog109==='function'?ownedTrophyCatalog109():[];
  const trophyById=new Map();
- for(const t of trophyCat)if(Number.isInteger(Number(t?.id)))trophyById.set(Number(t.id),t);
+ for(const t of trophyCat)if(Number.isInteger(Number(t?.id))){
+  trophyById.set(Number(t.id),t);
+  if(Number.isSafeInteger(t.legacyId))trophyById.set(t.legacyId,t);
+ }
  if(typeof PROFILE_TROPHIES!=='undefined'&&Array.isArray(PROFILE_TROPHIES)){
   for(const pt of PROFILE_TROPHIES){
    const tid=Number(pt?.id);
@@ -312,6 +315,10 @@ async function persistRinnetExtras(sourceId,user,payload,env){
    }
    if(stmts.length)await env.DB.batch(stmts).catch(()=>{});
   }
+ }
+ if(user?.id&&typeof syncSourceToUserCollections==='function'){
+  const pTag=payload.penguin?.source||payload.meta?.authMethod||'rinnet';
+  await syncSourceToUserCollections(env,user.id,{provider:pTag,mode:pTag},payload,{trophies}).catch(()=>{});
  }
  if(payload.penguin?.outfit&&Object.keys(payload.penguin.outfit).length&&user?.id&&user.preferences?.syncPenguinOutfit!==false){
   try{

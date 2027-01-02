@@ -164,11 +164,7 @@ body[data-art-theme=mate]:is(.mobile-render104,.lowmotion,.webview-render101)>he
  .head .headright{gap:4px!important}
  .headright #siteAccountBtn{max-width:82px!important}
 }
-#accountToolsRow106{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--card-line93,#cfc2e0)}
-#accountToolsRow106 .btn{flex:1 1 120px;min-height:36px;font-size:12px}
 
-.source105-tag-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:.82rem}
-.source105-tag-row select{padding:4px 8px;border-radius:8px;font-size:.8rem}
 
 
 .community-sample-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

@@ -1,13 +1,21 @@
 import {mkdir,readFile,writeFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {chartViewerRelease} from '../src/chart-kit-assets.mjs';
 import {dropCommentLines,fittedTableSource} from '../src/client-compaction.mjs';
 const root=new URL('../',import.meta.url);
 const readSrcFile=name=>readFile(new URL('src/'+name,root),'utf8').then(s=>s.replace(/\r\n/g,'\n'));
 // src/domain.js carries the catalog release schedule from src/releases.json (single data source).
 const releasesJson=JSON.stringify(JSON.parse(await readSrcFile('releases.json')));
 const RELEASES_MARKER='/*@releases.json*/{releases:[]}';
+const {pinned,...viewer}=await chartViewerRelease();
 const readSrc=async name=>{
  const text=await readSrcFile(name);
+ if(name==='chart-kit-viewer.js'||name==='chart-kit-server.js'){
+  const {modules,...preview}=JSON.parse(await readSrcFile('chart-preview.json'));
+  const config=name==='chart-kit-server.js'?{...preview,modules,viewer,pinned}:{...preview,viewer};
+  return text.replace('/*@chart-we-map*/{}',JSON.stringify(JSON.parse(await readSrcFile('chart-we-map.json'))))
+   .replace('/*@chart-preview*/{}',JSON.stringify(config));
+ }
  if(name!=='domain.js')return text;
  if(!text.includes(RELEASES_MARKER))throw new Error('src/domain.js is missing the releases.json marker');
  return text.replace(RELEASES_MARKER,releasesJson);
@@ -25,6 +33,7 @@ const cssFiles=[
  'unslop155.css','core-polish198.css','polish164.css','theme-xvx203.css','field-visibility.css','penguin-dressup244.css','todo264.css','ui-system.css'
 ];
 const splitCssMap198={
+ handcam:['handcam.css','handcam-media.css'],
  'annual-report':'annual-report.css',
  'plate-progress':'plate-progress.css',
  'collectibles-fx':'collectibles-fx.css',
@@ -91,7 +100,7 @@ const css=CSS_LAYER_ORDER+'\n'+wrapLegacyCssLayer((await Promise.all(cssFiles.ma
 const splitCssBuilt198={};
 const themeCssRevs={};
 for(const [name,file] of Object.entries(splitCssMap198)){
- const raw=wrapLegacyCssLayer(await readSrc(file));
+ const raw=wrapLegacyCssLayer((await Promise.all([].concat(file).map(readSrc))).join('\n'));
  splitCssBuilt198[name]=raw;
  themeCssRevs[name]=createHash('sha256').update(raw).digest('hex').slice(0,16);
 }
@@ -135,7 +144,7 @@ app+='\n'+await readSrc('motion89.js');
 app+='\n'+await readSrc('character-rank112.js');
 app+='\n'+await readSrc('tools91.js');
 app+='\n'+await readSrc('account93.js');
-app+='\n'+await readSrc('account95.js');
+app+='\n'+await readSrc('account-center.js');
 app+='\n'+await readSrc('visits97.js');
 app+='\n'+await readSrc('rich-text.js');
 for(const file of ['social-media100.js','social-shared100.js','social100.js'])app+='\n'+await readSrc(file);
@@ -143,13 +152,16 @@ app+='\n'+await readSrc('performance101.js');
 app+='\n'+await readSrc('op-contribution101.js');
 app+='\n'+await readSrc('interface102.js');
 app+='\n'+await readSrc('perf-cache105.js');
+app+='\n'+await readSrc('source-plan.js');
 app+='\n'+await readSrc('features105.js');
 app+='\n'+await readSrc('features107.js');
 app+='\n'+await readSrc('arcade-core151.js');
+app+='\n'+await readSrc('motion-search.js');
 app+='\n'+await readSrc('penguin-dressup244.js');
 app+='\n'+await readSrc('chunk-loader198.js');
 app+='\n'+await readSrc('clean-ui174.js');
 const chunkJsDefs198={
+ handcam:['handcam-source.js','handcam-materials.js','handcam-media.js','handcam-art.js','handcam.js'],
  'annual-report':['board-art.js','sticker-drag.js','annual-report.js'],
  'plate-progress':['plate-progress.js'],
  'activity-hub':['site-trophy-render.js','activity-hub.js'],
@@ -164,7 +176,7 @@ const chunkJsDefs198={
  encyclopedia:['encyclopedia158.js'],
  stories:['story-archive139.js'],
  ch143:['constant-history143.js'],
- insights198:['insights198.js'],
+ insights198:['growth-combined.js','growth-records.js','insights198.js'],
  'lb-settings':['leaderboard-settings.js','privacy-settings.js'],
  toolbox:['toolbox-dialog.js'],
  'trophy-picker':['trophy-picker109.js'],
@@ -178,7 +190,7 @@ chunkJsBuilt198.community='const CHUNIREC_SONG_IDS91='+await readSrc('chunirec-s
 chunkJsRevs.community=createHash('sha256').update(chunkJsBuilt198.community).digest('hex').slice(0,16);
 chunkJsBuilt198.tools=[tools67Chunk,random68Chunk].join('\n');
 chunkJsRevs.tools=createHash('sha256').update(chunkJsBuilt198.tools).digest('hex').slice(0,16);
-chunkJsBuilt198.import=[csvImportChunk,await readSrc('json-import.js'),importReviewChunk,await readSrc('source-export.js')].join('\n');
+chunkJsBuilt198.import=[csvImportChunk,await readSrc('json-import.js'),await readSrc('play-files.js'),importReviewChunk,await readSrc('play-import.js'),await readSrc('server-assign.js'),await readSrc('manual-scores.js'),await readSrc('source-export.js')].join('\n');
 chunkJsRevs.import=createHash('sha256').update(chunkJsBuilt198.import).digest('hex').slice(0,16);
 for(const [name,files] of Object.entries(chunkJsDefs198)){
  const code=(await Promise.all(files.map(readSrc))).join('\n');
@@ -372,7 +384,7 @@ const keyModule=await readSrc('vendor/key-endpoint.js');
 const keyBody=keyModule.replace(/export\s*\{\s*(\w+) as createRateLimiter,\s*(\w+) as handleKeyRequest\s*\};?\s*$/, 'return {createRateLimiter:$1,handleKeyRequest:$2};');
 if(keyBody===keyModule)throw Error('Unexpected MuniPlay key module exports');
 const chartKeyModule='const chartKeys=(()=>{'+keyBody+'})();\n';
-const worker='const BUILD_INFO='+JSON.stringify(buildInfo)+';\nconst HTML='+JSON.stringify(page)+';\nconst APP='+JSON.stringify(app)+';\nconst CSS='+JSON.stringify(css)+';\nconst RENDER_FONTS_CSS='+JSON.stringify(renderFontsCss)+';\nconst THEME_ASSETS='+JSON.stringify(theme)+';\nlet CATALOG='+JSON.stringify(snapshot)+';\nconst ASSETS='+JSON.stringify(runtimeAssets)+';\nlet COURSES_DATA='+JSON.stringify(coursesData)+';\nlet DELETED_SONGS_JP='+JSON.stringify(deletedSongsJpData)+';\nlet REGION_AVAILABILITY164='+JSON.stringify(regionAvailability164)+';\nlet MAPS_DATA='+JSON.stringify(mapsData)+';\nlet PROFILE_TROPHIES='+JSON.stringify(trophies)+';\nconst FITTED_CONSTANTS188='+fittedConstantsRaw188+';\nlet PINYIN='+pinyinRaw223+';\nlet BUILTIN_ALIASES='+aliasesRaw223+';\nconst CHUNIREC_SNAPSHOT='+await readSrc('chunirec-snapshot.json')+';\nlet HISTORY_SNAPSHOTS='+historySnapshotsRaw223+';\nlet JACKET_INDEX='+JSON.stringify(JSON.parse(jacketIndexRaw223))+';\nconst JACKET_THUMBS90='+JSON.stringify(jacketThumbs90)+';\nconst FISH_CHART_INDEX='+await readSrc('fish-chart-index.json')+';\nconst AVATAR_CATALOG='+await readSrc('avatar-catalog.json')+';\nlet OWNED_TROPHY_CATALOG109='+trophyCatalogRaw223+';\nconst CHUNISUPPORT_MAP='+await readSrc('chunisupport-map.json')+';\nconst CHUNISUPPORT_SNAPSHOT='+await readSrc('chunisupport-snapshot.json')+';\nconst CHUNISUPPORT_EXTRA221='+await readSrc('chunisupport-extra221.json')+';\nconst FITTED_DELETED_FROZEN221='+await readSrc('fitted-deleted-frozen221.json')+';\n'+renderRegistrySrc+'\n'+await readSrc('render-client.js')+'\n'+await readSrc('r2-catalog223.js')+'\n'+await readSrc('avatar-server.js')+'\n'+await readSrc('score-domain.js')+'\n'+await readSrc('score-server.js')+'\n'+await readSrc('fish-records77.js')+'\n'+await readSrc('fish-oauth77.js')+'\n'+await readSrc('wishes-server.js')+'\n'+serverMath+'\n'+await readSrc('domain.js')+'\n'+await readSrc('lxns79-server.js')+'\n'+await readSrc('growth79-server.js')+'\n'+await readSrc('read-cache99.js')+'\n'+await readSrc('rich-text.js')+'\n'+await readSrc('social100-server.js')+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('trophy-server109.js')+'\n'+await readSrc('community-server109.js')+'\n'+await readSrc('chunisupport-refresh130.js')+'\n'+await readSrc('fitted-model221.js')+'\n'+await readSrc('fitted-refresh221.js')+'\n'+await readSrc('creator-search103.js')+'\n'+await readSrc('telemetry222.js')+'\n'+await readSrc('alias-audit222.js')+'\n'+await readSrc('qqbot-help-commands.js')+'\n'+await readSrc('qqbot132.js')+'\n'+await readSrc('qqbot-v231.js')+'\n'+await readSrc('qqbot149.js')+'\n'+await readSrc('partner-api.js')+'\n'+await readSrc('mp-rooms189-server.js')+'\n'+await readSrc('constant-history143-server.js')+'\n'+await readSrc('direct-sync224.js')+'\n'+await readSrc('rinnet-server.js')+'\n'+await readSrc('annual231.js')+'\n'+await readSrc('open-api228.js')+'\n'+await readSrc('dev-handoff-server.js')+'\n'+await readSrc('catalog-columns.js')+'\n'+await readSrc('collectibles-server.js')+'\n'+await readSrc('challenges-server.js')+'\n'+await readSrc('team-activity-rules.js')+'\n'+await readSrc('teams-server.js')+'\n'+chartKeyModule+await readSrc('chart-kit-server.js')+'\n'+await readSrc('server.js');
+const worker='const BUILD_INFO='+JSON.stringify(buildInfo)+';\nconst HTML='+JSON.stringify(page)+';\nconst APP='+JSON.stringify(app)+';\nconst CSS='+JSON.stringify(css)+';\nconst RENDER_FONTS_CSS='+JSON.stringify(renderFontsCss)+';\nconst THEME_ASSETS='+JSON.stringify(theme)+';\nlet CATALOG='+JSON.stringify(snapshot)+';\nconst ASSETS='+JSON.stringify(runtimeAssets)+';\nlet COURSES_DATA='+JSON.stringify(coursesData)+';\nlet DELETED_SONGS_JP='+JSON.stringify(deletedSongsJpData)+';\nlet REGION_AVAILABILITY164='+JSON.stringify(regionAvailability164)+';\nlet MAPS_DATA='+JSON.stringify(mapsData)+';\nlet PROFILE_TROPHIES='+JSON.stringify(trophies)+';\nconst FITTED_CONSTANTS188='+fittedConstantsRaw188+';\nlet PINYIN='+pinyinRaw223+';\nlet BUILTIN_ALIASES='+aliasesRaw223+';\nconst CHUNIREC_SNAPSHOT='+await readSrc('chunirec-snapshot.json')+';\nlet HISTORY_SNAPSHOTS='+historySnapshotsRaw223+';\nlet JACKET_INDEX='+JSON.stringify(JSON.parse(jacketIndexRaw223))+';\nconst JACKET_THUMBS90='+JSON.stringify(jacketThumbs90)+';\nconst FISH_CHART_INDEX='+await readSrc('fish-chart-index.json')+';\nconst AVATAR_CATALOG='+await readSrc('avatar-catalog.json')+';\nlet OWNED_TROPHY_CATALOG109='+trophyCatalogRaw223+';\nconst CHUNISUPPORT_MAP='+await readSrc('chunisupport-map.json')+';\nconst CHUNISUPPORT_SNAPSHOT='+await readSrc('chunisupport-snapshot.json')+';\nconst CHUNISUPPORT_EXTRA221='+await readSrc('chunisupport-extra221.json')+';\nconst FITTED_DELETED_FROZEN221='+await readSrc('fitted-deleted-frozen221.json')+';\n'+renderRegistrySrc+'\n'+await readSrc('render-client.js')+'\n'+await readSrc('r2-catalog223.js')+'\n'+await readSrc('avatar-server.js')+'\n'+await readSrc('score-domain.js')+'\n'+await readSrc('score-server.js')+'\n'+await readSrc('server-view-server.js')+'\n'+await readSrc('fish-records77.js')+'\n'+await readSrc('fish-oauth77.js')+'\n'+await readSrc('wishes-server.js')+'\n'+serverMath+'\n'+await readSrc('domain.js')+'\n'+await readSrc('playlog-server.js')+'\n'+await readSrc('play-history-server.js')+'\n'+await readSrc('growth-history-server.js')+'\n'+await readSrc('lxns79-server.js')+'\n'+await readSrc('growth79-server.js')+'\n'+await readSrc('read-cache99.js')+'\n'+await readSrc('rich-text.js')+'\n'+await readSrc('social100-server.js')+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('trophy-server109.js')+'\n'+await readSrc('user-collections-server.js')+'\n'+await readSrc('community-server109.js')+'\n'+await readSrc('chunisupport-refresh130.js')+'\n'+await readSrc('fitted-model221.js')+'\n'+await readSrc('fitted-refresh221.js')+'\n'+await readSrc('creator-search103.js')+'\n'+await readSrc('telemetry222.js')+'\n'+await readSrc('alias-audit222.js')+'\n'+await readSrc('qqbot-help-commands.js')+'\n'+await readSrc('qqbot132.js')+'\n'+await readSrc('qqbot-v231.js')+'\n'+await readSrc('qqbot149.js')+'\n'+await readSrc('partner-api.js')+'\n'+await readSrc('mp-rooms189-server.js')+'\n'+await readSrc('constant-history143-server.js')+'\n'+await readSrc('direct-sync224.js')+'\n'+await readSrc('rinnet-server.js')+'\n'+await readSrc('annual231.js')+'\n'+await readSrc('open-api228.js')+'\n'+await readSrc('dev-handoff-server.js')+'\n'+await readSrc('catalog-columns.js')+'\n'+await readSrc('collectibles-server.js')+'\n'+await readSrc('challenges-server.js')+'\n'+await readSrc('team-activity-rules.js')+'\n'+await readSrc('teams-server.js')+'\n'+await readSrc('motion-labels-server.js')+'\n'+chartKeyModule+await readSrc('chart-kit-server.js')+'\n'+await readSrc('server.js');
 await mkdir(new URL('worker/',root),{recursive:true});
 await writeFile(new URL('worker/index.js',root),worker);
 await writeFile(new URL('build-info.json',root),JSON.stringify(buildInfo,null,2)+'\n');

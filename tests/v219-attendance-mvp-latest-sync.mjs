@@ -86,8 +86,8 @@ try {
       titles: items.map(x => x.querySelector('.att198-item-main b')?.textContent.trim()),
       ids: items.map(x => x.dataset.attOpen),
       count: items.length,
-      notice: dlg.querySelector('.att198-notice-bar')?.textContent || '',
-      kpis: [...dlg.querySelectorAll('.insight198-kpi')].map(x => x.textContent.replace(/\s+/g, ' ').trim()),
+      title: dlg.querySelector('.dialoghead h2')?.textContent || '',
+      kpis: [...dlg.querySelectorAll('.gr-strip > div')].map(x => x.textContent.replace(/\s+/g, ' ').trim()),
       img: (() => { const img = dlg.querySelector('#attPreviewHost198 img'); return img ? { w: img.naturalWidth, h: img.naturalHeight } : null; })(),
       toolboxTrophy: null,
       toolboxIntel: null
@@ -104,9 +104,8 @@ try {
     return star?.dataset.attOpen?.split(':')[0] || null;
   });
   assert.equal(starredId, String(expectedMvp), 'MVP must be the chart with the highest single-chart rating');
-  assert.match(report.notice, /最近一次本站同步记录/);
-  assert.match(report.notice, /8 张谱面/);
-  assert.ok(report.kpis.some(t => /本次同步谱面/.test(t) && /8 张/.test(t)), 'KPI must show latest record chart count: ' + JSON.stringify(report.kpis));
+  assert.match(report.title, /^\d+月\d+日 周. \d\d:\d\d$/, 'the title says when the sync was: ' + report.title);
+  assert.ok(report.kpis.some(t => /^更新谱面\s*8/.test(t)), 'KPI must show latest record chart count: ' + JSON.stringify(report.kpis));
   assert.ok(report.img && report.img.w === 1080 && report.img.h >= 1000, '1080px attendance card generated');
 
   await page.screenshot({ path: `${OUT}/attendance-latest-sync-1440.png` });

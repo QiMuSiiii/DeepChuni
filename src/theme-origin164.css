@@ -1402,10 +1402,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
   .todo-summary-head107,
   .todo-add-bar107,
   .todo-card107,
-  .growth-kpi107,
-  .growth-chart107,
-  .growth-snap-row107,
-  .growth-empty-card107,
   .cs-dist-card108
 ) {
   background: var(--ds-l2-bg) !important;
@@ -1675,7 +1671,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
   #courseModeDialog105,
   #mapExplorerDialog107,
   #b50SandboxDialog105,
-  #snapshot79Dialog,
   #todoQueueDialog105,
   #customCourseDialog105,
   #courseRandomDialog105,
@@ -1710,7 +1705,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
   #courseModeDialog105,
   #mapExplorerDialog107,
   #b50SandboxDialog105,
-  #snapshot79Dialog,
   #todoQueueDialog105
 ) :is(.dialoghead, .story-dialoghead139, .dialog-title, .oplock-head108, .toolbox-header, .toolbox-head, .notice-head111) {
   background: linear-gradient(180deg, rgba(39, 13, 20, 0.98) 0%, rgba(26, 9, 14, 0.96) 100%) !important;
@@ -1729,10 +1723,7 @@ html:root body[data-art-theme="origin"] :is(dialog, .insight-dialog, #toolboxDia
   color: #e0c9b2;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog) :is(
-  .source79-card,
-  .source79-identity,
   .account-oauth93,
-  .account-password-card,
   .import-options,
   .insight-card,
   .insight-result,
@@ -2001,11 +1992,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #siteAccountD
   background: linear-gradient(135deg, rgba(64, 34, 16, 0.94) 0%, rgba(78, 17, 32, 0.94) 100%) !important;
   border-color: rgba(250, 204, 21, 0.50) !important;
   color: #fefce8 !important;
-}
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #siteAccountDialog .source79-state {
-  background: rgba(250, 204, 21, 0.16) !important;
-  border-color: rgba(250, 204, 21, 0.42) !important;
-  color: #fef08a !important;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #bindDialog .bind-method93 h3::before {
   background: var(--ds-prism-line) !important;

@@ -254,7 +254,7 @@ try{
  await db.prepare("INSERT INTO users(id,username,display_name,password_hash,password_salt,created_at) VALUES(?,?,?,'','',?)").bind(account,account,'测试玩家',Date.now()).run();
  await db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)')
   .bind(createHash('sha256').update(sessionToken).digest('hex'),account,Date.now()+60000).run();
- await db.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at) VALUES(?,?,'csv','csv','test','',?,?)")
+ await db.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,synced_at) VALUES(?,?,'csv','csv','test','',?,json_object('libraryRegion','cn'),?)")
   .bind('source-a',account,JSON.stringify({scores:[],player:{name:'PRIVATE-TEST-NAME'}}),Date.now()).run();
  const bindGuide=await command('绑定');
  assert.equal(bindGuide,'登录 DeepChuni 打开 '+bindingPage+'，一键复制 8 位指令「绑定 XXXXXXXX」发给我即可直接绑定！');
@@ -423,6 +423,15 @@ try{
  assert.equal(env.__lastRenderSpec?.viewDiff,'all');
  assert.equal(await command('legend x-verse'),'日服 · MATE PLUS');
  assert.equal(env.__lastRenderSpec?.trophyVersionName,'X-VERSE');
+ assert.equal(await command('legend mate'),'日服 · MATE PLUS');
+ assert.equal(env.__lastRenderSpec?.trophyVersionName,'MATE');
+ assert.equal(env.__lastRenderSpec?.songVersion,25000);
+ assert.equal(env.__lastRenderSpec?.region,'jp');
+ assert.equal(await command('spirit verse 国际服'),'国际服 · MATE');
+ assert.equal(env.__lastRenderSpec?.kind,'version-trophy');
+ assert.equal(env.__lastRenderSpec?.region,'intl');
+ assert.equal(env.__lastRenderSpec?.version,25000);
+ assert.match(await command('legend mate 国际服'),/仅开放日服/);
  assert.equal(await command('ds 14+ 国际服'),'国际服 · MATE');
  assert.equal(env.__lastRenderSpec?.kind,'constants');
  assert.equal(await command('help 主题:air'),undefined);
@@ -530,7 +539,7 @@ try{
  const srcListMsg=await command('数据源');
  assert.match(srcListMsg,/我的数据源 · 共 3 个/);
  assert.match(srcListMsg,/水鱼 · FishPlayer/);
- assert.match(srcListMsg,/JSON · HandPlayer（手台/);
+ assert.match(srcListMsg,/JSON · HandPlayer（未归到服务器/);
  // Switch to fish source by provider name
  assert.match(await command('切源 水鱼'),/已切换 QQ 查分数据源为.*水鱼 · FishPlayer/);
  const fishScoreMsg=await command('cf '+testSongId+' MAS');
@@ -565,6 +574,10 @@ try{
  const tempFishCf=await command('cf '+testSongId+' MAS 源:水鱼');
  assert.match(tempFishCf,/1,009,876/);
  assert.match(await command('数据源'),/主源补全/);
+ const shared=JSON.parse((await db.prepare('SELECT preferences_json FROM users WHERE id=?').bind(account).first()).preferences_json);
+ assert.equal(shared.viewSource,'source-a');
+ assert.deepEqual(shared.personalSource.plan.enabled,['source-a','qq-src-fish']);
+ assert.equal(shared.personalSource.plan.mode,'primary_fill');
  // Verify /api/qq-bot/render-data merges user's sources AND enforces strict cross-tenant isolation
  await db.prepare("INSERT INTO users(id,username,display_name,password_hash,password_salt,created_at) VALUES('other-tenant-u','other-tenant-u','Other','h','s',1)").run();
  await db.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at) VALUES('other-tenant-s','other-tenant-u','fish','fish','other-fc','{}',?,1)").bind(JSON.stringify({player:{name:'Evil'},scores:[{id:999,level_index:3,score:1010000,full_combo:'alljusticecritical'}]})).run();
@@ -585,6 +598,22 @@ try{
  const saveSrcHtml=await saveSrcRes.text();
  assert.match(saveSrcHtml,/已保存数据源设置：合并 · 取最优/);
  assert.match(await command('数据源'),/多源合并（取最优 · 2 源/);
+ // By server: 水鱼 is 国服, the file joins RinNET, the other one belongs to no server yet.
+ await db.prepare("UPDATE sources SET preferences=json_set(COALESCE(preferences,'{}'),'$._server','rinnet') WHERE id='qq-src-hand'").run();
+ assert.match(await command('切源 国服'),/已切换到国服：水鱼 · FishPlayer/);
+ assert.match(await command('cf '+testSongId+' MAS'),/1,009,876/);
+ assert.match(await command('切源 rinnet'),/已切换到RinNET：.*HandPlayer/);
+ assert.match(await command('cf '+testSongId+' MAS'),/1,006,500/);
+ assert.match(await command('cf '+testSongId+' MAS 源:国服'),/1,009,876/,'for this query only');
+ const byServer=await command('数据源');
+ assert.match(byServer,/当前服务器：RinNET/);assert.match(byServer,/换服务器：切源 国服 ｜ 切源 RinNET ｜ 切源 综合/);
+ assert.match(await command('切源 综合'),/已切换到综合：/);
+ assert.match(await command('cf '+testSongId+' MAS'),/综合 · 合并2源\(最优\)/,'综合 keeps the sources that were chosen before');
+ const botSource=async()=>JSON.parse((await db.prepare('SELECT preferences_json FROM users WHERE id=?').bind(account).first()).preferences_json).qqBotSource;
+ assert.equal((await botSource()).sourceId,'qq-src-hand','综合 is not what the boards of a group read');
+ assert.match(await command('切源 MuNET'),/还没有绑定MuNET的数据源/);
+ const chosen=JSON.parse((await db.prepare('SELECT preferences_json FROM users WHERE id=?').bind(account).first()).preferences_json);
+ assert.equal(chosen.serverView.view,'all');assert.deepEqual(chosen.personalSource.sourceIds,['qq-src-fish','qq-src-hand']);
  // Clean up extra sources & reset pref so remaining tests see clean baseline
  await command('切源 1');
  await db.prepare('UPDATE sources SET payload=? WHERE id=?').bind(JSON.stringify({scores:[],player:{name:'PRIVATE-TEST-NAME'}}),'source-a').run();

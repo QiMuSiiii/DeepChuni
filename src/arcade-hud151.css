@@ -514,26 +514,6 @@ dialog.cmd-guide-dialog151 .cmd-guide-body151{
  -webkit-overflow-scrolling:touch;
  container-type:scroll-state;
  scroll-timeline:--chartle-scroll194 block;
- --scrollbar-thumb:rgba(56,189,248,.78);
- --scrollbar-track:rgba(15,23,42,.94);
- scrollbar-width:thin;
- scrollbar-color:var(--scrollbar-thumb) var(--scrollbar-track);
-}
-@supports not (scrollbar-color: auto){
- .chartle-scroller194{
-  scrollbar-width:auto;
- }
- .chartle-scroller194::-webkit-scrollbar{
-  width:8px;
-  height:8px;
- }
- .chartle-scroller194::-webkit-scrollbar-thumb{
-  background:var(--scrollbar-thumb);
-  border-radius:999px;
- }
- .chartle-scroller194::-webkit-scrollbar-track{
-  background:var(--scrollbar-track);
- }
 }
 .chartle-scroller194::before,
 .chartle-scroller194::after{

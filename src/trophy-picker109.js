@@ -429,8 +429,9 @@ function setupTrophyPicker109(initial,account,initialSlot=0){
   }
  };
 
- if(!account.sourceId)return ctrl;
- const cacheSig300=[account.sourceId,account.time,account.scoreRevision||0,account.prefSig||''].join(':');
+ const loggedInAccount=typeof siteUser!=='undefined'&&siteUser&&!isDemo(account);
+ if(!account.sourceId&&!loggedInAccount)return ctrl;
+ const cacheSig300=[loggedInAccount?siteUser.id:account.sourceId,account.sourceId||'',account.time||0,account.scoreRevision||0,account.prefSig||''].join(':');
  if(account._ownedTrophiesSig300===cacheSig300&&Array.isArray(account._ownedTrophiesCache300)){
   let added=false;
   for(const trophy of account._ownedTrophiesCache300){
@@ -438,10 +439,10 @@ function setupTrophyPicker109(initial,account,initialSlot=0){
    if(!available.has(k)){available.set(k,trophy);added=true;}
   }
   if(added){availableRev++;renderPicker();}
-  if(status)status.textContent=(available.size+siteOwned.size).toLocaleString()+' 个可佩戴称号（已按颜色与分类整理）';
+  if(status)status.textContent=(available.size+siteOwned.size).toLocaleString()+' 个可佩戴称号（全账号打通，切换/删源均保留）';
   return ctrl;
  }
- const url='/api/sources/'+encodeURIComponent(account.sourceId)+'/trophies';
+ const url=loggedInAccount?'/api/account/trophies':('/api/sources/'+encodeURIComponent(account.sourceId)+'/trophies');
  api(url).then(data=>{
   const list=Array.isArray(data?.trophies)?data.trophies:[];
   account._ownedTrophiesSig300=cacheSig300;
@@ -450,7 +451,7 @@ function setupTrophyPicker109(initial,account,initialSlot=0){
   for(const trophy of list)available.set(Number(trophy.id),trophy);
   availableRev++;
   renderPicker();
-  if(status)status.textContent=(available.size+siteOwned.size).toLocaleString()+' 个可佩戴称号（已按颜色与分类整理）';
+  if(status)status.textContent=(available.size+siteOwned.size).toLocaleString()+' 个可佩戴称号（全账号打通，切换/删源均保留）';
  }).catch(()=>{if(isCurrent()&&status)status.textContent='已拥有清单暂时无法读取';});
  return ctrl;
 }

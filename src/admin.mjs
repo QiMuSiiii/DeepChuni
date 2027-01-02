@@ -795,8 +795,13 @@ export async function adminHandler(req, res, {env, token, clientIP, sharecodeQue
       if (!row) { json(res, 404, {error:'账号不存在'}); return true; }
       if (confirmName !== row.username) { json(res, 400, {error:'确认用的用户名不匹配'}); return true; }
       const owned = (await env.DB.prepare('SELECT id FROM sources WHERE user_id=?').bind(row.id).all()).results || [];
+      // Sources the player removed earlier: their yearly records went into the history that was kept.
+      const archiveKey = 'growth_arch238:' + row.id;
+      const kept = await env.DB.prepare('SELECT DISTINCT source_id AS id FROM play_imports WHERE user_id=? AND source_id IS NOT NULL').bind(row.id).all().catch(() => null);
+      const archived = await env.DB.prepare("SELECT DISTINCT json_extract(j.value,'$.sourceId') AS id FROM qq_bot_contexts149,json_each(spec) j WHERE qq_id=?").bind(archiveKey).all().catch(() => null);
+      owned.push(...kept?.results || [], ...(archived?.results || []).filter(s => s.id));
       await env.DB.batch([
-        forgetKeys(env, [...yearKeys('annual231:', row.id), ...owned.flatMap(s => yearKeys('annual_source:', s.id))]),
+        forgetKeys(env, [archiveKey, ...yearKeys('annual231:', row.id), ...owned.flatMap(s => yearKeys('annual_source:', s.id))]),
         env.DB.prepare('DELETE FROM users WHERE id=?').bind(row.id)
       ]);
       logAction({text: `删除账号 ${row.username} · ${ip}`});

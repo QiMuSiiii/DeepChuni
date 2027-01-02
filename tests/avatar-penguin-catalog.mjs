@@ -50,7 +50,9 @@ try {
   const pgRes = await fetch(server.url + '/asset/penguin-wardrobe244');
   assert.equal(pgRes.status, 200);
   const pgData = await pgRes.json();
-  assert.equal(pgData.count, 823);
+  assert.equal(pgData.count, 843);
+  assert.equal(pgData.items.length,pgData.count);
+  assert.equal(new Set(pgData.items.map(p=>p.id)).size,843);
   assert.equal(pgData.slots.length, 7);
 
   const pgTexRes = await fetch(server.url + '/penguin-asset/tex/2100001?v=244');

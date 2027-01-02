@@ -277,7 +277,7 @@ try {
   await server.DB.prepare('DELETE FROM sources WHERE id = ?').bind(lxnsCoSrcId).run();
 
   // ==========================================================================
-  // 2. ALL 63 Version Trophies Borderless Contour-Only VFX Verification
+  // 2. ALL 66 Version Trophies Borderless Contour-Only VFX Verification
   // ==========================================================================
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('#profilePage .player-home .trophy-stack297', { timeout: 15000 });
@@ -297,7 +297,7 @@ try {
       return problems;
     };
   });
-  const all63Audit = await page.evaluate(async () => {
+  const all66Audit = await page.evaluate(async () => {
     const baseTrophies = Array.isArray(trophyData) ? trophyData.filter(t => /^(?:Spirit|Tribute|Legend)\s+of\s+/i.test(t?.name || '')) : [];
     const jpExtra = [
       { id: 9715, name: 'Spirit of X-VERSE', color: 'image', art: 'trophy-9715' },
@@ -328,8 +328,8 @@ try {
     stage.remove();
     return { count: trophies.length, bad };
   });
-  assert.equal(all63Audit.count, 63, `Expected all 63 official version trophies (got ${all63Audit.count})`);
-  assert.deepEqual(all63Audit.bad, [], `All 63 version trophies must have zero rectangular box and pure contour glow`);
+  assert.equal(all66Audit.count, 66, `Expected all 66 official version trophies (got ${all66Audit.count})`);
+  assert.deepEqual(all66Audit.bad, [], `All 66 version trophies must have zero rectangular box and pure contour glow`);
 
   // Check mobile (375x812 & 320x568) AND lowmotion — zero rectangular aura box & zero horizontal overflow!
   for (const [vw, vh] of [[320, 568], [375, 812], [812, 375], [768, 1024], [1024, 768], [1440, 900]]) {
@@ -404,9 +404,13 @@ try {
     await importScoreJSON(f, jsonStr);
   }, JSON.stringify(munetFixture));
 
-  await page.waitForSelector('#importReviewDialog[open] #confirmFileImport:not([disabled])', { timeout: 15000 });
-  await page.click('#confirmFileImport');
-  await page.waitForFunction(() => !document.querySelector('#importReviewDialog')?.open, null, { timeout: 15000 });
+  // A file with plays has a preview of its own. Kept apart, it is a profile like any other file.
+  await page.locator('#playImportDialog [data-target]').selectOption('new');
+  await page.locator('#playImportDialog [data-confirm]:not([disabled])').click();
+  await page.waitForFunction(() => !document.querySelector('#playImportDialog')?.open, null, { timeout: 15000 });
+  const showFile = page.locator('#fileImportReceipt [data-view]');
+  if (await showFile.count()) await showFile.click();
+  await page.waitForFunction(() => current?.meta?.provider === 'JSON 导入', null, { timeout: 15000 });
 
   const munetState = await page.evaluate(async () => {
     const srcRes = await (await fetch('/api/sources/' + encodeURIComponent(current.sourceId))).json();
@@ -567,7 +571,7 @@ try {
 
   assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join('; ')}`);
   await context.close();
-  console.log('PASS munet-rinnet-trophy-tierlist-browser: RinNET lamp/speed fix, all 63 borderless version trophies, MuNET + legacy JSON import, and Tier List × delete + JP Lv16 verified!');
+  console.log('PASS munet-rinnet-trophy-tierlist-browser: RinNET lamp/speed fix, all 66 borderless version trophies, MuNET + legacy JSON import, and Tier List × delete + JP Lv16 verified!');
 } finally {
   await browser.close();
   await server.close();

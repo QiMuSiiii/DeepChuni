@@ -3,22 +3,7 @@
   if(location.pathname==='/qq-bot/render')return;
   const VALID=['xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin'];
   const COLORS={xvx:'#eef4ff',mate:'#fff7ed',luminous:'#f0f9ff',sun:'#fef9c3',new:'#e0f2fe',paradiselost:'#0f1024',crystal:'#ecfeff',amazon:'#dcfce7',star:'#0b1224',air:'#e0f2fe',origin:'#161214'};
-  const resolveAuto=ver=>{
-   const v=Number(ver);
-   if(v>=25000)return 'mate';
-   if(v>=23000)return 'xvx';
-   if(v>=22000)return 'luminous';
-   if(v>=21000)return 'sun';
-   if(v>=20000)return 'new';
-   if(v>=15000)return 'paradiselost';
-   if(v>=14000)return 'crystal';
-   if(v>=13000)return 'amazon';
-   if(v>=12000)return 'star';
-   if(v>=11000)return 'air';
-   if(v>0)return 'origin';
-   return 'xvx';
-  };
-  let pref='auto',ver=24527,uiStyle='classic',cleanScheme=null,lowMotion=false;
+  let pref='auto',uiStyle='classic',cleanScheme=null,lowMotion=false;
   try{
    const q=new URLSearchParams(location.search).get('ui');
    if(q==='clean'||q==='classic')uiStyle=q;
@@ -27,11 +12,12 @@
    if(cs==='light'||cs==='dark')cleanScheme=cs;
    const p=localStorage.getItem('chuni-art-theme');
    if(p==='auto'||VALID.includes(p))pref=p;
-   const cv=Number(localStorage.getItem('chuni-constant-version'));
-   if(Number.isFinite(cv)&&cv>0)ver=cv;
    lowMotion=localStorage.getItem('chuni-low-motion')==='true';
   }catch{}
-  const classicTheme=pref==='auto'?resolveAuto(ver):pref;
+  // The last resolved theme is shared with SSR. A saved chart version can belong to a different server.
+  let lastTheme;
+  try{lastTheme=document.cookie.match(/(?:^|;\s*)chuni_art_theme=([a-z]+)/)?.[1];}catch{}
+  const classicTheme=pref==='auto'?(VALID.includes(lastTheme)?lastTheme:'xvx'):pref;
   const isClean=uiStyle==='clean';
   const sysDark=typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').matches;
   const resolvedScheme=cleanScheme||(sysDark?'dark':'light');
@@ -72,7 +58,7 @@
     delete b.dataset.cleanScheme;
    }
    if(lowMotion&&!b.classList.contains('lowmotion'))b.classList.add('lowmotion');
-   if(!isClean&&effectiveTheme!=='xvx'){
+   if(!isClean&&(effectiveTheme!=='xvx'||lastTheme&&lastTheme!=='xvx')){
     const logoSrc='/theme/art-'+effectiveTheme+'-logo';
     const bImg=b.querySelector('.brand>img');
     if(bImg&&bImg.getAttribute('src')!==logoSrc)bImg.setAttribute('src',logoSrc);

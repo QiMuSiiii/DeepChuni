@@ -1,3 +1,4 @@
+import {showSources} from './server-view-page.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright';
@@ -319,6 +320,8 @@ async function main() {
         assert.equal(recIdx, delIdx + 1, '最近游玩 must sit immediately to the right of 删除曲目: ' + JSON.stringify(segButtons));
       }
 
+      // The plays of the direct source alone; put together with 落雪 there are more.
+      await showSources(page, [okPush.sourceId]);
       // Click 最近游玩 and verify 3 cards render with BOTH duplicate plays intact!
       await page.click('#recordsTools [data-record-view="recents"]');
       await page.waitForSelector('#cards .scorecard');
@@ -336,7 +339,8 @@ async function main() {
       assert.equal(cardData[0].score, '1,009,400');
       assert.equal(cardData[1].score, '1,007,600');
       assert.equal(cardData[2].score, '1,008,100');
-      assert.ok(cardData[0].timeBadge.includes('T3'), 'recent badge shows play time & track');
+      const expTime = '2026-12-12 20:20'; // 北京时间 on every device
+      assert.ok(cardData[0].timeBadge.includes(expTime) && !/\bT\d+\b/.test(cardData[0].timeBadge), 'recent badge shows play date/time without track: ' + cardData[0].timeBadge);
       await snap(page, 'recents-1440.png');
 
       // Click duplicate card #1 -> detail dialog shows 1,009,400; click duplicate card #2 -> shows 1,007,600!
@@ -360,10 +364,13 @@ async function main() {
         assert.ok(overflow <= 2, `No horizontal overflow at ${w}x${h}, got ${overflow}px`);
       }
 
-      // Open bindDialog and verify Direct Sync LXNS write-back toggle & ready hint
+      // Open bindDialog through 管理数据源 and verify Direct Sync LXNS write-back toggle & ready hint
       await page.setViewportSize({ width: 1280, height: 860 });
-      await page.click('#quickBindTopBtn226');
+      await page.click('#siteAccountBtn');
+      await page.waitForSelector('#siteAccountDialog[open]');
+      await page.click('#accountBind');
       await page.waitForSelector('#bindDialog[open]');
+      assert.equal(await page.locator('#siteAccountDialog').evaluate((d) => d.open), true, '管理数据源 stays open beneath bindDialog');
       await page.waitForFunction(() => document.querySelector('#directSyncLxnsHint')?.textContent?.includes('已就绪'));
       await page.locator('#bindDialog [data-bind-method="direct"]').evaluate((d) => { d.open = true; });
       await snap(page.locator('#bindDialog'), 'bind-lxns-toggle.png');

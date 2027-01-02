@@ -15,6 +15,12 @@ async function call(path,method='GET',body,status=200){
  if(res.headers.has('set-cookie'))cookie=res.headers.get('set-cookie').split(';')[0];
  return res.json();
 }
+delete env.CHART_KIT_VERSION;
+assert.equal((await call('/api/session')).chartKit,undefined);
+env.SOCIAL_IMAGES.head=async key=>key.endsWith('/VERSION.json')?{size:1}:null;
+assert.equal((await call('/api/session')).chartKit,'d5fabac-20261231-dev-0eb2eb46');
+env.CHART_KIT_VERSION='fixture';
+env.CHART_VIEWER='off';
 assert.equal((await call('/api/session')).chartKit,undefined);
 env.CHART_VIEWER='admin';
 assert.equal((await call('/api/session')).chartKit,undefined);

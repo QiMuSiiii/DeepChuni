@@ -1,7 +1,13 @@
 import {copyJacketAssets90} from './jacket-assets90.mjs';
+import {chartViewerRelease} from '../src/chart-kit-assets.mjs';
+import {prepareMotionAssets} from './motion-assets.mjs';
+import {fileURLToPath} from 'node:url';
 import {copyFile,readFile,writeFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 const root=new URL('../',import.meta.url);
+const standalonePublic=fileURLToPath(new URL('deploy/standalone/public/',root));
+await prepareMotionAssets(standalonePublic);
+await chartViewerRelease(standalonePublic);
 await copyFile(new URL('worker/index.js',root),new URL('deploy/standalone/app.mjs',root));
 const release=JSON.parse(await readFile(new URL('VERSION.json',root),'utf8'));
 for(const name of ['CHANGELOG.md','build-info.json']){

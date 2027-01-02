@@ -95,7 +95,7 @@ X-API-Key: dc_api_你的个人密钥
 
 ## 3. 个人认证接口（需要 API Key）
 
-不传 `sourceId` 时默认读取账号当前选中的激活数据源；如需查询特定数据源，先从 `GET /api/v1/me/sources` 获取 `id` 再通过 `?sourceId=...` 指定。
+不传 `sourceId` 时，成绩、B50、OP 和成长记录与主站首页一致（数据源、合并方式和手动成绩都相同），返回的 `sourceId` 是首页的主来源。`recents`、`trophies`、`characters` 读取这个主来源。不传 `region`、`version` 时使用该档案在主站的区服和定数版本；如需查询特定数据源，先从 `GET /api/v1/me/sources` 获取 `id` 再通过 `?sourceId=...` 指定。
 
 | 方法 | 路径 | 权限 Scope | 说明 |
 | :--- | :--- | :--- | :--- |

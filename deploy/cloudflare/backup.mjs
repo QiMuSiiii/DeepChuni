@@ -1,5 +1,6 @@
 const q=s=>'"'+s.replaceAll('"','""')+'"';
-const lit=v=>v==null?'NULL':typeof v==='number'?String(v):"'"+String(v).replaceAll("'","''")+"'";
+// D1 returns a BLOB as an array of its bytes.
+const lit=v=>v==null?'NULL':typeof v==='number'?String(v):typeof v==='object'?"X'"+Buffer.from(v).toString('hex')+"'":"'"+String(v).replaceAll("'","''")+"'";
 export async function cloudBackupFiles(env){
  const {results:schema}=await env.DB.prepare("SELECT type,name,sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY rowid").all();
  const lines=['PRAGMA foreign_keys=OFF;','BEGIN TRANSACTION;'];const counts={};

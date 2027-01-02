@@ -1,7 +1,7 @@
 // Only immutable kit directories are published. The manifest itself stays private.
-// Only these pinned SDK modules can be served by the dev mirror.
-const chartDevVersion='d5fabac-20261231-dev-0eb2eb46';
-const chartDevModules={
+const chartReleaseVersion='d5fabac-20261231-dev-0eb2eb46';
+const chartPreviewRelease=/*@chart-preview*/{};
+const chartReleaseModules={
  "sdk/chart.js": "5909f4d1bb459a673f1536f774812fccc62c97c34bc2a3d82f95c77d2a16f67f",
  "sdk/chunks/arbiter-Dab_KZYv.js": "9b3b09ab76c1f11dd1051480dfe45061d1609c075d91866ffd6d59c1564d6416",
  "sdk/chunks/chart-diff-l4sWlA5l.js": "2ee178a70364029aab3ecffadf30c6a46e3eeb0b9909337afacafb7574c07fda",
@@ -16,8 +16,8 @@ const chartDevModules={
 const chartPublished=new WeakMap();
 const chartThrottle=chartKeys.createRateLimiter();
 function chartKitVersion(env){
- if(env.DEV_SITE==='1')return chartDevVersion;
- const version=env.CHART_KIT_VERSION;
+ if(env.DEV_SITE==='1')return chartReleaseVersion;
+ const version=env.CHART_KIT_VERSION??chartReleaseVersion;
  return typeof version==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(version)&&env.SOCIAL_IMAGES&&
   /^[a-f0-9]{64}$/i.test(env.MUNIPLAY_CHART_MASTER_KEY||'')?version:null;
 }
@@ -26,7 +26,14 @@ async function chartPublication(bucket,version){
  if(cached?.version===version)return cached.index;
  const index=bucket.get('chart-kit/'+version+'/charts/manifest.json')
   .then(object=>object.json())
-  .then(entries=>new Set(entries.map(({id,revision})=>id+'/'+revision)));
+  .then(entries=>{
+   const published=new Set(),latest=new Map();
+   for(const {id,revision} of entries){
+    published.add(id+'/'+revision);
+    if(Number(revision)>Number(latest.get(id)||0))latest.set(id,String(revision));
+   }
+   return {published,latest};
+  });
  chartPublished.set(bucket,{version,index});
  try{return await index;}
  catch(error){
@@ -48,7 +55,7 @@ async function chartKitRequest(request,env,ctx,path){
  if(!version)return fail(404);
  const mirror=env.DEV_SITE==='1';
  const bucket=env.SOCIAL_IMAGES;
- if(mirror&&/^\/chart-kit\/music\/\d{4}\.mp3$/.test(path)){
+ if(mirror&&/^\/chart-kit\/music\/\d{4}\.(?:mp3|audio\.json)$/.test(path)){
   if(!['GET','HEAD'].includes(request.method))return fail(405);
   const range=request.headers.get('Range');
   return mirrorChart(path,request.method,range&&/^bytes=\d{0,12}-\d{0,12}$/.test(range)?{Range:range}:{});
@@ -65,22 +72,41 @@ async function chartKitRequest(request,env,ctx,path){
   return chartKeys.handleKeyRequest(request,{
    masterKey:Uint8Array.from(env.MUNIPLAY_CHART_MASTER_KEY.match(/../g),x=>parseInt(x,16)),
    async authorize({id,revision}){
-    const retry=chartThrottle(chartClient(request));
+    const signed=request.headers.has('X-Render-Signature')&&
+     (await renderClientVerifyIncoming(request,new URL(request.url).search,[env.RENDER_SHARED_SECRET,env.RENDER_SHARED_SECRET_NEXT])).ok;
+    const retry=signed?0:chartThrottle(chartClient(request));
     if(retry)return new Response(null,{status:429,headers:{'Retry-After':String(retry)}});
     if(!/^\d{4}_0[0-5]$/.test(id)||!/^[1-9]\d*$/.test(revision))return false;
-    return (await chartPublication(bucket,version)).has(id+'/'+revision);
+    return (await chartPublication(bucket,version)).published.has(id+'/'+revision);
    }
   });
+ }
+ const music=/^\/chart-kit\/music\/(\d{4})\.(mp3|audio\.json)$/.exec(path);
+ if(music){
+  if(!['GET','HEAD'].includes(request.method))return fail(405);
+  return chartMusicResponse(request,bucket,'chart-kit/music/'+music[1]+'.mp3',music[2]==='mp3'?'audio/mpeg':'application/json',fail);
  }
  if(request.method!=='GET')return fail(405);
  const prefix='/chart-kit/'+version+'/';
  if(!path.startsWith(prefix))return fail(404);
- const file=path.slice(prefix.length);
- const digest=env.DEV_SITE==='1'&&version===chartDevVersion&&Object.hasOwn(chartDevModules,file)?chartDevModules[file]:null;
- if(!mirror&&!digest&&/^sdk\/(?:(?:viewer|chart|overview|player)|chunks\/[\w-]+)\.js$/.test(file)){
+ const preview=chartPreviewRelease;
+ // A new base URL keeps the atlas metadata and SDK together even in a warm browser.
+ // Song data, sealed charts, sounds and optional stages still use their original R2 keys.
+ const viewerPrefix=prefix+preview.viewer.folder+'/';
+ const viewer=path.startsWith(viewerPrefix)&&(version===preview.kit||version===preview.viewer.commit+'-local');
+ const file=path.slice(viewer?viewerPrefix.length:prefix.length);
+ const bundled=viewer&&Object.hasOwn(preview.pinned,file);
+ if(viewer&&!bundled&&(file.startsWith('sdk/')||file.startsWith('assets/atlases/')))return fail(404);
+ const digest=bundled?preview.pinned[file]:version===preview.kit&&Object.hasOwn(preview.modules,file)?preview.modules[file]:
+  version===chartReleaseVersion&&Object.hasOwn(chartReleaseModules,file)?chartReleaseModules[file]:null;
+ if(!mirror&&!digest&&(/^sdk\/(?:(?:viewer|chart|overview|player)|chunks\/[\w-]+)\.js$/.test(file)||
+    (version===preview.kit.split('-')[0]+'-local'&&Object.hasOwn(preview.modules,file)))){
   return env.ASSETS?env.ASSETS.fetch(request):fail(404);
  }
- if(!digest&&!/^(?:catalog\.json|songs\/\d{4}\.json|charts\/[a-f0-9]{64}\.mck|assets\/(?:[\w-]+\/)*[\w-]+\.(?:audio\.json|json|webp|webp\.bin|bin))$/.test(file))return fail(404);
+ const extra='assets/'+preview.assets+'/';
+ const visual=file.startsWith(extra)&&/^(?:manifest\.json|hud\/[\w-]+\.(?:png|json)|stages\/0000(?:0\d|1[0-2])\/(?:scene\/)?[\w-]+\.(?:png|json|mesh\.json))$/.test(file.slice(extra.length));
+ if(file.startsWith('assets/arcade-')&&!visual)return fail(404);
+ if(!digest&&!visual&&!/^(?:catalog\.json|songs\/\d{4}\.json|charts\/[a-f0-9]{64}\.mck|assets\/(?:[\w-]+\/)*[\w-]+\.(?:audio\.json|webp\.json|json|webp|webp\.bin|bin))$/.test(file))return fail(404);
  if(mirror){
   const res=await mirrorChart(path,'GET',{});
   if(!digest||!res.ok)return res;
@@ -93,12 +119,74 @@ async function chartKitRequest(request,env,ctx,path){
  const cache=globalThis.caches?.default;
  const hit=await cache?.match(url.href).catch(()=>null);
  if(hit)return hit;
- const object=await bucket.get(path.slice(1));
- if(!object)return fail(404);
- const type=file.endsWith('.webp')?'image/webp':file.endsWith('.json')&&!file.endsWith('.audio.json')?'application/json':'application/octet-stream';
- const result=new Response(object.body,{headers:{...security,'Content-Type':type,'Cache-Control':'public, max-age=31536000, immutable'}});
+ const object=bundled?await env.ASSETS?.fetch(new Request(new URL('/chart-kit/'+preview.viewer.folder+'/'+file,url))):
+  await bucket.get(prefix.slice(1)+file);
+ if(!object||(bundled&&!object.ok))return fail(404);
+ let body=object.body;
+ if(digest){
+  body=await object.arrayBuffer();
+  const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',body)),v=>v.toString(16).padStart(2,'0')).join('');
+  if(actual!==digest)return fail(502);
+ }
+ const type=digest&&file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.png')?'image/png':file.endsWith('.webp')?'image/webp':
+  file.endsWith('.json')&&!file.endsWith('.mesh.json')?'application/json':'application/octet-stream';
+ const result=new Response(body,{headers:{...security,'Content-Type':type,'Cache-Control':'public, max-age=31536000, immutable'}});
  if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(url.href,result.clone()).catch(()=>{}));
  return result;
+}
+async function chartMusicResponse(request,bucket,key,contentType,fail){
+ const meta=await bucket.head(key);
+ if(!meta?.size)return fail(404);
+ const {size,httpEtag}=meta;
+ const headers={...security,'Content-Type':contentType,'Accept-Ranges':'bytes','Cache-Control':'private, max-age=3600, no-transform'};
+ if(httpEtag)headers.ETag=httpEtag;
+ const condition=request.headers.get('If-Range');
+ const match=request.method==='GET'&&(!condition||condition===httpEtag)&&/^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range')||'');
+ let range;
+ if(match&&(match[1]||match[2])){
+  const offset=match[1]?Number(match[1]):Math.max(0,size-Number(match[2]));
+  const end=match[1]&&match[2]?Math.min(size-1,Number(match[2])):size-1;
+  if(offset>end)return new Response(null,{status:416,headers:{...headers,'Content-Range':'bytes */'+size,'Cache-Control':'no-store'}});
+  range={offset,length:end-offset+1};
+  headers['Content-Range']='bytes '+offset+'-'+end+'/'+size;
+ }
+ headers['Content-Length']=String(range?.length??size);
+ if(request.method==='HEAD')return new Response(null,{headers});
+ const object=await bucket.get(key,{range,...(httpEtag?{onlyIf:{etagMatches:meta.etag}}:{})});
+ if(!object?.body)return fail(object?412:404);
+ return new Response(object.body,{status:range?206:200,headers});
+}
+
+const chartWeMap=/*@chart-we-map*/{};
+async function publishedSongChart(env,songId,difficulty,weId){
+ const version=await visibleChartKit(env,false);
+ if(!version)return null;
+ const direct=String(songId).padStart(4,'0')+'_0'+difficulty;
+ const {latest}=await chartPublication(env.SOCIAL_IMAGES,version);
+ const id=latest.has(direct)?direct:weId?chartWeMap[weId]:null;
+ if(!id)return null;
+ const revision=latest.get(id);
+ return revision?{version,id,revision}:null;
+}
+
+// VERSION.json is the last object uploaded. Keep the legacy viewer until the release is complete.
+const chartReady=new WeakMap();
+function chartViewerEnabled(env,admin=false){
+ return (env.CHART_VIEWER??'all')==='all'||(env.CHART_VIEWER==='admin'&&admin);
+}
+async function visibleChartKit(env,admin){
+ const version=chartKitVersion(env);
+ if(!version||!chartViewerEnabled(env,admin))return null;
+ if(env.DEV_SITE==='1'||version!==chartReleaseVersion)return version;
+ const bucket=env.SOCIAL_IMAGES;
+ if(chartReady.get(bucket)===version)return version;
+ try{
+  if(await bucket.head('chart-kit/'+version+'/VERSION.json')){
+   chartReady.set(bucket,version);
+   return version;
+  }
+ }catch{}
+ return null;
 }
 
 async function chartDigest(bytes){

@@ -19,7 +19,7 @@ const DEV_HANDOFF_CSRF_RE = /^[a-f0-9]{32,64}$/;
 const DEV_HANDOFF_SAFE_USER_PREFS = new Set([
  'cardMetric', 'sort', 'sortDirection',
  'hideFriendCode', 'artTheme', 'lowMotion', 'libraryRegion',
- 'defaultIncludeDeleted', 'constantVersion', 'mergeStrategy',
+ 'defaultIncludeDeleted', 'constantVersion', 'mergeStrategy', 'personalSource',
  'pureCnOnly', 'panelStrength', 'sceneStrength',
  'syncPenguinOutfit'
 ]);

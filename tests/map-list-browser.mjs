@@ -12,6 +12,12 @@ try {
   await page.evaluate(() => runHomeTool('maps'));
   const items = page.locator('#mapExplorerDialog107 .map-item'), open = page.locator('#mapExplorerDialog107 .map-item[open]');
   await items.first().waitFor();
+  const gallery = page.locator('#mapExplorerDialog107 .map-art-gallery');
+  assert.equal(await gallery.locator('a[href^="/game-art/plate/"]').count(), 9);
+  assert.equal(await gallery.locator('a[href^="/game-art/mate-plus/"]').count(), 15);
+  await gallery.locator('summary').click();
+  assert.equal(await items.count(), 20, 'the gallery is separate from the first page of maps');
+  await gallery.locator('summary').click();
   assert.equal(await open.count(), 0);
   const pictures = await items.evaluateAll((els) => els.map((el) => [...el.querySelectorAll('.map-pictures > *')].filter((n) => n.offsetWidth > 24).length));
   assert.ok(pictures[0] > 1 && pictures.every((n) => n <= 20), 'a folded map shows its jackets and characters: ' + pictures);

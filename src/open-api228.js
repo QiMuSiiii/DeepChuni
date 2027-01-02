@@ -179,19 +179,23 @@ async function readBundledJsonAsset228(assetName,request,env){
  }catch{return null;}
 }
 
+// The named source, or else the profile that the home page shows, with the region and constants the website has for it.
 async function resolveUserSourceRow228(user,sourceIdParam,env){
  const sid=String(sourceIdParam||'').trim();
  if(sid){
   const row=await env.DB.prepare("SELECT * FROM sources WHERE id=? AND user_id=? AND provider!='manual'").bind(sid,user.id).first();
   if(!row)throw new AppError('找不到指定的数据源',404,'SOURCE_NOT_FOUND');
-  return row;
+  return {...row,site:(await qq157ListUserSources(env.DB,user.id)).find(s=>s.id===sid)?.site,parts:[sid]};
  }
- if(user.active_source_id){
-  const active=await env.DB.prepare("SELECT * FROM sources WHERE id=? AND user_id=? AND provider!='manual'").bind(user.active_source_id,user.id).first();
-  if(active)return active;
- }
- const latest=await env.DB.prepare("SELECT * FROM sources WHERE user_id=? AND provider!='manual' ORDER BY synced_at DESC LIMIT 1").bind(user.id).first();
- return latest||null;
+ const home=await homeProfile(env,user.id);if(!home)return null;
+ // The scores have the entered ones in them already.
+ const {_scoreOverrides:_merged,...pref}=home.pref;
+ return {...home,preferences:JSON.stringify(pref),parts:home.choice.sourceIds.length?home.choice.sourceIds:[home.id]};
+}
+const payloadOf228=src=>src.data||JSON.parse(src.payload||'{}');
+function scopeOf228(src,u){
+ const region=normalizeSavedLibraryRegion(u.searchParams.get('region'))||src.site?.base||'cn';
+ return {region,version:Number(u.searchParams.get('version'))||qqSiteVersion(src.site,parseLibraryRegion164(region).base)};
 }
 
 // Fitted constants are stored as hundredths under `m` ([site,ext,hyb] or a legacy scalar).
@@ -581,7 +585,7 @@ X-API-Key: dc_api_你的个人密钥</code></pre>
 
   <section class="card" id="personal-api">
    <h2 id="personal-api-title">7. 个人认证接口（/api/v1/me/*） <span class="pill auth">需要 API Key</span></h2>
-   <p class="muted">不传 <code>sourceId</code> 时默认读取你在主站当前选中的激活数据源；如需指定特定数据源（落雪 / 水鱼 / 直连），先调 <code>/api/v1/me/sources</code> 获取 <code>id</code> 后通过 <code>?sourceId=...</code> 传入。</p>
+   <p class="muted">不传 <code>sourceId</code> 时，成绩、B50、OP 和成长记录与你的主站首页一致（数据源、合并方式和手动成绩都相同）；不传 <code>region</code>、<code>version</code> 时使用该档案在主站的区服和定数版本；如需指定特定数据源（落雪 / 水鱼 / 直连），先调 <code>/api/v1/me/sources</code> 获取 <code>id</code> 后通过 <code>?sourceId=...</code> 传入。</p>
    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="personal-api-title">
     <table class="ep-table ep-personal">
      <thead><tr><th>方法</th><th>路径</th><th>所需权限</th><th>主要参数与返回内容</th></tr></thead>
@@ -757,7 +761,8 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
   try{
    if(path==='/api/v1/me'&&method==='GET'){
     const sources=await listSources(user,env,ctx);
-    const active=sources.find(s=>s.id===user.active_source_id)||sources[0]||null;
+    const homeSourceId=personalSourceChoice((await qq157ReadUserMeta(env.DB,user.id)).prefs,sources,user.active_source_id).sourceId;
+    const active=sources.find(s=>s.id===homeSourceId)||sources[0]||null;
     return openApiJson228({
      ok:true,
      user:{
@@ -778,9 +783,10 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
 
    if(path==='/api/v1/me/sources'&&method==='GET'){
     const sources=await listSources(user,env,ctx);
+    const homeSourceId=personalSourceChoice((await qq157ReadUserMeta(env.DB,user.id)).prefs,sources,user.active_source_id).sourceId;
     return openApiJson228({
      ok:true,
-     activeSourceId:user.active_source_id||sources[0]?.id||null,
+     activeSourceId:homeSourceId||sources[0]?.id||null,
      total:sources.length,
      sources:sources.map(s=>({
       id:s.id,
@@ -809,11 +815,10 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
    if(path==='/api/v1/me/scores'&&method==='GET'){
     const src=await resolveUserSourceRow228(user,u.searchParams.get('sourceId'),env);
     if(!src)return openApiJson228({ok:true,sourceId:null,total:0,scores:[]},200,noStore);
-    const payload=JSON.parse(src.payload||'{}');
+    const payload=payloadOf228(src);
     const pref=sourcePreferenceData(src);
-    const region=String(u.searchParams.get('region')||'cn');
-    const version=(Number(u.searchParams.get('version'))||defaultConstantVersion(region));
-    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
+    const {region,version}=scopeOf228(src,u);
+    const cat=await queryCatalogFor(region,version,env);
     const {byKey}=buildOpenApiChartLookup228(cat);
     const effective=applyScoreOverrides(payload.scores||[],pref?._scoreOverrides||{});
     const diffFilter=u.searchParams.has('difficulty')?Number(u.searchParams.get('difficulty')):null;
@@ -872,12 +877,11 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
    if(path==='/api/v1/me/b50'&&method==='GET'){
     const src=await resolveUserSourceRow228(user,u.searchParams.get('sourceId'),env);
     if(!src)return openApiJson228({ok:true,sourceId:null,rating:null,bests:[],newBests:[]},200,noStore);
-    const payload=JSON.parse(src.payload||'{}');
+    const payload=payloadOf228(src);
     const pref=sourcePreferenceData(src);
-    const region=String(u.searchParams.get('region')||'cn');
-    const version=(Number(u.searchParams.get('version'))||defaultConstantVersion(region));
+    const {region,version}=scopeOf228(src,u);
     const useFitted=u.searchParams.get('fitted')==='1';
-    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
+    const cat=await queryCatalogFor(region,version,env);
     const {byKey}=buildOpenApiChartLookup228(cat);
     const scope=ratingScope(region,version);
     const effective=applyScoreOverrides(payload.scores||[],pref?._scoreOverrides||{});
@@ -948,10 +952,9 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
    if(path==='/api/v1/me/op'&&method==='GET'){
     const src=await resolveUserSourceRow228(user,u.searchParams.get('sourceId'),env);
     if(!src)return openApiJson228({ok:true,sourceId:null,op:0,maxOp:0,opPercent:0},200,noStore);
-    const payload=JSON.parse(src.payload||'{}');
+    const payload=payloadOf228(src);
     const pref=sourcePreferenceData(src);
-    const region=String(u.searchParams.get('region')||'cn');
-    const version=(Number(u.searchParams.get('version'))||defaultConstantVersion(region));
+    const {region,version}=scopeOf228(src,u);
     if(region==='cn'&&version===defaultConstantVersion('cn')){
      const m=await computeCnStandardMetrics107(payload.scores||[],pref,env);
      return openApiJson228({
@@ -968,7 +971,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
       earnedBoard:m.earnedBoard||null
      },200,noStore);
     }
-    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
+    const cat=await queryCatalogFor(region,version,env);
     const effective=applyScoreOverrides(payload.scores||[],pref?._scoreOverrides||{});
     const scoreMap=new Map();
     for(const r of effective){
@@ -1003,19 +1006,20 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
    if(path==='/api/v1/me/recents'&&method==='GET'){
     const src=await resolveUserSourceRow228(user,u.searchParams.get('sourceId'),env);
     if(!src)return openApiJson228({ok:true,sourceId:null,recents:[]},200,noStore);
-    const payload=JSON.parse(src.payload||'{}');
+    const payload=payloadOf228(src);
     return openApiJson228({ok:true,sourceId:src.id,provider:src.provider,recents:Array.isArray(payload.recents)?payload.recents:[]},200,noStore);
    }
 
    if(path==='/api/v1/me/trophies'&&method==='GET'){
     const src=await resolveUserSourceRow228(user,u.searchParams.get('sourceId'),env);
-    if(!src)return openApiJson228({ok:true,sourceId:null,equipped:null,total:0,trophies:[]},200,noStore);
-    const payload=JSON.parse(src.payload||'{}');
-    const owned=await sourceOwnedTrophies109(src,payload,env);
+    const payload=src?payloadOf228(src):{};
+    const owned=src
+     ?await sourceOwnedTrophies109(src,payload,env)
+     :(typeof loadUserOwnedTrophies==='function'?await loadUserOwnedTrophies(env,user.id):[]);
     return openApiJson228({
      ok:true,
-     sourceId:src.id,
-     provider:src.provider,
+     sourceId:src?.id||null,
+     provider:src?.provider||'account',
      equipped:payload.player?.trophy||null,
      total:owned.length,
      trophies:owned
@@ -1024,13 +1028,17 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
 
    if(path==='/api/v1/me/characters'&&method==='GET'){
     const src=await resolveUserSourceRow228(user,u.searchParams.get('sourceId'),env);
-    if(!src)return openApiJson228({ok:true,sourceId:null,equipped:null,total:0,characters:[]},200,noStore);
-    const payload=JSON.parse(src.payload||'{}');
-    const chars=Array.isArray(payload.characters)?payload.characters:[];
+    const payload=src?payloadOf228(src):{};
+    const isFull=!src||(typeof isFullRosterCharacterSource==='function'&&isFullRosterCharacterSource(src));
+    let chars=Array.isArray(payload.characters)?payload.characters:[];
+    if(typeof loadUserOwnedCharacters==='function'){
+     const loaded=await loadUserOwnedCharacters(env,user.id,{activePlayer:payload.player||null,extraEntries:isFull?chars:null});
+     if(loaded.vaultCount>0||!src)chars=loaded.entries;
+    }
     return openApiJson228({
      ok:true,
-     sourceId:src.id,
-     provider:src.provider,
+     sourceId:src?.id||null,
+     provider:src?.provider||'account',
      equipped:payload.player?.character||null,
      total:chars.length,
      characters:chars
@@ -1040,8 +1048,26 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
    if(path==='/api/v1/me/growth'&&method==='GET'){
     const src=await resolveUserSourceRow228(user,u.searchParams.get('sourceId'),env);
     const kind=u.searchParams.get('kind')||'snapshots';
+    const group=u.searchParams.get('group')===''||u.searchParams.get('group')==null?(kind==='daily'?'day':''):String(u.searchParams.get('group'));
     if(typeof readUserUnifiedSnapshots238==='function'){
-     const allItems=await readUserUnifiedSnapshots238(user.id,env,kind==='latest');
+     const allItems=(await readUserUnifiedSnapshots238(user.id,env,kind==='latest'||group==='day')).filter(it=>src?.parts.includes(it.line));
+     if(group==='day'&&typeof buildDailyGrowthGroups==='function'){
+      const groups=buildDailyGrowthGroups(allItems);
+      if(kind==='latest'){
+       const hit=groups[0]||null;
+       if(!hit)return openApiJson228({ok:true,sourceId:src?.id||null,snapshot:null,previous:null,changes:[],total:0,grouped:'day',syncCount:0},200,noStore);
+       return openApiJson228({ok:true,sourceId:src?.id||null,snapshot:{id:hit.id,time:hit.time,firstTime:hit.firstTime,day:hit.day,syncCount:hit.syncCount,grouped:'day',...hit.summary,baseline:hit.baseline,provider:hit.provider},previous:hit.previous,changes:hit.changes.slice(0,200),total:hit.changes.length,day:hit.day,firstTime:hit.firstTime,syncCount:hit.syncCount,grouped:'day'},200,noStore);
+      }
+      const limit=Math.min(60,Math.max(1,Number(u.searchParams.get('limit')||20)||20));
+      const slice=groups.slice(0,limit);
+      return openApiJson228({
+       ok:true,
+       sourceId:src?.id||null,
+       grouped:'day',
+       total:slice.length,
+       points:slice.map(g=>({id:g.id,time:g.time,firstTime:g.firstTime,day:g.day,syncCount:g.syncCount,grouped:'day',...g.summary,baseline:g.baseline,provider:g.provider,changeCount:g.changeCount}))
+      },200,noStore);
+     }
      if(kind==='latest'){
       const hit=allItems[0]||null;
       if(!hit)return openApiJson228({ok:true,sourceId:src?.id||null,snapshot:null,previous:null,changes:[],total:0},200,noStore);
@@ -1167,7 +1193,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
    const includeCharts=u.searchParams.get('includeCharts')!=='0';
    const limit=Math.min(5000,Math.max(1,Number(u.searchParams.get('limit')||100)||100));
    const offset=Math.max(0,Number(u.searchParams.get('offset')||0)||0);
-   const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
+   const cat=await queryCatalogFor(region,version,env);
    let list=cat.songs||[];
    if(genre)list=list.filter(s=>String(s.genre||'').toLowerCase()===genre.toLowerCase());
    if(level)list=list.filter(s=>(s.difficulties||[]).some(d=>String(d.level||'')===level));
@@ -1195,7 +1221,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
    const region=String(u.searchParams.get('region')||'cn_all');
    const version=(Number(u.searchParams.get('version'))||defaultConstantVersion(region));
    const includeIntel=u.searchParams.get('includeIntel')!=='0';
-   const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
+   const cat=await queryCatalogFor(region,version,env);
    let song=(cat.songs||[]).find(s=>Number(s.id)===songId)||(cat.deletedSongs||[]).find(s=>Number(s.id)===songId)||null;
    if(!song&&region!=='jp_all'){
     const jpCat=await queryCatalogFor('jp_all',defaultConstantVersion('jp'),env);
@@ -1431,12 +1457,15 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
    const uRow=await env.DB.prepare('SELECT id,username,display_name,active_source_id FROM users WHERE id=?').bind(sc.user_id).first();
    const src=uRow?await resolveUserSourceRow228(uRow,'',env):null;
    if(!src)return openApiError228('该玩家暂无已同步的公开数据源',404,'NO_SOURCE',rl.headers);
-   const payload=JSON.parse(src.payload||'{}');
+   const payload=payloadOf228(src);
    const pref=sourcePreferenceData(src);
-   const metrics=await computeCnStandardMetrics107(payload.scores||[],pref,env);
+   const region=src.site.base,version=qqSiteVersion(src.site,region),standard=region==='cn'&&version===defaultConstantVersion('cn');
+   const own=standard?null:qq199ComputePlayerMetrics(qq132PlayerRows(qq132Charts((await queryCatalogFor(region,version,env)).songs||[]),src,ratingScope(region,version).version),ratingScope(region,version));
+   const metrics=own?{cnRating:own.rating,cnOp:own.op,cnOpMax:own.maxOp,cnOpPct:own.opPct}:await computeCnStandardMetrics107(payload.scores||[],pref,env);
    return openApiJson228({
     ok:true,
     player:{
+     region,version,
      handle:sc.handle,
      name:payload.player?.name||uRow.display_name||sc.handle,
      bio:sc.bio||'',

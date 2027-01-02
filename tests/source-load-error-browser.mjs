@@ -56,11 +56,12 @@ try {
 
   // Deleting a source that cannot be read leaves an account without one, not the failure. A new browser has no cache.
   const other = await (await browser.newContext({ viewport: { width: 1100, height: 800 }, storageState: { cookies: await ctx.cookies(), origins: [] } })).newPage();
-  other.on('dialog', (d) => d.accept());
   await other.route(source, (route) => (route.request().method() === 'GET' ? route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"服务暂时不可用"}' }) : route.continue()));
   await other.goto(server.url);
   await other.locator('#profilePage').getByRole('button', { name: '管理数据源' }).click();
+  await other.locator('.ac-more summary').click();
   await other.locator('[data-source-delete]').click();
+  await other.locator('#sourceRemovalDialog [data-go]').click();
   await other.waitForFunction(() => cloudSources.length === 0 && !current.loadFailed);
   assert.match(await other.locator('#profilePage').innerText(), /尚未绑定玩家数据源/);
   console.log('PASS source-load-error-browser');

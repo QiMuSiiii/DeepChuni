@@ -505,6 +505,85 @@ async function serveCollectibleAsset(env,id,url){
   'Cache-Control':'public, max-age=31536000, immutable','X-Content-Type-Options':'nosniff'}});
 }
 
+// Only emit the series of visible items to players. Preset keys and empty
+// series stay in the admin console. A NULL membership overrides auto-detection.
+async function attachCollectibleSeries(db,items){
+ let rows;
+ try{
+  rows=(await db.prepare(`SELECT id,name,preset_keys,NULL AS item_id FROM collectible_series
+   UNION ALL SELECT series_id,NULL,NULL,item_id FROM collectible_series_members
+   WHERE item_id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(items.map(i=>i.id))).all()).results;
+ }catch(err){
+  // During a rolling upgrade the old shop must remain usable before migration 0026.
+  if(/no such table: (?:main\.)?collectible_series(?:_members)?\b/i.test(err.message))return null;
+  throw err;
+ }
+ const byKey=new Map(),byItem=new Map(),series=[];
+ for(const {id,name,preset_keys,item_id} of rows){
+  if(item_id!=null){byItem.set(item_id,id);continue;}
+  for(const key of JSON.parse(preset_keys))byKey.set(key,id);
+  series.push({id,name});
+ }
+ const names=new Map(series.map(s=>[s.id,s.name]));
+ for(const item of items){
+  const tone=item.type==='site_trophy'?byKey.get('tone:'+item.plateTone):null;
+  const id=byItem.has(item.id)?byItem.get(item.id):tone||byKey.get(item.type+':'+item.name);
+  item.seriesId=id||null;
+  item.seriesName=names.get(id)||null;
+ }
+ return series;
+}
+
+async function checkedSeriesId(db,id){
+ if(id===null)return null;
+ if(typeof id!=='string'||!await db.prepare('SELECT 1 FROM collectible_series WHERE id=?').bind(id).first())
+  throw new AppError('系列不存在，请刷新重试',409);
+ return id;
+}
+
+function assignSeriesStatement(db,ids,seriesId,sourceTag=null){
+ // Reject a stale selection as a whole. The source guard also skips a retag
+ // when the preceding update in the same batch needs exclusive confirmation.
+ return db.prepare(`WITH requested AS (SELECT value AS id FROM json_each(?))
+  INSERT INTO collectible_series_members(item_id,series_id)
+  SELECT id,? FROM dev_collectible_items WHERE id IN (SELECT id FROM requested)
+   AND NOT EXISTS (SELECT 1 FROM requested r LEFT JOIN dev_collectible_items i ON i.id=r.id WHERE i.id IS NULL)
+   AND (? IS NULL OR source_tag=?)
+  ON CONFLICT(item_id) DO UPDATE SET series_id=excluded.series_id`)
+  .bind(JSON.stringify(ids),seriesId,sourceTag,sourceTag);
+}
+
+async function adminSeriesRoute(db,request,path){
+ const method=request.method;
+ if(path==='/collectibles/series/assign'&&method==='PUT'){
+  const {itemIds,seriesId}=await body(request);
+  if(!Array.isArray(itemIds)||!itemIds.length||itemIds.length>1000||itemIds.some(id=>typeof id!=='string'||!id||id.length>128))
+   throw new AppError('请选择 1 到 1000 件藏品');
+  const ids=[...new Set(itemIds)];
+  const target=await checkedSeriesId(db,seriesId);
+  const result=await assignSeriesStatement(db,ids,target).run();
+  if(!result.meta.changes)throw new AppError('藏品已变更，请刷新后重新选择',409);
+  return json({ok:true,count:result.meta.changes});
+ }
+ const m=/^\/collectibles\/series(?:\/([\w-]+))?$/.exec(path);
+ if(!m||!(m[1]?['PUT','DELETE'].includes(method):method==='POST'))throw new AppError('接口不存在',404);
+ const id=m[1]||crypto.randomUUID();
+ if(method==='DELETE'){
+  const deleted=await db.prepare('DELETE FROM collectible_series WHERE id=?').bind(id).run();
+  if(!deleted.meta.changes)throw new AppError('系列不存在',404);
+  return json({ok:true});
+ }
+ const raw=(await body(request)).name;
+ const name=typeof raw==='string'?raw.normalize('NFKC').trim().replace(/\s+/g,' '):'';
+ if(!name||name.length>32||/[\x00-\x1f\x7f]/.test(name)||['全部系列','未分系列','自动识别'].includes(name))
+  throw new AppError('请使用 1 到 32 个字符的系列名称，避开系统选项');
+ const saved=method==='POST'
+  ?await db.prepare('INSERT OR IGNORE INTO collectible_series(id,name) VALUES(?,?)').bind(id,name).run()
+  :await db.prepare('UPDATE OR IGNORE collectible_series SET name=? WHERE id=?').bind(name,id).run();
+ if(!saved.meta.changes)throw new AppError('系列已重名或不存在，请检查后重试',409);
+ return json({ok:true,series:{id,name}},method==='POST'?201:200);
+}
+
 async function devShopListings(env,userId,admin=false){
  const now=Date.now();
  const rows=await env.DB.prepare(`SELECT l.*,EXISTS(SELECT 1 FROM dev_user_collectibles c WHERE c.item_id=l.item_id AND c.user_id=?) AS owned,
@@ -513,6 +592,7 @@ async function devShopListings(env,userId,admin=false){
   ${admin?'':"WHERE l.active=1 AND i.status='active' AND (l.starts_at IS NULL OR l.starts_at<=?) AND (l.ends_at IS NULL OR l.ends_at>=?)"}
   ORDER BY l.sort_order,l.created_at DESC`).bind(userId??null,...(admin?[]:[now,now])).all();
  const items=new Map((await devVaultItems(env,rows.results.map(r=>r.item_id))).map(i=>[i.id,i]));
+ if(!admin&&items.size)await attachCollectibleSeries(env.DB,[...items.values()]);
  return rows.results.map(r=>({id:r.id,itemId:r.item_id,item:items.get(r.item_id),price:r.price,stock:r.stock,
   updatedAt:r.updated_at,soldCount:r.sold_count,owned:!!r.owned,startsAt:r.starts_at,endsAt:r.ends_at,active:!!r.active,sortOrder:r.sort_order}));
 }
@@ -565,6 +645,7 @@ async function devPlayerVault(env,userId){
    WHERE c.user_id=? ORDER BY c.acquired_at DESC`).bind(userId).all(),devLedger(env,userId)
  ]);
  const items=owned.results.map(r=>({...devCollectibleItem(r),acquiredAt:r.acquired_at,reason:r.reason,refId:r.ref_id}));
+ if(items.length)await attachCollectibleSeries(env.DB,items);
  return json({ok:true,...summary,dailyCheckin,items,ledger});
 }
 
@@ -599,25 +680,31 @@ async function devAdminItem(env,method,id,b){
  if(existing&&type!==existing.type&&await db.prepare('SELECT 1 FROM dev_user_collectibles WHERE item_id=?').bind(id).first())
   throw new AppError('已发放的藏品不能变更类型',409);
  const args=[type,name,description,assetId,plateTone,fxPreset,rarity,sourceTag,refund,status,now];
+ const setSeries=Object.hasOwn(b,'seriesId');
+ const seriesId=setSeries?await checkedSeriesId(db,b.seriesId):null;
+ const writes=[];
+ const creating=!id;
  if(id){
   const retag=sourceTag==='challenge_exclusive'&&b.confirmExclusiveOverride!==true;
   const update=db.prepare(`UPDATE dev_collectible_items SET type=?,name=?,description=?,asset_id=?,plate_tone=?,fx_preset=?,
    rarity=?,source_tag=?,duplicate_refund=?,status=?,updated_at=? WHERE id=?
    AND (?=0 OR source_tag='challenge_exclusive' OR NOT EXISTS(SELECT 1 FROM dev_shop_listings WHERE item_id=? AND active=1))`)
    .bind(...args,id,+retag,id);
-  const result=retag&&b.deactivateConflictingListings===true
-   ?(await db.batch([
-     db.prepare('UPDATE dev_shop_listings SET active=0,updated_at=max(updated_at+1,?) WHERE item_id=? AND active=1').bind(now,id),
-     update
-    ]))[1]
-   :await update.run();
-  if(!result.meta.changes)throw new AppError('该藏品仍在售，是否保留上架并改为课题限定？',409,'EXCLUSIVE_CONFIRM_REQUIRED');
+  if(retag&&b.deactivateConflictingListings===true)
+   writes.push(db.prepare('UPDATE dev_shop_listings SET active=0,updated_at=max(updated_at+1,?) WHERE item_id=? AND active=1').bind(now,id));
+  writes.push(update);
  }else{
   id=crypto.randomUUID();
-  await db.prepare(`INSERT INTO dev_collectible_items(type,name,description,asset_id,plate_tone,fx_preset,
-   rarity,source_tag,duplicate_refund,status,updated_at,id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(...args,id,now).run();
+  writes.push(db.prepare(`INSERT INTO dev_collectible_items(type,name,description,asset_id,plate_tone,fx_preset,
+   rarity,source_tag,duplicate_refund,status,updated_at,id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(...args,id,now));
  }
- return json({ok:true,item:(await devVaultItems(env,[id]))[0]},existing?200:201);
+ const itemIndex=writes.length-1;
+ if(setSeries)writes.push(assignSeriesStatement(db,[id],seriesId,sourceTag));
+ const result=(await db.batch(writes))[itemIndex];
+ if(!creating&&!result.meta.changes)throw new AppError('该藏品仍在售，是否保留上架并改为课题限定？',409,'EXCLUSIVE_CONFIRM_REQUIRED');
+ const saved=await devVaultItems(env,[id]);
+ await attachCollectibleSeries(db,saved);
+ return json({ok:true,item:saved[0]},existing?200:201);
 }
 
 async function devAdminListing(env,method,id,b){
@@ -679,6 +766,7 @@ async function adminConsoleAuth(request,env){
 
 async function devEconomyAdminRoute(request,env,path,actor){
  const db=env.DB,method=request.method;
+ if(path==='/collectibles/series'||path.startsWith('/collectibles/series/'))return adminSeriesRoute(db,request,path);
  if(path==='/collectibles/asset'&&method==='POST')return uploadCollectibleAsset(request,env);
  const match=/^\/(collectibles|shop)(?:\/([\w-]+))?$/.exec(path);
  if(match&&(match[2]?['PUT','DELETE'].includes(method):method==='POST')){
@@ -704,7 +792,8 @@ async function devEconomyAdminRoute(request,env,path,actor){
   const {currencyName}=await getUserDevEconomy(null,env);
   if(path==='/collectibles'){
    const items=await devVaultItems(env);
-   return json({ok:true,currencyName,items,stats:{total:items.length,active:items.filter(i=>i.status==='active').length}});
+   const series=await attachCollectibleSeries(db,items);
+   return json({ok:true,currencyName,items,series,stats:{total:items.length,active:items.filter(i=>i.status==='active').length}});
   }
   if(path==='/shop')return json({ok:true,currencyName,listings:await devShopListings(env,null,true)});
   if(path==='/currency'){

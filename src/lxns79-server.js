@@ -342,7 +342,7 @@ async function lxns84Registration(request,env,url){
  const complete=await seal({provider:'lxns',intent:'login',clientId:saved.clientId,redirect:saved.redirect,flowHash:saved.flowHash,status:'complete',resultUserId:owner.id,sourceId},env);
  const summaryMeta108=await sourceSummaryMetaWithRating108('lxns','oauth',String(payload.player.friend_code),payload,next,env);
  try{await env.DB.batch([
-  env.DB.prepare('INSERT INTO users(id,username,display_name,password_hash,password_salt,created_at,password_login_enabled,active_source_id) SELECT ?,?,?,?,?,?,1,? WHERE EXISTS(SELECT 1 FROM external_auth_states WHERE state_hash=? AND verifier=? AND expires_at>?)').bind(owner.id,username,display,await passwordHash(input.password,salt),salt,now,sourceId,stateHash,row.verifier,now),
+  env.DB.prepare('INSERT INTO users(id,username,display_name,password_hash,password_salt,created_at,password_login_enabled,active_source_id,preferences_json) SELECT ?,?,?,?,?,?,1,?,? WHERE EXISTS(SELECT 1 FROM external_auth_states WHERE state_hash=? AND verifier=? AND expires_at>?)').bind(owner.id,username,display,await passwordHash(input.password,salt),salt,now,sourceId,NEW_USER_PREFERENCES,stateHash,row.verifier,now),
   env.DB.prepare("INSERT INTO identities(provider,subject,user_id,created_at) VALUES('lxns',?,?,?)").bind(credentials.subject,owner.id,now),
   env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,source_tag,sample_eligible,synced_at,preferences) VALUES(?,?,'lxns','oauth',?,?,?,?,'cn_arcade',1,?,?)").bind(sourceId,owner.id,String(payload.player.friend_code),sealed,data,summaryMeta108,now,pref),
   env.DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(await hash(token),owner.id,now+2592000000),
@@ -350,6 +350,13 @@ async function lxns84Registration(request,env,url){
  ]);}catch{
   if(await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first())throw new AppError('用户名已被使用或注册已完成，请更换用户名或使用密码登录',409,'USERNAME_TAKEN');
   throw new AppError('注册未完成，请重试；若落雪账号已关联，请重新使用落雪登录',409,'LXNS_REGISTRATION');
+ }
+ if(typeof archiveSourcePlaylogs==='function'&&Array.isArray(payload.recents)&&payload.recents.length){
+  await archiveSourcePlaylogs(env,{sourceId,userId:owner.id,provider:'lxns',region:'cn',recents:payload.recents,prevRecents:[],lastPlayDate:payload.meta?.playerUploadedAt||null,syncTime:now}).catch(()=>{});
+ }
+ if(typeof syncSourceToUserCollections==='function'){
+  let smBoard=null;try{smBoard=JSON.parse(summaryMeta108||'{}')?.earnedBoard||null;}catch{}
+  await syncSourceToUserCollections(env,owner.id,{provider:'lxns',mode:'oauth'},payload,{earnedBoard:smBoard,now}).catch(()=>{});
  }
  if(typeof reconcileChallengesAfterSync==='function')
   await reconcileChallengesAfterSync(owner,payload.recents,sourceId,env,{source:{provider:'lxns',mode:'oauth'},payload});

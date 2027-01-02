@@ -993,8 +993,7 @@ async function qq132Binding(env,event,{name,input}){
   (event.group?'群聊个人查分结果对群成员可见。':'');
 }
 async function qqSyncMetrics(env,result,source){
- const region=String(result?.jsonCatalog||result?.meta?.jsonCatalog||(source.sourceTag==='jp'?'jp':'cn')).toLowerCase();
- const version=defaultConstantVersion(region);
+ const {region,base}=source.site,version=qqSiteVersion(source.site,base);
  const catalog=await queryCatalogFor(region,version,env);
  const charts=qq132Charts(catalog.songs||[],region.endsWith('_all'));
  const scope=ratingScope(region,version);
@@ -1038,17 +1037,21 @@ async function qqSyncHandle(env,event,input,ctx=null){
  if(!sources.length)return '已绑定账号，但还没有数据源。请先在 DeepChuni 绑定落雪/水鱼数据源，或导入成绩。';
  const raw=String(input||'').trim();
  const all=/^(?:全部|所有|all|\*)$/i.test(raw);
+ const {tabs,view}=personalSourceChoice(prefs,sources,activeSourceId),wanted=qqServerWord(raw),auto=s=>!['csv','json','direct'].includes(String(s.provider));
  let targets;
- if(all)targets=sources;
+ if(all||wanted==='all')targets=sources;
+ else if(wanted&&tabs.includes(wanted))targets=sources.filter(s=>serverGroups(sources)[wanted].includes(s.id));
  else if(raw){
   const hit=qq157MatchSource(sources,raw);
   if(!hit)return '找不到该数据源。发送「数据源」查看编号，或发送「同步 全部」刷新全部。';
   targets=[hit];
  }else{
-  const saved=prefs?.qqBotSource&&typeof prefs.qqBotSource==='object'?prefs.qqBotSource:{};
-  targets=[sources.find(s=>s.id===saved.sourceId)||sources[0]];
+  // The source to update first, when one was chosen. Otherwise the server that is shown, or all of them for 综合.
+  const pinned=sources.find(s=>s.pref?.quickSyncPriority&&auto(s)),own=serverGroups(sources)[view];
+  targets=pinned?[pinned]:sources.filter(s=>auto(s)&&(!own||own.includes(s.id)));
+  if(!targets.length)targets=[sources.find(s=>s.id===personalSourceChoice(prefs,sources,activeSourceId).sourceId)||sources[0]];
  }
- const syncable=targets.filter(s=>!['csv','json'].includes(String(s.provider)));
+ const able=targets.filter(auto),syncable=able.length?able:targets.filter(s=>s.provider==='direct').slice(0,1);
  if(!syncable.length)return '所选档案是文件导入（CSV/JSON），不支持自动同步，请重新导入。';
  const lines=[];
  let ok=0;
@@ -1066,7 +1069,9 @@ async function qqSyncHandle(env,event,input,ctx=null){
    }
    let metricText='';
    try{
-    const m=await qqSyncMetrics(env,result,source);
+    // The server may have been updated since.
+    source.gameVersion=gameVersionIn(result)||source.gameVersion;
+    const m=await qqSyncMetrics(env,result,{...source,site:qqSiteCatalog(source,sources)});
     if(Number.isFinite(m.rating))metricText=' · Rating '+qq199OpFmt(m.rating,2)+' · OP '+qq199OpFmt(m.opPct,1)+'%';
    }catch{}
    lines.push('✅ '+source.providerLabel+' · '+(result?.player?.name||source.playerName)+' · 成绩 '+after.length+' 条 · 新增 '+added+' · 更新 '+updated+metricText);
@@ -1076,7 +1081,7 @@ async function qqSyncHandle(env,event,input,ctx=null){
   }
  }
  if(!ok)return lines.join('\n');
- if(!all&&sources.length>1)lines.push('提示：发送「同步 全部」可刷新全部数据源。');
+ if(!all&&sources.some(s=>auto(s)&&!syncable.includes(s)))lines.push('提示：发送「同步 全部」可刷新全部数据源。');
  return lines.join('\n');
 }
 
@@ -1120,7 +1125,7 @@ async function qq132BindingPage(request,env){
    const rawPrimary=String(form.get('primary_source_id')||'');
    const primaryId=validIds.has(rawPrimary)?rawPrimary:(userSources[0]?.id||'');
    const pickedIds=[...new Set(form.getAll('merge_source_ids').map(String).filter(id=>validIds.has(id)))];
-   const finalMergeIds=mode==='single'?[]:(pickedIds.length>=2?(pickedIds.includes(primaryId)?pickedIds:[primaryId,...pickedIds]):[]);
+   const finalMergeIds=mode==='single'?[]:[primaryId,...(pickedIds.length>=2?pickedIds:[...validIds]).filter(id=>id!==primaryId)];
    await qq157SaveBotSourcePref(db,user.id,{mode:userSources.length<2?'single':mode,sourceId:primaryId,sourceIds:finalMergeIds});
    notice='已保存数据源设置：'+(mode==='best'?'合并 · 取最优':mode==='primary_fill'?'合并 · 主源补全':'单源')+'。';
   }
@@ -1155,26 +1160,15 @@ async function qq132BindingPage(request,env){
   const {prefs:botPrefs,activeSourceId}=await qq157ReadUserMeta(db,user.id);
   const userSources=await qq157ListUserSources(db,user.id,activeSourceId);
   if(userSources.length){
-   const saved=botPrefs?.qqBotSource&&typeof botPrefs.qqBotSource==='object'?botPrefs.qqBotSource:{};
-   const curMode=['single','best','primary_fill'].includes(saved.mode)&&userSources.length>=2?saved.mode:'single';
-   const curPrimary=userSources.some(s=>s.id===saved.sourceId)?saved.sourceId:userSources[0].id;
-   const curMergeSet=new Set(Array.isArray(saved.sourceIds)?saved.sourceIds.map(String):[]);
-   const srcLabel=(s,i)=>`#${i+1} ${qqEsc(s.providerLabel)} · ${qqEsc(s.playerName)}`;
-   const srcOptions=userSources.map((s,i)=>`<option value="${qqEsc(s.id)}"${s.id===curPrimary?' selected':''}>${srcLabel(s,i)}${s.scoreCount!=null?` (${s.scoreCount}条)`:''}</option>`).join('');
-   const mergeChecks=userSources.length>=2
-    ?`<div class="qb-src-checks"><span class="qb-src-sub">合并范围（不选则合并全部）</span>${userSources.map((s,i)=>`<label class="qb-src-chk"><input type="checkbox" name="merge_source_ids" value="${qqEsc(s.id)}"${curMergeSet.has(s.id)?' checked':''}><span>${srcLabel(s,i)}</span></label>`).join('')}</div>`
-    :'';
+   const saved=await qqSourceChoice(env,user.id,botPrefs,userSources,activeSourceId);
+   const mode=qqServerName(saved.view,userSources)+(saved.mode==='best'?' · 最优':saved.mode==='primary_fill'?' · 补全':'');
+   const ids=saved.sourceIds?.length?saved.sourceIds:[saved.sourceId||userSources[0].id];
+   const labels=ids.map(id=>id==='manual'?'手动成绩':userSources.find(s=>s.id===id)?.providerLabel).filter(Boolean);
    sourceCardHtml=
     `<section class="qb-card" aria-label="查分数据源">`+
-     `<div class="qb-card-head"><span>查分数据源</span><small class="qb-hide-sm">QQ 内发「数据源」「切源」「合并数据源」同样可改</small></div>`+
-     `<form method="post" class="qb-src-form">`+
-      `<div class="qb-src-grid">`+
-       `<label class="qb-src-field"><span>主数据源</span><select name="primary_source_id">${srcOptions}</select></label>`+
-       `<label class="qb-src-field"><span>查询模式</span><select name="source_mode"><option value="single"${curMode==='single'?' selected':''}>单源</option>${userSources.length>=2?`<option value="best"${curMode==='best'?' selected':''}>合并 · 取最优</option><option value="primary_fill"${curMode==='primary_fill'?' selected':''}>合并 · 主源补全</option>`:''}</select></label>`+
-      `</div>`+
-      mergeChecks+
-      `<button class="qb-btn qb-primary qb-src-save" name="action" value="save_source">保存</button>`+
-     `</form>`+
+     `<div class="qb-card-head"><span>查分数据源</span><small>与网站共用</small></div>`+
+     `<p>${qqEsc(mode+' · '+labels.join(' → '))}</p>`+
+     `<a class="qb-btn qb-primary" href="/">前往首页选择数据源</a>`+
     `</section>`;
   }
  }
@@ -1489,7 +1483,7 @@ async function qq152FindSdvxChart(songId,difficulty,env){
  const idx=await qq152SdvxIndex(env);
  if(!idx)return null;
  if(difficulty===5){
-  const we=(idx.weList||[]).find(w=>Number(w[6])===Number(songId)||Number(w[7])===Number(songId));
+  const we=idx.weList?.find(w=>Number(w[6])===Number(songId))||idx.weList?.find(w=>Number(w[7])===Number(songId));
   if(we)return {folder:'end',sid:we[0],diffKey:'end',weId:we[0],weInfo:{tag:we[3]||'WE',bpm:we[4]||'',designer:we[5]||''}};
   return null;
  }
@@ -1777,9 +1771,6 @@ const QQ157_CHAIN_RANK=Object.fromEntries(FULL_CHAIN_ORDER.map(v=>[v,chainRank(v
 function qq157ProviderLabel(provider){
  return provider==='lxns'?'落雪':provider==='fish'?'水鱼':provider==='direct'?'直连':provider==='rinnet'?'RinNET':provider==='shironet'?'ShiroNet':provider==='munet'?'MuNET':provider==='json'?'JSON':provider==='csv'?'CSV':'数据源';
 }
-function qq157TagLabel(tag){
- return tag==='hand'?'手台':tag==='other'?'其他':'国服街机';
-}
 function qq157MergeScores(primaryEntry,secondaryEntries=[],strategy='best'){
  const primaryList=Array.isArray(primaryEntry)?primaryEntry:(primaryEntry?.scores||[]);
  if(!Array.isArray(secondaryEntries)||!secondaryEntries.length)return primaryList.map(r=>({...r}));
@@ -1796,13 +1787,13 @@ function qq157MergeScores(primaryEntry,secondaryEntries=[],strategy='best'){
  for(const sec of secondaryEntries)if(sec&&Array.isArray(sec.scores))pushEntry(sec.scores,false);
  const merged=[];
  for(const list of buckets.values()){
-  const primaryHit=list.find(x=>x.isPrimary&&Number.isInteger(x.row.score));
-  if(strategy==='primary_fill'&&primaryHit){merged.push({...primaryHit.row});continue;}
+  const primaryHit=list.find(x=>(strategy==='ordered_fill'||x.isPrimary)&&Number.isInteger(x.row.score));
+  if((strategy==='ordered_fill'||strategy==='primary_fill')&&primaryHit){merged.push({...primaryHit.row});continue;}
   let bestScore=null,bestCombo=null,bestChain=null;
   for(const item of list){
    const r=item.row;
    if(Number.isInteger(r.score)){
-    if(!bestScore||r.score>bestScore.row.score||(r.score===bestScore.row.score&&item.isPrimary&&!bestScore.isPrimary))bestScore=item;
+    if(!bestScore||r.score>bestScore.row.score||(r.score===bestScore.row.score&&(item.isPrimary&&!bestScore.isPrimary||bestScore.row.manual)))bestScore=item; // as mergeMultiSourceScores
    }
    const cr=QQ157_COMBO_RANK[r.full_combo]||0;
    if(cr>0&&(!bestCombo||cr>(QQ157_COMBO_RANK[bestCombo.row.full_combo]||0)||(cr===(QQ157_COMBO_RANK[bestCombo.row.full_combo]||0)&&item.isPrimary)))bestCombo=item;
@@ -1827,13 +1818,17 @@ async function qq157SaveBotSourcePref(db,userId,qqBotSource){
  const row=await db.prepare('SELECT preferences_json FROM users WHERE id=?').bind(userId).first();
  let prefs={};
  try{prefs=JSON.parse(row?.preferences_json||'{}')||{};}catch{}
- const next={...prefs,qqBotSource:{
-  mode:['single','best','primary_fill'].includes(qqBotSource?.mode)?qqBotSource.mode:'single',
-  sourceId:String(qqBotSource?.sourceId||''),
-  sourceIds:Array.isArray(qqBotSource?.sourceIds)?qqBotSource.sourceIds.map(String).filter(Boolean):[]
- }};
- await db.prepare('UPDATE users SET preferences_json=? WHERE id=?').bind(JSON.stringify(next),userId).run();
- return next.qqBotSource;
+ const mode=['best','primary_fill'].includes(qqBotSource.mode)?qqBotSource.mode:'single';
+ const sourceId=qqBotSource.sourceId;
+ const ids=mode==='single'?[]:qqBotSource.sourceIds;
+ const plan=mode==='single'?(prefs.personalSource||prefs.qqBotSource)?.plan:{mode,order:ids,enabled:ids};
+ const choice={mode,sourceId,sourceIds:ids,plan};
+ // Said again after another source was bound, the same words still mean these sources only.
+ const sources=await qq157ListUserSources(db,userId),next={...prefs,personalSource:choice};
+ const serverView={...serverViewSince(serverViewState(prefs,sources,sourceId),legacyServerView(next,sources,sourceId)),sig:personalSourceSig(next)};
+ // Only an explicit QQ command changes the legacy group rank / showcase selection.
+ await db.prepare("UPDATE users SET preferences_json=json_set(COALESCE(preferences_json,'{}'),'$.qqBotSource',json(?),'$.personalSource',json(?),'$.serverView',json(?),'$.viewSource',?,'$.mergeStrategy',?) WHERE id=?").bind(JSON.stringify({mode,sourceId,sourceIds:ids}),JSON.stringify(choice),JSON.stringify(serverView),sourceId,mode,userId).run();
+ return choice;
 }
 async function qq313SaveDeletedPref(db,userId,enabled){
  const row=await db.prepare('SELECT preferences_json FROM users WHERE id=?').bind(userId).first();
@@ -1880,11 +1875,11 @@ async function qq313HandleDeletedPrefCommand(env,event,input){
 }
 async function qq157ListUserSources(db,userId,activeSourceId=null,withPayload=false){
  const cols=withPayload
-  ?'s.id,s.provider,s.mode,s.friend_code,s.source_tag,s.summary_meta,s.payload,s.preferences,s.synced_at'
-  :'s.id,s.provider,s.mode,s.friend_code,s.source_tag,s.summary_meta,CASE WHEN s.summary_meta IS NULL THEN s.payload ELSE NULL END AS payload,s.preferences,s.synced_at';
- const res=await db.prepare(`SELECT ${cols} FROM sources s WHERE s.user_id=? AND s.provider!='manual'
+  ?'s.id,s.rowid AS bound,s.provider,s.mode,s.friend_code,s.source_tag,s.summary_meta,s.payload,s.preferences,s.synced_at'
+  :'s.id,s.rowid AS bound,s.provider,s.mode,s.friend_code,s.source_tag,s.summary_meta,CASE WHEN s.summary_meta IS NULL THEN s.payload ELSE NULL END AS payload,s.preferences,s.synced_at';
+ const res=await db.prepare(`SELECT ${cols},${GAME_VERSION_SQL} FROM sources s WHERE s.user_id=? AND s.provider!='manual'
   ORDER BY (s.id IS ?) DESC,COALESCE(json_extract(s.preferences,'$.quickSyncPriority'),0) DESC,s.synced_at DESC`).bind(userId,activeSourceId||null).all();
- return (res.results||[]).map(r=>{
+ const list=(res.results||[]).map(r=>{
   let meta=null;
   if(r.summary_meta){try{meta=JSON.parse(r.summary_meta);}catch{}}
   let pay=null;
@@ -1896,14 +1891,73 @@ async function qq157ListUserSources(db,userId,activeSourceId=null,withPayload=fa
   return {
    ...r,
    providerLabel:qq157ProviderLabel(r.provider),
-   tagLabel:qq157TagLabel(sourceTag),
    sourceTag,
    playerName,
    scoreCount,
    data:pay,
+   jsonCatalog:(meta||pay)?.jsonCatalog||(meta||pay)?.meta?.jsonCatalog||null,
+   server:sourceServer({...r,jsonCatalog:(meta||pay)?.jsonCatalog||(meta||pay)?.meta?.jsonCatalog}),
+   gameVersion:gameVersionOfRow(r,meta||pay),
    pref
   };
  });
+ for(const s of list)s.site=qqSiteCatalog(s,list);
+ return list;
+}
+// The region and constants the website shows for a source: what the player chose there, or what the private server runs.
+// A file that belongs to no server keeps to its own region: the website may show it in another one, where charts are missing.
+function qqSiteCatalog(source,sources){
+ const own=fileRegion(source),saved=normalizeSavedLibraryRegion(source.pref?.libraryRegion),away=!!own&&!!saved&&parseLibraryRegion164(saved).base!==own;
+ const region=!away&&saved||defaultCatalogForSourceProvider(source.provider,{jsonCatalog:source.jsonCatalog},away&&parseLibraryRegion164(saved).includeDeleted,source.server).libraryRegion,base=parseLibraryRegion164(region).base;
+ return {region,base,version:!away&&normalizeSavedConstantVersion(source.pref?.constantVersion)||base==='jp'&&privateServerVersion(source,sources)||null};
+}
+const qqScopeName=(region,version)=>{const {base,label}=parseLibraryRegion164(region);return label+' · '+(QQ132_VERSION_DISPLAY151[version]||(base==='cn'?'中二节奏2027':base==='intl'?'MATE':'MATE PLUS'));};
+const qqSiteVersion=(site,base)=>site?.base===base&&site.version||defaultConstantVersion(base);
+// A server by its name. These come before the names of sources.
+const QQ_SERVER_WORDS={国服:'cn',国际服:'intl',国际:'intl',日服:'jp',rinnet:'rinnet',munet:'munet',shironet:'shironet',综合:'all'};
+const qqServerWord=raw=>{const word=String(raw||'').normalize('NFKC').trim().toLowerCase();return Object.hasOwn(QQ_SERVER_WORDS,word)?QQ_SERVER_WORDS[word]:'';};
+const qqServerName=(view,sources)=>view==='all'?'综合':SERVER_NAMES[view]||fileViewName(sources.find(s=>'source:'+s.id===view)?.playerName,Object.keys(serverGroups(sources)).filter(v=>v.startsWith('source:')).length);
+// The choice of the website. Entered scores only count as a part while there are any.
+async function qqSourceChoice(env,userId,prefs,sources,activeSourceId,view){
+ const choice=personalSourceChoice(prefs,sources,activeSourceId,view),manual=choice.sourceIds.includes('manual')?manualScoresOf(choice,await manualScoresFor({id:userId},env)):[];
+ const sourceIds=manual.length?choice.sourceIds:choice.sourceIds.filter(id=>id!=='manual'),alone=sourceIds.length===1&&sourceIds[0]!=='manual';
+ return {...choice,mode:alone||!sourceIds.length?'single':choice.mode,sourceIds:alone?[]:sourceIds,manualScores:manual};
+}
+// The profile as the home page puts it together, for everything that shows it elsewhere. Its first source gives the name,
+// the region and the constants (`site`). Null without a source.
+async function homeProfile(env,userId){
+ if(!env?.DB||!userId)return null;
+ const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,userId),sources=await qq157ListUserSources(env.DB,userId,activeSourceId,true);
+ if(!sources.length)return null;
+ const choice=await qqSourceChoice(env,userId,prefs,sources,activeSourceId),primary=sources.find(s=>s.id===choice.sourceId)||sources[0];
+ const parts=(choice.sourceIds.length?choice.sourceIds:[primary.id]).map(id=>id==='manual'?{id,data:{scores:choice.manualScores}}:sources.find(s=>s.id===id)).filter(Boolean).map(s=>({sourceId:s.id,scores:s.data?.scores||[]}));
+ const scores=parts.length>1?qq157MergeScores(parts[0],parts.slice(1),choice.mode==='primary_fill'?'ordered_fill':'best'):parts[0].scores;
+ return {...primary,userId,userPrefs:prefs,choice,lbPref:leaderboardPreferences(prefs),data:{...primary.data,scores},overridesApplied:true};
+}
+async function saveHomeChoice(env,userId,{prefs,sources,activeSourceId},next,bot=null){
+ const {personalSource,serverView}=serverViewFields(prefs,sources,activeSourceId,next);
+ await env.DB.prepare(`UPDATE users SET preferences_json=json_set(COALESCE(preferences_json,'{}'),'$.personalSource',json(?),'$.serverView',json(?),'$.viewSource',?,'$.mergeStrategy',?${bot?",'$.qqBotSource',json(?)":''}) WHERE id=?`)
+  .bind(JSON.stringify(personalSource),JSON.stringify(serverView),personalSource.sourceId,personalSource.mode,...bot?[JSON.stringify(bot)]:[],userId).run();
+ return {...prefs,personalSource,serverView};
+}
+// As on the website when a score is entered there.
+async function qqCountEntered(env,userId,server){
+ const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,userId),sources=await qq157ListUserSources(env.DB,userId,activeSourceId),next=server&&countEntered(serverViewState(prefs,sources,activeSourceId),server);
+ if(next)await saveHomeChoice(env,userId,{prefs,sources,activeSourceId},next);
+}
+async function qqSwitchServer(env,userId,{prefs,sources,activeSourceId,view}){
+ const state=serverViewState(prefs,sources,activeSourceId),saved=personalSourceChoice(prefs,sources,activeSourceId),name=qqServerName(view,sources);
+ if(!saved.tabs.includes(view))return view==='all'?'目前只有'+qqServerName(saved.view,sources)+'，不需要综合。':'还没有绑定'+name+'的数据源。发送「数据源」查看已绑定的。';
+ const channels=serverGroups(sources)[view]||[],next={...state,view,servers:{...state.servers}};
+ // Asked for again while only one of its channels is shown, the server is put together from all of them.
+ if(saved.view===view&&saved.mode==='single'&&channels.length>1)next.servers[view]={...state.servers?.[view],mode:'best',off:(state.servers?.[view]?.off||[]).filter(id=>id==='manual')};
+ const {personalSource}=serverViewFields(prefs,sources,activeSourceId,next),real=personalSource.sourceIds.filter(id=>id!=='manual');
+ // The boards of a group read qqBotSource. 综合 is for the player alone, so it leaves that as it was.
+ const bot=view==='all'?prefs.qqBotSource:{mode:real.length>1?personalSource.mode:'single',sourceId:personalSource.sourceId,sourceIds:real.length>1?real:[]};
+ const kept=await saveHomeChoice(env,userId,{prefs,sources,activeSourceId},next,bot);
+ const now=await qqSourceChoice(env,userId,kept,sources,activeSourceId),label=id=>id==='manual'?'手动成绩':sources.find(s=>s.id===id)?.providerLabel;
+ if(now.mode!=='single')return '已切换到'+name+'：'+now.sourceIds.map(label).join(' + ')+'（'+(now.mode==='primary_fill'?'主源补全':'取最优')+'）。';
+ return '已切换到'+name+'：'+label(now.sourceId)+' · '+sources.find(s=>s.id===now.sourceId).playerName+'。'+(channels.length>1?'\n现在只看这一个数据源，再发一次「切源 '+name+'」可以合并这个服务器的全部数据源。':'');
 }
 function qq157MatchSource(sources,rawToken){
  const tok=String(rawToken||'').normalize('NFKC').trim().replace(/^#|^第|号$/g,'');
@@ -1983,12 +2037,13 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
  const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,linked.user_id);
  const sources=await qq157ListUserSources(env.DB,linked.user_id,activeSourceId,false);
  if(!sources.length)throw new AppError('已绑定账号，但尚未导入或同步任何成绩源。请先在 DeepChuni 绑定数据源。');
- const saved=prefs?.qqBotSource&&typeof prefs.qqBotSource==='object'?prefs.qqBotSource:{};
+ const raw=String(input||'').trim(),view=name==='source'?qqServerWord(raw):'';
+ if(view)return qqSwitchServer(env,linked.user_id,{prefs,sources,activeSourceId,view});
+ const saved=await qqSourceChoice(env,linked.user_id,prefs,sources,activeSourceId);
  const curPrimaryId=sources.some(s=>s.id===saved.sourceId)?saved.sourceId:sources[0].id;
- const curMode=['single','best','primary_fill'].includes(saved.mode)&&sources.length>=2?saved.mode:'single';
- const curMergeIds=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>sources.some(s=>s.id===id)):[];
+ const curMode=['best','primary_fill'].includes(saved.mode)?saved.mode:'single';
+ const curMergeIds=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>id==='manual'||sources.some(s=>s.id===id)):[];
  const idxLabel=s=>'#'+(sources.findIndex(x=>x.id===s.id)+1)+' '+s.providerLabel+' · '+s.playerName;
- const raw=String(input||'').trim();
 
  if(name==='unmerge_source'){
   await qq157SaveBotSourcePref(env.DB,linked.user_id,{mode:'single',sourceId:curPrimaryId,sourceIds:[]});
@@ -1996,22 +2051,25 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
   return '已关闭多源合并，当前 QQ 查分使用单源：'+idxLabel(pri)+'。';
  }
  if(name==='source'&&!raw){
-  const mergedActiveSet=curMode==='single'?new Set():new Set(curMergeIds.length>=2?curMergeIds:sources.map(s=>s.id));
+  const mergedActiveSet=curMode==='single'?new Set():new Set(curMergeIds.length?curMergeIds:sources.map(s=>s.id));
   const modeDesc=curMode==='single'
    ?('单源 · '+idxLabel(sources.find(s=>s.id===curPrimaryId)||sources[0]))
-   :('多源合并（'+(curMode==='primary_fill'?'主源补全':'取最优')+' · '+(curMergeIds.length>=2?curMergeIds.length+' 源':'全部 '+sources.length+' 源')+'，主源 '+idxLabel(sources.find(s=>s.id===curPrimaryId)||sources[0])+'）');
+   :('多源合并（'+(curMode==='primary_fill'?'主源补全':'取最优')+' · '+(curMergeIds.length?curMergeIds.length+' 源':'全部 '+sources.length+' 源')+'，主源 '+idxLabel(sources.find(s=>s.id===curPrimaryId)||sources[0])+'）');
   const lines=sources.map((s,i)=>{
    const marks=[];
    if(s.id===curPrimaryId)marks.push(curMode==='single'?'当前':'主源');
    if(mergedActiveSet.has(s.id)&&s.id!==curPrimaryId)marks.push('合并');
    const dt=s.synced_at?new Date(Number(s.synced_at)+8*3600000).toISOString().slice(0,10):'';
-   return `${i+1}. ${s.providerLabel} · ${s.playerName}（${s.tagLabel}${s.scoreCount!=null?' · '+s.scoreCount+'条':''}${dt?' · '+dt:''}）${marks.length?' ['+marks.join('/')+']':''}`;
+   return `${i+1}. ${s.providerLabel} · ${s.playerName}（${[s.server?qqServerName(s.server,sources):'未归到服务器',s.scoreCount!=null?s.scoreCount+'条':'',dt].filter(Boolean).join(' · ')}）${marks.length?' ['+marks.join('/')+']':''}`;
   });
   return [
    '我的数据源 · 共 '+sources.length+' 个',
+   ...(saved.tabs.length>1?['当前服务器：'+qqServerName(saved.view,sources)]:[]),
    '当前模式：'+modeDesc,
+   ...(curMode!=='single'&&saved.sourceIds?.length?['顺序：'+saved.sourceIds.map(id=>id==='manual'?'手动成绩':sources.find(s=>s.id===id)?.providerLabel).filter(Boolean).join(' → ')]:[]),
    ...lines,
    '',
+   ...(saved.tabs.length>1?['换服务器：'+saved.tabs.filter(v=>v==='all'||SERVER_NAMES[v]).map(v=>'切源 '+qqServerName(v,sources)).join(' ｜ ')]:[]),
    '切源：切源 2 ｜ 切源 水鱼 ｜ 选择数据源 落雪',
    sources.length>=2?'合并：合并数据源 ｜ 合并数据源 1+2 ｜ 合并数据源 补全 ｜ 合并数据源 关闭':'提示：在 DeepChuni 绑定第 2 个数据源后即可开启多源合并。',
    '单次临时指定：b 源:水鱼 ｜ 混合b50 mate 源:合并'
@@ -2023,12 +2081,15 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
   }
   const parsed=qq157ParseSourceSpec(sources,raw,curPrimaryId,true);
   if(parsed.error)return parsed.error;
+  if(parsed.mode!=='single'&&!parsed.sourceIds.length){
+   parsed.sourceIds=[parsed.sourceId,...sources.map(s=>s.id).filter(id=>id!==parsed.sourceId)];
+  }
   const savedPref=await qq157SaveBotSourcePref(env.DB,linked.user_id,parsed);
   const pri=sources.find(s=>s.id===savedPref.sourceId)||sources[0];
   if(savedPref.mode==='single'){
    return '已关闭多源合并，当前 QQ 查分使用单源：'+idxLabel(pri)+'。';
   }
-  const joined=(savedPref.sourceIds.length>=2?sources.filter(s=>savedPref.sourceIds.includes(s.id)):sources).map(idxLabel).join(' + ');
+  const joined=(savedPref.sourceIds.length>=2?savedPref.sourceIds.map(id=>sources.find(s=>s.id===id)).filter(Boolean):sources).map(idxLabel).join(' + ');
   const stratTxt=savedPref.mode==='primary_fill'?'主源补全':'取最优';
   return '已开启 QQ 查分多源合并（'+stratTxt+'）：\n'+joined+'\n主源：'+idxLabel(pri)+'\n发送「合并数据源 关闭」可切回单源。';
  }
@@ -2038,12 +2099,13 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
  if(parsed.mode!=='single'&&sources.length<2){
   return '当前账号仅绑定了 1 个数据源（'+idxLabel(sources[0])+'），暂无法合并。';
  }
+ if(parsed.mode!=='single'&&!parsed.sourceIds.length)parsed.sourceIds=[parsed.sourceId,...sources.map(s=>s.id).filter(id=>id!==parsed.sourceId)];
  const savedPref=await qq157SaveBotSourcePref(env.DB,linked.user_id,parsed);
  const pri=sources.find(s=>s.id===savedPref.sourceId)||sources[0];
  if(savedPref.mode==='single'){
   return '已切换 QQ 查分数据源为：'+idxLabel(pri)+(pri.scoreCount!=null?'（'+pri.scoreCount+' 条成绩）':'')+'。';
  }
- const joined=(savedPref.sourceIds.length>=2?sources.filter(s=>savedPref.sourceIds.includes(s.id)):sources).map(idxLabel).join(' + ');
+ const joined=(savedPref.sourceIds.length>=2?savedPref.sourceIds.map(id=>sources.find(s=>s.id===id)).filter(Boolean):sources).map(idxLabel).join(' + ');
  return '已开启 QQ 查分多源合并（'+(savedPref.mode==='primary_fill'?'主源补全':'取最优')+'）：\n'+joined+'\n主源：'+idxLabel(pri)+'。';
 }
 async function qq154LookupLinkMemo(db,event){
@@ -2060,19 +2122,19 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
  const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,linked.user_id);
  const sources=await qq157ListUserSources(env.DB,linked.user_id,activeSourceId,!metaOnly);
  if(!sources.length)throw new AppError('已绑定账号，但尚未导入或同步成绩。请先在 DeepChuni 绑定数据源并同步成绩。');
- const saved=prefs?.qqBotSource&&typeof prefs.qqBotSource==='object'?prefs.qqBotSource:{};
+ const saved=await qqSourceChoice(env,linked.user_id,prefs,sources,activeSourceId);
  const defaultPrimaryId=sources.some(s=>s.id===saved.sourceId)?saved.sourceId:sources[0].id;
  let eff;
  let isExplicitOverride=false;
  if(sourceOverride){
-  const parsed=qq157ParseSourceSpec(sources,sourceOverride,defaultPrimaryId,false);
+  const view=qqServerWord(sourceOverride);
+  if(view&&!saved.tabs.includes(view)&&view!=='all')throw new AppError('还没有绑定'+qqServerName(view,sources)+'的数据源。发送「数据源」查看已绑定的。');
+  const parsed=view?await qqSourceChoice(env,linked.user_id,prefs,sources,activeSourceId,view):qq157ParseSourceSpec(sources,sourceOverride,defaultPrimaryId,false);
   if(parsed.error)throw new AppError(parsed.error);
   eff=parsed;
   isExplicitOverride=true;
  }else{
-  const savedMode=['single','best','primary_fill'].includes(saved.mode)&&sources.length>=2?saved.mode:'single';
-  const savedIds=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>sources.some(s=>s.id===id)):[];
-  eff={mode:savedMode,sourceId:defaultPrimaryId,sourceIds:savedIds};
+  eff=saved;
  }
  const primary=sources.find(s=>s.id===eff.sourceId)||sources[0];
  const otherSources=sources.filter(s=>s.id!==primary.id);
@@ -2092,107 +2154,47 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
   },
   mergeSig
  });
- const metaCatalogOf=src=>{
-  if(src.data?.jsonCatalog||src.data?.meta?.jsonCatalog)return src.data.jsonCatalog||src.data.meta?.jsonCatalog;
-  if(src.summary_meta){
-   try{
-    const sm=typeof src.summary_meta==='string'?JSON.parse(src.summary_meta):src.summary_meta;
-    return sm?.jsonCatalog||sm?.meta?.jsonCatalog||null;
-   }catch{}
-  }
-  return null;
- };
- const isCnArcadeSrc=src=>{
-  if(!['lxns','fish','direct'].includes(src?.provider))return false;
-  if((src.sourceTag||src.source_tag||'cn_arcade')!=='cn_arcade')return false;
-  const cat=metaCatalogOf(src);
-  return !['jp','jp_all','intl','intl_all'].includes(cat);
- };
- const sourceDetectPart=src=>`${src.id}:${src.synced_at||0}:${src.pref?._scoreRevision||0}`;
- if(metaOnly){
-  if(eff.mode!=='single'&&sources.length>=2){
-   const targetSet=eff.sourceIds.length>=2?new Set(eff.sourceIds):null;
-   const secondaries=sources.filter(s=>s.id!==primary.id&&(!targetSet||targetSet.has(s.id)));
-   if(secondaries.length){
-    const participating=[primary,...secondaries];
-    const mergeSourceIds=participating.map(s=>s.id);
-    const allMergedCats=participating.map(metaCatalogOf).filter(Boolean);
-    const mergedJsonCatalog=allMergedCats.includes('jp_all')?'jp_all':allMergedCats.includes('jp')?'jp':allMergedCats.includes('intl_all')?'intl_all':allMergedCats.includes('intl')?'intl':(metaCatalogOf(primary)||null);
-    const allCnArcade=participating.every(isCnArcadeSrc);
-    return {
-     ...primary,
-     data:{...(primary.data||{}),...(mergedJsonCatalog?{jsonCatalog:mergedJsonCatalog}:{})},
-     userPrefs:prefs||{},
-     overridesApplied:false,
-     mergeStrategy:eff.mode,
-     mergeSourceIds,
-     sourceNote:'合并'+mergeSourceIds.length+'源('+(eff.mode==='primary_fill'?'补全':'最优')+')',
-     _allCnArcade:allCnArcade,
-     _mergeSig:mergeSig,
-     _detectSourcesSig:participating.map(sourceDetectPart).join(','),
-     _reqMemo:reqMemo
-    };
-   }
-  }
-  const showSingleTag=isExplicitOverride||(saved.sourceId&&saved.sourceId===primary.id&&sources.length>=2&&primary.id!==sources[0].id);
-  const pCat=metaCatalogOf(primary);
-  return {
-   ...primary,
-   data:{...(primary.data||{}),...(pCat?{jsonCatalog:pCat}:{})},
-   userPrefs:prefs||{},
-   overridesApplied:false,
-   mergeStrategy:'',
-   mergeSourceIds:null,
-   sourceNote:showSingleTag?primary.providerLabel:'',
-   _allCnArcade:isCnArcadeSrc(primary),
-   _mergeSig:mergeSig,
-   _detectSourcesSig:sourceDetectPart(primary),
-   _reqMemo:reqMemo
-  };
- }
- const primaryScores=applyScoreOverrides(primary.data?.scores||[],primary.pref._scoreOverrides);
- if(eff.mode!=='single'&&sources.length>=2){
-  const targetSet=eff.sourceIds.length>=2?new Set(eff.sourceIds):null;
-  const secondaries=sources.filter(s=>s.id!==primary.id&&(!targetSet||targetSet.has(s.id)));
-  if(secondaries.length){
-   const participating=[primary,...secondaries];
-   const mergedScores=qq157MergeScores(
-    {sourceId:primary.id,scores:primaryScores},
-    secondaries.map(s=>({sourceId:s.id,scores:applyScoreOverrides(s.data?.scores||[],s.pref._scoreOverrides)})),
-    eff.mode
-   );
-   const mergeSourceIds=participating.map(s=>s.id);
-   const allMergedCats=participating.map(s=>s.data?.jsonCatalog||s.data?.meta?.jsonCatalog||'');
-   const mergedJsonCatalog=allMergedCats.includes('jp_all')?'jp_all':allMergedCats.includes('jp')?'jp':allMergedCats.includes('intl_all')?'intl_all':allMergedCats.includes('intl')?'intl':(primary.data?.jsonCatalog||primary.data?.meta?.jsonCatalog||null);
-   return {
-    ...primary,
-    data:{...primary.data,...(mergedJsonCatalog?{jsonCatalog:mergedJsonCatalog}:{}),scores:mergedScores},
-    userPrefs:prefs||{},
-    overridesApplied:true,
-    mergeStrategy:eff.mode,
-    mergeSourceIds,
-    sourceNote:'合并'+mergeSourceIds.length+'源('+(eff.mode==='primary_fill'?'补全':'最优')+')',
-    _allCnArcade:participating.every(isCnArcadeSrc),
-    _mergeSig:mergeSig,
-    _detectSourcesSig:participating.map(sourceDetectPart).join(','),
-    _reqMemo:reqMemo
-   };
-  }
- }
- const showSingleTag=isExplicitOverride||(saved.sourceId&&saved.sourceId===primary.id&&sources.length>=2&&primary.id!==sources[0].id);
+ // The same ordered IDs drive text, image payloads and their cache keys.
+ const orderedIds=eff.mode==='single'?[primary.id]:
+  eff.sourceIds.length?eff.sourceIds:[primary.id,...otherSources.map(s=>s.id)];
+ const manual=orderedIds.includes('manual')?eff.manualScores||[]:[];
+ const manualStamp=manual.reduce((t,r)=>Math.max(t,r.updated_at||r.updatedAt||0),0);
+ const participants=orderedIds.map(id=>id==='manual'?{id,provider:'manual',synced_at:manualStamp,data:{scores:manual}}:sources.find(s=>s.id===id)).filter(Boolean);
+ if(!participants.length)participants.push(primary);
+ const strategy=eff.mode==='single'?'':eff.mode;
+ const serverNote=eff.view&&saved.tabs.length>1?qqServerName(eff.view,sources)+' · ':'';
+ const entries=participants.map(s=>({sourceId:s.id,scores:s.data?.scores||[]}));
+ const scores=metaOnly?undefined:qq157MergeScores(entries[0],entries.slice(1),strategy==='primary_fill'?'ordered_fill':strategy);
+ const showSingleTag=isExplicitOverride||(saved.sourceId===primary.id&&sources.length>=2&&primary.id!==sources[0].id);
  return {
   ...primary,
-  data:{...primary.data,scores:primaryScores},
-  userPrefs:prefs||{},
-  overridesApplied:true,
-  mergeStrategy:'',
-  mergeSourceIds:null,
-  sourceNote:showSingleTag?primary.providerLabel:'',
-  _allCnArcade:isCnArcadeSrc(primary),
+  data:{...(primary.data||{}),...(scores?{scores}:{})},
+  userPrefs:prefs||{},overridesApplied:true,
+  mergeStrategy:strategy,mergeSourceIds:strategy?participants.map(s=>s.id):null,
+  regions:participants.map(s=>[s.id,sourceRegion(s)]).filter(([,region])=>region),
+  // Which entered scores the picture counts.
+  manualOf:manual.length?{view:eff.view,manual:eff.manual,tabs:eff.tabs}:null,manualScores:manual,user_id:linked.user_id,
+  sourceNote:strategy?serverNote+'合并'+participants.length+'源('+(strategy==='primary_fill'?'补全':'最优')+')':showSingleTag?primary.providerLabel:'',
   _mergeSig:mergeSig,
-  _detectSourcesSig:sourceDetectPart(primary),
   _reqMemo:reqMemo
  };
+}
+// Scores that the region of a picture leaves out, told next to it. `filter`: the level or constants the picture is about.
+async function qqHiddenHint(env,player,region,version,filter=null){
+ const {base,label}=parseLibraryRegion164(region),others=(player?.regions||[]).filter(([,r])=>r!==base),away=others[0]?.[1];
+ if(!away||version!==defaultConstantVersion(base))return '';
+ // Only sources of another region can hold such charts.
+ const {results}=await env.DB.prepare('SELECT payload FROM sources WHERE user_id=? AND id IN (SELECT value FROM json_each(?))').bind(player.user_id||'',JSON.stringify(others.map(([id])=>id))).all();
+ const held=new Map(results.flatMap(r=>JSON.parse(r.payload||'{}').scores||[]).concat(player.manualScores||[]).map(r=>[r.id+':'+r.level_index,r]));
+ let missing=scoresOutside([...held.values()],await queryCatalogFor(region,version,env));
+ if(missing.length){
+  const charts=new Map(qq132Charts((await queryCatalogFor(away,defaultConstantVersion(away),env)).songs||[]).map(c=>[chartKey(c),c]));
+  missing=missing.filter(r=>{
+   const c=charts.get(chartKey(r));if(!c||filter?.difficulties?.length&&!filter.difficulties.includes(c.level_index))return false;
+   return !filter||(filter.range?c.constant>=filter.range.min&&c.constant<=filter.range.max:c.level===filter.level);
+  });
+ }
+ return missing.length?`${filter?'这个范围':''}还有 ${missing.length} 张成绩不在${label.replace(/（.*/,'')}曲库，加「${parseLibraryRegion164(away).label}」可看`:'';
 }
 function qq132PlayerRows(charts,player,version=24500){
  const records=new Map();
@@ -3262,30 +3264,18 @@ function qq199WeekKeyUTC8(nowMs=Date.now()){
 async function qq199GroupMemberKey(groupId,openid){
  return hash('gmem199:'+String(groupId||'')+':'+String(openid||''));
 }
-async function qq199LoadPlayerByUserId(env,userId){
+// For a ranking, which follows qqBotSource and takes no score that was entered or corrected by hand.
+async function qq199LoadBoardPlayer(env,userId){
  if(!env?.DB||!userId)return null;
  const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,userId);
  const sources=await qq157ListUserSources(env.DB,userId,activeSourceId,true);
  if(!sources.length)return null;
- const saved=prefs?.qqBotSource&&typeof prefs.qqBotSource==='object'?prefs.qqBotSource:{};
- const defaultPrimaryId=sources.some(s=>s.id===saved.sourceId)?saved.sourceId:sources[0].id;
- const savedMode=['single','best','primary_fill'].includes(saved.mode)&&sources.length>=2?saved.mode:'single';
- const savedIds=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>sources.some(s=>s.id===id)):[];
- const primary=sources.find(s=>s.id===defaultPrimaryId)||sources[0];
- const primaryScores=applyScoreOverrides(primary.data?.scores||[],primary.pref._scoreOverrides);
- if(savedMode!=='single'&&sources.length>=2){
-  const targetSet=savedIds.length>=2?new Set(savedIds):null;
-  const secondaries=sources.filter(s=>s.id!==primary.id&&(!targetSet||targetSet.has(s.id)));
-  if(secondaries.length){
-   const mergedScores=qq157MergeScores(
-    {sourceId:primary.id,scores:primaryScores},
-    secondaries.map(s=>({sourceId:s.id,scores:applyScoreOverrides(s.data?.scores||[],s.pref._scoreOverrides)})),
-    savedMode
-   );
-   return {...primary,userId,lbPref:leaderboardPreferences(prefs),data:{...primary.data,scores:mergedScores},overridesApplied:true};
-  }
- }
- return {...primary,userId,lbPref:leaderboardPreferences(prefs),data:{...primary.data,scores:primaryScores},overridesApplied:true};
+ const saved=prefs?.qqBotSource&&typeof prefs.qqBotSource==='object'?prefs.qqBotSource:{},scoresOf=s=>(s.data?.scores||[]).filter(r=>!r.entered);
+ const primary=sources.find(s=>s.id===saved.sourceId)||sources[0],mode=['best','primary_fill'].includes(saved.mode)?saved.mode:'single';
+ const ids=Array.isArray(saved.sourceIds)?saved.sourceIds.filter(id=>sources.some(s=>s.id===id)):[];
+ const others=mode==='single'?[]:sources.filter(s=>s.id!==primary.id&&(ids.length<2||ids.includes(s.id)));
+ const scores=others.length?qq157MergeScores({sourceId:primary.id,scores:scoresOf(primary)},others.map(s=>({sourceId:s.id,scores:scoresOf(s)})),mode):scoresOf(primary);
+ return {...primary,userId,lbPref:leaderboardPreferences(prefs),data:{...primary.data,scores},overridesApplied:true};
 }
 async function qq199TouchGroupMember(env,event){
  if(!event?.group||!event?.recipient||!event?.sender||!env?.DB)return;
@@ -3363,7 +3353,7 @@ async function qq199HandleGroupRank(env,event,input,byOp=false){
  for(const m of members){
   if(seenUsers.has(m.user_id))continue;
   seenUsers.add(m.user_id);
-  const player=await qq199LoadPlayerByUserId(env,m.user_id).catch(()=>null);
+  const player=await qq199LoadBoardPlayer(env,m.user_id).catch(()=>null);
   if(!player)continue;
   // Same privacy and data-quality rules as the site leaderboard: hidden players stay
   // out, anonymous players show no name, incomplete imports cannot rank.
@@ -3416,7 +3406,7 @@ async function qq199HandleGroupSong(env,event,input){
  for(const m of members){
   if(seenUsers.has(m.user_id))continue;
   seenUsers.add(m.user_id);
-  const player=await qq199LoadPlayerByUserId(env,m.user_id).catch(()=>null);
+  const player=await qq199LoadBoardPlayer(env,m.user_id).catch(()=>null);
   if(!player||player.lbPref?.mode==='off')continue;
   const hit=(player.data?.scores||[]).find(s=>chartKey(s)===targetKey&&Number.isInteger(s.score));
   if(!hit)continue;
@@ -3438,9 +3428,9 @@ async function qq199HandleGroupH2H(env,event,input){
  // Optional level filter like 14+ / 15 / 13+
  const lvMatch=rawClean.match(/(?:^|\s)((?:1[0-5]|[1-9])(?:\+)?)(?:\s|$)/);
  const filterLevel=lvMatch?lvMatch[1]:'';
- const targetQuery=rawClean.replace(/(?:^|\s)(?:1[0-5]|[1-9])(?:\+)?(?:\s|$)/g,' ').replace(/\b(?:cn|jp|国服|日服)\b/gi,'').trim();
- const region=/日服|\bjp\b/i.test(rawClean)?'jp':'cn';
- const version=defaultConstantVersion(region);
+ const targetQuery=rawClean.replace(/(?:^|\s)(?:1[0-5]|[1-9])(?:\+)?(?:\s|$)/g,' ').replace(/\b(?:cn|jp|intl)\b|国服|日服|国际服/gi,'').trim();
+ const region=/日服|\bjp\b/i.test(rawClean)?'jp':/国际服|\bintl\b/i.test(rawClean)?'intl':/国服|\bcn\b/i.test(rawClean)?'cn':mePlayer.site.base;
+ const version=qqSiteVersion(mePlayer.site,region);
 
  let rivalUserId=null,rivalName='';
  // 1. Resolve from @mention metadata
@@ -3470,7 +3460,7 @@ async function qq199HandleGroupH2H(env,event,input){
  }
  if(!rivalUserId)return '未找到要对比的群友。用法：踩头 @群友 [等级，如 14+] 或「踩头 群友昵称 14+」（对方需先绑定大肥鹅且未退群榜）。';
  if(String(rivalUserId)===String(mePlayer.user_id))return '不能和自己踩头哦～请 @ 一位其他群友！';
- const rivalPlayer=await qq199LoadPlayerByUserId(env,rivalUserId);
+ const rivalPlayer=await homeProfile(env,rivalUserId);
  if(!rivalPlayer)return '对方已绑定账号但尚未同步成绩。';
 
  const catalog=await queryCatalogFor(region,version,env);
@@ -3652,12 +3642,13 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   if(!parsed){
    return '用法 · 版本称号 <版本> [Legend/Tribute/Spirit] [紫/红/黄/绿/全难度] [国服/日服]\n例如：版本称号 origin ｜ 版本称号 verse tribute ｜ legend sun plus ｜ spirit 失乐园';
   }
-  if(parsed.ver.version>24500){
-   return `目前版本称号进度支持 ORIGIN ～ VERSE（国服）与 ORIGIN ～ X-VERSE-X（日服），暂不含 ${parsed.ver.label}。`;
+  if(parsed.ver.version>25000){
+   return `目前版本称号进度支持 ORIGIN ～ VERSE（国服）、ORIGIN ～ X-VERSE-X（国际服）与 ORIGIN ～ MATE（日服），暂不含 ${parsed.ver.label}。`;
   }
+  if(parsed.ver.version===25000&&parsed.region==='intl')return 'MATE 版本称号目前仅开放日服进度，请使用「版本称号 mate 日服」。';
   const player=await qq132Player(env,event,parsed.sourceSpec,{metaOnly:true});
-  const sourceRegion=player?.data?.jsonCatalog||player?.data?.meta?.jsonCatalog;
-  let targetRegion=parsed.region||(['jp','jp_all'].includes(sourceRegion)?'jp':'cn');
+  let targetRegion=parsed.region||player?.site?.base||'cn';
+  if(parsed.ver.version===25000&&!parsed.region)targetRegion='jp';
   if(parsed.ver.version>=24000&&targetRegion==='cn'){
    if(parsed.region==='cn')return `国服版本称号进度目前仅开放至 VERSE；查询 ${parsed.ver.label} 称号进度请改为日服（例如「版本称号 ${parsed.ver.label.toLowerCase()} 日服」）。`;
    targetRegion='jp';
@@ -3671,10 +3662,10 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
    trophyTier:parsed.trophyTier,
    songVersion:parsed.ver.version,
    viewDiff:parsed.viewDiff,
-   region:targetRegion==='intl'?'jp':targetRegion,
+   region:targetRegion,
    version:constVer,
    sourceId:String(player?.id||''),
-   ...(player?.mergeStrategy?{mergeStrategy:player.mergeStrategy,mergeSourceIds:player.mergeSourceIds}:{}),
+   ...(player?.mergeStrategy?{mergeStrategy:player.mergeStrategy,mergeSourceIds:player.mergeSourceIds,...(player.manualOf?{manualOf:player.manualOf}:{})}:{}),
    note:`${regDisp} · ${diffTxt} · 按等级分类`+(player?.sourceNote?' · '+player.sourceNote:''),
    ...(parsed.theme?{theme:parsed.theme}:{})
   },player?._reqMemo?{reqMemo:player._reqMemo}:null);
@@ -3738,89 +3729,28 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  const personal=['op','category','scores','fitted_scores','score','b50','mixed_b50','fitted_b50','old30','combo'].includes(name);
  const personalImageOnly=personal&&name!=='score';
  let player=personal?await qq132Player(env,event,options.sourceSpec,{metaOnly:personalImageOnly}):null;
- let sourceRegion=player?.data?.jsonCatalog||player?.data?.meta?.jsonCatalog;
- // v209 + v256: Strictly prevent CN arcade players (lxns/fish/direct, including merged CN arcade sources)
- // from drifting to JP OR re-reading megabyte s.payload on personal image cache hits!
- // For untagged JSON/CSV or mixed merged sources, memoize detectedJp189 with full invalidation dimensions:
- // primaryId, mergeStrategy, exact participating sources (id + synced_at + _scoreRevision), catalogRev, fittedRev & scheduleEpoch.
- let detectedJp189=false;
- const isPureCnArcade209=Boolean(
-  player&&(
-   player._allCnArcade===true||
-   (['lxns','fish','direct'].includes(player.provider)&&(player.sourceTag||player.source_tag||'cn_arcade')==='cn_arcade'&&!player.mergeStrategy)
-  )
- );
- const jpDetectCache256=(globalThis.__qq256DetectedJpCache=globalThis.__qq256DetectedJpCache||new Map());
- const catRev256=(typeof r2CatalogCacheRev223==='function'?r2CatalogCacheRev223():'')||(typeof BUILD_INFO==='object'?BUILD_INFO?.catalogDataHashes?.['catalog-24000']:'')||'';
- const fitRev256=(typeof fittedConstantsRevToken188==='function'?fittedConstantsRevToken188():'')||(typeof BUILD_INFO==='object'?BUILD_INFO?.fittedRevision||'static':'static');
- const epoch256=releaseEpoch('cn');
- const jpDetectKey256=player
-  ?[
-   player.id,
-   player.mergeStrategy||'single',
-   player._detectSourcesSig||`${player.id}:${player.synced_at||0}:${player.pref?._scoreRevision||0}`,
-   catRev256,
-   fitRev256,
-   epoch256
-  ].join('|')
-  :'';
- const needsJpDetect256=Boolean(!options.region&&!isPureCnArcade209&&!['jp','jp_all','intl','intl_all','cn_all'].includes(sourceRegion)&&player);
- if(needsJpDetect256&&jpDetectKey256&&jpDetectCache256.has(jpDetectKey256)){
-  detectedJp189=Boolean(jpDetectCache256.get(jpDetectKey256));
- }else{
-  if(personalImageOnly&&needsJpDetect256&&!Array.isArray(player.data?.scores)){
-   // Rare fallback: untagged JSON/CSV or mixed merged source needs scores once per key for JP auto-detection
-   player=await qq132Player(env,event,options.sourceSpec,{metaOnly:false});
-   sourceRegion=player?.data?.jsonCatalog||player?.data?.meta?.jsonCatalog;
-  }
-  if(needsJpDetect256&&!['jp','jp_all','intl','intl_all','cn_all'].includes(sourceRegion)&&Array.isArray(player.data?.scores)&&player.data.scores.length){
-   if(!globalThis.__qqCnSongIds189){
-    globalThis.__qqCnSongIds189=new Set((CATALOG?.songs||[]).map(s=>Number(s.id)));
-   }
-   if(!globalThis.__qqDelSongIds206){
-    globalThis.__qqDelSongIds206=new Set((DELETED_SONGS_JP?.songs||[]).map(s=>Number(s.id)));
-   }
-   if(!globalThis.__qqCnDelSongIds209){
-    globalThis.__qqCnDelSongIds209=new Set((typeof REGION_AVAILABILITY164==='object'&&Array.isArray(REGION_AVAILABILITY164?.cnDeletedIds)?REGION_AVAILABILITY164.cnDeletedIds:[]).map(Number));
-   }
-   const cnSet=globalThis.__qqCnSongIds189,delSet206=globalThis.__qqDelSongIds206,cnDelSet209=globalThis.__qqCnDelSongIds209;
-   const fitData344=typeof fittedConstantsData188==='function'?fittedConstantsData188():null;
-   const jacketFiles344=typeof JACKET_INDEX==='object'&&JACKET_INDEX?.files?JACKET_INDEX.files:null;
-   const jpHits=player.data.scores.filter(r=>{
-    if(!r||!(r.level_index>=0&&r.level_index<5&&r.id>0&&r.id<8000))return false;
-    const sid=Number(r.id);
-    if(cnSet.has(sid)||delSet206.has(sid)||cnDelSet209.has(sid))return false;
-    const key=sid+':'+r.level_index;
-    const regMask=fitData344?.regions?.[key];
-    if(Number.isInteger(regMask))return Boolean((regMask&2)&&!(regMask&1));
-    if(jacketFiles344&&Object.hasOwn(jacketFiles344,String(sid)))return true;
-    return Boolean(typeof fittedConstantEntry188==='function'&&fittedConstantEntry188(sid,r.level_index));
-   }).length;
-   if(jpHits>=3)detectedJp189=true;
-   if(jpDetectKey256){
-    if(jpDetectCache256.size>=1024){const oldest=jpDetectCache256.keys().next().value;if(oldest!==undefined)jpDetectCache256.delete(oldest);}
-    jpDetectCache256.set(jpDetectKey256,detectedJp189);
-   }
-  }
- }
+ // What the player chose on the website, and a command before it.
+ const site=player?.site;
  const explicitCnVer209=!options.region&&(options.version===24527||options.version===23026);
  const explicitMate189=isFittedCmd&&!options.region&&(options.version===25000||options.version===25500);
- const rawRegion=options.region||(explicitCnVer209?'cn':explicitMate189?'jp':['jp','jp_all','intl','intl_all','cn_all'].includes(sourceRegion)?sourceRegion:detectedJp189?'jp':'cn');
+ const rawRegion=options.region||(explicitCnVer209?'cn':explicitMate189?'jp':site?.region||'cn');
  const rawRegParsed=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(rawRegion):{base:rawRegion==='cn'||rawRegion==='cn_all'?'cn':'jp',includeDeleted:rawRegion.endsWith('_all'),label:rawRegion==='cn'?'国服':'日服'};
  const userDefaultDel313=personal&&qq313ResolveUserIncludeDeleted(player?.userPrefs);
  const finalIncludeDel313=options.excludeDeleted?false:(options.includeDeleted||rawRegParsed.includeDeleted||userDefaultDel313);
  const region=typeof composeLibraryRegion164==='function'?composeLibraryRegion164(rawRegParsed.base,finalIncludeDel313):(finalIncludeDel313?(rawRegParsed.base+'_all'):rawRegParsed.base);
  const regParsed=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(region):{base:rawRegParsed.base,includeDeleted:finalIncludeDel313,label:rawRegParsed.base==='cn'?'国服':'日服'};
- const version=options.version||defaultConstantVersion(regParsed.base);
+ // Fitted constants outside the Chinese version are only kept for the newest one, as on the website.
+ const comboIsFitted209=name==='combo'&&/(?:拟合定数|拟合|nhb|fit)/i.test(comboBody209),fitted=isFittedCmd||comboIsFitted209||name==='fitted_scores'||Boolean(options.fittedMode);
+ const version=options.version||(fitted&&regParsed.base!=='cn'?defaultConstantVersion(regParsed.base):qqSiteVersion(site,regParsed.base));
  const regDisplay=regParsed.label;
- const scope=regDisplay+' · '+(options.versionName||QQ132_VERSION_DISPLAY151[version]||(regParsed.base==='cn'?'中二节奏2027':regParsed.base==='intl'?'MATE':'MATE PLUS'))+(player?.sourceNote?' · '+player.sourceNote:'');
+ const scope=(options.versionName?regDisplay+' · '+options.versionName:qqScopeName(region,version))+(player?.sourceNote?' · '+player.sourceNote:'');
  const arg=positional.join(' '),level=positional[0]||'';
  const diffTag=qq153DiffTag(difficulties);
  const imageSpec={
   region,version,difficulty,difficulties,
   ...(options.versionName?{versionName:options.versionName}:{}),
   sourceId:String(player?.id||''),
-  ...(player?.mergeStrategy?{mergeStrategy:player.mergeStrategy,mergeSourceIds:player.mergeSourceIds}:{}),
+  ...(player?.mergeStrategy?{mergeStrategy:player.mergeStrategy,mergeSourceIds:player.mergeSourceIds,...(player.manualOf?{manualOf:player.manualOf}:{})}:{}),
   note:scope,
   ...(options.theme?{theme:options.theme}:{})
  };
@@ -3851,7 +3781,13 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   return qq149ImageResult({...imageSpec,kind:'constants',level:cr183?'const-range':level,...(cr183?{constRange:cr183}:{}),...(fittedScopeMode209?{fittedMode:fittedScopeMode209}:{}),...(options.noGroup?{grouping:'none'}:{}),
    region:historical?'jp':region,note:baseNote+(diffTag?' · '+diffTag:'')+(options.noGroup?' · 不分组':'')});
  }
- const imageExtra255=player?._reqMemo?{reqMemo:player._reqMemo}:null;
+ // Not when the command names the region or the version itself.
+ let hint='';
+ if(personalImageOnly&&!options.region&&!options.version){
+  const words=positional.filter(w=>!/^(?:仅?计入op|op构成|op谱面|op)$/i.test(w)),range=name==='scores'?qq183ParseConstRange(words,true):null;
+  hint=await qqHiddenHint(env,player,region,version,name==='scores'&&!range?.error?{level:words[0]||'',range,difficulties}:null).catch(()=>'');
+ }
+ const imageExtra255=player?._reqMemo?{reqMemo:player._reqMemo,hint}:null;
  if(name==='old30'){
   return qq149ImageResult({...imageSpec,kind:'b50',mode:'old30',sheetCount:30},imageExtra255);
  }
@@ -3897,7 +3833,6 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
     }
    }
   }
-  const comboIsFitted209=name==='combo'&&/(?:拟合定数|拟合|nhb|fit)/i.test(command);
   const comboRegion209=comboIsFitted209?(typeof composeLibraryRegion164==='function'?composeLibraryRegion164(regParsed.base,true):(regParsed.base==='cn'?'cn_all':regParsed.base==='intl'?'intl_all':'jp_all')):region;
   return qq149ImageResult({...imageSpec,region:comboRegion209,kind:command?'combo':'b50',command},imageExtra255);
  }
@@ -4007,9 +3942,10 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
    const diffChart=effDiff!==null&&effDiff<5?qq132Charts([song],allowDeleted||isDeletedSong).find(c=>c.level_index===effDiff):null;
    if(effDiff!==null){
     const sdvx=await qq152FindSdvxChart(song.id,effDiff,env);
-    if(sdvx){
+    const kitChart=typeof publishedSongChart==='function'?await publishedSongChart(env,song.id,effDiff,sdvx?.weId).catch(()=>null):null;
+    if(sdvx||kitChart){
      const diffLabel=QQ132_DIFFS[effDiff]||'MASTER';
-     const lvStr=effDiff===5?(sdvx.weInfo?.tag||'WE'):(diffChart?.level||'');
+     const lvStr=effDiff===5?(sdvx?.weInfo?.tag||'WE'):(diffChart?.level||'');
      const cStr=effDiff===5?'WE':(diffChart?qq132Const(diffChart):'');
      return qq149ImageResult({
       ...lookupSpec,
@@ -4021,11 +3957,12 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
       diffLabel,
       level:lvStr,
       constStr:cStr,
-      sdvxFolder:sdvx.folder,
-      sdvxId:sdvx.sid,
-      diffKey:sdvx.diffKey,
-      weId:sdvx.weId,
-      weInfo:sdvx.weInfo
+      ...(kitChart?{kitChart}:{}),
+      sdvxFolder:sdvx?.folder,
+      sdvxId:sdvx?.sid,
+      diffKey:sdvx?.diffKey,
+      weId:sdvx?.weId,
+      weInfo:sdvx?.weInfo
      });
     }
     const diffLabel=QQ132_DIFFS[effDiff]||'';

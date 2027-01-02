@@ -47,7 +47,7 @@ function getDeletedRows107(){
  const delSongs=rawDeletedSongs107();
  if(!delSongs.length)return [];
  const eff=typeof effectiveScores==='function'?effectiveScores():(current?.scores||[]);
- const stamp=libraryRegion+':'+(current?.key||'')+':'+(current?.time||0)+':'+(current?.scoreRevision||0)+':'+eff.length+':'+delSongs.length;
+ const stamp=libraryRegion+':'+(current?.key||'')+':'+(current?.time||0)+':'+(current?.scoreRevision||0)+':'+eff.length+':'+delSongs.length+':'+constantVersion+':'+(window.effectiveScoresStamp105?.()||'');
  if(deletedRowsCacheKey107===stamp&&deletedRowsCache107.length)return deletedRowsCache107;
  const scoreMap=new Map(eff.map(r=>[`${r.id}:${r.level_index}`,r]));
  const out=[];
@@ -105,7 +105,7 @@ function filterDeletedRows107(){
   if(deletedPlayedOnly107&&!r.played)return false;
   if(f.diff.length&&!f.diff.includes(String(r.level_index)))return false;
   if(f.level.length&&!f.level.includes(r.level))return false;
-  if(f.version.length&&!f.version.includes(String(r.version))&&!f.version.includes(String(r.lastVersion)))return false;
+  if(f.version.length&&!f.version.includes(String(r.songVersion??r.version))&&!f.version.includes(String(r.lastVersion)))return false;
   if(f.genre.length&&!(typeof matchesGenreFilter108==='function'?matchesGenreFilter108(r.genre,f.genre):f.genre.includes(r.genre)))return false;
   if(f.status!=='all'&&(f.status==='played'?!r.played:r.played))return false;
   if((minC||maxC)&&!Number.isFinite(r.constant))return false;
@@ -716,7 +716,7 @@ function computeComboB50Rows107(sourcePool,opts={}){
   const r=applyFitted188(rawR);
   if(!r||!Number.isFinite(r.constant))continue;
   if(s.genre&&!matchComboGenre107(r,s.genre))continue;
-  if(s.version&&String(r.songVersion||r.version)!==String(s.version)&&String(r.chartVersion||r.version)!==String(s.version))continue;
+  if(s.version&&String(r.songVersion??r.version)!==String(s.version))continue;
   if(s.level&&String(r.level)!==String(s.level))continue;
   if(s.constant&&Number.isFinite(Number(s.constant))){
    const qC=Number(s.constant);
@@ -1422,9 +1422,24 @@ function mapCharacterRow(ch){
  if(!ch)return '';
  return mapRow(mapCharacterImage(ch),`<b>${ch.id?`<button type="button" class="course-row-open" data-map-chara="${esc(ch.id)}" data-map-chara-name="${esc(ch.name)}">${esc(ch.name)}</button>`:`<span>${esc(ch.name)}</span>`}</b><small>解禁角色</small>`);
 }
-function mapRewardRow({reward,taskSong,character}){
+function mapRewardRow({reward,taskSong,character,namePlateId}){
  if(!reward||(taskSong&&reward.includes('ULTIMA'))||(character&&reward.includes('メイト')))return '';
+ if(namePlateId){
+  const plate=mapsCache107.namePlates?.find(p=>p.id===namePlateId);
+  if(plate)return mapArtLink(plate,'plate');
+ }
  return `<p class="map-reward">奖励：${esc(reward)}</p>`;
+}
+
+function mapArtLink(item,kind){
+ const url='/game-art/'+kind+'/'+encodeURIComponent(item.id);
+ return `<a class="map-art-link" href="${url}" target="_blank" rel="noopener" title="查看原图"><img src="${url}" width="${Number(item.width)||576}" height="${Number(item.height)||228}" loading="lazy" decoding="async" alt=""><span>${esc(item.name)}${kind==='plate'?` · #${Number(item.id)}`:''}</span></a>`;
+}
+
+function mapArtGallery({namePlates,interfaceArt}){
+ const groups=[['plate','姓名框',namePlates],['mate-plus','界面图集',interfaceArt]].filter(([, ,items])=>items?.length);
+ if(!groups.length)return '';
+ return `<details class="map-art-gallery"><summary><span><b>MATE PLUS 收藏图鉴</b><small>${groups.map(([,label,items])=>label+' '+items.length).join(' · ')}</small></span></summary>${groups.map(([kind,label,items])=>`<h5>${label}</h5><div class="map-art-grid">${items.map(item=>mapArtLink(item,kind)).join('')}</div>`).join('')}</details>`;
 }
 
 function renderMapExplorerInto107(container,opts={}){
@@ -1485,6 +1500,7 @@ function renderMapExplorerInto107(container,opts={}){
     <input type="search"${idAttr('mapSearchInput107')} data-map-search value="${esc(mapSearch107)}" placeholder="搜索地图、课题曲或角色" aria-label="搜索地图或课题曲">
    </div>
 
+   ${mapArtGallery(mapsCache107)}
    <div class="map-grid107"${idAttr('mapExplorerGrid107')} data-map-grid></div>
    <div class="group-pagination"${idAttr('mapExplorerPager107')} data-map-pager></div>
   `;
@@ -2083,21 +2099,9 @@ function leaderboardPlayerAvatar138(url,size,extra='',eq=null){
  return eq?.avatar_frame&&typeof window.renderAvatarFrameHtml==='function'?window.renderAvatarFrameHtml(inner,eq.avatar_frame,{size:'sm',dense:true}):inner;
 }
 
-const LB_SOURCE_META={
- lxns:{label:'落雪',title:'数据来源：落雪查分器'},
- fish:{label:'水鱼',title:'数据来源：水鱼查分器'},
- direct:{label:'直连',title:'数据来源：DeepChuni 直连'},
- rinnet:{label:'RinNET',title:'数据来源：RinNET 私服卡号'},
- shironet:{label:'ShiroNet',title:'数据来源：ShiroNet 私服卡号'},
- munet:{label:'MuNET',title:'数据来源：MuNET 私服卡号'},
- json:{label:'文件导入',title:'数据来源：文件导入（JSON / CSV）'},
- csv:{label:'文件导入',title:'数据来源：文件导入（JSON / CSV）'}
-};
-function lbSourceBadgeMarkup(origin){
- const key=String(origin||'').trim().toLowerCase();
- const meta=LB_SOURCE_META[key];
- if(!meta)return '';
- return `<span class="lb-prov-pill107 prov-${esc(key)}" data-lb-source="${esc(key)}" title="${esc(meta.title)}">${esc(meta.label)}</span>`;
+function lbSourceBadgeMarkup(origin,row){
+ const provider=String(origin||'').trim().toLowerCase();
+ return SOURCE_NAMES[provider]||['csv','json','chusan'].includes(provider)?sourceMarkHTML({provider,file:row.sourceFile,server:row.sourceServer},'lb-prov-pill107'):'';
 }
 
 function formatLbDateTime107(ts){
@@ -2171,7 +2175,7 @@ function renderLbMyBanner107(d){
   const eq=e.equippedCollectibles||null;
   ensureLbCollectiblesReady107(eq);
   const charTierAttr=d.type==='character'&&typeof characterRankTier137==='function'?` data-char-tier="${characterRankTier137(e.characterLevel)}"`:'';
-  const sourcePill=lbSourceBadgeMarkup(e.sourceOrigin);
+  const sourcePill=lbSourceBadgeMarkup(e.sourceOrigin,e);
   return `<section class="lb-my-banner107 is-ranked board-${esc(e.board||'none')}"${charTierAttr} aria-label="我的排名">
    <div class="lb-my-head107">
     <div class="lb-my-rank-pill107">
@@ -2201,7 +2205,7 @@ function renderLbMyBanner107(d){
 }
 
 function renderLbRow107(row,type){
- const sourcePill=lbSourceBadgeMarkup(row.sourceOrigin);
+ const sourcePill=lbSourceBadgeMarkup(row.sourceOrigin,row);
  const eq=row.equippedCollectibles||null;
  ensureLbCollectiblesReady107(eq);
  const siteTrophy=eq?.site_trophy&&typeof window.renderSiteTrophyHtml==='function'?window.renderSiteTrophyHtml(eq.site_trophy,{compact:true,dense:true}):'';
@@ -2588,12 +2592,13 @@ async function renderMyCharactersSection137(targetPanel=null,forceSync=false){
  if(!host)return;
  const seq=++myCharaState137.reqSeq;
  const sourceId=current?.sourceId||null;
- const cacheKey=sourceId?`${sourceId}:${current?.time||''}:${current?.player?.character?.id??''}:${current?.player?.character?.level??''}`:(current?.key||'guest');
+ const uid=siteUser?.id||'';
+ const cacheKey=sourceId?`${sourceId}:${current?.time||''}:${current?.player?.character?.id??''}:${current?.player?.character?.level??''}:${cloudSources?.length||0}`:(uid?`u:${uid}`:(current?.key||'guest'));
 
  let payloadData=null;
  if(typeof isDemo==='function'&&isDemo(current)){
   payloadData={characters:buildDemoCharacters137(),status:'demo',syncable:false,provider:'demo'};
- }else if(!sourceId){
+ }else if(!sourceId&&!uid){
   const localChars=enrichClientCharacters137(current?.characters||[],current?.player);
   payloadData={characters:localChars,status:localChars.length?'local':'empty',syncable:false,provider:current?.meta?.provider||'local'};
   if(localChars.length&&typeof ensureAvatarCatalogue==='function'&&(!avatarCatalogue)){
@@ -2610,7 +2615,7 @@ async function renderMyCharactersSection137(targetPanel=null,forceSync=false){
    }
    try{
     myCharaState137.syncing=Boolean(forceSync);
-    const res=await api('/api/sources/'+encodeURIComponent(sourceId)+'/characters',forceSync?{method:'POST',body:'{}'}:{cache:'no-store'});
+    const res=await api(sourceId?('/api/sources/'+encodeURIComponent(sourceId)+'/characters'):'/api/account/characters',forceSync&&sourceId?{method:'POST',body:'{}'}:{cache:'no-store'});
     if(seq!==myCharaState137.reqSeq||!host.isConnected)return;
     payloadData=res;
     myCharaState137.cache.set(cacheKey,res);

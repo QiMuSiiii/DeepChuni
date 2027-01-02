@@ -58,6 +58,8 @@ const svc = await createRenderService({
 try {
   // Build deterministic rich fixture account directly from preview /api/catalog/query
   const jpCat = await (await fetch(`${preview.url}/api/catalog/query?region=jp&constantVersion=25000`)).json();
+  const intlCat = await (await fetch(`${preview.url}/api/catalog/query?region=intl&constantVersion=25000`)).json();
+  const intlVerse = intlCat.songs.filter(s => s.difficulties.some(d => d.difficulty === 3 && d.version === 23000)).length;
   const cnCat = await (await fetch(`${preview.url}/api/catalog/query?region=cn&constantVersion=24527`)).json();
 
   const masCharts = [];
@@ -180,6 +182,8 @@ try {
     { name: 'song-chart-amazon', payload: { spec: { kind: 'song-chart', songId: complexSong.id, songTitle: complexSong.title, diffLabel: 'MASTER', level: '15', constStr: '15.0', region: 'jp', version: 25000, theme: 'amazon', sdvxId: '00001', sdvxFolder: '00', diffKey: 'mst' }, songInfo } },
     { name: 'version-songs-star', payload: { spec: { kind: 'version-songs', songVersion: 24500, songVersionName: 'X-VERSE-X', region: 'jp', version: 25000, difficulties: [3], theme: 'star' } } },
     { name: 'version-trophy-air', payload: { spec: { kind: 'version-trophy', trophyTier: 'Legend', trophyVersionName: 'ORIGIN', songVersion: 10000, viewDiff: '3', region: 'cn', version: 24527, theme: 'air' }, account } },
+    { name: 'version-trophy-mate-jp', expectedTotal: 82, payload: { spec: { kind: 'version-trophy', trophyTier: 'Spirit', trophyVersionName: 'MATE', songVersion: 25000, viewDiff: '3', region: 'jp', version: 25500, theme: 'mate' }, account } },
+    { name: 'version-trophy-verse-intl', expectedTotal: intlVerse, payload: { spec: { kind: 'version-trophy', trophyTier: 'Tribute', trophyVersionName: 'VERSE', songVersion: 23000, viewDiff: '3', region: 'intl', version: 25000, theme: 'xvx' }, account } },
     { name: 'help-origin', payload: { spec: { kind: 'help', group: true, region: 'cn', version: 24527, theme: 'origin' } } },
     { name: 'help-mystery', payload: { spec: { kind: 'help', group: true, region: 'cn', version: 24527, theme: 'mystery' } } },
     { name: 'game-lens-new', payload: { spec: { kind: 'game-lens', jacket: complexSong.id, zoomPct: 30, cx: 0.5, cy: 0.5, clues: ['BPM 200', 'ORIGINAL'], theme: 'new' } } },

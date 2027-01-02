@@ -46,7 +46,7 @@ function plateProgressSnapshot(regionBase){
   }
  }
  const scores=effectiveScores(originalScores);
- const stamp=[regionBase,current?.key||'',current?.time||0,current?.scoreRevision||0,scores.length,manualScores?.length||0,source.meta?.queryKey||source.meta?.version||''].join('|');
+ const stamp=[regionBase,current?.key||'',current?.time||0,current?.scoreRevision||0,scores.length,window.effectiveScoresStamp105?.()||'',manualScores?.length||0,source.meta?.queryKey||source.meta?.version||''].join('|');
  if(plateProgressCache&&plateProgressCache.source===source&&plateProgressCache.stamp===stamp)return plateProgressCache;
  // Possession-board verification ignores manual OP exclusions (docs/GAME_RULES.md).
  const plateRows=rowsForCharts(chartsForCatalog(source),scores,{},source.meta?.version||defVer,source);

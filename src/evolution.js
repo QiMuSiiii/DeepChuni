@@ -83,12 +83,13 @@ const HOME_TOOL_LIST=[
  {id:'op',homeId:'homeOPAdvice',shortLabel:'补 OP',label:'补 OP',icon:'',desc:'排查低达成率与可冲 SSS+ / AJ 谱面',run:()=>openRecommendations('op')},
  {id:'random',homeId:'homeRandomTool',shortLabel:'随机抽曲',label:'随机抽曲',icon:'',desc:'按难度、等级和自己的成绩随机抽几首',run:()=>openRandomSet(3)},
  {id:'lookup',homeId:'homeLookup79',shortLabel:'好友查分',label:'好友查分',icon:'',desc:'输入落雪好友码查看公开资料与 B50',run:()=>typeof openLookup79==='function'&&openLookup79()},
- {id:'growth',homeId:'homeGrowth79',shortLabel:'成长记录',label:'成长记录',icon:'',desc:'查看历次同步成长曲线，为每次成长生成战报图',run:()=>typeof openGrowth79==='function'&&openGrowth79(current?.sourceId)},
+ {id:'growth',homeId:'homeGrowth79',shortLabel:'成长记录',label:'成长记录',icon:'',desc:'查看每次同步的变化、走势和热力图，生成战报图',run:()=>typeof openGrowth79==='function'&&openGrowth79()},
  {id:'versions',homeId:'homeVersionImpact',shortLabel:'定数变化',label:'定数变化',icon:'',desc:'对比国服/日服及版本间定数升降影响',run:()=>openVersionImpact()},
  {id:'mixed-b50',homeId:'homeMixedB50157',shortLabel:'自定义分表',label:'自定义分表',icon:'',desc:'前往 B50 并展开组合筛选，支持混合与拟合分表',run:()=>{if(typeof window.DeepChuni107?.openComboPanel==='function')window.DeepChuni107.openComboPanel();tab='records';recordsView='b50';goalKeys=null;page=1;render();}},
  {id:'b50-export',homeId:'homeB50Export',shortLabel:'导出成绩分表',label:'导出成绩分表',icon:'',desc:'B50、全曲混合或拟合定数 B50 长图',run:()=>openShareExport('b50')},
  {id:'scores',homeId:'homeScoreList102',shortLabel:'导出定数表',label:'导出定数表',icon:'',desc:'按等级或定数范围导出，可叠加我的成绩',run:()=>openShareExport('table')},
  {id:'qq-bot',homeId:'homeQQBot132',shortLabel:'QQ 绑定',label:'QQ 机器人绑定',icon:'',desc:'关联机器人「大肥鹅」，在 QQ 查询成绩',run:()=>location.assign('/qq-bot?theme='+encodeURIComponent(document.body?.dataset?.artTheme||document.documentElement?.dataset?.artTheme||'xvx'))},
+ {id:'handcam',homeId:'homeHandcam',shortLabel:'手元封面',label:'手元封面',icon:'',desc:'用曲绘、角色和游玩成绩制作视频封面',run:()=>openHandcamCover()},
  {id:'share',homeId:'homeShareProfile',shortLabel:'制作名片',label:'制作名片',icon:'',desc:'用当前档案制作专属名片，自由搭配角色签名',run:()=>openProfileCardMaker()},
  {id:'feedback',homeId:'homeFeedback',shortLabel:'许愿箱',label:'许愿箱',icon:'',desc:'提交功能建议、数据勘误或玩家交流',run:()=>openFeedbackDialog()}
 ];
@@ -344,7 +345,7 @@ function renderHomeNextGoals(){
  renderHomeChallengeEntry();
  if(tab!=='profile'||!current||current.empty)return;
  renderHomeQuickBar();
- const all=analysisRows(),stamp=analysisContextKey()+'|'+!!insightStatsIndex;
+ const all=analysisRows(),stamp=[analysisContextKey(),queryCatalog?.meta?.queryKey,!!insightStatsIndex].join('|');
  if(evolutionHomeStamp!==stamp){
   evolutionHomeStamp=stamp;
   const ratingItems=recommendRating(all,{region:libraryRegion,version:constantVersion,limit:Infinity,statsIndex:insightStatsIndex,excludeInTable:true}).map(r=>({...r,goalKind:'rating'}));
@@ -433,10 +434,15 @@ function homeTitleRemainingText(entries){
 }
 function homeTitleGoalHtml(all){
  if(!trophyData?.length)return '';
- const selected=homeTitleGoalId(),chosen=selected==null?null:trophyData.find(t=>Number(t.id)===selected);
- if(!chosen)return `<aside class="home-title-goal is-empty"><p class="home-title-hint"><span>未设置称号目标</span><button class="home-title-more" type="button" data-home-title-open="">去「收藏品进度」设置</button></p></aside>`;
+ const selected=homeTitleGoalId(),regional=plateRegionBase()!=='cn';
+ if(selected!=null&&regional&&!versionProgressSource()){
+  ensureVersionProgressSource();
+  return `<aside class="home-title-goal is-empty"><p class="home-title-hint" role="status">${versionCatalogError?'称号曲库暂时无法读取':'正在读取称号进度…'}</p></aside>`;
+ }
+ const chosen=selected==null?null:activeVersionTrophies().find(t=>Number(t.id)===selected);
+ if(!chosen||(chosen.region&&chosen.region!==plateRegionBase()))return `<aside class="home-title-goal is-empty"><p class="home-title-hint"><span>未设置称号目标</span><button class="home-title-more" type="button" data-home-title-open="">去「收藏品进度」设置</button></p></aside>`;
  const head=`<div class="home-title-head"><span>称号目标</span><button class="home-title-more" type="button" data-home-title-open="${chosen.id}">更换</button></div>`;
- const goal={t:chosen,p:titleAchievement(chosen,all)};
+ const goal={t:chosen,p:regional?versionAchievement(chosen):titleAchievement(chosen,all)};
  const {t,p}=goal,pct=p.total?Math.round(p.complete/p.total*1000)/10:0;
  const todo=p.entries.filter(e=>!e.achieved).map(e=>({e,n:homeTitleEntryNeed(e)})).sort((a,b)=>((Number(b.e.constant)||0)-(Number(a.e.constant)||0))||(b.e.level_index-a.e.level_index)||(a.n.gap-b.n.gap)).slice(0,5);
  const summary='<span>'+(p.achieved?'已全部达成':homeTitleRemainingText(p.entries))+'</span>';
@@ -630,8 +636,6 @@ function applyEvolution(){
  const sort=$('#sortSelect');if(sort&&!sort.dataset.evolutionSort){sort.dataset.evolutionSort='1';const prior=sort.onchange;sort.insertAdjacentHTML('beforeend','<option value="sample_sssp">chunirec SSS+ 率</option><option value="sample_aj">chunirec AJ 率</option>');sort.onchange=e=>{if(sort.value.startsWith('sample_'))ensureInsightStats().then(()=>render()).catch(()=>toast('公开样本暂不可用'));if(sort.value==='op'||sort.value==='op_value'){cardMetric=sort.value;localStorage.setItem('chuni-card-metric',JSON.stringify(cardMetric));}prior?.call(sort,e);if($('#cardMetric'))$('#cardMetric').value=cardMetric;renderEvolutionCardMetrics();};}
  if($('#bindBtn')){$('#bindBtn').textContent='数据源';$('#bindBtn').onclick=()=>{if(siteUser){renderAccountCenter();show('siteAccountDialog');}else show('bindDialog');};}
  if($('#globalSync'))$('#globalSync').hidden=!siteUser;
- const quickTarget=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
- if($('#homeSync')&&typeof isFileSource==='function'&&isFileSource(current)&&quickTarget?.mode!=='priority'){$('#homeSync').textContent='重新导入';$('#homeSync').onclick=()=>show('bindDialog');}
  if(tab==='calculator'&&!$('#toleranceToolButton'))$('#calculatorPage').insertAdjacentHTML('beforeend','<div class="insight-actions"><button class="btn" id="toleranceToolButton">谱面物量与容错</button><button class="btn" id="calculatorAdvice">补 OP</button><button class="btn" id="calculatorImpact">定数变化</button></div>');
  if($('#toleranceToolButton')){$('#toleranceToolButton').onclick=openTolerancePicker;$('#calculatorAdvice').onclick=()=>openRecommendations('op');$('#calculatorImpact').onclick=()=>openVersionImpact().catch(toastToolError);}
  const actOn=activityEconomyOn();

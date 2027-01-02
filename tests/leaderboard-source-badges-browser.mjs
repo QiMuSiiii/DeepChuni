@@ -18,8 +18,8 @@ const EXPECTED_LABELS={
  rinnet:'RinNET',
  shironet:'ShiroNet',
  munet:'MuNET',
- json:'文件导入',
- csv:'文件导入'
+ json:'文件',
+ csv:'文件'
 };
 
 const FIXTURES=[
@@ -123,7 +123,7 @@ try{
  const readVisibleBadges=()=>page.evaluate(()=>({
   myBadge:document.querySelector('.lb-my-banner107 .lb-prov-pill107')?.textContent?.trim()||null,
   rows:[...document.querySelectorAll('.lb-row107')].map(el=>({
-   source:el.querySelector('.lb-prov-pill107')?.getAttribute('data-lb-source')||null,
+   source:el.querySelector('.lb-prov-pill107')?.getAttribute('data-source-mark')||null,
    label:el.querySelector('.lb-prov-pill107')?.textContent?.trim()||null
   }))
  }));

@@ -57,6 +57,15 @@ try{
   await page.evaluate(phase=>{let scores=window.fixtureScores88;if(phase==='locked')scores=[];if(phase==='confirmed')scores=scores.filter(r=>r.level_index===3);if(phase.startsWith('missing')){const d=Number(phase.slice(-1)),first=scores.find(r=>r.level_index===d);scores=scores.filter(r=>r!==first);}current={...window.fixtureBase88,key:'demo-fixture88',player:{...window.fixtureBase88.player,name:'称号测试（非真实玩家）'},scores,demoNationalScores:scores};trophyVersionName='VERSE';trophyDetailId=window.fixtureTitle88.id;tab='versions';render();},phase);
   const title=await page.evaluate(()=>{const p=titleAchievement(window.fixtureTitle88,versionProgressRows()),small=document.querySelector('[data-title-progress="'+window.fixtureTitle88.id+'"]'),selected=document.querySelector('.selected-title'),style=e=>{const s=getComputedStyle(e.querySelector('.trophy-sticker,.version-title-crop'));return {filter:s.filter,opacity:Number(s.opacity)}};return {computed:{confirmed:p.confirmed,achieved:p.achieved,complete:p.complete,total:p.total},smallState:small.dataset.titleState,detailState:selected.dataset.titleState,smallStyle:style(small),detailStyle:style(selected),verdict:selected.querySelector('.title-verdict').textContent,confirmation:!!selected.querySelector('.title-confirmation88')};});
   const achieved=phase==='achieved',confirmed=!['locked','missing3'].includes(phase);assert.equal(title.computed.achieved,achieved);assert.equal(title.computed.confirmed,confirmed);assert.equal(title.smallState,achieved?'achieved':confirmed?'confirmed':'locked');assert.equal(title.detailState,title.smallState);for(const style of [title.smallStyle,title.detailStyle]){if(achieved){assert.ok(!style.filter.includes('grayscale'));assert.equal(style.opacity,1);}else{assert.ok(style.filter.includes('grayscale(1)'));assert.ok(style.opacity<1);}}
+  if(achieved){
+   for(const target of ['.trophy-card.title-achieved','.selected-title.title-achieved']){
+    const drift=await page.locator('#versionPage '+target+' .ver-fx-sticker').first().evaluate(fx=>{
+     const box=fx.getBoundingClientRect(),face=fx.querySelector('img').getBoundingClientRect();
+     return Math.max(...['x','y','width','height'].map(k=>Math.abs(box[k]-face[k])));
+    });
+    assert.ok(drift<1,`Version trophy face and glow differ by ${drift}px in ${target}`);
+   }
+  }
   if(!achieved)assert.equal(title.verdict,'未达成');assert.equal(title.confirmation,confirmed&&!achieved);
  }
 

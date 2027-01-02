@@ -80,6 +80,14 @@ function clusterRowsByTop(items, tolerancePx = 6) {
 const settleFrames = page =>
   page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
+const toggleMotion = async page => {
+  await page.locator('#appearanceBtn').click();
+  await page.locator('#appearanceDialog[open]').waitFor();
+  await page.locator('#appearanceDialog #motionBtn').click();
+  await page.locator('#appearanceDialog .close').click();
+  await page.waitForFunction(() => !document.getElementById('appearanceDialog')?.open);
+};
+
 const EXPECTED_RANK_KEYS = ['sssp', 'sss', 'ssp', 'ss', 's'];
 const OFFICIAL_BADGE_ASPECT = 132 / 24;
 
@@ -624,13 +632,13 @@ try {
 
         // Guarantee normal motion baseline before toggling #motionBtn ON
         if (await page.evaluate(() => document.body.classList.contains('lowmotion'))) {
-          await page.locator('#motionBtn').click();
+          await toggleMotion(page);
           await settleFrames(page);
         }
         const beforeLowMotion = await measureHeroGeometry();
         assert.equal(beforeLowMotion.lowmotion, false, `Expected lowmotion OFF before toggle at ${vp.name} / ${theme}`);
 
-        await page.locator('#motionBtn').click();
+        await toggleMotion(page);
         await settleFrames(page);
         const duringLowMotion = await measureHeroGeometry();
 
@@ -658,7 +666,7 @@ try {
         );
 
         // Restore motion ON before moving to next theme
-        await page.locator('#motionBtn').click();
+        await toggleMotion(page);
         await settleFrames(page);
         assert.equal(
           await page.evaluate(() => document.body.classList.contains('lowmotion')),

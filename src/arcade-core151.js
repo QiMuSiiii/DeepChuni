@@ -457,20 +457,6 @@ function resolvePlayerChartScore164(songId,diff){
    for(const r of (effectiveScores()||[]))consider(r);
   }
  }catch{}
- if(typeof current==='object'&&Array.isArray(current?.scores)){
-  for(const r of current.scores)consider(r);
- }
- if(typeof manualScores!=='undefined'&&Array.isArray(manualScores)){
-  for(const r of manualScores)consider(r,'手动录入');
- }
- if(typeof secondarySources105!=='undefined'&&secondarySources105 instanceof Map){
-  for(const [,srcObj] of secondarySources105){
-   if(!Array.isArray(srcObj?.scores))continue;
-   const ov=srcObj.scoreOverrides||{};
-   const arr=typeof applyScoreOverrides==='function'?applyScoreOverrides(srcObj.scores,ov):srcObj.scores;
-   for(const r of arr)consider(r,srcObj.meta?.provider||srcObj.player?.name||'');
-  }
- }
  return best;
 }
 
@@ -537,7 +523,7 @@ function getSongDirectory151(){
  };
  try{if(typeof effectiveScores==='function')for(const r of (effectiveScores()||[]))putRaw(r);}catch{}
  if(typeof current==='object'&&Array.isArray(current?.scores))for(const r of current.scores)putRaw(r);
- if(typeof manualScores!=='undefined'&&Array.isArray(manualScores))for(const r of manualScores)putRaw(r);
+ if(typeof manualScores!=='undefined'&&Array.isArray(manualScores))for(const r of manualScoresIn())putRaw(r);
  if(typeof secondarySources105!=='undefined'&&secondarySources105 instanceof Map){
   for(const [,srcObj] of secondarySources105){
    if(!Array.isArray(srcObj?.scores))continue;
@@ -1114,11 +1100,17 @@ function openChartViewerForRow151(r,returnTo=null){
 // ============================================================================
 // TOOLBOX REGISTRATION (Chartle integrated into Guess Hub; Chart Viewer standalone)
 // ============================================================================
+function openMotionWorkbench(){
+ if(typeof globalThis.__openMotionWorkbench==='function')return globalThis.__openMotionWorkbench();
+ return window.ensureChunk198('toolbox').then(()=>globalThis.__openMotionWorkbench()).catch(()=>toast('谱面标记加载失败，请重试'));
+}
+
 function registerToolboxEntries151(){
  if(typeof HOME_TOOL_LIST==='undefined'||!Array.isArray(HOME_TOOL_LIST))return;
  const extras=[
   {id:'op-report',homeId:'homeOpReport151',shortLabel:'导出 OP 图',label:'导出 OP 图',icon:'',desc:'我的 OP / 分类 OP 长图',run:()=>typeof openShareExport==='function'&&openShareExport('op-report',{opMode:'overview'})},
   {id:'chart-viewer',homeId:'homeChartViewer151',shortLabel:'谱面查看',label:'谱面查看',icon:'',desc:'镜像与双指缩放',run:()=>openChartViewerDialog152()},
+  {id:'motion-labels',homeId:'homeMotionLabels',shortLabel:'谱面标记',label:'谱面标记',icon:'',desc:'按小节标记左右手和指法',run:openMotionWorkbench},
   {id:'guess-hub',homeId:'homeGuessHub151',shortLabel:'小游戏',label:'小游戏 · 猜歌大厅',icon:'',desc:'Wordle / 看谱 / 曲绘 / 开字母',run:()=>{document.getElementById('toolboxDialog')?.close();if(typeof goto==='function')goto('games');else openArcadeHub151('guess');}},
   {id:'tierlist',homeId:'homeTierList151',shortLabel:'梯度表',label:'夯？人上人？拉完了……',icon:'',desc:'自建 TierMaker 梯度表导图',run:()=>openArcadeHub151('tierlist')},
   {id:'bingo',homeId:'homeBingo151',shortLabel:'出勤宾果',label:'出勤宾果',icon:'',desc:'推鸟/鸟加/AJ/OP专图 · 筛选排除',run:()=>openArcadeHub151('bingo')},

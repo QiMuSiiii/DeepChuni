@@ -155,3 +155,14 @@ assert.equal(run('LXNS_SCORE_CSV_HEADER'),LXNS_HEADER);
 }
 
 console.log('PASS lxns-score-csv: header, quoting, enums, empty fields, round-trip, legacy import, records export.');
+
+// Scores typed in by hand keep that mark through a file, so they stay off the leaderboards.
+{
+ context.typedRows=[{id:3,level_index:3,score:1009123,manual:true},{id:8,level_index:4,score:1006500}];
+ const csv=run('serializeLxnsScoreCSV(typedRows)');
+ assert.equal(csv.split('\n')[0],LXNS_HEADER+',manual');
+ context.typedCsv=csv;
+ assert.deepEqual(JSON.parse(run('JSON.stringify(parseIdScoreCSV(readScoreCSV(typedCsv)).scores.map(r=>[r.id,r.entered===true]))')),[[3,true],[8,false]]);
+ const file=run('JSON.stringify(buildSourceExportDataset({player:{},scores:[{id:3,level_index:3,score:1000000}],scoreOverrides:{"3:3":{score:1009000}}},[],{}).scores.map(r=>[r.score,r.manual===true]))');
+ assert.deepEqual(JSON.parse(file),[[1009000,true]]);
+}

@@ -546,41 +546,24 @@ try {
     return body;
   };
 
-  // Step 1: Single CN-only json source -> detected as CN (caption contains '国服')
-  const jStep1 = await callJsonB50('m-dyn-1');
-  const txt1 = jStep1.reply.find(x => x.type === 'text')?.text || '';
-  assert.ok(txt1.includes('国服'), 'Initial CN-only JSON source must resolve to 国服, got: ' + txt1);
-
-  // Step 2: Unchanged repeat -> cache HIT with ZERO s.payload reads!
+  // The region is the one of the home page: what was chosen for the first source, whatever its scores look like.
+  const says = async (id, region) => { const step = await callJsonB50(id), text = step.reply.find(x => x.type === 'text')?.text || ''; assert.ok(text.includes(region), `${id} must be ${region}: ${text}`); return step; };
+  const choose = region => { dynFixture.sources[0].preferences = JSON.stringify({ _scoreRevision: 1, libraryRegion: region }); };
+  choose('cn');await says('m-dyn-1', '国服');
+  // Unchanged: a cache hit without reading the scores.
   const dq0 = dynDb.queries.length;
-  const jStep2 = await callJsonB50('m-dyn-2');
-  assert.equal(jStep2.perf.cacheStatus, 'hit');
-  const step2Full = dynDb.queries.slice(dq0).map(q => q.sql).filter(s => s.includes('s.payload,s.preferences') || s.includes('SELECT payload FROM sources'));
-  assert.equal(step2Full.length, 0, 'Unchanged untagged JSON cache HIT must reuse detectedJp189 cache without reading s.payload');
-
-  // Step 3: Enable merge with src-j2 (which holds 4 JP-only charts) -> MUST invalidate detectedJp189 and switch to 日服!
-  dynFixture.user.preferences_json = JSON.stringify({
-    artTheme: 'xvx',
-    qqBotSource: { mode: 'best', sourceId: 'src-j1', sourceIds: ['src-j1', 'src-j2'] }
-  });
-  const jStep3 = await callJsonB50('m-dyn-3');
-  const txt3 = jStep3.reply.find(x => x.type === 'text')?.text || '';
-  assert.ok(txt3.includes('日服'), 'Enabling merge with JP JSON source must invalidate detectedJp189 and resolve to 日服, got: ' + txt3);
-
-  // Step 4: Revert to single src-j1, then bump _scoreRevision & inject JP score overrides -> MUST invalidate and detect 日服!
-  dynFixture.user.preferences_json = JSON.stringify({ artTheme: 'xvx' });
-  const ovObj = {};
-  for (const c of jpOnlyCharts) ovObj[`${c.id}:${c.level_index}`] = { score: c.score, full_combo: c.full_combo };
-  dynFixture.sources[0].preferences = JSON.stringify({ _scoreRevision: 2, _scoreOverrides: ovObj });
-  const jStep4 = await callJsonB50('m-dyn-4');
-  const txt4 = jStep4.reply.find(x => x.type === 'text')?.text || '';
-  assert.ok(txt4.includes('日服'), 'Score override bump (_scoreRevision) must invalidate detectedJp189 and resolve to 日服, got: ' + txt4);
+  assert.equal((await says('m-dyn-2', '国服')).perf.cacheStatus, 'hit');
+  assert.equal(dynDb.queries.slice(dq0).filter(q => q.sql.includes('s.payload,s.preferences') || q.sql.includes('SELECT payload FROM sources')).length, 0);
+  // Another source that is merged in does not change it; another choice does.
+  dynFixture.user.preferences_json = JSON.stringify({ artTheme: 'xvx', qqBotSource: { mode: 'best', sourceId: 'src-j1', sourceIds: ['src-j1', 'src-j2'] } });
+  await says('m-dyn-3', '国服');
+  choose('jp');await says('m-dyn-4', '日服');
 
   // 2f. Verify AssetSyncer default cacheTtlMs stays 7d (non-immutable assets do NOT inherit 30d) while maxCacheBytes is 1.5 GiB!
   assert.equal(svc.assetSyncer.maxCacheBytes, 1536 * 1024 * 1024, 'Default disk LRU cap should be 1536 MiB');
   assert.equal(svc.assetSyncer.cacheTtlMs, 7 * 86400_000, 'Default AssetSyncer cacheTtlMs must stay 7d so non-immutable assets are not extended');
 
-  console.log('PASS v255-e2e-perf-trace-artifact (gzip + artifact-ref + loopback security + async R2 backfill + metaOnly D1 incl. direct/merged + detectedJp invalidation + 1.5GiB/7d-vs-30d TTL)');
+  console.log('PASS v255-e2e-perf-trace-artifact (gzip + artifact-ref + loopback security + async R2 backfill + metaOnly D1 incl. direct/merged + region of the home page + 1.5GiB/7d-vs-30d TTL)');
 } finally {
   await svc.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });

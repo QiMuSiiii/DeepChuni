@@ -110,10 +110,19 @@ try {
   const adminLogin = await apiReq('/api/admin/console/login', 'POST', { token: env.ADMIN_TOKEN });
   assert.equal(adminLogin.status, 200, 'prod admin login failed');
   const adminCookie = adminLogin.cookie;
+  const seriesPath='/api/admin/console/collectibles/series';
+  const createSeries = async name => apiReq(seriesPath,'POST',{name},adminCookie);
+  const seriesRes = await createSeries('星辉纪念');
+  assert.equal(seriesRes.status,201,seriesRes.text);
+  const seriesId = seriesRes.json.series.id;
+  assert.equal((await createSeries(' 星辉纪念 ')).status,409);
+  assert.equal((await createSeries('未分系列')).status,400);
+  assert.equal((await createSeries('暂未公开的系列')).status,201);
 
   const itemTrophy = await apiReq('/api/admin/console/collectibles', 'POST', {
     type: 'site_trophy',
     name: '星辉开拓者',
+    seriesId,
     description: '正式站活动与商店首发限定站内称号',
     plateTone: 'rainbow',
     fxPreset: 'holo-prism',
@@ -131,6 +140,19 @@ try {
     sortOrder: 1
   }, adminCookie);
   assert.equal(listing.status, 201, 'create shop listing failed: ' + listing.text);
+  const addListing = async (name,sortOrder,extra={})=>{
+    const item=await apiReq('/api/admin/console/collectibles','POST',{type:'profile_badge',name,...extra},adminCookie);
+    assert.equal(item.status,201,item.text);
+    const res=await apiReq('/api/admin/console/shop','POST',{itemId:item.json.item.id,price:10,active:true,sortOrder},adminCookie);
+    assert.equal(res.status,201,res.text);
+  };
+  await addListing('单独的徽章',2);
+  await addListing('星辉徽章',3,{seriesId});
+  await addListing('南极特快',4,{type:'site_trophy',plateTone:'shop-cg-01'});
+  const shopData=await apiReq('/api/shop');
+  assert.ok(!shopData.text.includes('暂未公开的系列'));
+  assert.equal(shopData.json.listings[0].item.seriesName,'星辉纪念');
+  assert.equal(shopData.json.listings.at(-1).item.seriesName,'大肥鹅的日常');
 
   const songsRes = await apiReq('/api/admin/console/challenges/songs?q=', 'GET', undefined, adminCookie);
   const pickSongs = (songsRes.json.songs || []).slice(0, 6);
@@ -221,6 +243,12 @@ try {
   const adminVaultRes = await apiReq('/api/admin/console/collectibles', 'GET', undefined, adminCookie);
   assert.equal(adminVaultRes.status, 200, 'admin collectibles list failed');
   const adminVaultItems = adminVaultRes.json?.items || [];
+  assert.ok(adminVaultRes.json.series.some(s=>s.id===seriesId));
+  const knownId=itemTrophy.json.item.id;
+  const rejected=await apiReq(seriesPath+'/assign','PUT',{seriesId:null,itemIds:[knownId,'missing']},adminCookie);
+  assert.equal(rejected.status,409,'a missing item must reject the entire update');
+  assert.equal((await apiReq('/api/shop')).json.listings[0].item.seriesId,seriesId);
+  assert.equal((await apiReq(seriesPath+'/assign','PUT',{seriesId:'missing',itemIds:[knownId]},adminCookie)).status,409);
   const adminXmasItems = adminVaultItems.filter(i => String(i.id || '').startsWith('xmas-'));
   assert.equal(adminXmasItems.length, 30, `Admin vault must contain all 30 xmas-* trophies, got ${adminXmasItems.length}`);
   for (const exp of XMAS_EXPECTED) {
@@ -302,6 +330,14 @@ try {
   assert.match(guestDailyText, /每日签到/);
   assert.match(guestDailyText, /需要登录|登录后签到/);
   if (SHOT_DIR) await guestPage.screenshot({ path: path.join(SHOT_DIR, '06-prod-activity-daily-guest.png') });
+  await guestPage.locator('[data-ah-tab="shop"]').click();
+  const seriesFilter=guestPage.locator('[data-ah-series="shopSeries"]');
+  await seriesFilter.waitFor();
+  assert.deepEqual(await guestPage.locator('.ah-item-name').allTextContents(),['星辉开拓者','星辉徽章','南极特快','单独的徽章']);
+  await seriesFilter.selectOption(seriesId);
+  assert.equal(await guestPage.locator('.ah-item-card').count(),2);
+  await guestPage.locator('[data-ah-shop-cat="profile_badge"]').click();
+  assert.equal(await guestPage.locator('.ah-item-name').innerText(),'星辉徽章');
   await guestCtx.close();
   console.log('✓ 1. Production guest mode verified (4 sub-tabs, login prompt on daily check-in, zero dev/Team leaks)');
 
@@ -313,6 +349,7 @@ try {
   // Non-admin cannot access admin APIs
   assert.equal((await apiReq('/api/admin/console/challenges', 'GET', undefined, reg.cookie)).status, 403);
   assert.equal((await apiReq('/api/admin/console/collectibles', 'GET', undefined, reg.cookie)).status, 403);
+  assert.equal((await apiReq(seriesPath,'POST',{name:'禁止'},reg.cookie)).status,403);
   assert.equal((await apiReq('/api/admin/console/currency', 'GET', undefined, reg.cookie)).status, 403);
 
   // Logged-in new user also sees 0 xmas-* items on all frontend APIs
@@ -593,6 +630,7 @@ try {
   // Shop tab -> screenshot -> buy the 2-coin trophy -> Vault tab -> equip -> screenshot
   await userPage.locator('#activityPage [data-ah-tab="shop"]').click();
   await userPage.locator('#activityPage .ah-item-card').first().waitFor();
+  await userPage.locator('[data-ah-series="shopSeries"]').selectOption(seriesId);
   if (SHOT_DIR) await userPage.screenshot({ path: path.join(SHOT_DIR, '02-prod-activity-shop.png') });
 
   await userPage.locator('[data-ah-buy]').first().click();
@@ -601,6 +639,7 @@ try {
 
   await userPage.locator('#activityPage [data-ah-tab="vault"]').click();
   await userPage.locator('[data-ah-equip]').first().waitFor();
+  assert.match(await userPage.locator('.ah-series-title').first().innerText(),/星辉纪念/);
   await userPage.locator('[data-ah-equip]').first().click();
   await userPage.waitForFunction(() => (document.querySelector('[data-ah-equip]')?.textContent || '').trim() === '卸下');
   if (SHOT_DIR) await userPage.screenshot({ path: path.join(SHOT_DIR, '03-prod-activity-vault.png') });
@@ -981,6 +1020,8 @@ try {
   }
   await adminPage.locator('[data-vault-tab="shop"]').click();
   await adminPage.locator('[data-listing]').first().waitFor();
+  await adminPage.locator('[name="shelfSeries"]').selectOption(seriesId);
+  assert.equal(await adminPage.locator('[data-listing]').count(),2);
   await adminPage.locator('[data-vault-tab="collectibles"]').click();
   await quickButton(itemTrophy.json.item.id).waitFor();
   for (const id of [itemTrophy.json.item.id, ...quickIds, 'xmas-aurora-sleigh-6']) {
@@ -999,6 +1040,45 @@ try {
     if (SHOT_DIR && [375,1440].includes(width)) await grid.screenshot({path:path.join(SHOT_DIR,'vault-shelf-'+width+'.png')});
   }
 
+  // Assign a filtered group, rename it and remove only its membership.
+  const seriesSelect=filter.locator('select[name="series"]');
+  await seriesSelect.selectOption('xmas-aurora-sleigh');
+  assert.equal(await adminPage.locator('.vault-grid article').count(),6);
+  await adminPage.locator('[data-series-batch]').click();
+  await adminPage.locator('[data-all]').click();
+  await adminPage.locator('[data-series-manage]').click();
+  const seriesDialog=adminPage.locator('.vault-series-manager');
+  const createName='冬日 <星光>';
+  await seriesDialog.locator('input').fill(createName);
+  await seriesDialog.locator('button[type=submit]').click();
+  await seriesDialog.waitFor({state:'detached'});
+  const targetId=await adminPage.locator('.vault-series-bar select').inputValue();
+  assert.ok(targetId);
+  await adminPage.locator('[data-apply]').click();
+  await adminPage.waitForFunction(()=>document.querySelectorAll('.vault-grid article').length===0);
+  await seriesSelect.selectOption(targetId);
+  assert.equal(await adminPage.locator('.vault-grid article').count(),6);
+  assert.equal(await filter.locator('[name="query"]').inputValue(),'aurora-sleigh');
+  assert.ok(await quickButton(quickIds[0]).isDisabled());
+  await adminPage.locator('[data-series-batch]').click();
+  await adminPage.locator('[data-series-manage]').click();
+  await seriesDialog.locator('select').selectOption(targetId);
+  assert.equal(await seriesDialog.locator('input').inputValue(),createName);
+  await seriesDialog.locator('input').fill('冬日星光');
+  await seriesDialog.locator('button[type=submit]').click();
+  await seriesDialog.waitFor({state:'detached'});
+  const groupedShop=await apiReq('/api/shop');
+  assert.equal(groupedShop.json.listings.filter(l=>l.item.seriesId===targetId).length,3);
+  assert.ok(groupedShop.json.listings.some(l=>l.item.seriesName==='冬日星光'));
+  await adminPage.locator('[data-series-manage]').click();
+  await seriesDialog.locator('select').selectOption(targetId);
+  await seriesDialog.locator('[data-delete-series]').click();
+  await adminPage.locator('#confirmInput').fill('冬日星光');
+  await adminPage.locator('#confirmSubmit').click();
+  await seriesDialog.waitFor({state:'detached'});
+  const remainingShop=await apiReq('/api/shop');
+  assert.deepEqual(remainingShop.json.listings.map(l=>[l.id,l.stock,l.price]),groupedShop.json.listings.map(l=>[l.id,l.stock,l.price]));
+  assert.ok(remainingShop.json.listings.filter(l=>quickIds.includes(l.itemId)).every(l=>l.item.seriesId===null));
   await adminPage.locator('[data-vault-tab="currency"]').click();
   await adminPage.locator('#adminCheckinSummaryPanel').waitFor({ timeout: 10000 });
   const curText = await adminPage.locator('#content').innerText();
