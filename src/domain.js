@@ -711,6 +711,20 @@ function resolveDisplayedBoard(upstream,earned,{partial=false,verified=null}={})
  if(u==='none')return e;
  return capPossessionBoard(u,e);
 }
+const PROGRESS_TITLE_VERSIONS=[24000,24500];
+function isProgressTitleGoalId(id){
+ if(typeof id!=='string')return false;
+ const m=id.match(/^jp-progress-(\d+)-(spirit|tribute|legend)$/);
+ return Boolean(m&&PROGRESS_TITLE_VERSIONS.includes(Number(m[1])));
+}
+function normalizeTitleGoalId(raw,trophies){
+ if(raw==null||raw==='')return null;
+ const s=String(raw).trim();
+ if(isProgressTitleGoalId(s))return s;
+ const n=Number(s);
+ if(Number.isInteger(n)&&(!Array.isArray(trophies)||trophies.some(t=>Number(t.id)===n)))return n;
+ return undefined;
+}
 function versionTrophyTier108(t){
  const name=typeof t==='string'?t:String(t?.name||'');
  if(/^Legend\s+of\s+/i.test(name))return 'legend';
