@@ -374,7 +374,7 @@ function renderHomeNextGoals(){
  root.querySelectorAll('[data-home-chart]').forEach(b=>b.onclick=()=>detail(all.find(r=>key(r)===b.dataset.homeChart)));
  root.querySelectorAll('[data-home-title-open]').forEach(open=>open.onclick=()=>openTitleProgress(open.dataset.homeTitleOpen));
 }
-function homeTitleGoalId(){const id=Number(preferences()?.titleGoalId);return Number.isInteger(id)&&trophyData?.some(t=>Number(t.id)===id)?id:null;}
+function homeTitleGoalId(){const id=normalizeTitleGoalId(preferences()?.titleGoalId,trophyData);return id===undefined?null:id;}
 const HOME_LAMP_LABEL={fullcombo:'FC',alljustice:'AJ',alljusticecritical:'AJC'};
 function homeScoreText(score){return Number.isFinite(score)?Number(score).toLocaleString('en-US'):'—';}
 function homeRankLabel(score){return Number.isFinite(score)?RANKS.find(x=>score>=x[1])?.[2]||'':'';}
@@ -403,20 +403,23 @@ function homeTitleEntryNeed(entry){
 // 称号目标 is set from 收藏品进度 (title detail) and shown on the home page; it is saved in player preferences.
 function openTitleProgress(id){
  versionSubTab120='trophies';
- const t=id?trophyData.find(x=>String(x.id)===String(id)):null;
+ const pool=typeof activeVersionTrophies==='function'?activeVersionTrophies():[];
+ const t=id?(pool.find(x=>String(x.id)===String(id))||trophyData.find(x=>String(x.id)===String(id))):null;
  if(t){trophyVersionName=t.name.replace(/^(Spirit|Tribute|Legend) of /,'');trophyDetailId=t.id;trophyDifficulty='3';trophyPage=1;}
  goto('versions');
 }
 function titleGoalButtonHtml(t){
- if(!current||current.empty||!trophyData?.some(x=>String(x.id)===String(t?.id)))return '';
- const on=homeTitleGoalId()===Number(t.id);
- return `<button type="button" class="btn small title-goal-toggle${on?' is-on':''}" data-title-goal-toggle="${t.id}" aria-pressed="${on}">${on?'★ 首页称号目标 · 取消':'☆ 设为首页称号目标'}</button>`;
+ const goalId=normalizeTitleGoalId(t?.id,trophyData);
+ if(!current||current.empty||goalId==null)return '';
+ const on=String(homeTitleGoalId()??'')===String(goalId);
+ return `<button type="button" class="btn small title-goal-toggle${on?' is-on':''}" data-title-goal-toggle="${esc(String(goalId))}" aria-pressed="${on}">${on?'★ 首页称号目标 · 取消':'☆ 设为首页称号目标'}</button>`;
 }
 function bindTitleGoalButton(root,after){
  if(typeof root?.querySelector!=='function')return;const b=root.querySelector('[data-title-goal-toggle]');if(!b)return;
  b.onclick=async()=>{
-  const id=Number(b.dataset.titleGoalToggle),on=homeTitleGoalId()===id,draft={...preferences()};
-  if(on)delete draft.titleGoalId;else draft.titleGoalId=id;
+  const id=normalizeTitleGoalId(b.dataset.titleGoalToggle,trophyData);if(id==null)return;
+  const on=String(homeTitleGoalId()??'')===String(id),draft={...preferences()};
+  draft.titleGoalId=on?null:id;
   b.disabled=true;
   try{await persistPreferences(draft);toast(on?'已取消首页称号目标':'已设为首页称号目标');}catch(e){toast(e.message);}
   after?.();
@@ -438,9 +441,9 @@ function homeTitleGoalHtml(all){
   ensureVersionProgressSource();
   return `<aside class="home-title-goal is-empty"><p class="home-title-hint" role="status">${versionCatalogError?'称号曲库暂时无法读取':'正在读取称号进度…'}</p></aside>`;
  }
- const chosen=selected==null?null:activeVersionTrophies().find(t=>Number(t.id)===selected);
+ const chosen=selected==null?null:activeVersionTrophies().find(t=>String(t.id)===String(selected));
  if(!chosen||(chosen.region&&chosen.region!==plateRegionBase()))return `<aside class="home-title-goal is-empty"><p class="home-title-hint"><span>未设置称号目标</span><button class="home-title-more" type="button" data-home-title-open="">去「收藏品进度」设置</button></p></aside>`;
- const head=`<div class="home-title-head"><span>称号目标</span><button class="home-title-more" type="button" data-home-title-open="${chosen.id}">更换</button></div>`;
+ const head=`<div class="home-title-head"><span>称号目标</span><button class="home-title-more" type="button" data-home-title-open="${esc(String(chosen.id))}">更换</button></div>`;
  const goal={t:chosen,p:regional?versionAchievement(chosen):titleAchievement(chosen,all)};
  const {t,p}=goal,pct=p.total?Math.round(p.complete/p.total*1000)/10:0;
  const todo=p.entries.filter(e=>!e.achieved).map(e=>({e,n:homeTitleEntryNeed(e)})).sort((a,b)=>((Number(b.e.constant)||0)-(Number(a.e.constant)||0))||(b.e.level_index-a.e.level_index)||(a.n.gap-b.n.gap)).slice(0,5);
@@ -453,9 +456,9 @@ function homeTitleGoalHtml(all){
   return `<li><${tagName} class="home-title-todo"${attrs}><i class="goal-diff-tag diff-${e.level_index}">${shortDiff}</i><span class="home-title-todo-name"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(e.title):''}>${esc(e.title||'')}</span><span class="home-title-todo-score">${now}<span aria-hidden="true"> → </span><b>${esc(e.requirement||'')}</b>${n.played&&n.gap?`<small>差 ${homeScoreText(n.gap)}</small>`:''}</span></${tagName}></li>`;
  }).join('');
  return `<aside class="home-title-goal">${head}
- <button class="home-title-art" type="button" data-home-title-open="${t.id}" aria-label="查看「${esc(t.name)}」全部要求">${typeof versionTrophyArt==='function'?versionTrophyArt(t,p.achieved).replace(/(<img\b[^>]*?) src=/g,'$1 data-src='):esc(t.name)}</button>
+ <button class="home-title-art" type="button" data-home-title-open="${esc(String(t.id))}" aria-label="查看「${esc(t.name)}」全部要求">${typeof versionTrophyArt==='function'?versionTrophyArt(t,p.achieved).replace(/(<img\b[^>]*?) src=/g,'$1 data-src='):esc(t.name)}</button>
  <div class="home-title-progress"><span class="home-title-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${p.total}" aria-valuenow="${p.complete}" aria-label="称号进度"><i style="width:${pct}%"></i></span><span class="home-title-count"><b>${p.complete}</b>/${p.total}</span></div>
- <p class="home-title-summary">${summary}<button class="home-title-more" type="button" data-home-title-open="${t.id}">全部要求</button></p>
+ <p class="home-title-summary">${summary}<button class="home-title-more" type="button" data-home-title-open="${esc(String(t.id))}">全部要求</button></p>
  ${todoHtml?`<ul class="home-title-todos">${todoHtml}</ul>`:''}</aside>`;
 }
 function renderEvolutionRecordTools(){

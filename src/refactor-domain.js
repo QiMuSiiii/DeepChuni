@@ -118,7 +118,7 @@ function versionProgressTrophies(original,source,region){
  };
  // X-VERSE and X-VERSE-X still use progress-only records, without claiming ownership.
  const tiers=[['Spirit',{rank:'s'}],['Tribute',{rank:'sss'}],['Legend',{full_combo:'alljustice'}]];
- const extra=[24000,24500].flatMap(version=>{
+ const extra=PROGRESS_TITLE_VERSIONS.flatMap(version=>{
   const name=version===24000?'X-VERSE':'X-VERSE-X';
   return tiers.filter(([tier])=>!base.some(t=>t.name===tier+' of '+name)).map(([tier,condition])=>({
    id:'jp-progress-'+version+'-'+tier.toLowerCase(),name:tier+' of '+name,progressOnly:true,region,art:'trophy-'+(version===24000?'xverse':'xversex')+'-'+tier.toLowerCase(),

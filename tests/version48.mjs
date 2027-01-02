@@ -111,6 +111,13 @@ assert.match(fields.get('#trophyProgress').innerHTML,/jp-progress-24500-legend/)
 assert.doesNotMatch(fields.get('#trophyProgress').innerHTML,/\/game-art\/trophy\/NaN/);
 assert.match(fields.get('#trophySongProgress').innerHTML,/BASIC–MASTER/);
 assert.match(fields.get('#trophySongProgress').innerHTML,/全难度/);
+assert.match(fields.get('#trophySongProgress').innerHTML,/data-title-goal-toggle="jp-progress-24500-legend"/);
+run('trophyVersionName="X-VERSE";renderVersionPage();');
+assert.match(fields.get('#trophySongProgress').innerHTML,/data-title-goal-toggle="jp-progress-24000-legend"/);
+run('current.preferences={titleGoalId:"jp-progress-24000-legend"}');
+assert.equal(run('homeTitleGoalId()'),'jp-progress-24000-legend');
+assert.match(run('homeTitleGoalHtml([])'),/data-home-title-open="jp-progress-24000-legend"/);
+assert.match(run('homeTitleGoalHtml([])'),/trophy-xverse-legend/);
 run('trophyVersionName="Mate";renderVersionPage();');
 assert.match(fields.get('#trophyProgress').innerHTML,/trophy-10907/);
 assert.match(fields.get('#trophySongProgress').innerHTML,/全难度/);
@@ -121,6 +128,12 @@ assert.match(fields.get('#trophySongProgress').innerHTML,/Garakuta Doll Play \(s
 assert.match(fields.get('#trophySongProgress').innerHTML,/\/328/);
 run('current.preferences={titleGoalId:10905}');
 assert.match(run('homeTitleGoalHtml([])'),/aria-valuemax="328"/);
+run('current.preferences={titleGoalId:"jp-progress-24500-legend"}');
+assert.match(run('homeTitleGoalHtml([])'),/data-home-title-open="jp-progress-24500-legend"/);
+assert.match(run('homeTitleGoalHtml([])'),/trophy-xversex-legend/);
+run('trophyVersionName="VERSE";const _origGoto=goto;goto=()=>{};openTitleProgress("jp-progress-24000-legend");goto=_origGoto;');
+assert.equal(run('trophyVersionName'),'X-VERSE');
+assert.equal(run('trophyDetailId'),'jp-progress-24000-legend');
 run('trophyVersionName="X-VERSE-X";');
 // The international region counts its own songs; some Japanese ones never reached it.
 const intl=await worker.fetch(new Request('https://test.local/api/catalog/query?region=intl&constantVersion=25000'),{});
@@ -136,6 +149,7 @@ run('libraryRegion="jp_all";renderVersionPage();');
 assert.match(fields.get('#versionPage').innerHTML,/<option value="jp" selected>日服/);
 run('libraryRegion="cn";renderVersionPage();');
 assert.deepEqual(Array.from(run('activeVersionTrophies()')),context.trophies.filter(t=>!t.region),'switching back to CN must preserve its original rules');
+assert.match(run('homeTitleGoalHtml([])'),/未设置称号目标/,'switching back to CN hides JP-only X-VERSE-X title goal');
 assert.equal(run('trophyVersionName'),'VERSE','switching back cannot retain an inaccessible JP version');
 assert.doesNotMatch(fields.get('#versionPage').innerHTML,/<option[^>]*>X-VERSE/);
 assert.equal(run('CONSTANT_VERSIONS.length'),25,'all 23 historical + 2 CN constants remain available in both regions');
